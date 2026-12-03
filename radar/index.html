@@ -258,7 +258,7 @@
             <tr><td rowspan="2">Red LED <span class="muted">(optional)</span></td><td>long leg</td><td>220 Ω resistor → pin 7</td></tr>
             <tr><td>short leg</td><td>GND</td></tr>
           </table></div>
-          <div class="callout"><b>Stop the servo making the radar glitch:</b> put the kit's capacitor (the small black cylinder) across the breadboard's + and − rails. The leg next to the <b>stripe is −</b> and goes to GND. It smooths the power bursts each time the servo moves.</div>
+          <div class="callout"><b>If the servo makes the radar glitch</b> (jumpy readings, or the Arduino restarting): add an electrolytic capacitor of 100–470 µF (about $1, not in the Basic kit) across the breadboard's + and − rails. The leg next to the <b>stripe is −</b> and goes to GND. ⚠️ The small black "tilt ball switch" in the kit is <b>not</b> a capacitor: never put it across + and −.</div>
           <div class="callout">The Arduino only has one 5V pin and a couple of GND pins, so plug them into the <b>+ and − rails of the breadboard</b> and connect the sensor and servo to the rails.</div>
           <p>Stick the sensor to the servo's arm (the plastic horn) with its "eyes" facing out, then set the servo down so the sensor can swing freely from side to side.</p>
         </div>
