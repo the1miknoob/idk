@@ -25,10 +25,9 @@
 
 #include <Adafruit_GFX.h>
 #include <MCUFRIEND_kbv.h>
-#include <Servo.h>
 
 // ✏️ EDIT: pins
-const int SERVO_PIN  = 10;
+const int SERVO_PIN  = 10;   // must stay on pin 10: the servo pulse comes from Timer1's hardware output there (see servoBegin)
 const int TRIG_PIN   = 11;
 const int ECHO_PIN   = 12;
 const int BUZZER_PIN = 13;   // pin 13 also goes to the screen's SD slot, which is fine for an output
@@ -63,7 +62,6 @@ const uint16_t COL_WHITE  = 0xFFFF;
 const int CX = 160, CY = 226, R = 150;
 
 MCUFRIEND_kbv tft;
-Servo servo;
 
 const int STEPS = (MAX_ANGLE - MIN_ANGLE) / STEP + 1;
 int dist[STEPS];               // the last reading at every step (0 = nothing)
@@ -85,6 +83,23 @@ bool inBlob = false;
 float blobSumA = 0, blobSumCm = 0; int blobN = 0, blobLast = 0, blobMin = 0;
 
 int rangeCm() { return RANGES[rangeIdx]; }
+
+// ---------- Servo ----------
+// Not the Servo library: it makes the pulse by flipping pin 10 from an interrupt, and the screen library
+// rewrites all of pins 8-13 at once thousands of times a second, which can undo that flip and make the
+// servo twitch. Pin 10 is Timer1's hardware output (OC1B), so the chip makes the pulse itself and the
+// screen can't disturb it.
+// (Keep every function below the Track struct: Arduino adds declarations above the first function.)
+static_assert(SERVO_PIN == 10, "the servo must be on pin 10 (Timer1 output OC1B)");
+void servoBegin() {
+  pinMode(SERVO_PIN, OUTPUT);
+  TCCR1A = _BV(COM1B1) | _BV(WGM11);              // fast PWM with ICR1 as the top, pin 10 high at the start of each period
+  TCCR1B = _BV(WGM13) | _BV(WGM12) | _BV(CS11);   // 16 MHz / 8 = one tick every 0.5 microseconds
+  ICR1 = 39999;                                   // 40000 ticks = a pulse every 20 ms, what servos expect
+}
+void servoWrite(int deg) {
+  OCR1B = map(constrain(deg, 0, 180), 0, 180, 544, 2400) * 2;   // 544-2400 us pulse, the same as the Servo library
+}
 
 int readDistanceCm() {
   digitalWrite(TRIG_PIN, LOW);
@@ -386,8 +401,8 @@ void setup() {
   tft.setRotation(1);              // landscape: 320 x 240
   drawFrame();
 
-  servo.attach(SERVO_PIN);
-  servo.write(MIN_ANGLE);
+  servoWrite(MIN_ANGLE);
+  servoBegin();
   delay(500);
   Serial.println("# Portable Radar ready");
 }
@@ -396,7 +411,7 @@ void loop() {
   checkButton();
 
   int deg = MIN_ANGLE + idx * STEP;
-  servo.write(deg);
+  servoWrite(deg);
   delay(STEP_DELAY_MS);
   lockSound();
   int d = readDistanceCm();
