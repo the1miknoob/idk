@@ -20,7 +20,7 @@
 //   Buzzer (kit):       + -> pin 13, - -> GND
 //   Push button (kit):  one side -> A5, the other side -> GND   (changes the range)
 // Pins 10-13 are the screen's SD card slot, so leave the SD card out.
-// A sweep takes about 5 seconds here (drawing the screen takes time), so tracks are kept a bit longer.
+// A sweep takes about 3 seconds: the screen only redraws what changed, and the servo moves on while it draws.
 // Power it with a USB power bank (best) or a 9V battery on the barrel jack, so it's portable.
 
 #include <Adafruit_GFX.h>
@@ -61,7 +61,23 @@ const uint16_t COL_WHITE  = 0xFFFF;
 // Where the radar sits on the 320x240 screen
 const int CX = 160, CY = 226, R = 150;
 
-MCUFRIEND_kbv tft;
+// The screen. One addition to the library: while `cell` is set, drawing a letter fills this 6x8 pixel
+// buffer instead of the screen, so the whole letter can then be sent in one go (see putChar). On its own
+// the library sends text pixel by pixel, which made the text lines the slowest part of each step.
+class RadarTFT : public MCUFRIEND_kbv {
+ public:
+  uint16_t *cell = nullptr;
+  int16_t cellX = 0, cellY = 0;
+  void writeFillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) override {
+    if (!cell) { fillRect(x, y, w, h, c); return; }
+    for (int16_t j = y - cellY; j < y - cellY + h; j++)
+      for (int16_t i = x - cellX; i < x - cellX + w; i++)
+        if (i >= 0 && i < 6 && j >= 0 && j < 8) cell[j * 6 + i] = c;
+  }
+  void writePixel(int16_t x, int16_t y, uint16_t c) override { if (cell) writeFillRect(x, y, 1, 1, c); else drawPixel(x, y, c); }
+  void writeFastVLine(int16_t x, int16_t y, int16_t h, uint16_t c) override { if (cell) writeFillRect(x, y, 1, h, c); else drawFastVLine(x, y, h, c); }
+};
+RadarTFT tft;
 
 const int STEPS = (MAX_ANGLE - MIN_ANGLE) / STEP + 1;
 int dist[STEPS];               // the last reading at every step (0 = nothing)
@@ -81,6 +97,16 @@ uint8_t lockId = 0;
 // a blob = echoes next to each other in one sweep (one object)
 bool inBlob = false;
 float blobSumA = 0, blobSumCm = 0; int blobN = 0, blobLast = 0, blobMin = 0;
+
+// Drawing is the slow part, so the loop remembers what's already on the screen
+int lineIdx = -1;                             // the step the bright sweep line is drawn at (-1: none)
+unsigned long servoAt = 0;                    // when the servo was last sent to a new angle
+unsigned long sweepAt = 0, sweepMs = 5000;    // when the last sweep ended, and how long one takes (measured)
+
+// The three text lines at the top. Each remembers what it shows, so only the letters that change get redrawn.
+struct TextField { int16_t x, y; uint8_t n; char *old; uint16_t fg, bg; };
+char oldInfo[37], oldLock[14], oldTarget[52];
+TextField fInfo = { 4, 24, 37, oldInfo, 1, 1 }, fLock = { 226, 24, 14, oldLock, 1, 1 }, fTarget = { 4, 38, 52, oldTarget, 1, 1 };
 
 int rangeCm() { return RANGES[rangeIdx]; }
 
@@ -114,40 +140,117 @@ int readDistanceCm() {
   return cm;
 }
 
-// A point on the radar: angle in degrees (0 = right, 90 = straight ahead), r in pixels
-int px(float deg, float r) { return CX + (int)round(r * cos(deg * DEG_TO_RAD)); }
-int py(float deg, float r) { return CY - (int)round(r * sin(deg * DEG_TO_RAD)); }
+// A point on the radar: angle in degrees (0 = right, 90 = straight ahead), r in pixels.
+// ax/ay take the angle's cos or sin instead, when it's already worked out (cos and sin are slow on an Uno).
+int ax(float c, float r) { return (int)(CX + r * c + 0.5); }
+int ay(float s, float r) { return (int)(CY - r * s + 0.5); }
+int px(float deg, float r) { return ax(cos(deg * DEG_TO_RAD), r); }
+int py(float deg, float r) { return ay(sin(deg * DEG_TO_RAD), r); }
 
-// Fill the slice of the radar between radius r0 and r1 around one angle
-void wedge(float deg, float r0, float r1, uint16_t color) {
-  float a = deg - STEP / 2.0 - 0.3, b = deg + STEP / 2.0 + 0.3;
-  int x1 = px(a, r0), y1 = py(a, r0), x2 = px(b, r0), y2 = py(b, r0);
-  int x3 = px(b, r1), y3 = py(b, r1), x4 = px(a, r1), y4 = py(a, r1);
-  tft.fillTriangle(x1, y1, x2, y2, x3, y3, color);
-  tft.fillTriangle(x1, y1, x3, y3, x4, y4, color);
+// One straight run of pixels: a column (cols = true) or a row
+void spanRun(bool cols, int along, int from, int to, uint16_t color) {
+  if (cols) tft.drawFastVLine(along, from, to - from + 1, color);
+  else tft.drawFastHLine(from, along, to - from + 1, color);
+}
+
+// Fill a triangle a row at a time, or a column at a time with cols = true (far fewer of them for a thin
+// slice pointing up the screen). It steps along the edges by adding, so there's no slow division per row.
+void fillTri(int x0, int y0, int x1, int y1, int x2, int y2, bool cols, uint16_t color) {
+  auto sw = [](int &a, int &b) { int t = a; a = b; b = t; };
+  if (cols) { sw(x0, y0); sw(x1, y1); sw(x2, y2); }   // columns: the same job with x and y swapped
+  if (y0 > y1) { sw(y0, y1); sw(x0, x1); }             // sort the corners top to bottom
+  if (y1 > y2) { sw(y1, y2); sw(x1, x2); }
+  if (y0 > y1) { sw(y0, y1); sw(x0, x1); }
+  if (y0 == y2) { spanRun(cols, y0, min(x0, min(x1, x2)), max(x0, max(x1, x2)), color); return; }
+  long xa = x0 * 65536L, da = (x2 - x0) * 65536L / (y2 - y0);                 // the long edge, 0 -> 2
+  long xb = xa, db = y1 > y0 ? (x1 - x0) * 65536L / (y1 - y0) : 0;            // the short edges, 0 -> 1 -> 2
+  for (int y = y0; y <= y2; y++) {
+    if (y == y1) { xb = x1 * 65536L; db = y2 > y1 ? (x2 - x1) * 65536L / (y2 - y1) : 0; }
+    int a = (xa + 32768) >> 16, b = (xb + 32768) >> 16;
+    spanRun(cols, y, min(a, b), max(a, b), color);
+    xa += da; xb += db;
+  }
+}
+
+// Fill the slice of the radar between radius r0 and r1, given the cos and sin of its two edges
+void wedge(float ca, float sa, float cb, float sb, float r0, float r1, bool cols, uint16_t color) {
+  int x3 = ax(cb, r1), y3 = ay(sb, r1), x4 = ax(ca, r1), y4 = ay(sa, r1);
+  if (r0 <= 0) { fillTri(CX, CY, x3, y3, x4, y4, cols, color); return; }   // from the centre: one triangle
+  int x1 = ax(ca, r0), y1 = ay(sa, r0), x2 = ax(cb, r0), y2 = ay(sb, r0);
+  fillTri(x1, y1, x2, y2, x3, y3, cols, color);
+  fillTri(x1, y1, x3, y3, x4, y4, cols, color);
 }
 
 // Redraw one step of the radar from what the sensor found there
 void paintStep(int i) {
   float deg = MIN_ANGLE + i * STEP;
+  float a = (deg - STEP / 2.0 - 0.3) * DEG_TO_RAD, b = (deg + STEP / 2.0 + 0.3) * DEG_TO_RAD;
+  float ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b);
+  bool cols = deg > 45 && deg < 135;   // a slice pointing up the screen fills faster in columns
   int d = dist[i];
   if (d == 0 || d > rangeCm()) {
-    wedge(deg, 0, R, COL_DIM);
+    wedge(ca, sa, cb, sb, 0, R, cols, COL_DIM);
   } else {
     float rd = (float)d * R / rangeCm();
-    wedge(deg, 0, rd, COL_DIM);
-    wedge(deg, rd, R, d <= ALARM_CM ? COL_RED : COL_ORANGE);   // the area hidden behind the object
+    wedge(ca, sa, cb, sb, 0, rd, cols, COL_DIM);
+    wedge(ca, sa, cb, sb, rd, R, cols, d <= ALARM_CM ? COL_RED : COL_ORANGE);   // the area hidden behind the object
   }
   // put the range rings (and the dashed alarm ring) back where the slice covered them
-  for (int k = 1; k <= 4; k++) {
-    float rr = R * k / 4.0;
-    for (float t = deg - STEP / 2.0 - 0.3; t <= deg + STEP / 2.0 + 0.3; t += 0.4)
-      tft.drawPixel(px(t, rr), py(t, rr), COL_RING);
+  bool dash = ALARM_CM < rangeCm() && ((int)deg / 4) % 2 == 0;
+  float ra = (float)ALARM_CM * R / rangeCm();
+  for (float t = deg - STEP / 2.0 - 0.3; t <= deg + STEP / 2.0 + 0.3; t += 0.4) {
+    float c = cos(t * DEG_TO_RAD), s = sin(t * DEG_TO_RAD);
+    for (int k = 1; k <= 4; k++) tft.drawPixel(ax(c, R * k / 4.0), ay(s, R * k / 4.0), COL_RING);
+    if (dash && abs(t - deg) <= STEP / 2.0) tft.drawPixel(ax(c, ra), ay(s, ra), COL_RED);
+  }
+}
+
+// Draw the bright sweep line at step i, or (erase = true) rub it out again by putting back what's under it:
+// the slice's colours, the range rings and the alarm ring. Drawn as straight runs, not pixel by pixel.
+void sweepLine(int i, bool erase) {
+  float deg = MIN_ANGLE + i * STEP;
+  int ex = px(deg, R), ey = py(deg, R);
+  int sx = ex < CX ? -1 : 1, dx = abs(ex - CX), dy = CY - ey;
+  bool steep = dy > dx;
+  int L = steep ? dy : dx, M = steep ? dx : dy;
+  // what's under the line, as squared distances from the centre (so no square roots per pixel)
+  unsigned hit2 = 0xFFFF, alo = 1, ahi = 0, rlo[4], rhi[4];
+  uint16_t behind = COL_DIM;
+  int d = dist[i];
+  if (d > 0 && d <= rangeCm()) {
+    float rd = (float)d * R / rangeCm();
+    hit2 = rd * rd;
+    behind = d <= ALARM_CM ? COL_RED : COL_ORANGE;
   }
   if (ALARM_CM < rangeCm() && ((int)deg / 4) % 2 == 0) {
     float ra = (float)ALARM_CM * R / rangeCm();
-    for (float t = deg - STEP / 2.0; t <= deg + STEP / 2.0; t += 0.5) tft.drawPixel(px(t, ra), py(t, ra), COL_RED);
+    alo = (ra - 0.7) * (ra - 0.7); ahi = (ra + 0.7) * (ra + 0.7);
   }
+  for (int j = 0; j < 4; j++) { float rr = R * (j + 1) / 4.0; rlo[j] = (rr - 0.7) * (rr - 0.7); rhi[j] = (rr + 0.7) * (rr + 0.7); }
+
+  // walk the line (Bresenham), drawing each run of same-coloured pixels in one go
+  int err = L / 2, k = 0, x0 = CX, y0 = CY, x1 = CX, y1 = CY;   // the run so far goes from (x0,y0) to (x1,y1)
+  uint16_t runCol = COL_GREEN;
+  auto flush = [&]() {
+    if (steep) spanRun(true, x0, min(y0, y1), max(y0, y1), runCol);
+    else spanRun(false, y0, min(x0, x1), max(x0, x1), runCol);
+  };
+  for (int m = 0; m <= L; m++) {
+    int x = CX + sx * (steep ? k : m), y = CY - (steep ? m : k);
+    uint16_t c = COL_GREEN;
+    if (erase) {
+      int ox = x - CX, oy = y - CY;
+      unsigned r2 = (unsigned)(ox * ox) + (unsigned)(oy * oy);
+      c = r2 > hit2 ? behind : COL_DIM;
+      for (int j = 0; j < 4; j++) if (r2 >= rlo[j] && r2 <= rhi[j]) c = COL_RING;
+      if (r2 >= alo && r2 <= ahi) c = COL_RED;
+    }
+    if (m > 0 && (c != runCol || (steep ? x != x0 : y != y0))) { flush(); x0 = x; y0 = y; }
+    runCol = c; x1 = x; y1 = y;
+    err -= M;
+    if (err < 0) { err += L; k++; }
+  }
+  flush();
 }
 
 void drawFrame() {
@@ -174,6 +277,8 @@ void drawFrame() {
   tft.setCursor(250, 6);
   tft.print("RNG ");
   if (rangeCm() >= 100) { tft.print(rangeCm() / 100); tft.print("M  "); } else { tft.print(rangeCm()); tft.print("CM"); }
+  fInfo.fg = fLock.fg = fTarget.fg = 1;   // the screen was wiped: the text lines must redraw every letter
+  lineIdx = -1;                           // and there's no sweep line to rub out
 }
 
 // ---------- Tracking ----------
@@ -267,10 +372,20 @@ void blobEnd() {
   }
 }
 
+// Forget a track that hasn't echoed for 2.4 sweeps (3.2 once it's confirmed). The sweep goes both ways, so
+// an object can go almost two sweeps between echoes. sweepMs is measured, so this fits any drawing speed.
 void dropOldTracks() {
   unsigned long now = millis();
   for (int i = 0; i < MAX_TRACKS; i++)
-    if (tracks[i].used && now - tracks[i].t > (tracks[i].hits < 2 ? 12000UL : 16000UL)) tracks[i].used = false;
+    if (tracks[i].used && now - tracks[i].t > sweepMs * (tracks[i].hits < 2 ? 12 : 16) / 5) tracks[i].used = false;
+}
+
+// The sweep turned round: time it, and close the object it was in the middle of
+void sweepDone() {
+  unsigned long now = millis();
+  sweepMs = now - sweepAt;
+  sweepAt = now;
+  blobEnd();
 }
 
 // ---------- Buzzer ----------
@@ -325,50 +440,78 @@ int updateLock() {
 }
 
 // ---------- The text lines at the top ----------
+// One letter (6x8 pixels, with its background), sent to the screen in one go
+void putChar(int x, int y, char ch, uint16_t fg, uint16_t bg) {
+  uint16_t pix[48];
+  tft.cell = pix; tft.cellX = x; tft.cellY = y;   // the library draws the letter into pix...
+  tft.drawChar(x, y, ch, fg, bg, 1);
+  tft.cell = nullptr;
+  tft.setAddrWindow(x, y, x + 5, y + 7);         // ...and it goes to the screen all at once
+  tft.pushColors(pix, 48, true);
+}
+
+// Show s in a text line, redrawing only the letters that differ from what's there (all of them if the colours changed)
+void putText(TextField &f, const char *s, uint16_t fg, uint16_t bg) {
+  bool all = fg != f.fg || bg != f.bg;
+  f.fg = fg; f.bg = bg;
+  for (uint8_t i = 0; i < f.n; i++) {
+    char c = *s ? *s++ : ' ';   // blanks after the end of s
+    if (all || c != f.old[i]) { f.old[i] = c; putChar(f.x + 6 * i, f.y, c, fg, bg); }
+  }
+}
+
+// Two tiny text builders (snprintf would be simpler, but it's too big to fit next to everything else).
+// add: put s on the end of the text at p. addNum: put n there, at least w digits wide, padded with zeros
+// (zero = true) or spaces. Both return the new end, so they can be chained.
+char *add(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
+char *addNum(char *p, int n, uint8_t w, bool zero) {
+  char t[6]; uint8_t k = 0;
+  unsigned u = n < 0 ? 0 : n;
+  do { t[k++] = '0' + u % 10; u /= 10; } while (u);
+  while (k < w) t[k++] = zero ? '0' : ' ';
+  while (k) *p++ = t[--k];
+  *p = 0;
+  return p;
+}
+
 void drawInfo(int deg, int d) {
-  char buf[60];
+  char buf[56], *p;
   int count = 0;
   for (int i = 0; i < MAX_TRACKS; i++) if (tracks[i].used) count++;
   int target = updateLock();
 
-  tft.setTextSize(1);
-  tft.setTextColor(COL_TEXT, COL_BLACK);
-  tft.setCursor(4, 24);
-  snprintf(buf, sizeof buf, "BRG %03d   ECHO ", deg);
-  tft.print(buf);
-  if (d > 0) snprintf(buf, sizeof buf, "%3dCM", d); else snprintf(buf, sizeof buf, " --- ");
-  tft.print(buf);
-  snprintf(buf, sizeof buf, "   TRK %d ", count);
-  tft.print(buf);
+  // "BRG 090   ECHO  85CM   TRK 2"
+  p = addNum(add(buf, "BRG "), deg, 3, true);
+  p = add(p, "   ECHO ");
+  p = d > 0 ? add(addNum(p, d, 3, false), "CM") : add(p, " --- ");
+  addNum(add(p, "   TRK "), count, 1, false);
+  putText(fInfo, buf, COL_TEXT, COL_BLACK);
 
   // lock status (blinks when locked)
-  tft.setCursor(226, 24);
   if (lockState == LOCKED) {
-    snprintf(buf, sizeof buf, ">> LOCK T%02d <<", lockId);
-    if ((millis() / 300) % 2 == 0) tft.setTextColor(COL_WHITE, COL_RED); else tft.setTextColor(COL_RED, COL_BLACK);
+    add(addNum(add(buf, ">> LOCK T"), lockId, 2, true), " <<");
+    if ((millis() / 300) % 2 == 0) putText(fLock, buf, COL_WHITE, COL_RED); else putText(fLock, buf, COL_RED, COL_BLACK);
   } else if (lockState == ACQUIRE) {
-    snprintf(buf, sizeof buf, " ACQUIRE T%02d  ", lockId);
-    tft.setTextColor(COL_YELLOW, COL_BLACK);
+    addNum(add(buf, " ACQUIRE T"), lockId, 2, true);
+    putText(fLock, buf, COL_YELLOW, COL_BLACK);
   } else {
-    snprintf(buf, sizeof buf, "  SEARCHING   ");
-    tft.setTextColor(COL_TEXT, COL_BLACK);
+    putText(fLock, "  SEARCHING", COL_TEXT, COL_BLACK);
   }
-  tft.print(buf);
 
-  // the target (or "scanning")
-  tft.setCursor(4, 38);
+  // the target (or "scanning"): "T01 CLOSING  RNG  85CM BRG 090 SPD  12CM/S"
   if (target >= 0) {
     Track &t = tracks[target];
     float dd = trackDist(t), rs = radialSpeed(t), sp = sqrt(t.vx * t.vx + t.vy * t.vy);
     const char *st = rs < -10 ? "CLOSING " : rs > 10 ? "OPENING " : sp > 10 ? "CROSSING" : "HOLDING ";
     int brg = (int)(atan2(t.y, t.x) * RAD_TO_DEG);
-    snprintf(buf, sizeof buf, "T%02d %s RNG %3dCM BRG %03d SPD %3dCM/S  ", t.id, st, (int)dd, brg, (int)sp);
-    tft.setTextColor(isThreat(t) ? COL_RED : COL_YELLOW, COL_BLACK);
+    p = add(add(addNum(add(buf, "T"), t.id, 2, true), " "), st);
+    p = add(addNum(add(p, " RNG "), (int)dd, 3, false), "CM BRG ");
+    p = add(addNum(p, brg, 3, true), " SPD ");
+    add(addNum(p, (int)sp, 3, false), "CM/S");
+    putText(fTarget, buf, isThreat(t) ? COL_RED : COL_YELLOW, COL_BLACK);
   } else {
-    snprintf(buf, sizeof buf, "SCANNING... NO TRACKS                          ");
-    tft.setTextColor(COL_TEXT, COL_BLACK);
+    putText(fTarget, "SCANNING... NO TRACKS", COL_TEXT, COL_BLACK);
   }
-  tft.print(buf);
   lockSound();
 }
 
@@ -404,6 +547,7 @@ void setup() {
   servoWrite(MIN_ANGLE);
   servoBegin();
   delay(500);
+  sweepAt = millis();
   Serial.println("# Portable Radar ready");
 }
 
@@ -411,27 +555,30 @@ void loop() {
   checkButton();
 
   int deg = MIN_ANGLE + idx * STEP;
-  servoWrite(deg);
-  delay(STEP_DELAY_MS);
+  // The servo was sent to this angle at the end of the last reading and has been moving while the
+  // screen drew, so only wait for whatever is left of its settling time.
+  while (millis() - servoAt < STEP_DELAY_MS) lockSound();
   lockSound();
   int d = readDistanceCm();
   dist[idx] = d;
+  servoWrite(MIN_ANGLE + (idx + dir) * STEP);   // send it on to the next angle now: it moves while we draw
+  servoAt = millis();
 
   Serial.print(deg);
   Serial.print(',');
   Serial.println(d);
 
-  // repaint the last step (this rubs out the old bright sweep line), then this step, then the new sweep line
-  int prev = idx - dir;
-  if (prev >= 0 && prev < STEPS) paintStep(prev);
+  // rub out the old bright sweep line, paint this step, then draw the new line
+  if (lineIdx >= 0) sweepLine(lineIdx, true);
   paintStep(idx);
-  tft.drawLine(CX, CY, px(deg, R), py(deg, R), COL_GREEN);
+  sweepLine(idx, false);
+  lineIdx = idx;
 
   blobFeed(deg, d);
   dropOldTracks();
   drawInfo(deg, d);
 
   idx += dir;
-  if (idx >= STEPS - 1) { idx = STEPS - 1; dir = -1; blobEnd(); }
-  if (idx <= 0) { idx = 0; dir = 1; blobEnd(); }
+  if (idx >= STEPS - 1) { idx = STEPS - 1; dir = -1; sweepDone(); }
+  if (idx <= 0) { idx = 0; dir = 1; sweepDone(); }
 }
