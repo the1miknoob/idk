@@ -541,7 +541,7 @@ void setup() {
   if (id == 0xD3D3) id = 0x9486;                    // some shields can't be read; this is the usual fix
   if (id == 0x0000 || id == 0xFFFF) id = 0x9341;    // couldn't tell: the ELEGOO 2.8" screen uses an ILI9341
   tft.begin(id);
-  tft.setRotation(1);              // landscape: 320 x 240
+  tft.setRotation(3);              // landscape: 320 x 240 (if the picture is upside down, use 1 instead of 3)
   drawFrame();
 
   servoWrite(MIN_ANGLE);
