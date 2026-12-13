@@ -92,7 +92,7 @@
     .pset-neon svg.pc.b { --pf: rgba(0,245,212,.14); --ps: #00f5d4; --pd: #00f5d4; filter: drop-shadow(0 0 3px #00f5d4) drop-shadow(0 0 6px rgba(0,245,212,.6)); }
     .caps svg.pc { width: 18px; height: 18px; margin-right: -5px; filter: none; stroke-width: 4; }
 
-    /* Tank army (Customize → Tank army): drawn vehicles instead of pieces, with the piece's symbol painted on */
+    /* Tank army (the 🪖 Tank army panel): drawn vehicles instead of pieces, with the piece's symbol painted on */
     svg.pc.tk { width: 96%; height: 96%; fill: var(--tb); stroke: var(--to); stroke-width: 1.7; filter: drop-shadow(0 2px 1.5px rgba(0,0,0,.45)); }
     svg.pc.tk .tt { fill: var(--tt); }
     svg.pc.tk .tw { fill: var(--tw); }
@@ -259,6 +259,12 @@
         </div>
 
         <div class="panel">
+          <div class="label" style="margin-top:0">🪖 Tank army <span style="font-weight:400">(chess pieces vs tanks)</span></div>
+          <div class="seg" data-seg="tanks"><button data-v="off">Off</button><button data-v="b">Black is tanks</button><button data-v="w">White is tanks</button><button data-v="both">Both</button></div>
+          <p class="label tank-key" style="font-weight:400;margin-bottom:0">Pawn = light tank · Knight = infantry vehicle · Bishop = rocket launcher · Rook = heavy tank · Queen = giant five-turret tank · King = command tank with a flag. Tanks follow normal chess rules, but they shoot what they capture.</p>
+        </div>
+
+        <div class="panel">
           <div class="label" style="margin-top:0">Play against</div>
           <div class="seg" data-seg="mode"><button data-v="ai">🤖 Computer</button><button data-v="friend">👥 A friend</button></div>
           <div id="ai-opts">
@@ -316,9 +322,6 @@
             <div class="themes" id="themes"></div>
             <div class="label">Pieces</div>
             <div class="seg" data-seg="pieces"><button data-v="classic">Classic</button><button data-v="flat">Flat</button><button data-v="wood">Wood</button><button data-v="neon">Neon</button><button data-v="glyph">Symbols</button><button data-v="letters">Letters</button></div>
-            <div class="label">🪖 Tank army <span style="font-weight:400">(chess pieces vs tanks)</span></div>
-            <div class="seg" data-seg="tanks"><button data-v="off">Off</button><button data-v="b">Black is tanks</button><button data-v="w">White is tanks</button><button data-v="both">Both</button></div>
-            <p class="label tank-key" style="font-weight:400;margin-bottom:0">Pawn = light tank · Knight = infantry vehicle · Bishop = rocket launcher · Rook = heavy tank · Queen = giant five-turret tank · King = command tank with a flag. Tanks follow normal chess rules, but they shoot what they capture.</p>
             <div class="label">Options</div>
             <label class="toggle">Show possible moves <input type="checkbox" data-opt="showMoves"></label>
             <label class="toggle">Show who's winning bar while playing <input type="checkbox" data-opt="evalBar"></label>
