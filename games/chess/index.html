@@ -92,6 +92,31 @@
     .pset-neon svg.pc.b { --pf: rgba(0,245,212,.14); --ps: #00f5d4; --pd: #00f5d4; filter: drop-shadow(0 0 3px #00f5d4) drop-shadow(0 0 6px rgba(0,245,212,.6)); }
     .caps svg.pc { width: 18px; height: 18px; margin-right: -5px; filter: none; stroke-width: 4; }
 
+    /* Tank army (Customize → Tank army): drawn vehicles instead of pieces, with the piece's symbol painted on */
+    svg.pc.tk { width: 96%; height: 96%; fill: var(--tb); stroke: var(--to); stroke-width: 1.7; filter: drop-shadow(0 2px 1.5px rgba(0,0,0,.45)); }
+    svg.pc.tk .tt { fill: var(--tt); }
+    svg.pc.tk .tw { fill: var(--tw); }
+    svg.pc.tk .ts { fill: var(--ts); }
+    svg.pc.tk .tl { fill: none; stroke: var(--to); stroke-width: 1.3; }
+    svg.pc.tk .th { fill: var(--to); stroke: none; }
+    svg.pc.tk .tf { fill: #e5484d; stroke: #7a1114; stroke-width: 1; }
+    svg.pc.tk .mk { fill: var(--tm); stroke: none; font-weight: 700; font-family: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", "Noto Sans Symbols 2", "Noto Sans Symbols", serif; text-anchor: middle; dominant-baseline: central; }
+    /* white army: winter camouflage; black army: dark olive (like the toy tanks) */
+    svg.pc.tk.w { --tb: #ebe8de; --ts: #c9c4b4; --tt: #57554e; --tw: #8f8c82; --to: #34322d; --tm: #34322d; }
+    svg.pc.tk.b { filter: drop-shadow(0 0 .8px rgba(255,255,255,.7)) drop-shadow(0 2px 1.5px rgba(0,0,0,.45)); --tb: #46562a; --ts: #33401d; --tt: #1c1f15; --tw: #5f6e43; --to: #101208; --tm: #f1efe4; }
+    .caps svg.pc.tk { width: 24px; height: 24px; margin-right: -6px; stroke-width: 2.2; }
+    .letters .pc.tk { border-radius: 0; aspect-ratio: auto; background: none !important; box-shadow: none !important; }
+
+    /* Tank effects: shots, explosions, smoke, dust */
+    .fx { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; border-radius: 10px; }
+    .fx > * { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+    .fx .flash { border-radius: 50%; background: radial-gradient(circle, #fff 0, #fff3b0 25%, #ffb020 50%, rgba(255,120,0,0) 72%); }
+    .fx .shell { height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,200,80,0), #ffd36b 55%, #fff); box-shadow: 0 0 6px #ffb020; }
+    .fx .boom { border-radius: 50%; background: radial-gradient(circle, #fff 0, #ffe98a 18%, #ff9a2a 40%, rgba(214,58,0,.75) 56%, rgba(120,30,0,0) 70%); }
+    .fx .spark { width: 6px; height: 6px; border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 6px #ff9a2a; }
+    .fx .smoke { border-radius: 50%; background: radial-gradient(circle, rgba(70,70,74,.75) 0, rgba(90,90,96,.5) 45%, rgba(110,110,118,0) 70%); }
+    .fx .dust { border-radius: 50%; background: radial-gradient(circle, rgba(150,120,80,.55) 0, rgba(150,120,80,0) 70%); }
+
     /* Board row: evaluation bar + board + arrows */
     .board-row { display: flex; gap: 8px; }
     .board-box { position: relative; flex: 1; min-width: 0; }
@@ -215,6 +240,7 @@
           <div class="board-box">
             <div class="board" id="board" role="grid" aria-label="Chess board"></div>
             <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+            <div class="fx" id="fx" aria-hidden="true"></div>
           </div>
         </div>
         <div class="player-bar"><div class="who" id="bottom-who"></div><div class="caps" id="bottom-caps"></div></div>
@@ -290,6 +316,9 @@
             <div class="themes" id="themes"></div>
             <div class="label">Pieces</div>
             <div class="seg" data-seg="pieces"><button data-v="classic">Classic</button><button data-v="flat">Flat</button><button data-v="wood">Wood</button><button data-v="neon">Neon</button><button data-v="glyph">Symbols</button><button data-v="letters">Letters</button></div>
+            <div class="label">🪖 Tank army <span style="font-weight:400">(chess pieces vs tanks)</span></div>
+            <div class="seg" data-seg="tanks"><button data-v="off">Off</button><button data-v="b">Black is tanks</button><button data-v="w">White is tanks</button><button data-v="both">Both</button></div>
+            <p class="label tank-key" style="font-weight:400;margin-bottom:0">Pawn = light tank · Knight = infantry vehicle · Bishop = rocket launcher · Rook = heavy tank · Queen = giant five-turret tank · King = command tank with a flag. Tanks follow normal chess rules, but they shoot what they capture.</p>
             <div class="label">Options</div>
             <label class="toggle">Show possible moves <input type="checkbox" data-opt="showMoves"></label>
             <label class="toggle">Show who's winning bar while playing <input type="checkbox" data-opt="evalBar"></label>
@@ -563,7 +592,7 @@
       classic: ['#f0d9b5', '#b58863'], green: ['#eeeed2', '#769656'], blue: ['#dee3e6', '#8ca2ad'], purple: ['#e8e0f5', '#8e6fc1'],
       coffee: ['#e3d0b0', '#7a5a3a'], pink: ['#ffe4ef', '#e58fb4'], ice: ['#e8f7ff', '#6fb3d9'], night: ['#4a4a5e', '#2a2a38'],
     };
-    const DEF = { mode: 'ai', level: 'easy', side: 'w', theme: 'green', pieces: 'classic', showMoves: true, coords: true, sound: true, autoFlip: false, evalBar: false, arrows: true };
+    const DEF = { mode: 'ai', level: 'easy', side: 'w', theme: 'green', pieces: 'classic', tanks: 'off', showMoves: true, coords: true, sound: true, autoFlip: false, evalBar: false, arrows: true };
     let S = { ...DEF, ...store.get('chess-settings', {}) };
     const saveS = () => store.set('chess-settings', S);
     let stats = store.get('chess-stats', {});
@@ -577,12 +606,74 @@
 
     // Original piece drawings (viewBox 0 0 100 100): body uses --pf, outline --ps, details --pd
     const PIECE_SVG = {"p": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M50 14a13 13 0 0 1 8.2 23.1C63 40 64 43 62.5 46H37.5C36 43 37 40 41.8 37.1A13 13 0 0 1 50 14Z\"/><path d=\"M39 49h22c0 9 6 17 11 28H28c5-11 11-19 11-28Z\"/>", "n": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M69 77H31c0-11 5-17 12-23-5-1-10 1-15 4-4 2-8-1-7-5 3-9 10-16 15-22l-1-11 7 5 4-8 4 9c13 3 22 16 21 32-.5 8-2 13-2 19Z\"/><circle cx=\"42\" cy=\"33\" r=\"2.6\" class=\"f\"/><path d=\"M52 30c7 3 11 10 11 19\" class=\"d\"/>", "b": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><circle cx=\"50\" cy=\"11\" r=\"5\"/><path d=\"M50 17c11 9 17 19 15 30-1 4-3 6-5 7H40c-2-1-4-3-5-7-2-11 4-21 15-30Z\"/><path d=\"M55 28 45 42\" class=\"d\"/><path d=\"M40 57h20c0 8 5 13 10 20H30c5-7 10-12 10-20Z\"/>", "r": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M27 16h10v7h7v-7h12v7h7v-7h10v17l-6 6H33l-6-6Z\"/><path d=\"M34 42h32l-3 35H37Z\"/><path d=\"M31 39h38\" class=\"d\"/>", "q": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><circle cx=\"23\" cy=\"27\" r=\"4.5\"/><circle cx=\"38\" cy=\"19\" r=\"4.5\"/><circle cx=\"50\" cy=\"15\" r=\"4.5\"/><circle cx=\"62\" cy=\"19\" r=\"4.5\"/><circle cx=\"77\" cy=\"27\" r=\"4.5\"/><path d=\"M24 31l11 25 3-32 12 29 12-29 3 32 11-25-6 34H30Z\"/><path d=\"M30 65h40l-3 12H33Z\"/><path d=\"M31 71h38\" class=\"d\"/>", "k": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M46.5 7h7v7h6v6h-6v9h-7v-9h-6v-6h6Z\"/><path d=\"M50 33c4-7 11-10 17-8 9 3 10 14 5 22-3 5-6 9-7 17H35c-1-8-4-12-7-17-5-8-4-19 5-22 6-2 13 1 17 8Z\"/><path d=\"M50 33v31\" class=\"d\"/><path d=\"M33 64h34l-2 13H35Z\"/><path d=\"M34 70h32\" class=\"d\"/>"};
+    // Tank army drawings (viewBox 0 0 100 100, side view, facing right; black's are mirrored to face left).
+    // Classes: tt tracks, tw wheels, ts shade, tl lines, th hubs, tf flag; the body uses the svg's fill.
+    const WHEELS = (xs, y, r) => xs.map(x => `<circle class="tw" cx="${x}" cy="${y}" r="${r}"/><circle class="th" cx="${x}" cy="${y}" r="${(r * .28).toFixed(1)}"/>`).join('');
+    const TANK_SVG = {
+      // pawn: a small light tank
+      p: `<rect class="tt" x="13" y="65" width="72" height="20" rx="10"/>${WHEELS([24, 36.5, 49, 61.5, 74], 75, 6.2)}
+        <path d="M10 66 L14 55 H70 L87 62 L86 66 Z"/>
+        <rect class="ts" x="63" y="45.5" width="27" height="4.2" rx="1.6"/>
+        <path d="M32 55 L35 44 Q36 40 40 40 H57 Q62 40 63.5 44 L66 55 Z"/>
+        <rect x="41" y="36.3" width="9" height="4.2" rx="1.6"/>`,
+      // knight: an infantry fighting vehicle (fast, with a long sloped nose)
+      n: `<rect class="tt" x="9" y="69" width="80" height="15" rx="7.5"/>${WHEELS([18, 30, 42, 54, 66, 78], 76.5, 5.2)}
+        <path d="M7 70 L9 57 H55 L93 66 L91 70 Z"/>
+        <path class="tl" d="M63 60.5 L66.5 69 M72 62.5 L74.5 69 M81 64.5 L82.5 69"/>
+        <rect class="ts" x="54" y="50.8" width="30" height="2.8" rx="1.1"/>
+        <path d="M35 57 L38.5 48.5 H52.5 L56.5 57 Z"/>
+        <rect class="ts" x="40" y="44" width="12" height="3.6" rx="1.6"/>
+        <rect class="ts" x="12" y="60" width="7" height="7" rx="1"/>`,
+      // bishop: a rocket launcher (its rails point diagonally, like a bishop moves)
+      b: `<rect class="tt" x="14" y="68" width="68" height="17" rx="8.5"/>${WHEELS([24, 35.5, 47, 58.5, 70], 76.5, 5.6)}
+        <g transform="rotate(-34 40 52)">
+          <path class="ts" d="M82 44.5 l6 2.2 -6 2.2 Z M82 49.5 l6 2.2 -6 2.2 Z M82 54.5 l6 2.2 -6 2.2 Z"/>
+          <rect x="18" y="43" width="65" height="14" rx="2"/>
+          <path class="tl" d="M21 48 H82 M21 52.5 H82"/>
+        </g>
+        <path class="ts" d="M29 58 L37 45.5 L43 47 L37 58 Z"/>
+        <path d="M11 68 L14 57 H70 L85 63 L84 68 Z"/>`,
+      // rook: a heavy tank with a tall box turret (a castle on tracks)
+      r: `<rect class="tt" x="9" y="67" width="82" height="18" rx="9"/>${WHEELS([19, 31, 43, 55, 67, 79], 76, 5.6)}
+        <path d="M7 67 L10 57 H76 L92 63 L91 67 Z"/>
+        <rect class="ts" x="70" y="33" width="19" height="8.5" rx="2"/>
+        <rect x="85.5" y="31" width="6" height="12.5" rx="1.8"/>
+        <path d="M27 57 V26 Q27 23 30 23 H65 Q68 23 69 26 L72 57 Z"/>
+        <rect x="33" y="18.5" width="13" height="5" rx="1.6"/>
+        <path class="tl" d="M28 51 H71.4"/>
+        <circle class="th" cx="31.5" cy="27.5" r="1.1"/><circle class="th" cx="64" cy="27.5" r="1.1"/><circle class="th" cx="31.5" cy="47" r="1.1"/><circle class="th" cx="66" cy="47" r="1.1"/>`,
+      // queen: a giant tank with five turrets (the strongest piece)
+      q: `<rect class="tt" x="5" y="69" width="90" height="15" rx="7.5"/>${WHEELS([13.5, 24, 34.5, 45, 55.5, 66, 76.5, 87], 76.8, 4.4)}
+        <path class="ts" d="M5 61 H95 V70 Q95 72 93 72 H7 Q5 72 5 70 Z"/>
+        <path class="tt" d="M14 66.5 h5 v2.4 h-5 Z M30 66.5 h5 v2.4 h-5 Z M46 66.5 h5 v2.4 h-5 Z M62 66.5 h5 v2.4 h-5 Z M78 66.5 h5 v2.4 h-5 Z"/>
+        <path d="M4 61 L6 52 H83 L96 57 L96 61 Z"/>
+        <rect class="ts" x="2.5" y="47.8" width="10" height="2.4" rx="1"/>
+        <path d="M10 52 L11.5 45 H23 L25 52 Z"/>
+        <rect class="ts" x="80" y="47.6" width="13.5" height="2.6" rx="1"/>
+        <path d="M68 52 L69.5 45 H80 L82 52 Z"/>
+        <rect class="ts" x="62" y="41.3" width="33" height="3.8" rx="1.4"/>
+        <path d="M34 52 L36 39 Q37 35 41 35 H58 Q62 35 63 39 L65 52 Z"/>
+        <path class="tl" d="M35 33 Q49.5 26.5 64 33 M38.5 31 V35 M60.5 31 V35"/>`,
+      // king: the command tank, with a long gun and a flag
+      k: `<rect class="tt" x="9" y="67" width="80" height="18" rx="9"/>${WHEELS([19, 31, 43, 55, 67, 79], 76, 5.6)}
+        <path class="tl" d="M33.5 40 L27 6.5" style="stroke-width:1.6"/>
+        <path class="tf" d="M27.6 7.5 L45 12 L29 17 Z"/>
+        <path d="M7 67 L10 56 H72 L90 62 L89 67 Z"/>
+        <rect class="ts" x="67" y="44.2" width="27" height="3.9" rx="1.4"/>
+        <rect x="91" y="42.6" width="6.5" height="7" rx="1.4"/>
+        <path d="M28 56 Q29 40 48 38.5 Q64 38 69 48 L71 56 Z"/>
+        <rect x="37" y="34.2" width="10" height="5.5" rx="2"/>`,
+    };
+    // where each vehicle's chess symbol is painted: [x, y, size]
+    const TANK_MARK = { p: [49.5, 48, 14], n: [31, 63.5, 11.5], b: [52, 62.5, 10.5], r: [48.5, 38.5, 23], q: [49.5, 44, 13.5], k: [49.5, 48.5, 15] };
+
     document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4d4da"/></linearGradient>
       <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a55"/><stop offset="1" stop-color="#15151a"/></linearGradient>
       <linearGradient id="gww" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9c6"/><stop offset="1" stop-color="#d9b27a"/></linearGradient>
       <linearGradient id="gwb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a30"/><stop offset="1" stop-color="#4a2a12"/></linearGradient>
       ${Object.entries(PIECE_SVG).map(([t, d]) => `<symbol id="p-${t}" viewBox="0 0 100 100">${d}</symbol>`).join('')}
+      ${Object.entries(TANK_SVG).map(([t, d]) => `<symbol id="t-${t}" viewBox="0 0 100 100">${d}</symbol>`).join('')}
     </defs></svg>`);
 
     function newGame(fromSave) {
@@ -610,7 +701,7 @@
     }
     const cur = () => game.positions[game.positions.length - 1];
     const lastMove = () => game.moves.length ? game.moves[game.moves.length - 1].m : null;
-    const humanTurn = () => !game.over && !thinking && (game.mode === 'friend' || cur().turn === game.human);
+    const humanTurn = () => !game.over && !thinking && !firing && (game.mode === 'friend' || cur().turn === game.human);
 
     function save() {
       store.set('chess-game', {
@@ -620,17 +711,34 @@
       });
     }
 
+    // A tank that captures fires at its target first, then drives onto the square
+    let firing = false;
     function play(m) {
+      if (m.captured && isTank(m.piece) && !firing && S.tanks !== 'off') {
+        const g = game;
+        firing = true; selected = -1; targets = []; render();
+        const delay = fireShot(m);
+        setTimeout(() => { firing = false; if (game === g) playNow(m, true); }, delay);
+        return;
+      }
+      playNow(m, false);
+    }
+    function playNow(m, fired) {
       const pos = cur(), legal = legalMoves(pos);
       const san = toSAN(pos, m, legal);
       game.moves.push({ m, san });
       game.positions.push(makeMove(pos, m));
       selected = -1; targets = []; hintMove = null; viewIndex = null;
-      sound(m.captured ? 'capture' : 'move', san.includes('+') || san.includes('#'));
+      const check = san.includes('+') || san.includes('#');
+      if (fired) { if (check) sound('none', true); }
+      else if (m.captured && isTank(m.captured)) { sound('boom', check); }
+      else if (isTank(m.piece)) sound('tank', check);
+      else sound(m.captured ? 'capture' : 'move', check);
       checkEnd(false);
       if (game.mode === 'friend' && S.autoFlip && !game.over) flipped = cur().turn === 'b';
       render();
       save();
+      afterFx(m, fired);
       maybeComputer();
     }
 
@@ -694,8 +802,17 @@
 
     // ---------- Rendering ----------
     const drawnPieces = () => !['glyph', 'letters'].includes(S.pieces);
+    const tankSide = c => S.tanks === 'both' || S.tanks === c;
+    const isTank = p => !!p && tankSide(colorOf(p));
+    // A vehicle from the tank army (black's face left, white's face right), with its chess symbol painted on
+    function tankHTML(c, t) {
+      const [x, y, size] = TANK_MARK[t], mx = c === 'b' ? 100 - x : x;
+      return `<svg class="pc tk ${c}" viewBox="0 0 100 100"><use href="#t-${t}"${c === 'b' ? ' transform="matrix(-1 0 0 1 100 0)"' : ''}/>` +
+        `<text class="mk" x="${mx}" y="${y}" font-size="${size}">${GLYPH[t]}\uFE0E</text></svg>`;
+    }
     function pieceHTML(p) {
       const c = colorOf(p), t = p.toLowerCase();
+      if (tankSide(c)) return tankHTML(c, t);
       if (drawnPieces()) return `<svg class="pc ${c}" viewBox="0 0 100 100"><use href="#p-${t}"/></svg>`;
       const txt = S.pieces === 'letters' ? (t === 'n' ? 'N' : t.toUpperCase()) : GLYPH[t] + '\uFE0E';
       return `<span class="pc ${c}">${txt}</span>`;
@@ -803,11 +920,78 @@
       let out = '';
       for (const t of ['q', 'r', 'b', 'n', 'p']) {
         const missing = Math.max(0, start[t] - count(t));
-        for (let k = 0; k < missing; k++) out += drawnPieces() ? `<svg class="pc ${opp}" viewBox="0 0 100 100"><use href="#p-${t}"/></svg>` : GLYPH[t] + '\uFE0E';
+        for (let k = 0; k < missing; k++) out += tankSide(opp) ? tankHTML(opp, t) : drawnPieces() ? `<svg class="pc ${opp}" viewBox="0 0 100 100"><use href="#p-${t}"/></svg>` : GLYPH[t] + '\uFE0E';
       }
       const mat = c => b.reduce((s, p) => s + (p && colorOf(p) === c ? VALUE[p.toLowerCase()] : 0), 0);
       const diff = Math.round((mat(col) - mat(opp)) / 100);
       return `<span>${out}</span>${diff > 0 ? `<span class="adv">+${diff}</span>` : ''}`;
+    }
+
+    // ---------- Tank effects ----------
+    const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function sqCenter(i) {   // a square's middle, in pixels inside the board
+      const v = flipped ? 63 - i : i, size = $('board').clientWidth / 8;
+      return { x: ((v & 7) + .5) * size, y: ((v >> 3) + .5) * size, size };
+    }
+    function fxEl(cls, x, y, w, h) {
+      const el = document.createElement('div');
+      el.className = cls;
+      el.style.width = w + 'px'; el.style.height = (h || w) + 'px';
+      el.style.transform = `translate(${x - w / 2}px, ${y - (h || w) / 2}px)`;
+      $('fx').appendChild(el);
+      return el;
+    }
+    const gone = (el, a) => { a.onfinish = () => el.remove(); return a; };
+    // the tank's gun flashes and a shell flies to the target; returns how long until the move is made
+    function fireShot(m) {
+      const capSq = m.flag === 'ep' ? m.to + (colorOf(m.piece) === 'w' ? 8 : -8) : m.to;
+      const a = sqCenter(m.from), b = sqCenter(capSq), s = a.size;
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+      sound('cannon');
+      const mx = a.x + ux * s * .42, my = a.y + uy * s * .42;   // the end of the gun
+      const fl = fxEl('flash', mx, my, s * .9);
+      gone(fl, fl.animate([{ transform: fl.style.transform + ' scale(.3)', opacity: 1 }, { transform: fl.style.transform + ' scale(1.25)', opacity: 0 }], { duration: 220, easing: 'ease-out' }));
+      const flight = Math.min(260, 90 + len / s * 35);
+      const sh = fxEl('shell', 0, 0, s * .7, 4);
+      const ang = Math.atan2(dy, dx), at = (x, y) => `translate(${x}px, ${y - 2}px) rotate(${ang}rad) translateX(${-s * .7}px)`;
+      sh.style.transformOrigin = '0 50%';
+      gone(sh, sh.animate([{ transform: at(mx, my), opacity: 1 }, { transform: at(b.x, b.y), opacity: 1 }], { duration: flight, easing: 'linear' }));
+      setTimeout(() => { explode(capSq, true); sound('boom'); }, flight);
+      return flight + 230;
+    }
+    // a blast, sparks and smoke on a square (big: a hit; otherwise a tank that was captured)
+    function explode(i, big) {
+      const { x, y, size: s } = sqCenter(i);
+      const bm = fxEl('boom', x, y, s * (big ? 1.5 : 1.25));
+      gone(bm, bm.animate([{ transform: bm.style.transform + ' scale(.2)', opacity: 1 }, { transform: bm.style.transform + ' scale(1)', opacity: .9, offset: .45 }, { transform: bm.style.transform + ' scale(1.15)', opacity: 0 }], { duration: 520, easing: 'ease-out' }));
+      if (calm()) return;
+      for (let k = 0; k < 9; k++) {
+        const ang = Math.random() * Math.PI * 2, d = s * (.45 + Math.random() * .55);
+        const sp = fxEl('spark', x, y, 6);
+        const t0 = sp.style.transform;
+        gone(sp, sp.animate([{ transform: t0, opacity: 1 }, { transform: `translate(${x - 3 + Math.cos(ang) * d}px, ${y - 3 + Math.sin(ang) * d + s * .15}px)`, opacity: 0 }], { duration: 380 + Math.random() * 260, easing: 'cubic-bezier(.2,.7,.4,1)' }));
+      }
+      for (let k = 0; k < 4; k++) {
+        const ox = (Math.random() - .5) * s * .5, w = s * (.55 + Math.random() * .35);
+        const sm = fxEl('smoke', x + ox, y, w);
+        const t0 = sm.style.transform;
+        gone(sm, sm.animate([{ transform: t0 + ' scale(.4)', opacity: 0 }, { transform: t0 + ' scale(1)', opacity: .9, offset: .25 }, { transform: `translate(${x + ox - w / 2 + (Math.random() - .5) * s * .3}px, ${y - w / 2 - s * .7}px) scale(1.6)`, opacity: 0 }], { duration: 1100 + k * 180, delay: 120 + k * 60, easing: 'ease-out', fill: 'backwards' }));
+      }
+      const box = $('board').parentElement;
+      box.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'translate(-2px,-1px)' }, { transform: 'translate(0,0)' }], { duration: 260 });
+    }
+    // after a move: a captured tank blows up; a tank leaves a puff of dust behind it
+    function afterFx(m, fired) {
+      if (S.tanks === 'off' || fired) return;
+      if (m.captured && isTank(m.captured)) explode(m.flag === 'ep' ? m.to + (colorOf(m.piece) === 'w' ? 8 : -8) : m.to, false);
+      else if (isTank(m.piece) && !calm()) {
+        const { x, y, size: s } = sqCenter(m.from);
+        for (let k = 0; k < 3; k++) {
+          const d = fxEl('dust', x + (k - 1) * s * .25, y + s * .25, s * .45);
+          const t0 = d.style.transform;
+          gone(d, d.animate([{ transform: t0 + ' scale(.5)', opacity: .9 }, { transform: t0 + ' translateY(-6px) scale(1.4)', opacity: 0 }], { duration: 600 + k * 80, easing: 'ease-out' }));
+        }
+      }
     }
 
     // ---------- Input ----------
@@ -835,7 +1019,7 @@
       newGame();
     });
     $('undo').addEventListener('click', () => {
-      if (thinking || !game.moves.length) return;
+      if (thinking || firing || !game.moves.length) return;
       let n = 1;
       if (game.mode === 'ai') {
         // go back to the human's turn
@@ -1113,6 +1297,16 @@
         if (kind === 'move') tone(420, 0, 0.09, 0.25);
         if (kind === 'capture') { tone(300, 0, 0.12, 0.3); tone(180, 0.03, 0.12, 0.2); }
         if (check) tone(760, 0.08, 0.15, 0.15, 'sine');
+        if (kind === 'tank') { tone(110, 0, 0.16, 0.22, 'sawtooth'); tone(82, 0.04, 0.18, 0.18, 'square'); }
+        if (kind === 'cannon' || kind === 'boom') {
+          // a burst of noise through a low filter, with a deep thump under it
+          const len = kind === 'boom' ? 0.9 : 0.35, buf = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate), d = buf.getChannelData(0);
+          for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / d.length, kind === 'boom' ? 2.2 : 3.5);
+          const src = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = ac.createGain();
+          src.buffer = buf; lp.type = 'lowpass'; lp.frequency.value = kind === 'boom' ? 900 : 1800; g.gain.value = kind === 'boom' ? 0.55 : 0.4;
+          src.connect(lp).connect(g).connect(ac.destination); src.start();
+          tone(kind === 'boom' ? 55 : 90, 0, kind === 'boom' ? 0.5 : 0.2, 0.5, 'sine');
+        }
         if (kind === 'end') { tone(523, 0, 0.2, 0.2, 'sine'); tone(659, 0.15, 0.2, 0.2, 'sine'); tone(784, 0.3, 0.35, 0.2, 'sine'); }
       } catch (e) {}
     }
