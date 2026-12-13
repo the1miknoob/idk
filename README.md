@@ -4,7 +4,7 @@ My personal website, built with HTML, CSS and JavaScript and hosted on GitHub Pa
 Live at: https://the1miknoob.github.io/idk/
 
 ## What's inside
-- **Games** (`games/`): Block Pop, Merge Drop, Word Hunt, Night Swarm, Sky Hop, Snake, 2048, Reaction Lab and Chess
+- **Games** (`games/`): Block Pop, Merge Drop, Word Hunt, Night Swarm, Sky Hop, Snake, 2048, Reaction Lab and Chess (Chess has a Tank army option in 🎨 Customize: one side, or both, becomes an army of tanks. Pawns are light tanks, knights infantry vehicles, bishops rocket launchers, rooks heavy tanks, the queen a giant five-turret tank and the king a command tank with a flag. They follow normal chess rules, but a tank shoots whatever it captures)
 - **Music Player** (`music-player/`): play your own songs with skins, visualizers and stickers
 - **Personal Dashboard** (`dashboard/`): clock, weather, to-dos, notes, focus timer and more
 - **World Watch** (`world-watch/`): a live world map with news, conflict zones, war news, earthquakes, storms, the space station, live news TV, markets and famous battles
