@@ -1,0 +1,321 @@
+// Chess vs Tanks: the rules and the computer player.
+// The wooden chess army starts on the left (like a chess set turned sideways) and a row of tanks waits on the right
+// edge, facing it, like in the photo. Chess pieces move like in chess and attack a tank by moving onto it; a tank
+// takes several hits. Each turn the tank army picks ONE vehicle, which either drives or fires. Tanks win by
+// destroying the chess king; the chess army wins by destroying every tank.
+(function (root) {
+  'use strict';
+  const N = 8;
+  const at = (x, y) => y * N + x;
+  const xy = i => [i % N, Math.floor(i / N)];
+  const inside = (x, y) => x >= 0 && x < N && y >= 0 && y < N;
+  const DIRS = {
+    orth: [[1, 0], [-1, 0], [0, 1], [0, -1]],
+    diag: [[1, 1], [1, -1], [-1, 1], [-1, -1]],
+  };
+  DIRS.all = DIRS.orth.concat(DIRS.diag);
+  DIRS.fwd = [[-1, 0]];                       // straight ahead: the tanks face the chess army, on the left
+  DIRS.arc = [[-1, 0], [-1, -1], [-1, 1]];    // ahead and diagonally ahead
+
+  // ✏️ EDIT: the tank army, top to bottom along the right edge (like the 7 vehicles in the photo).
+  //   hp: hits it can take · move: squares it can drive in a turn (any direction) · crush: can run over pawns
+  //   gun: which way it shoots (orth = along rows and columns, diag = diagonally, all = both), how far, and
+  //        pierce: how many pieces in a row one shell goes through · indirect: rockets fly over everything
+  //   reload: turns it has to wait after firing
+  const TANKS = {
+    kat: { name: 'Katyusha', what: 'Rocket launcher', hp: 1, move: 1, crush: false, gun: { dirs: 'diag', min: 2, range: 4, indirect: true }, reload: 3, mark: '02',
+      about: 'Rockets fly over everything, diagonally, 2 to 4 squares away. Reloads for 3 turns.' },
+    kv: { name: 'KV-2', what: 'Heavy howitzer tank', hp: 3, move: 1, crush: true, gun: { dirs: 'orth', range: 3, pierce: 2 }, reload: 2, mark: '',
+      about: 'Its huge shell goes through the first piece and hits the one behind it. Up to 3 squares, in straight lines. Reloads for 2 turns.' },
+    t35: { name: 'T-35', what: 'Giant five-turret tank', hp: 3, move: 1, crush: true, gun: { dirs: 'all', range: 1 }, reload: 1, mark: '',
+      about: 'Five turrets: shoots anything right next to it, in any direction. Reloads for 1 turn.' },
+    is: { name: 'IS-2', what: 'Long-gun heavy tank', hp: 2, move: 1, crush: true, gun: { dirs: 'fwd', range: 4 }, reload: 2, mark: '',
+      about: 'Its long gun snipes straight ahead (to the left), up to 4 squares. Reloads for 2 turns.' },
+    bmp: { name: 'BMP', what: 'Fast infantry vehicle', hp: 1, move: 2, crush: false, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '345',
+      about: 'Fast. Shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+    t34a: { name: 'T-34-85', what: 'Upgraded medium tank', hp: 3, move: 2, crush: true, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '20',
+      about: 'Drives 2 squares. Shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+    t34b: { name: 'T-34', what: 'Medium tank', hp: 2, move: 2, crush: true, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '100',
+      about: 'Drives 2 squares. Shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+  };
+  const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
+  // ✏️ EDIT: how hard each chess piece hits a tank, and the chess army's back row (top to bottom)
+  const HIT = { p: 1, n: 2, b: 2, r: 3, q: 4, k: 2 };
+  const BACK = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+  const PIECE = { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
+  const MAX_PLIES = 300;   // after this many moves in total the battle ends in a ceasefire (a draw)
+  const QUIET_PLIES = 60;  // …and after this many moves in a row where nothing is hit
+
+  function start() {
+    const cells = new Array(N * N).fill(null);
+    let id = 1;
+    for (let y = 0; y < N; y++) {
+      cells[at(0, y)] = { s: 'c', t: BACK[y], id: id++ };
+      cells[at(1, y)] = { s: 'c', t: 'p', id: id++ };
+    }
+    TANK_ROWS.forEach((k, y) => { cells[at(7, y)] = { s: 't', k, hp: TANKS[k].hp, cd: 0, id: id++ }; });
+    return { cells, turn: 'c', ply: 0, quiet: 0, over: null };
+  }
+
+  // ---------- what each side can do ----------
+  // chess: { side:'c', kind:'move'|'attack', from, to }  (an attack that destroys the tank also moves onto its square)
+  function chessActions(st, from) {
+    const out = [], c = st.cells, u = c[from], [x, y] = xy(from);
+    const add = (tx, ty) => {
+      if (!inside(tx, ty)) return false;
+      const t = c[at(tx, ty)];
+      if (!t) { out.push({ side: 'c', kind: 'move', from, to: at(tx, ty) }); return true; }
+      if (t.s === 't') out.push({ side: 'c', kind: 'attack', from, to: at(tx, ty) });
+      return false;
+    };
+    const slide = dirs => dirs.forEach(([dx, dy]) => { for (let k = 1; k < N && add(x + dx * k, y + dy * k); k++); });
+    switch (u.t) {
+      case 'p': {   // pawns march to the right; they attack diagonally forward
+        if (inside(x + 1, y) && !c[at(x + 1, y)]) {
+          out.push({ side: 'c', kind: 'move', from, to: at(x + 1, y) });
+          if (x === 1 && !c[at(x + 2, y)]) out.push({ side: 'c', kind: 'move', from, to: at(x + 2, y) });
+        }
+        for (const dy of [-1, 1]) {
+          if (!inside(x + 1, y + dy)) continue;
+          const t = c[at(x + 1, y + dy)];
+          if (t && t.s === 't') out.push({ side: 'c', kind: 'attack', from, to: at(x + 1, y + dy) });
+        }
+        break;
+      }
+      case 'n': [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(([dx, dy]) => add(x + dx, y + dy)); break;
+      case 'b': slide(DIRS.diag); break;
+      case 'r': slide(DIRS.orth); break;
+      case 'q': slide(DIRS.all); break;
+      case 'k': DIRS.all.forEach(([dx, dy]) => add(x + dx, y + dy)); break;
+    }
+    return out;
+  }
+  // The squares a tank's gun hits from where it stands: [[first hit, second hit…], …] (only squares with chess pieces)
+  function gunTargets(cells, from, k) {
+    const g = TANKS[k].gun, [x, y] = xy(from), out = [];
+    for (const [dx, dy] of DIRS[g.dirs]) {
+      if (g.indirect) {
+        for (let d = g.min || 1; d <= g.range; d++) {
+          const tx = x + dx * d, ty = y + dy * d;
+          if (!inside(tx, ty)) break;
+          const t = cells[at(tx, ty)];
+          if (t && t.s === 'c') out.push([at(tx, ty)]);
+        }
+        continue;
+      }
+      const hits = [];
+      for (let d = 1; d <= g.range; d++) {
+        const tx = x + dx * d, ty = y + dy * d;
+        if (!inside(tx, ty)) break;
+        const t = cells[at(tx, ty)];
+        if (!t) continue;
+        if (t.s === 't') break;   // its own tanks are in the way
+        hits.push(at(tx, ty));
+        if (hits.length >= (g.pierce || 1)) break;
+      }
+      if (hits.length) out.push(hits);
+    }
+    return out;
+  }
+  // tank: { side:'t', kind:'move'|'crush'|'fire', from, to, hits:[squares] }
+  function tankActions(st, from) {
+    const out = [], c = st.cells, u = c[from], T = TANKS[u.k], [x, y] = xy(from);
+    for (const [dx, dy] of DIRS.all) {
+      for (let d = 1; d <= T.move; d++) {
+        const tx = x + dx * d, ty = y + dy * d;
+        if (!inside(tx, ty)) break;
+        const t = c[at(tx, ty)];
+        if (!t) { out.push({ side: 't', kind: 'move', from, to: at(tx, ty) }); continue; }
+        if (T.crush && t.s === 'c' && t.t === 'p') out.push({ side: 't', kind: 'crush', from, to: at(tx, ty), hits: [at(tx, ty)] });
+        break;
+      }
+    }
+    if (!u.cd) for (const hits of gunTargets(c, from, u.k)) out.push({ side: 't', kind: 'fire', from, to: hits[0], hits });
+    return out;
+  }
+  function actionsFrom(st, from) {
+    const u = st.cells[from];
+    if (!u || u.s !== st.turn || st.over) return [];
+    return u.s === 'c' ? chessActions(st, from) : tankActions(st, from);
+  }
+  function actions(st) {
+    if (st.over) return [];
+    const out = [];
+    for (let i = 0; i < N * N; i++) { const u = st.cells[i]; if (u && u.s === st.turn) out.push(...actionsFrom(st, i)); }
+    return out;
+  }
+
+  // ---------- doing it ----------
+  // Returns the new state and what happened: { destroyed: [{sq, unit}], damaged: [{sq, unit, dmg}], promoted }
+  function apply(st, a) {
+    const cells = st.cells.slice(), ev = { destroyed: [], damaged: [], promoted: false };
+    const mover = { ...cells[a.from] };
+    if (a.side === 'c') {
+      if (a.kind === 'attack') {
+        const tank = { ...cells[a.to] };
+        const dmg = HIT[mover.t];
+        tank.hp -= dmg;
+        if (tank.hp <= 0) {
+          ev.destroyed.push({ sq: a.to, unit: cells[a.to] });
+          cells[a.to] = mover; cells[a.from] = null;
+        } else {
+          ev.damaged.push({ sq: a.to, unit: tank, dmg });
+          cells[a.to] = tank;
+        }
+      } else { cells[a.to] = mover; cells[a.from] = null; }
+      const [tx] = xy(a.to);
+      if (mover.t === 'p' && cells[a.to] === mover && tx === N - 1) { mover.t = 'q'; ev.promoted = true; }
+    } else {
+      if (a.kind === 'fire') {
+        for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
+        cells[a.from] = mover;   // (its own copy, which starts reloading below)
+      } else {
+        if (a.kind === 'crush') ev.destroyed.push({ sq: a.to, unit: cells[a.to] });
+        cells[a.to] = mover; cells[a.from] = null;
+      }
+      // reloading: the tank that fired starts its wait; every other tank gets one turn closer to firing again
+      for (let i = 0; i < N * N; i++) {
+        const u = cells[i];
+        if (!u || u.s !== 't') continue;
+        if (u === mover && a.kind === 'fire') { mover.cd = TANKS[u.k].reload; continue; }
+        if (u.cd) cells[i] = { ...u, cd: u.cd - 1 };
+      }
+    }
+    const hit = ev.destroyed.length || ev.damaged.length;
+    const next = { cells, turn: st.turn === 'c' ? 't' : 'c', ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null };
+    next.over = result(next);
+    return { st: next, ev };
+  }
+  // how much of each army is left, in % (chess pieces by their value; tanks by their armor)
+  const START_C = 8 * 1 + 2 * 3 + 2 * 3 + 2 * 5 + 9;
+  function strength(st) {
+    let c = 0, t = 0, tMax = 0;
+    const PTS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+    for (const k of TANK_ROWS) tMax += TANKS[k].hp;
+    for (const u of st.cells) { if (!u) continue; if (u.s === 'c') c += PTS[u.t]; else t += u.hp; }
+    return { c: Math.min(100, Math.round(c / START_C * 100)), t: Math.round(t / tMax * 100) };
+  }
+  function result(st) {
+    let king = false, tanks = 0, army = 0;
+    for (const u of st.cells) { if (!u) continue; if (u.s === 't') tanks++; else if (u.t === 'k') king = true; else army++; }
+    if (!tanks) return { winner: 'c', why: 'Every tank is destroyed' };
+    if (!king) return { winner: 't', why: 'The king was destroyed' };
+    if (!army) return { winner: 't', why: 'The king was left all alone and surrendered' };
+    if (st.ply >= MAX_PLIES || st.quiet >= QUIET_PLIES) {
+      // ceasefire: the army with more of its strength left wins
+      const sc = strength(st), why = st.quiet >= QUIET_PLIES ? 'Ceasefire after 30 turns without a hit' : 'Ceasefire: the battle went on too long';
+      const more = `${why}. Chess army: ${sc.c}% left, tanks: ${sc.t}% left.`;
+      return sc.c === sc.t ? { winner: 'draw', why: more } : { winner: sc.c > sc.t ? 'c' : 't', why: more, ceasefire: true };
+    }
+    if (!actions({ ...st, over: null }).length) return { winner: st.turn === 'c' ? 't' : 'c', why: (st.turn === 'c' ? 'The chess army' : 'The tank army') + ' can\'t move' };
+    return null;
+  }
+
+  // ---------- the computer player ----------
+  const VALUE = { p: 100, n: 310, b: 330, r: 500, q: 900, k: 0 };
+  const tankValue = u => 160 + 170 * u.hp;
+  // Score from the chess army's side (bigger = better for chess)
+  function evaluate(st) {
+    if (st.over) return st.over.winner === 'c' ? 1e6 - st.ply : st.over.winner === 't' ? -1e6 + st.ply : 0;
+    let s = 0, kingSq = -1, army = 0;
+    const c = st.cells, tanks = [];
+    for (let i = 0; i < N * N; i++) {
+      const u = c[i];
+      if (!u) continue;
+      if (u.s === 'c') {
+        s += VALUE[u.t];
+        if (u.t === 'k') kingSq = i; else army++;
+      } else {
+        tanks.push(i);
+        s -= tankValue(u);
+        if (u.cd) s += 25 * u.cd;   // a reloading tank is less of a danger
+      }
+    }
+    const dist = (a, b) => Math.max(Math.abs(a % N - b % N), Math.abs(Math.floor(a / N) - Math.floor(b / N)));
+    // both armies push forward (bolder the longer nothing happens); tanks hunt the king harder as the chess army shrinks
+    const q = st.quiet || 0;
+    for (let i = 0; i < N * N; i++) {
+      const u = c[i];
+      if (!u) continue;
+      if (u.s === 'c') { if (u.t !== 'k') s += (i % N) * ((u.t === 'p' ? 12 : 6) + q * 1.5); }
+      else s += (i % N) * (16 + q * 2.5);
+    }
+    if (kingSq >= 0) { const w = 3 + (15 - army) * 0.9; for (const t of tanks) s += dist(t, kingSq) * w; }
+    // what's in danger: chess pieces in the line of fire of a loaded tank, and tanks a chess piece can hit
+    const threats = [];   // value of each shot a loaded tank could take now
+    let kingShot = false;
+    for (let i = 0; i < N * N; i++) {
+      const u = c[i];
+      if (!u || u.s !== 't' || u.cd) continue;
+      for (const hits of gunTargets(c, i, u.k)) {
+        let v = 0;
+        for (const h of hits) { if (c[h].t === 'k') kingShot = true; v += VALUE[c[h].t]; }
+        threats.push(v);
+      }
+    }
+    threats.sort((p, q) => q - p);
+    if (st.turn === 't') {
+      if (kingShot) return -1e6 + st.ply + 1;   // the tanks shoot the king next
+      s -= (threats[0] || 0) * 0.85;
+    } else {
+      let gain = 0;
+      for (let i = 0; i < N * N; i++) {
+        const u = c[i];
+        if (!u || u.s !== 'c') continue;
+        for (const a of chessActions(st, i)) {
+          if (a.kind !== 'attack') continue;
+          const t = c[a.to], dmg = HIT[u.t], v = 170 * Math.min(dmg, t.hp) + (t.hp <= dmg ? 160 : 0);
+          if (v > gain) gain = v;
+        }
+      }
+      // the chess army can save one piece (or hit back), but not everything that's in danger
+      if (kingShot) s -= 700;
+      s -= (kingShot ? (threats[0] || 0) : (threats[1] || 0)) * 0.45;
+      s += gain * 0.5;
+    }
+    return s;
+  }
+  // a quick guess at which actions are good, so the search looks at them first
+  function order(st, list) {
+    const c = st.cells;
+    const score = a => {
+      if (a.side === 't') { if (a.kind === 'fire' || a.kind === 'crush') return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
+      if (a.kind === 'attack') return 1000 + HIT[c[a.from].t] * 100 - VALUE[c[a.from].t] / 10;
+      return 0;
+    };
+    return list.map(a => [score(a), a]).sort((p, q) => q[0] - p[0]).map(p => p[1]);
+  }
+  function negamax(st, depth, alpha, beta, budget) {
+    const sign = st.turn === 'c' ? 1 : -1;
+    if (depth === 0 || st.over || budget.n <= 0) return sign * evaluate(st);
+    budget.n--;
+    let best = -Infinity;
+    for (const a of order(st, actions(st))) {
+      const v = -negamax(apply(st, a).st, depth - 1, -beta, -alpha, budget);
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) break;
+    }
+    return best === -Infinity ? sign * evaluate(st) : best;
+  }
+  // ✏️ EDIT: how far ahead each level looks, and how much it plays by feel (random wobble)
+  const LEVELS = { easy: { depth: 1, wobble: 140 }, medium: { depth: 2, wobble: 30 }, hard: { depth: 3, wobble: 0 } };
+  function bestAction(st, level, rnd) {
+    rnd = rnd || Math.random;
+    const L = LEVELS[level] || LEVELS.medium;
+    const list = order(st, actions(st));
+    if (!list.length) return null;
+    const budget = { n: 60000 };
+    let best = null, bestV = -Infinity, alpha = -Infinity;
+    for (const a of list) {
+      const v = -negamax(apply(st, a).st, L.depth - 1, -Infinity, -alpha + L.wobble, budget) + (L.wobble ? (rnd() - 0.5) * L.wobble : rnd() * 0.01);
+      if (v > bestV) { bestV = v; best = a; }
+      if (v > alpha) alpha = v;
+    }
+    return best;
+  }
+
+  const API = { strength, N, at, xy, TANKS, TANK_ROWS, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, apply, result, evaluate, bestAction, LEVELS };
+  root.CVT = API;
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
