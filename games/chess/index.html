@@ -910,7 +910,8 @@
       const st = stats[lvl] || { w: 0, l: 0, d: 0 };
       $('stats-level').textContent = lvl; $('st-w').textContent = st.w; $('st-d').textContent = st.d; $('st-l').textContent = st.l;
     }
-    const pieceName = p => ({ k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' })[p.toLowerCase()] + (colorOf(p) === 'w' ? ' (white)' : ' (black)');
+    const TANK_NAME = { k: 'command tank', q: 'five-turret tank', r: 'heavy tank', b: 'rocket launcher', n: 'infantry vehicle', p: 'light tank' };
+    const pieceName = p => ({ k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' })[p.toLowerCase()] + (colorOf(p) === 'w' ? ' (white' : ' (black') + (isTank(p) ? ', ' + TANK_NAME[p.toLowerCase()] : '') + ')';
 
     function capturedHTML(col, pos) {
       // pieces this side has captured = opponent pieces missing from the board
