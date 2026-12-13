@@ -256,7 +256,7 @@
     if (calm()) return;
     for (let k = 0; k < (big ? 14 : 9); k++) {
       const ang = Math.random() * Math.PI * 2, d = s * (.45 + Math.random() * (big ? .9 : .55));
-      const sp = fxEl(wood && k % 2 ? 'chip' : 'spark', x, y, wood && k % 2 ? 7 : 6, wood && k % 2 ? 4 : 6);
+      const sp = fxEl(wood && k % 2 ? 'splinter' : 'spark', x, y, wood && k % 2 ? 7 : 6, wood && k % 2 ? 4 : 6);
       const t0 = sp.style.transform;
       gone(sp, sp.animate([{ transform: t0, opacity: 1 }, { transform: `translate(${x - 3 + Math.cos(ang) * d}px, ${y - 3 + Math.sin(ang) * d + s * .2}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }], { duration: 420 + Math.random() * 300, easing: 'cubic-bezier(.2,.7,.4,1)' }));
     }
