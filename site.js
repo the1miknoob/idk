@@ -25,7 +25,7 @@
     ['🔢', '2048', 'games/2048/', 'tiles numbers puzzle', 'game', '#ca8a04', 'Slide the tiles to make 2048'],
     ['⚡', 'Reaction Lab', 'games/reaction-lab/', 'reaction time aim memory', 'game', '#ea580c', 'Test your reactions, aim and memory'],
     ['♟️', 'Chess', 'games/chess/', 'board strategy analysis', 'game', '#78716c', 'Play the computer or a friend'],
-    ['🪖', 'Chess vs Tanks', 'games/chess-vs-tanks/', 'tanks war army chess battle strategy shoot military', 'game', '#6e2229', 'Wooden chess pieces against a row of tanks'],
+    ['⚔️', 'Modified Chess', 'games/modified-chess/', 'chess vs tanks aircraft planes helicopter drones bomber war army battle strategy shoot military modes', 'game', '#6e2229', 'Chess pieces against tanks or aircraft'],
     ['⌨️', 'Typing Test', 'typing-test/', 'wpm speed keyboard', 'app', '#d97706', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#dc2626', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#22a35a', 'Can\'t decide? Let the wheel pick'],

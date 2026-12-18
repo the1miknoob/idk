@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <title>Modified Chess · Mikaeel</title>
+  <meta name="description" content="Modified Chess: chess pieces in battle. Modes: Chess vs Tanks and Chess vs Aircraft. Command either side against the computer or a friend.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    /* ✏️ EDIT: the board's colors (light wood and dark red, like the folding board in the photo) */
+    :root { --light: #e8c58d; --dark: #6e2229; --frame: #a8743f; --frame-dark: #7a4f26; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; align-items: start; }
+    @media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+    /* ---------- The board ---------- */
+    .board-wrap { width: min(100%, 640px); margin: 0 auto; }
+    .frame { padding: 10px; border-radius: 12px; background: linear-gradient(135deg, var(--frame), var(--frame-dark)); box-shadow: 0 14px 34px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.15); }
+    .board { position: relative; aspect-ratio: 1; border-radius: 4px; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    .squares, .clicks { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
+    .squares div { background: var(--light); position: relative; }
+    .squares div.dk { background: var(--dark); }
+    /* a light wood grain on the squares */
+    .squares div::before { content: ''; position: absolute; inset: 0; opacity: .14; background: repeating-linear-gradient(90deg, rgba(90,40,10,.6) 0 1px, transparent 1px 7px); }
+    .squares div.dk::before { opacity: .1; }
+    .squares div.danger::after { content: ''; position: absolute; inset: 0; background: rgba(255, 40, 40, .26); box-shadow: inset 0 0 0 1px rgba(255,60,60,.35); }
+    .squares div.from::after, .squares div.to::after { content: ''; position: absolute; inset: 0; background: rgba(255, 214, 60, .38); }
+    .squares div.sel::after { content: ''; position: absolute; inset: 0; background: rgba(110, 200, 255, .45); }
+
+    .units { position: absolute; inset: 0; pointer-events: none; }
+    .unit { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; display: grid; place-items: center;
+      transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%)); transition: transform .28s ease-in-out; }
+    .unit.tank { transition-duration: .42s; }
+    .unit svg { width: 90%; height: 90%; overflow: visible; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+    .unit.tank svg { width: 100%; height: 100%; }
+    /* wooden chess pieces */
+    svg.pc { fill: url(#wood); stroke: #4a2c12; stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; overflow: visible; }
+    svg.pc .d { fill: none; stroke: #4a2c12; stroke-width: 2.4; }
+    svg.pc .f { fill: #4a2c12; stroke: none; }
+    /* tanks (each vehicle sets its own colors) */
+    svg.tk { fill: var(--tb); stroke: var(--to, #15170f); stroke-width: 1.7; stroke-linejoin: round; overflow: visible; }
+    svg.tk .tt { fill: var(--tt); } svg.tk .tw { fill: var(--tw); } svg.tk .ts { fill: var(--ts); }
+    svg.tk .tl { fill: none; stroke: var(--to, #15170f); stroke-width: 1.3; } svg.tk .th { fill: var(--to, #15170f); stroke: none; }
+    svg.tk .mk { fill: var(--tm, #f1efe4); stroke: none; font: 700 9px "Space Grotesk", sans-serif; text-anchor: middle; dominant-baseline: central; letter-spacing: -.3px; }
+    .hp { position: absolute; left: 14%; right: 14%; bottom: 4%; display: flex; gap: 2px; }
+    .hp i { flex: 1; height: 5px; border-radius: 3px; background: #3fd16a; box-shadow: 0 0 0 1px rgba(0,0,0,.55); }
+    .hp i.gone { background: rgba(0,0,0,.45); }
+    .hp.low i:not(.gone) { background: #ffb02e; }
+    .reload { position: absolute; left: 3%; top: 3%; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 10px; background: rgba(20,20,24,.82); color: #ffd36b;
+      font: 700 11px/19px "Space Grotesk", sans-serif; text-align: center; }
+    .unit.hurt svg { animation: hurt .35s; }
+    @keyframes hurt { 30% { filter: brightness(2.2) drop-shadow(0 0 6px #ff7b2a); } }
+    .unit.threat::after { content: ''; position: absolute; inset: 6%; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255,60,60,.8); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 50% { opacity: .35; } }
+
+    .clicks button { position: relative; border: 0; padding: 0; background: none; cursor: pointer; }
+    .clicks button:focus-visible { outline: 3px solid #6ec8ff; outline-offset: -3px; }
+    .clicks button.dot::after { content: ''; position: absolute; left: 36%; top: 36%; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 20, 20, .35); }
+    .clicks button.hit::after, .clicks button.crush::after {
+      content: ''; position: absolute; inset: 7%; border-radius: 50%; border: 3px solid #ff3b3b; box-shadow: 0 0 10px rgba(255,59,59,.7);
+      background: radial-gradient(circle, transparent 46%, rgba(255,59,59,.2) 47%);
+    }
+    .clicks button.hit::before, .clicks button.crush::before { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; color: #ff3b3b; font: 700 26px/1 "Space Grotesk", sans-serif; z-index: 1; text-shadow: 0 0 4px #000; }
+    .clicks button.crush::before { content: '⛓'; font-size: 18px; }
+
+    .fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+    /* when a tank could either shoot a pawn or drive over it */
+    .choice { position: absolute; z-index: 8; display: flex; gap: 6px; padding: 6px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 10px 26px rgba(0,0,0,.35); transform: translate(-50%, -100%); white-space: nowrap; }
+    .choice button { border: 0; border-radius: 8px; padding: 7px 10px; font-weight: 700; cursor: pointer; background: var(--surface-2); }
+    .choice button:hover { background: var(--accent); color: var(--on-accent); }
+    .fx > * { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+    .fx .flash { border-radius: 50%; background: radial-gradient(circle, #fff 0, #fff3b0 25%, #ffb020 50%, rgba(255,120,0,0) 72%); }
+    .fx .shell { height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,200,80,0), #ffd36b 55%, #fff); box-shadow: 0 0 6px #ffb020; transform-origin: 0 50%; }
+    .fx .rocket { width: 10px; height: 4px; border-radius: 3px; background: linear-gradient(90deg, #ff7a1a, #fff4c2); box-shadow: 0 0 8px #ff9a2a; }
+    .fx .boom { border-radius: 50%; background: radial-gradient(circle, #fff 0, #ffe98a 18%, #ff9a2a 40%, rgba(214,58,0,.75) 56%, rgba(120,30,0,0) 70%); }
+    .fx .spark { width: 6px; height: 6px; border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 6px #ff9a2a; }
+    .fx .splinter { width: 7px; height: 4px; border-radius: 1px; background: #d9a65f; box-shadow: 0 0 0 1px rgba(80,40,10,.5); }
+    .fx .smoke { border-radius: 50%; background: radial-gradient(circle, rgba(60,60,64,.8) 0, rgba(80,80,86,.5) 45%, rgba(110,110,118,0) 70%); }
+    .fx .dust { border-radius: 50%; background: radial-gradient(circle, rgba(160,120,70,.6) 0, rgba(160,120,70,0) 70%); }
+    .fx .dmg { font: 700 18px "Space Grotesk", sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 2px 4px #000; white-space: nowrap; }
+    .shake { animation: shake .3s; }
+    @keyframes shake { 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, -1px); } 80% { transform: translate(2px, 1px); } }
+
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 4px 2px; font-weight: 700; }
+    .bar .army { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
+    .bar .army svg { width: 22px; height: 22px; }
+    .bar .army svg.tk { width: 30px; height: 30px; margin: -4px -2px; }
+    .bar .army .lost { opacity: .22; filter: grayscale(1); }
+
+    /* ---------- Side panel ---------- */
+    aside { display: flex; flex-direction: column; gap: 12px; }
+    .status { font-size: 18px; font-weight: 700; line-height: 1.3; display: flex; align-items: center; gap: 8px; min-height: 26px; }
+    .status .spin { width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: spin .8s linear infinite; display: none; flex: none; }
+    .status.thinking .spin { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .label { font-size: 13px; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
+    .label:first-child { margin-top: 0; }
+    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 10px; cursor: pointer; }
+    .info { display: flex; gap: 12px; align-items: flex-start; }
+    .info .pic { width: 64px; height: 64px; flex: none; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; }
+    .info .pic svg { width: 58px; height: 58px; overflow: visible; }
+    .info h3 { font-size: 16px; line-height: 1.25; }
+    .info p { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+    .info .stats { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .info .stats span { font-size: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+    .log { list-style: none; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; max-height: 190px; overflow: auto; }
+    .log li { padding: 4px 8px; border-radius: 8px; background: var(--surface-2); }
+    .log li.c { border-left: 3px solid #c99456; } .log li.t { border-left: 3px solid #5d7a3a; }
+    details summary { cursor: pointer; font-weight: 700; }
+    details ul { margin: 8px 0 0 18px; font-size: 13.5px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+
+    /* ---------- The air force: a shadow underneath, gentle bobbing, spinning rotors and propellers ---------- */
+    .unit.air::before { content: ''; position: absolute; left: 22%; right: 22%; bottom: 12%; height: 9%; border-radius: 50%; background: rgba(0,0,0,.3); filter: blur(2px); }
+    .unit.air svg { animation: bob 2.6s ease-in-out infinite; filter: drop-shadow(0 6px 3px rgba(0,0,0,.25)); }
+    .unit.air:nth-child(2n) svg { animation-delay: -1.3s; }
+    @keyframes bob { 50% { transform: translateY(-5%); } }
+    svg.tk .tf { fill: #c8333a; stroke: none; }
+    svg.tk .ty { fill: #e6b422; }
+    svg.tk .prop { fill: rgba(40,40,40,.28); stroke: none; animation: prop .12s linear infinite; }
+    svg.tk .rot { fill: none; stroke: #1b1c1f; stroke-linecap: round; transform-box: fill-box; transform-origin: center; animation: rotor .16s linear infinite; }
+    @keyframes prop { 50% { opacity: .35; } }
+    @keyframes rotor { 50% { transform: scaleX(.12); } }
+    .fx .bomb { border-radius: 45% 45% 50% 50%; background: radial-gradient(circle at 40% 35%, #6b6f66, #1e201c 70%); box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+
+    /* ---------- Tutorial ---------- */
+    .coach { background: var(--surface); border: 2px solid var(--accent); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+    .coach[hidden] { display: none; }
+    .coach-top { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .coach-top span { color: var(--muted); flex: 1; }
+    .coach-top button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; text-decoration: underline; }
+    .coach-bar { height: 5px; border-radius: 3px; background: var(--surface-2); margin: 6px 0 8px; overflow: hidden; }
+    .coach-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .3s; }
+    .coach h3 { font-size: 18px; line-height: 1.25; }
+    .coach p { font-size: 14.5px; margin-top: 3px; }
+    .coach-msg { font-size: 14px; font-weight: 700; color: var(--muted); margin-top: 6px; min-height: 20px; }
+    .coach-msg.ok { color: var(--good); }
+    .coach-msg.nudge { animation: nudge .4s; color: var(--bad); }
+    @keyframes nudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    .coach-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
+    .clicks button.glow { box-shadow: inset 0 0 0 4px #ffd23f, inset 0 0 18px rgba(255,210,63,.7); animation: glow 1s ease-in-out infinite; }
+    @keyframes glow { 50% { box-shadow: inset 0 0 0 4px rgba(255,210,63,.35), inset 0 0 8px rgba(255,210,63,.2); } }
+    body.tutorial #status-panel, body.tutorial #settings-panel { display: none; }
+    aside .coach { margin-bottom: 0; }
+    .mode-pill { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 5px 14px; font: 600 15px "Space Grotesk", sans-serif; cursor: pointer; }
+    .mode-pill:hover { border-color: var(--accent); }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+    .modes button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; }
+    .modes button .emo { font-size: 26px; }
+    .modes button b { font-size: 14px; }
+    .modes button.on { border-color: var(--accent); background: var(--accent-soft); }
+    .sides button.first { border: 2px solid var(--accent); background: var(--accent-soft); }
+
+    /* ---------- Overlays ---------- */
+    .stage { position: relative; }
+    .card { max-width: 420px; }
+    .sides { display: grid; gap: 8px; margin-top: 12px; }
+    .sides button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
+    .sides button:hover { border-color: var(--accent); }
+    .sides b { display: block; font-size: 16px; }
+    .sides small { color: var(--muted); font-size: 13px; }
+    .sides .emo { font-size: 28px; }
+    .end-stats { display: flex; gap: 10px; justify-content: center; margin: 4px 0 14px; flex-wrap: wrap; }
+    .end-stats div { background: var(--surface-2); border-radius: 10px; padding: 6px 12px; font-size: 13px; color: var(--muted); }
+    .end-stats b { display: block; font-size: 20px; color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="wrap wide">
+    <nav class="g-nav">
+      <a href="../">← All games</a>
+      <div class="right"><button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button><button class="icon-btn" data-theme-toggle aria-label="Toggle dark mode">🌙</button></div>
+    </nav>
+    <div class="g-title"><h1>⚔️ Modified Chess</h1><button class="mode-pill" id="mode-pill" type="button" title="Change the game mode"></button></div>
+
+    <div class="layout">
+      <div class="board-wrap stage" id="stage">
+        <div class="coach" id="coach" hidden aria-live="polite">
+          <div class="coach-top"><b>🎓 Tutorial</b><span id="coach-step"></span><button type="button" id="coach-exit">Exit</button></div>
+          <div class="coach-bar"><i id="coach-fill"></i></div>
+          <h3 id="coach-title"></h3>
+          <p id="coach-text"></p>
+          <div class="coach-msg" id="coach-msg"></div>
+          <div class="coach-btns" id="coach-btns"></div>
+        </div>
+        <div class="bar"><span id="top-name">Tank army</span><span class="army" id="tank-army"></span></div>
+        <div class="frame">
+          <div class="board" id="board">
+            <div class="squares" id="squares"></div>
+            <div class="units" id="units"></div>
+            <div class="clicks" id="clicks" role="grid" aria-label="Battlefield"></div>
+            <div class="fx" id="fx" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="bar"><span id="bottom-name">Chess army</span><span class="army" id="chess-army"></span></div>
+        <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+
+      <aside id="aside">
+        <div class="panel" id="status-panel">
+          <div class="status" id="status"><span class="spin"></span><span id="status-text">Your move</span></div>
+          <div class="sub" id="status-sub"></div>
+          <div class="btns">
+            <button class="btn primary" id="new">＋ New battle</button>
+            <button class="btn" id="undo">↶ Undo</button>
+          </div>
+        </div>
+
+        <div class="panel" id="info-panel">
+          <div class="info" id="info"></div>
+        </div>
+
+        <div class="panel" id="settings-panel">
+          <div class="label">Game mode</div>
+          <div class="seg" data-set="army"><button data-v="tanks">🪖 Chess vs Tanks</button><button data-v="air">✈️ Chess vs Aircraft</button></div>
+          <div class="label">You command</div>
+          <div class="seg" data-set="side"><button data-v="c">♟ Chess army</button><button data-v="t" id="enemy-side">🪖 Tanks</button><button data-v="2p">👥 Two players</button></div>
+          <div id="level-box">
+            <div class="label">Computer</div>
+            <div class="seg" data-set="level"><button data-v="easy">😊 Easy</button><button data-v="medium">🙂 Medium</button><button data-v="hard">😈 Hard</button></div>
+          </div>
+          <label class="toggle">Show where the enemy can shoot <input type="checkbox" id="danger"></label>
+          <p class="sub" style="margin-top:10px">A new side or level starts a new battle.</p>
+        </div>
+
+        <div class="panel">
+          <div class="label">Battle report</div>
+          <ul class="log" id="log"></ul>
+        </div>
+
+        <div class="panel">
+          <button class="btn" id="tutorial" style="width:100%;margin-bottom:12px">🎓 Tutorial: learn to play</button>
+          <details>
+            <summary>📖 How to play</summary>
+            <ul>
+              <li><b>Chess army</b> (wooden, on the left): moves like in chess. Pawns march to the right. Move onto a tank to hit it.</li>
+              <li><b>Hits:</b> pawn 1, knight 2, bishop 2, rook 3, king 2, queen 4. A hit that doesn't finish the tank leaves your piece where it was.</li>
+              <li><b>Tanks</b> (on the right): each turn, ONE tank either drives or fires. Each has its own gun, range and armor (the green bars), and must reload after firing.</li>
+              <li>Tanks face the chess army: most can't shoot backwards, so sneak around them. Heavy tanks run over pawns.</li>
+              <li><b>Chess vs Aircraft:</b> aircraft fly over everything. The bomber bombs every piece it flies over, the gunship only shoots up and down the board, and drones dive into a piece (both are destroyed).</li>
+              <li>The <b>tanks win</b> by destroying the king (or leaving him all alone). The <b>chess army wins</b> by destroying every tank.</li>
+              <li>The red squares show where a loaded tank or aircraft can hit right now. Tap any of them to see what it does.</li>
+            </ul>
+          </details>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../shared.js"></script>
+  <script src="rules.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
