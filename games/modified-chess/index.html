@@ -67,6 +67,15 @@
     .clicks button.dot.lay::after { background: #3d4037; box-shadow: 0 0 0 2px #ff3b2a; }
     .fx .beam.fire { border-radius: 40px 60% 60% 40px; background: linear-gradient(180deg, rgba(255,120,20,0) 0, #ff7a1a 22%, #ffd36b 50%, #ff7a1a 78%, rgba(255,120,20,0) 100%); box-shadow: 0 0 14px 4px rgba(255,120,30,.6); }
     svg.tk .tw2 { fill: var(--tw2, #8a8f7c); }
+    /* mountains and gas: rocks, gas clouds (above the pieces), puffs of gas, snow */
+    .squares div.g-rock, .gpic.g-rock { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cpath d=%22M8 84 L22 40 L36 30 L50 12 L64 28 L78 34 L92 84 Z%22 fill=%22%238a8d92%22 stroke=%22%233b3d42%22 stroke-width=%223%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M50 12 L60 26 L54 24 L50 32 L45 24 L40 28 Z M22 40 L30 44 L26 48 Z M78 34 L84 46 L76 42 Z%22 fill=%22%23f4f6fa%22 stroke=%22%233b3d42%22 stroke-width=%222%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M30 84 L44 50 L52 62 L60 84 M64 84 L72 60%22 fill=%22none%22 stroke=%22%235d6066%22 stroke-width=%222.4%22/%3E%3C/svg%3E"); background-size: 92%; background-position: center 70%; background-repeat: no-repeat; }
+    .clouds { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); pointer-events: none; }
+    .clouds div.gas, .gpic.g-gas { background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cg fill=%22%23a6d64a%22 fill-opacity=%22.62%22 stroke=%22%236f9a1e%22 stroke-opacity=%22.7%22 stroke-width=%222%22%3E%3Ccircle cx=%2230%22 cy=%2240%22 r=%2222%22/%3E%3Ccircle cx=%2262%22 cy=%2232%22 r=%2224%22/%3E%3Ccircle cx=%2270%22 cy=%2264%22 r=%2222%22/%3E%3Ccircle cx=%2238%22 cy=%2268%22 r=%2222%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2220%22/%3E%3C/g%3E%3C/svg%3E") center/118% no-repeat; }
+    .clouds div.gas { opacity: .85; animation: drift 3.2s ease-in-out infinite; }
+    .clouds div.gas.thin { opacity: .5; }
+    @keyframes drift { 50% { transform: translate(3%, -2%) scale(1.04); } }
+    .fx .puff { border-radius: 50%; background: radial-gradient(circle, rgba(180,225,90,.9), rgba(120,170,40,0) 70%); }
+    .fx .snow { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #e3e9f0 60%, #b8c3cf); box-shadow: 0 0 2px rgba(0,0,0,.35); }
     /* drones and paratroopers: jammed pieces, radio waves, parachutes, how many are aboard */
     .unit .jam { position: absolute; right: 2%; top: 0; font-size: 16px; line-height: 1; filter: drop-shadow(0 0 3px #39b6ff); animation: pulse 1s infinite; }
     .unit.chess.jammed svg { filter: drop-shadow(0 0 4px rgba(60,170,255,.9)) saturate(.5) brightness(.9); }
@@ -297,6 +306,8 @@
               <li><b>Chess vs Trenches:</b> pieces in a trench are safe from straight shots (only mortars can hit them), and units in a trench take 1 less damage. Barbed wire blocks your pieces: a pawn marching into it cuts it, and knights jump over it.</li>
               <li><b>Chess vs Drones:</b> swarm drones dive into a piece and explode, hitting the pieces next to it too (but never the king unless he's the target). A jammer truck jams a piece (⚡) so it can't move on your next turn, and a launcher truck keeps sending out new drones.</li>
               <li><b>Chess vs Paratroopers:</b> two transport planes each carry 3 paratroopers and drop them right next to themselves, anywhere on the board. Shoot a plane down and everyone still aboard is lost.</li>
+              <li><b>Chess vs Mountains:</b> rocks block your pieces and straight shots, but alpine troops climb onto them. You can still hit a unit up on a rock from next to it (for 1 less), and your piece stays where it is. Once per battle the avalanche team sweeps away every piece in the 3 squares below its rock.</li>
+              <li><b>Chess vs Gas:</b> gas mortars fire clouds that cover 5 squares for 2 turns. Pieces in a cloud can't move, and nobody can walk in, except the hazmat teams and the sealed CBRN vehicle.</li>
               <li><b>Chess vs Night Raid:</b> it's dark, and you can only see 2 squares around your own pieces. Special forces sneak, shoot from the shadows, blow things up and send in the dog.</li>
               <li><b>Chess vs Kaiju:</b> one giant monster, 2×2 squares, with 20 health. It stomps pawns flat (bigger pieces block it), breathes a 4-square beam when its back spikes glow, and swipes its tail at everything next to it. It's slow: you get 2 moves for each of its moves, until it gets angry at half health.</li>
               <li>The <b>tanks win</b> by destroying the king (or leaving him all alone). The <b>chess army wins</b> by destroying every tank.</li>
