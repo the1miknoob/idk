@@ -1,5 +1,6 @@
 // Chess vs Tanks (and Chess vs Aircraft): the rules and the computer player.
-// The wooden chess army starts on the left (like a chess set turned sideways) and a row of tanks waits on the right
+// (The rules count squares sideways: the chess army starts in columns 0-1 and the enemy in column 7. The page shows the
+// board upright, with the chess army at the bottom.) The wooden chess army starts on the left and a row of tanks waits on the right
 // edge, facing it, like in the photo. Chess pieces move like in chess and attack a tank by moving onto it; a tank
 // takes several hits. Each turn the tank army picks ONE vehicle, which either drives or fires. Tanks win by
 // destroying the chess king; the chess army wins by destroying every tank.
@@ -14,9 +15,9 @@
     diag: [[1, 1], [1, -1], [-1, 1], [-1, -1]],
   };
   DIRS.all = DIRS.orth.concat(DIRS.diag);
-  DIRS.fwd = [[-1, 0]];                       // straight ahead: the tanks face the chess army, on the left
+  DIRS.fwd = [[-1, 0]];                       // straight ahead: the tanks face the chess army (down the board on the screen)
   DIRS.arc = [[-1, 0], [-1, -1], [-1, 1]];    // ahead and diagonally ahead
-  DIRS.vert = [[0, -1], [0, 1]];              // up and down the board (out of an aircraft's side)
+  DIRS.vert = [[0, -1], [0, 1]];              // out of an aircraft's side (left and right on the screen)
 
   // ✏️ EDIT: the tank army, top to bottom along the right edge (like the 7 vehicles in the photo).
   //   hp: hits it can take · move: squares it can drive in a turn (any direction) · crush: can run over pawns
@@ -31,7 +32,7 @@
     t35: { name: 'T-35', what: 'Giant five-turret tank', hp: 3, move: 1, crush: true, gun: { dirs: 'all', range: 1 }, reload: 1, mark: '',
       about: 'Five turrets: shoots anything right next to it, in any direction. Reloads for 1 turn.' },
     is: { name: 'IS-2', what: 'Long-gun heavy tank', hp: 2, move: 1, crush: true, gun: { dirs: 'fwd', range: 4 }, reload: 2, mark: '',
-      about: 'Its long gun snipes straight ahead (to the left), up to 4 squares. Reloads for 2 turns.' },
+      about: 'Its long gun snipes straight ahead (down the board, at the chess army), up to 4 squares. Reloads for 2 turns.' },
     bmp: { name: 'BMP', what: 'Fast infantry vehicle', hp: 1, move: 2, crush: false, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '345',
       about: 'Fast. Shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
     t34a: { name: 'T-34-85', what: 'Upgraded medium tank', hp: 3, move: 2, crush: true, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '20',
@@ -45,24 +46,42 @@
     b17: { name: 'B-17', what: 'Heavy bomber', hp: 3, move: 1, fly: true, special: { kind: 'run', dirs: 'all', min: 2, max: 3 }, reload: 2, mark: '',
       about: 'Bombing run: flies 2 or 3 squares in a straight line and bombs every chess piece it passes over. Reloads for 2 turns.' },
     fighter: { name: 'Yak-3', what: 'Fighter plane', hp: 2, move: 4, fly: true, gun: { dirs: 'fwd', range: 3 }, reload: 1, mark: '7',
-      about: 'The fastest: flies up to 4 squares. Its guns shoot straight ahead (to the left), 3 squares. Reloads for 1 turn.' },
+      about: 'The fastest: flies up to 4 squares. Its guns shoot straight ahead (down the board), 3 squares. Reloads for 1 turn.' },
     heli: { name: 'Mi-24', what: 'Attack helicopter', hp: 2, move: 2, fly: true, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '',
       about: 'Hovers anywhere up to 2 squares away. Fires rockets in every direction, 2 squares. Reloads for 1 turn.' },
     gunship: { name: 'AC-130', what: 'Gunship', hp: 3, move: 1, fly: true, gun: { dirs: 'vert', range: 3 }, reload: 1, mark: '',
-      about: 'Its big guns stick out of its side: they shoot up and down the board, 3 squares, but never ahead. Reloads for 1 turn.' },
+      about: 'Its big guns stick out of its side: they shoot left and right across the board, 3 squares, but never ahead. Reloads for 1 turn.' },
     stuka: { name: 'Stuka', what: 'Dive bomber', hp: 2, move: 2, fly: true, gun: { dirs: 'all', min: 2, range: 3, indirect: true }, reload: 2, mark: '',
       about: 'Dives and drops a bomb 2 or 3 squares away in a straight line, over everything. Reloads for 2 turns.' },
     drone: { name: 'Drone 1', what: 'Kamikaze drone', hp: 1, move: 3, fly: true, special: { kind: 'dive', dirs: 'all', range: 3 }, reload: 0, mark: '1',
       about: 'Flies 3 squares. Dives into a chess piece up to 3 squares away in a straight line: both are destroyed.' },
     drone2: { name: 'Drone 2', what: 'Kamikaze drone', hp: 1, move: 3, fly: true, special: { kind: 'dive', dirs: 'all', range: 3 }, reload: 0, mark: '2',
       about: 'Flies 3 squares. Dives into a chess piece up to 3 squares away in a straight line: both are destroyed.' },
+
+    // ✏️ EDIT: the Kaiju (Chess vs Kaiju): one giant monster, 2×2 squares big.
+    //   Stomp: steps 1 square any way and crushes every piece where it steps. Atomic breath: a beam along one of its rows or
+    //   columns that destroys the first 2 pieces in the way. Tail swipe: hits every piece right next to it.
+    //   When it's down to half its health it's enraged and acts twice a turn.
+    kaiju: { name: 'Kaiju', what: 'Giant monster', hp: 24, move: 1, big: 2, rage: 0.5, mark: '',
+      boss: { breath: { pierce: 2, reload: 2 }, swipe: { reload: 2 } },
+      about: 'Stomps 1 square and crushes whatever it steps on. Atomic breath: a beam that destroys the first 2 pieces in its way (then 2 turns to recharge). Tail swipe: hits everything right next to it. At half health it gets angry and acts twice a turn!' },
   };
   const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
   // ✏️ EDIT: the enemy armies you can fight (their units, top to bottom along the right edge)
   const ARMIES = {
     tanks: { rows: TANK_ROWS, name: 'tanks', one: 'tank', army: 'The tank army', allGone: 'Every tank is destroyed' },
     air: { rows: ['b17', 'fighter', 'heli', 'gunship', 'stuka', 'drone', 'drone2'], name: 'aircraft', one: 'aircraft', army: 'The air force', allGone: 'Every aircraft is shot down' },
+    kaiju: { rows: ['kaiju'], place: [['kaiju', 6, 3]], name: 'the Kaiju', one: 'Kaiju', army: 'The Kaiju', allGone: 'The Kaiju is defeated!' },
   };
+  // The squares a unit covers (a big one covers big × big squares, from its top-left square `at`)
+  const foot = (atSq, big) => { if (!big) return [atSq]; const out = []; for (let dy = 0; dy < big; dy++) for (let dx = 0; dx < big; dx++) out.push(atSq + dx + dy * N); return out; };
+  const footOf = (u, i) => u.big ? foot(u.at, u.big) : [i];
+  // Every unit once (a big unit is in several squares but counts once, from its top-left square): [[square, unit], …]
+  function unitsOf(cells, side) {
+    const out = [];
+    for (let i = 0; i < N * N; i++) { const u = cells[i]; if (u && (!side || u.s === side) && (!u.big || u.at === i)) out.push([i, u]); }
+    return out;
+  }
   const armyOf = st => ARMIES[(st && st.army) || 'tanks'] || ARMIES.tanks;
   // ✏️ EDIT: how hard each chess piece hits a tank, and the chess army's back row (top to bottom)
   const HIT = { p: 1, n: 2, b: 2, r: 3, q: 4, k: 2 };
@@ -79,7 +98,13 @@
       cells[at(0, y)] = { s: 'c', t: BACK[y], id: id++ };
       cells[at(1, y)] = { s: 'c', t: 'p', id: id++ };
     }
-    ARMIES[army].rows.forEach((k, y) => { cells[at(7, y)] = { s: 't', k, hp: TANKS[k].hp, cd: 0, id: id++ }; });
+    if (ARMIES[army].place) {
+      for (const [k, x, y] of ARMIES[army].place) {
+        const T = TANKS[k], u = { s: 't', k, hp: T.hp, cd: 0, id: id++ };
+        if (T.big) { u.big = T.big; u.at = at(x, y); }
+        for (const c of foot(at(x, y), T.big)) cells[c] = u;
+      }
+    } else ARMIES[army].rows.forEach((k, y) => { cells[at(7, y)] = { s: 't', k, hp: TANKS[k].hp, cd: 0, id: id++ }; });
     return { cells, turn: 'c', ply: 0, quiet: 0, over: null, army };
   }
 
@@ -145,8 +170,10 @@
   }
   // Every way a loaded unit can hit chess pieces from where it is: [{ kind:'fire'|'run'|'dive', to, hits }]
   function strikes(cells, from, u) {
+    const T = TANKS[u.k];
+    if (T.big) return bossStrikes(cells, u);
     if (u.cd) return [];
-    const T = TANKS[u.k], out = [], [x, y] = xy(from);
+    const out = [], [x, y] = xy(from);
     if (T.gun) for (const hits of gunTargets(cells, from, u.k)) out.push({ kind: 'fire', to: hits[0], hits });
     const sp = T.special;
     if (sp) for (const [dx, dy] of DIRS[sp.dirs]) {
@@ -170,9 +197,47 @@
     }
     return out;
   }
+  // The Kaiju: stomps (any time), and atomic breath and tail swipe (when recharged)
+  function bossStrikes(cells, u) {
+    const T = TANKS[u.k], B = T.boss, big = u.big, [x, y] = xy(u.at), mine = foot(u.at, big), out = [];
+    // stomp: 1 square any way; the pieces where it steps are crushed (marks: the squares it steps onto)
+    for (const [dx, dy] of DIRS.all) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx + big > N || ny + big > N) continue;
+      const entered = foot(at(nx, ny), big).filter(c => !mine.includes(c));
+      if (entered.some(c => cells[c] && cells[c].s === 't')) continue;
+      const crushed = entered.filter(c => cells[c] && cells[c].s === 'c');
+      out.push({ kind: crushed.length ? 'stomp' : 'move', to: entered[0], anchor: at(nx, ny), marks: entered, hits: crushed.length ? crushed : undefined });
+    }
+    if (u.cd) return out;
+    // atomic breath: along each of its rows and columns, both ways; the first pieces in the way are destroyed
+    const rays = [];
+    for (let k = 0; k < big; k++) {
+      rays.push([x - 1, y + k, -1, 0], [x + big, y + k, 1, 0], [x + k, y - 1, 0, -1], [x + k, y + big, 0, 1]);
+    }
+    for (const [sx, sy, dx, dy] of rays) {
+      const hits = [];
+      for (let tx = sx, ty = sy; inside(tx, ty); tx += dx, ty += dy) {
+        const t = cells[at(tx, ty)];
+        if (t && t.s === 'c') { hits.push(at(tx, ty)); if (hits.length >= B.breath.pierce) break; }
+      }
+      if (hits.length) out.push({ kind: 'breath', to: hits[0], hits, ray: [sx, sy, dx, dy] });
+    }
+    // tail swipe: everything right next to it
+    const ring = [];
+    for (let ty = y - 1; ty <= y + big; ty++) for (let tx = x - 1; tx <= x + big; tx++) {
+      if (!inside(tx, ty) || mine.includes(at(tx, ty))) continue;
+      const t = cells[at(tx, ty)];
+      if (t && t.s === 'c') ring.push(at(tx, ty));
+    }
+    if (ring.length) out.push({ kind: 'swipe', to: ring[0], hits: ring });
+    return out;
+  }
   // tank or aircraft: { side:'t', kind:'move'|'crush'|'fire'|'run'|'dive', from, to, hits:[squares] }
   function tankActions(st, from) {
-    const out = [], c = st.cells, u = c[from], T = TANKS[u.k], [x, y] = xy(from);
+    const c = st.cells, u = c[from], T = TANKS[u.k];
+    if (T.big) return bossStrikes(c, u).map(sk => ({ side: 't', from: u.at, ...sk }));
+    const out = [], [x, y] = xy(from);
     for (const [dx, dy] of DIRS.all) {
       for (let d = 1; d <= T.move; d++) {
         const tx = x + dx * d, ty = y + dy * d;
@@ -190,12 +255,13 @@
   function actionsFrom(st, from) {
     const u = st.cells[from];
     if (!u || u.s !== st.turn || st.over) return [];
+    if (u.big) from = u.at;
     return u.s === 'c' ? chessActions(st, from) : tankActions(st, from);
   }
   function actions(st) {
     if (st.over) return [];
     const out = [];
-    for (let i = 0; i < N * N; i++) { const u = st.cells[i]; if (u && u.s === st.turn) out.push(...actionsFrom(st, i)); }
+    for (const [i] of unitsOf(st.cells, st.turn)) out.push(...actionsFrom(st, i));
     return out;
   }
 
@@ -206,15 +272,18 @@
     const mover = { ...cells[a.from] };
     if (a.side === 'c') {
       if (a.kind === 'attack') {
-        const tank = { ...cells[a.to] };
+        const orig = cells[a.to], tank = { ...orig }, all = footOf(orig, a.to);
         const dmg = HIT[mover.t];
         tank.hp -= dmg;
         if (tank.hp <= 0) {
-          ev.destroyed.push({ sq: a.to, unit: cells[a.to] });
+          ev.destroyed.push({ sq: a.to, unit: orig });
+          for (const c of all) cells[c] = null;
           cells[a.to] = mover; cells[a.from] = null;
         } else {
           ev.damaged.push({ sq: a.to, unit: tank, dmg });
-          cells[a.to] = tank;
+          for (const c of all) cells[c] = tank;
+          const T = TANKS[tank.k];
+          if (T.rage && tank.hp <= T.hp * T.rage && orig.hp > T.hp * T.rage) ev.rage = true;   // it just got angry
         }
       } else { cells[a.to] = mover; cells[a.from] = null; }
       const [tx] = xy(a.to);
@@ -226,6 +295,10 @@
       } else if (a.kind === 'run') {   // the bomber flies on, and the pieces it passed over are bombed
         for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
         cells[a.to] = mover; cells[a.from] = null;
+      } else if (TANKS[mover.k].big) {   // the Kaiju: stomps (moving), or breathes / swipes (staying where it is)
+        for (const h of a.hits || []) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
+        if (a.anchor !== undefined) { for (const c of foot(mover.at, mover.big)) cells[c] = null; mover.at = a.anchor; }
+        for (const c of foot(mover.at, mover.big)) cells[c] = mover;
       } else if (a.kind === 'dive') {   // the drone and its target are both gone
         ev.destroyed.push({ sq: a.to, unit: cells[a.to] }); cells[a.to] = null;
         ev.lost = [{ sq: a.from, unit: cells[a.from] }]; cells[a.from] = null;
@@ -234,15 +307,21 @@
         cells[a.to] = mover; cells[a.from] = null;
       }
       // reloading: the tank that fired starts its wait; every other tank gets one turn closer to firing again
+      const fired = a.kind === 'fire' || a.kind === 'run' || a.kind === 'breath' || a.kind === 'swipe', copies = new Map();
       for (let i = 0; i < N * N; i++) {
         const u = cells[i];
         if (!u || u.s !== 't') continue;
-        if (u === mover && (a.kind === 'fire' || a.kind === 'run')) { mover.cd = TANKS[u.k].reload; continue; }
-        if (u.cd) cells[i] = { ...u, cd: u.cd - 1 };
+        if (u === mover && fired) { const B = TANKS[u.k].boss; mover.cd = B ? B[a.kind].reload : TANKS[u.k].reload; continue; }
+        if (u.cd) { if (!copies.has(u)) copies.set(u, { ...u, cd: u.cd - 1 }); cells[i] = copies.get(u); }
       }
     }
     const hit = ev.destroyed.length || ev.damaged.length;
-    const next = { cells, turn: st.turn === 'c' ? 't' : 'c', ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null, army: st.army || 'tanks' };
+    let turn = st.turn === 'c' ? 't' : 'c', bonus = false;
+    if (a.side === 't' && !st.bonus) {
+      const m = unitsOf(cells, 't').find(([, u]) => u.id === mover.id), T = TANKS[mover.k];
+      if (m && T.rage && m[1].hp <= T.hp * T.rage) { turn = 't'; bonus = true; }
+    }
+    const next = { cells, turn, bonus, ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null, army: st.army || 'tanks' };
     next.over = result(next);
     return { st: next, ev };
   }
@@ -252,12 +331,12 @@
     let c = 0, t = 0, tMax = 0;
     const PTS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
     for (const k of armyOf(st).rows) tMax += TANKS[k].hp;
-    for (const u of st.cells) { if (!u) continue; if (u.s === 'c') c += PTS[u.t]; else t += u.hp; }
+    for (const [, u] of unitsOf(st.cells)) { if (u.s === 'c') c += PTS[u.t]; else t += u.hp; }
     return { c: Math.min(100, Math.round(c / START_C * 100)), t: Math.round(t / tMax * 100) };
   }
   function result(st) {
     let king = false, tanks = 0, army = 0;
-    for (const u of st.cells) { if (!u) continue; if (u.s === 't') tanks++; else if (u.t === 'k') king = true; else army++; }
+    for (const [, u] of unitsOf(st.cells)) { if (u.s === 't') tanks++; else if (u.t === 'k') king = true; else army++; }
     if (!tanks) return { winner: 'c', why: armyOf(st).allGone };
     if (!king) return { winner: 't', why: 'The king was destroyed' };
     if (!army) return { winner: 't', why: 'The king was left all alone and surrendered' };
@@ -274,8 +353,20 @@
   // The squares a loaded tank or aircraft can hit right now (empty squares too): the red danger zones
   function danger(st) {
     const out = new Set(), c = st.cells;
+    for (const [, u] of unitsOf(c, 't')) if (u.big) for (const sk of bossStrikes(c, u)) {
+      // the Kaiju: everything next to it (stomp, swipe), and its breath's rays up to the pieces they'd hit
+      for (const m of sk.marks || []) out.add(m);
+      if (sk.kind === 'swipe') sk.hits.forEach(h => out.add(h));
+    }
+    for (const [, u] of unitsOf(c, 't')) if (u.big && !u.cd) {
+      const [x, y] = xy(u.at);
+      for (let k = 0; k < u.big; k++) for (const [sx, sy, dx, dy] of [[x - 1, y + k, -1, 0], [x + u.big, y + k, 1, 0], [x + k, y - 1, 0, -1], [x + k, y + u.big, 0, 1]]) {
+        let n = 0;
+        for (let tx = sx, ty = sy; inside(tx, ty) && n < TANKS[u.k].boss.breath.pierce; tx += dx, ty += dy) { out.add(at(tx, ty)); if (c[at(tx, ty)]) n++; }
+      }
+    }
     c.forEach((u, i) => {
-      if (!u || u.s !== 't' || u.cd) return;
+      if (!u || u.s !== 't' || u.cd || u.big) return;
       const T = TANKS[u.k], [x, y] = xy(i);
       if (T.gun) for (const [dx, dy] of DIRS[T.gun.dirs]) {
         let pierced = 0;
@@ -305,9 +396,7 @@
     if (st.over) return st.over.winner === 'c' ? 1e6 - st.ply : st.over.winner === 't' ? -1e6 + st.ply : 0;
     let s = 0, kingSq = -1, army = 0;
     const c = st.cells, tanks = [];
-    for (let i = 0; i < N * N; i++) {
-      const u = c[i];
-      if (!u) continue;
+    for (const [i, u] of unitsOf(c)) {
       if (u.s === 'c') {
         s += VALUE[u.t];
         if (u.t === 'k') kingSq = i; else army++;
@@ -320,9 +409,7 @@
     const dist = (a, b) => Math.max(Math.abs(a % N - b % N), Math.abs(Math.floor(a / N) - Math.floor(b / N)));
     // both armies push forward (bolder the longer nothing happens); tanks hunt the king harder as the chess army shrinks
     const q = st.quiet || 0;
-    for (let i = 0; i < N * N; i++) {
-      const u = c[i];
-      if (!u) continue;
+    for (const [i, u] of unitsOf(c)) {
       if (u.s === 'c') { if (u.t !== 'k') s += (i % N) * ((u.t === 'p' ? 12 : 6) + q * 1.5); }
       else s += (i % N) * (16 + q * 2.5);
     }
@@ -330,10 +417,10 @@
     // what's in danger: chess pieces in the line of fire of a loaded tank, and tanks a chess piece can hit
     const threats = [];   // value of each shot a loaded tank could take now
     let kingShot = false;
-    for (let i = 0; i < N * N; i++) {
-      const u = c[i];
-      if (!u || u.s !== 't' || u.cd) continue;
+    for (const [i, u] of unitsOf(c, 't')) {
+      if (u.cd && !u.big) continue;
       for (const sk of strikes(c, i, u)) {
+        if (!sk.hits) continue;
         let v = 0;
         for (const h of sk.hits) { if (c[h].t === 'k') kingShot = true; v += VALUE[c[h].t]; }
         if (sk.kind === 'dive') v -= tankValue(u);   // (a drone that dives is gone too)
@@ -378,7 +465,8 @@
     budget.n--;
     let best = -Infinity;
     for (const a of order(st, actions(st))) {
-      const v = -negamax(apply(st, a).st, depth - 1, -beta, -alpha, budget);
+      const child = apply(st, a).st;
+      const v = child.turn === st.turn ? negamax(child, depth - 1, alpha, beta, budget) : -negamax(child, depth - 1, -beta, -alpha, budget);
       if (v > best) best = v;
       if (v > alpha) alpha = v;
       if (alpha >= beta) break;
@@ -395,14 +483,15 @@
     const budget = { n: 60000 };
     let best = null, bestV = -Infinity, alpha = -Infinity;
     for (const a of list) {
-      const v = -negamax(apply(st, a).st, L.depth - 1, -Infinity, -alpha + L.wobble, budget) + (L.wobble ? (rnd() - 0.5) * L.wobble : rnd() * 0.01);
+      const child = apply(st, a).st;
+      const v = (child.turn === st.turn ? negamax(child, L.depth - 1, alpha - L.wobble, Infinity, budget) : -negamax(child, L.depth - 1, -Infinity, -alpha + L.wobble, budget)) + (L.wobble ? (rnd() - 0.5) * L.wobble : rnd() * 0.01);
       if (v > bestV) { bestV = v; best = a; }
       if (v > alpha) alpha = v;
     }
     return best;
   }
 
-  const API = { strength, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, apply, result, evaluate, bestAction, LEVELS };
+  const API = { strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, apply, result, evaluate, bestAction, LEVELS };
   root.CVT = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
