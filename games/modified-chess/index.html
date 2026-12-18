@@ -57,6 +57,14 @@
     .bar .bossbar.low i { background: linear-gradient(90deg, #d8341c, #ff7a3a); }
     .bar .bossnum { font-size: 13px; min-width: 44px; text-align: right; }
     .fx .beam { position: absolute; left: 0; top: 0; transform-origin: 0 50%; border-radius: 40px; background: linear-gradient(180deg, rgba(120,235,255,0) 0, #7cecff 25%, #fff 50%, #7cecff 75%, rgba(120,235,255,0) 100%); box-shadow: 0 0 14px 4px rgba(80,220,255,.7); }
+    /* soldiers: a rifle shot, a radio call */
+    .fx .tracer { height: 2px; border-radius: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(255,240,180,0), #fff3c4 70%, #fff); box-shadow: 0 0 5px #ffd36b; }
+    .fx .ping { border-radius: 50%; border: 3px solid #7fd8ff; box-shadow: 0 0 8px rgba(80,200,255,.7); }
+    /* the night raid: dark squares where the chess army can't see */
+    .board.night .squares div { filter: brightness(.74) saturate(.72); }
+    .board.night .squares div.fog::before { content: ''; position: absolute; inset: 0; opacity: 1; background: rgba(6, 10, 26, .86); transition: opacity .3s; }
+    .unit { transition: transform .28s ease-in-out, opacity .35s; }
+    .unit.hidden { opacity: 0; }
     .fx .ring { border-radius: 50%; border: 5px solid rgba(255,236,190,.9); box-shadow: 0 0 12px rgba(255,200,120,.8), inset 0 0 10px rgba(255,200,120,.6); }
     /* wooden chess pieces */
     svg.pc { fill: url(#wood); stroke: #4a2c12; stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; overflow: visible; }
@@ -264,6 +272,8 @@
               <li><b>Tanks</b> (at the top): each turn, ONE tank either drives or fires. Each has its own gun, range and armor (the green bars), and must reload after firing.</li>
               <li>Tanks face the chess army: most can't shoot backwards, so sneak around them. Heavy tanks run over pawns.</li>
               <li><b>Chess vs Aircraft:</b> aircraft fly over everything. The bomber bombs every piece it flies over, the gunship only shoots left and right across the board, and drones dive into a piece (both are destroyed).</li>
+              <li><b>Chess vs Artillery:</b> two howitzers fire anywhere on the board, but only at pieces within 2 squares of a forward observer, so take the observers out first. There's also a mortar (lobs bombs over everything, 2 or 3 squares away), a sniper (6 squares) and a machine gun team.</li>
+              <li><b>Chess vs Night Raid:</b> it's dark, and you can only see 2 squares around your own pieces. Special forces sneak, shoot from the shadows, blow things up and send in the dog.</li>
               <li><b>Chess vs Kaiju:</b> one giant monster, 2×2 squares, with 20 health. It stomps pawns flat (bigger pieces block it), breathes a 4-square beam when its back spikes glow, and swipes its tail at everything next to it. It's slow: you get 2 moves for each of its moves, until it gets angry at half health.</li>
               <li>The <b>tanks win</b> by destroying the king (or leaving him all alone). The <b>chess army wins</b> by destroying every tank.</li>
               <li>The red squares show where a loaded tank or aircraft can hit right now. Tap any of them to see what it does.</li>
@@ -276,6 +286,7 @@
 
   <script src="../shared.js"></script>
   <script src="rules.js"></script>
+  <script src="troops.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

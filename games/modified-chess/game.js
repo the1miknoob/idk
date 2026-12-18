@@ -138,6 +138,7 @@
   };
   Object.assign(TANK_SVG, AIR_SVG);
   // the Kaiju: a giant monster, seen from the front (its back spikes glow when its breath is ready, and its eyes go red when it's angry)
+  Object.assign(TANK_SVG, (window.CVT_TROOPS || {}).SVG || {});   // soldiers and their gear (troops.js)
   TANK_SVG.kaiju = `<path class="ts" d="M60 78 Q84 86 92 72 Q97 60 88 50 Q86 47 84 50 Q90 60 84 68 Q76 76 60 70 Z"/>
       <g class="kd"><path d="M30 40 L17 31 L26 30 L16 20 L28 22 L22 9 L34 18 L36 6 L43 22 Z"/><path d="M70 40 L83 31 L74 30 L84 20 L72 22 L78 9 L66 18 L64 6 L57 22 Z"/></g>
       <path d="M29 66 Q22 80 23 90 Q24 93 28 93 H43 Q46 92 45 88 Q45 80 47 72 Z"/>
@@ -175,6 +176,22 @@
     drone2: { draw: 'adrone', tb: '#9c8f6c', ts: '#7b7054', tt: '#2a2720', tw: '#9fc6dd', mark: [50, 43, 8] },
     // the Kaiju (tw is its back spikes, when they're not glowing)
     kaiju: { draw: 'kaiju', tb: '#4f6b4a', ts: '#3a5236', tt: '#1d2a1b', tw: '#5d7f7a' },
+    // the artillery battery (soldiers: tb uniform, ts trousers and pouches, tt boots and gear, tw lenses)
+    how1: { draw: 'howitzer', tb: '#6a7350', ts: '#4e5639', tt: '#23261a', tw: '#bcd7e6', mark: [44, 66, 9] },
+    how2: { draw: 'howitzer', tb: '#6a7350', ts: '#4e5639', tt: '#23261a', tw: '#bcd7e6', mark: [44, 66, 9] },
+    fo1: { draw: 'fo', tb: '#6d7a4f', ts: '#4f5a37', tt: '#262a1c', tw: '#bcd7e6' },
+    fo2: { draw: 'fo', tb: '#7a7a52', ts: '#5a5a3a', tt: '#262a1c', tw: '#bcd7e6' },
+    mortar: { draw: 'mortar', tb: '#6d7a4f', ts: '#4f5a37', tt: '#262a1c', tw: '#bcd7e6' },
+    sniper: { draw: 'sniper', tb: '#7d8456', ts: '#5c6440', tt: '#262a1c', tw: '#bcd7e6' },
+    mg: { draw: 'mg', tb: '#6d7a4f', ts: '#4f5a37', tt: '#262a1c', tw: '#bcd7e6' },
+    // the night raiders (tw: the green glow of their night-vision goggles)
+    op1: { draw: 'op', tb: '#3b4250', ts: '#2a303b', tt: '#121419', tw: '#6dff7a', mark: [50, 58.5, 8] },
+    op2: { draw: 'op', tb: '#3b4250', ts: '#2a303b', tt: '#121419', tw: '#6dff7a', mark: [50, 58.5, 8] },
+    op3: { draw: 'op', tb: '#3b4250', ts: '#2a303b', tt: '#121419', tw: '#6dff7a', mark: [50, 58.5, 8] },
+    lead: { draw: 'lead', tb: '#45503d', ts: '#323b2c', tt: '#121419', tw: '#6dff7a' },
+    nsniper: { draw: 'nsniper', tb: '#3b4250', ts: '#2a303b', tt: '#121419', tw: '#6dff7a' },
+    breacher: { draw: 'breacher', tb: '#3b4250', ts: '#2a303b', tt: '#121419', tw: '#6dff7a' },
+    k9: { draw: 'k9', tb: '#8a6a45', ts: '#6b5032', tt: '#2a2b2e', tw: '#6dff7a' },
   };
   // ✏️ EDIT: how each enemy army is named on the page
   const ARMY_TEXT = {
@@ -190,6 +207,14 @@
       army: 'The Kaiju', your: 'Your Kaiju', comp: 'Computer Kaiju', pick: 'Tap the Kaiju: stomp, breathe fire or swipe your tail.', gone: 'defeated', move: 'stomps',
       blurb: 'A wooden chess army against one giant monster. It stomps pawns flat, breathes a burning beam and swipes its tail. It\'s slow, so you get two moves for each of its moves, until it gets angry.', goal: 'Bring down the Kaiju!',
       chessSub: '16 pieces against one giant monster. Bring it down!', enemySub: 'Stomp, burn and smash. Get the king!', tutKey: 'tutKaijuDone' },
+    artillery: { title: 'Chess vs Artillery', icon: '🎯', one: 'unit', a: 'a unit', the: 'the artillery', many: 'units', Many: 'Units', are: 'is', win: 'wins', turn: 'The artillery\'s turn', count: 7, hpWord: 'health',
+      army: 'Artillery battery', your: 'Your artillery', comp: 'Computer artillery', pick: 'Pick one unit: move it, or fire at a target.', gone: 'knocked out', move: 'moves',
+      blurb: 'A wooden chess army against an artillery battery: two howitzers that can hit anything their forward observers can see, a mortar, a sniper and a machine gun team.', goal: 'Knock out the whole battery!',
+      chessSub: '16 pieces against 7 units. Take out the observers first!', enemySub: 'Spot, aim and fire. Get the king!', tutKey: 'tutArtDone' },
+    night: { title: 'Chess vs Night Raid', icon: '🌙', one: 'raider', a: 'a raider', the: 'the raiders', many: 'raiders', Many: 'Raiders', are: 'are', win: 'win', turn: 'Raiders\' turn', count: 7, hpWord: 'health',
+      army: 'Night raiders', your: 'Your raiders', comp: 'Computer raiders', pick: 'Pick one raider: sneak, or attack.', gone: 'caught', move: 'sneaks',
+      blurb: 'A battle at night: special forces with night-vision goggles sneak through the dark. You can only see 2 squares around your own pieces, so watch for shots from the shadows.', goal: 'Catch every raider!',
+      chessSub: '16 pieces in the dark against 7 raiders.', enemySub: 'You see everything in the dark. Get the king!', tutKey: 'tutNightDone' },
   };
   const AT = () => ARMY_TEXT[(st && st.army) || S.army] || ARMY_TEXT.tanks;
   const cap = t => t[0].toUpperCase() + t.slice(1);
@@ -263,9 +288,26 @@
   }
   // the squares a loaded tank or aircraft can hit right now (empty squares too), for the red danger zones
   const dangerSquares = () => R.danger(st);
+  // Chess vs Night Raid: the chess army only sees 2 squares around its own pieces (the raiders see everything).
+  // (Only on the page, for the person commanding the chess army: the rules and the computer don't change.)
+  function seenSquares() {
+    if (!st || !R.ARMIES[st.army || 'tanks'].night || st.over || (!tut && S.side === 't')) return null;
+    const seen = new Set();
+    st.cells.forEach((u, i) => {
+      if (!u || u.s !== 'c') return;
+      const [x, y] = R.xy(i);
+      for (let tx = x - 2; tx <= x + 2; tx++) for (let ty = y - 2; ty <= y + 2; ty++) if (tx >= 0 && ty >= 0 && tx < N && ty < N) seen.add(R.at(tx, ty));
+    });
+    return seen;
+  }
+  let seen = null;
+  const dark = i => !!seen && !seen.has(i);
   function render() {
     drawUnits();
-    const danger = (tut ? TUT[tut.i].danger !== false : S.danger && S.side !== 't') && !st.over ? dangerSquares() : new Set();
+    seen = seenSquares();
+    $('board').classList.toggle('night', !!R.ARMIES[st.army || 'tanks'].night);
+    for (const [, el] of unitEls) el.classList.toggle('hidden', el.classList.contains('tank') && dark(+el.dataset.sq));
+    const danger = new Set([...((tut ? TUT[tut.i].danger !== false : S.danger && S.side !== 't') && !st.over ? dangerSquares() : [])].filter(i => !dark(i)));
     const glow = new Set(tut && TUT[tut.i].glow && (!tut.ok || TUT[tut.i].wait === 'next') ? TUT[tut.i].glow.map(([x, y]) => P(x, y)) : []);
     // chess pieces that can hit a tank right now (shown to the tank commander)
     const threatened = new Set();
@@ -276,15 +318,16 @@
       const i = +sq.dataset.i;
       sq.classList.toggle('danger', danger.has(i));
       sq.classList.toggle('sel', i === sel);
-      sq.classList.toggle('from', !!lastMove && lastMove.from === i && i !== sel);
-      sq.classList.toggle('to', !!lastMove && lastMove.to === i && i !== sel);
+      sq.classList.toggle('from', !!lastMove && lastMove.from === i && i !== sel && !dark(i));
+      sq.classList.toggle('to', !!lastMove && lastMove.to === i && i !== sel && !dark(i));
+      sq.classList.toggle('fog', dark(i));
     });
     for (const [, el] of unitEls) el.classList.toggle('threat', threatened.has(+el.dataset.sq) || (st.cells[+el.dataset.sq] && st.cells[+el.dataset.sq].big && R.footOf(st.cells[+el.dataset.sq]).some(c => threatened.has(c))));
     [...clicks.children].forEach(b => {
       const i = +b.dataset.i;
       const here = acts.filter(x => (x.to === i && !x.marks) || (x.hits && x.hits.includes(i)) || (x.marks && x.marks.includes(i))), a = here.find(x => x.kind === 'fire') || here[0];
-      b.className = (!a ? '' : a.kind === 'move' ? 'dot' : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
-      const u = st.cells[i], { col, row } = toScreen(i);
+      b.className = (!a ? '' : a.kind === 'move' || dark(i) ? 'dot' : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
+      const u = dark(i) ? null : st.cells[i], { col, row } = toScreen(i);
       b.setAttribute('aria-label', `Row ${N - row}, column ${col + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : 'attack') + ')' : ''}`);
     });
     drawArmies();
@@ -353,11 +396,14 @@
       stats.push(u.cd ? `⟳ recharging: ${u.cd} turn${u.cd > 1 ? 's' : ''}` : '✅ breath and tail ready');
       stats.push(angry(u) ? '😡 angry: no more resting' : '😮‍💨 slow: you move twice');
     } else {
-      stats.push(`🛡️ ${u.hp}/${T.hp} armor`, T.fly ? `✈️ flies ${T.move}, over everything` : `🛞 drives ${T.move}`);
+      stats.push(T.foot ? `❤️ ${u.hp}/${T.hp} health` : `🛡️ ${u.hp}/${T.hp} armor`, T.fly ? `✈️ flies ${T.move}, over everything` : T.foot ? `🥾 moves ${T.move}` : `🛞 drives ${T.move}`);
+      if (T.spot) stats.push(`📻 spots ${T.spot} squares around it`);
+      if (T.gun && T.gun.spotted) stats.push('🎯 fires at whatever the observers see');
+      if (T.gun && T.gun.splash) stats.push('🧨 the blast hits pieces next to the target');
       if (T.crush) stats.push('⛓ runs over pawns');
       if (T.special && T.special.kind === 'run') stats.push('💣 bombing run');
       if (T.special && T.special.kind === 'dive') stats.push('💥 kamikaze');
-      stats.push(u.cd ? `⟳ reloading: ${u.cd} turn${u.cd > 1 ? 's' : ''}` : '✅ loaded');
+      if (T.gun || T.special) stats.push(u.cd ? `⟳ reloading: ${u.cd} turn${u.cd > 1 ? 's' : ''}` : '✅ loaded');
     }
     $('info').innerHTML = `<div class="pic">${tankSVG(u.k)}</div><div><h3>${T.name} <span class="muted" style="font-weight:400;font-size:13px">${T.what}</span></h3><p>${T.about}</p>
       <div class="stats">${stats.map(t => `<span>${t}</span>`).join('')}</div></div>`;
@@ -522,6 +568,50 @@
     else { pulse(elOn(to), 'hurt', 400); explodeSmall(to); }
     if (el && !kills) el.animate([{ transform: `${getComputedStyle(el).transform} translate(${dx / el.clientWidth * 100}%, ${dy / el.clientHeight * 100}%)` }, { transform: getComputedStyle(el).transform }], { duration: 200, easing: 'ease-out' });
   }
+  // ---------- soldiers ----------
+  // a single rifle shot: a thin, quick streak of light
+  async function snipe(from, to) {
+    const a = center(from), b = center(to), s = a.s, ang = Math.atan2(b.y - a.y, b.x - a.x), len = Math.hypot(b.x - a.x, b.y - a.y);
+    sound('crack');
+    flash(a.x + Math.cos(ang) * s * .42, a.y - s * .08 + Math.sin(ang) * s * .42, s * .5);
+    const t = document.createElement('div');
+    t.className = 'tracer'; t.style.width = len + 'px';
+    t.style.transform = `translate(${a.x}px, ${a.y - s * .08}px) rotate(${ang}rad)`;
+    fx.appendChild(t);
+    gone(t, t.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 300 }));
+    await wait(100);
+    explode(to, false, true);
+  }
+  // a radio call: rings around the forward observer that spotted the target
+  function ping(i) {
+    const { x, y, s } = center(i), r = fxEl('ping', x, y - s * .25, s * .9), t0 = r.style.transform;
+    gone(r, r.animate([{ transform: t0 + ' scale(.3)', opacity: 1 }, { transform: t0 + ' scale(1.5)', opacity: 0 }], { duration: 560, easing: 'ease-out' }));
+  }
+  // a howitzer or mortar: (the observer radios the target in,) the gun fires, and the shell drops out of the sky
+  async function artillery(a, u) {
+    const T = R.TANKS[u.k];
+    if (T.gun.spotted) {
+      const [tx, ty] = R.xy(a.to);
+      const fo = R.unitsOf(st.cells, 't').find(([i, v]) => { const sp = R.TANKS[v.k].spot, [x, y] = R.xy(i); return sp && Math.max(Math.abs(x - tx), Math.abs(y - ty)) <= sp; });
+      if (fo) { ping(fo[0]); setTimeout(() => ping(fo[0]), 180); sound('radio'); await wait(420); }
+    }
+    const c = center(a.from);
+    flash(c.x - c.s * .3, c.y - c.s * .25, c.s * .8); sound(T.gun.spotted ? 'cannon' : 'thump');
+    await wait(240);
+    await bombFall(a.to);
+  }
+  // a quick lunge at the target and back (the breacher planting its charge, the dog)
+  async function lunge(from, to, hit) {
+    const el = unitAt(from), a = center(from), b = center(to);
+    if (!el) { await hit(); return; }
+    const base = getComputedStyle(el).transform, d = `translate(${(b.x - a.x) * .55 / el.clientWidth * 100}%, ${(b.y - a.y) * .55 / el.clientHeight * 100}%)`;
+    el.style.zIndex = 3;
+    await new Promise(r => { el.animate([{ transform: base }, { transform: `${base} ${d}` }], { duration: 170, easing: 'ease-in' }).onfinish = r; });
+    await hit();
+    await new Promise(r => { el.animate([{ transform: `${base} ${d}` }, { transform: base }], { duration: 220, easing: 'ease-out' }).onfinish = r; });
+    el.style.zIndex = '';
+  }
+
   // ---------- the Kaiju ----------
   function shakeBoard() { const b = $('board'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
   function bigCenter(anchor, big) {
@@ -616,6 +706,11 @@
       if (kind === 'whistle') tone(1400, 0, 0.3, 0.07, 'sine', 380);
       if (kind === 'whoosh') noise(0.18, 900, 0.18, 1.2, 'bandpass', 2600);
       if (kind === 'crunch') { noise(0.3, 1400, 0.45, 2); tone(140, 0, 0.18, 0.3, 'square', 60); }
+      if (kind === 'crack') { noise(0.14, 2600, 0.5, 4, 'highpass'); tone(820, 0, 0.05, 0.12, 'square', 260); }
+      if (kind === 'thump') { tone(130, 0, 0.2, 0.45, 'sine', 55); noise(0.16, 600, 0.3, 3); }
+      if (kind === 'radio') { tone(1250, 0, 0.06, 0.07, 'square'); tone(930, 0.09, 0.06, 0.07, 'square'); noise(0.25, 1800, 0.05, 1, 'bandpass', 2600); }
+      if (kind === 'bark') { tone(430, 0, 0.09, 0.22, 'sawtooth', 300); tone(390, 0.15, 0.1, 0.2, 'sawtooth', 260); }
+      if (kind === 'step') { noise(0.08, 700, 0.18, 2); noise(0.08, 700, 0.14, 2); }
       if (kind === 'stomp') { tone(52, 0, 0.55, 0.6, 'sine', 30); noise(0.5, 260, 0.5, 2.2); }
       if (kind === 'roar') { tone(120, 0, 0.9, 0.2, 'sawtooth', 70); tone(178, 0.04, 0.8, 0.12, 'sawtooth', 95); noise(0.9, 900, 0.22, 1.1, 'bandpass', 320); }
       if (kind === 'breath') { noise(0.75, 500, 0.35, 0.7, 'bandpass', 3200); tone(260, 0, 0.6, 0.08, 'sawtooth', 700); }
@@ -643,6 +738,7 @@
     if (a.kind === 'crush') return `⛓ ${T.name} ran over ${you('c')}pawn`;
     const names = victims.map(v => you('c') + R.PIECE[v.t].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');
     if (T.big) return a.kind === 'stomp' ? `🦶 The Kaiju stomped on ${names}!` : a.kind === 'breath' ? `🔥 Atomic breath burned ${names}!` : a.kind === 'swipe' ? `🌀 Tail swipe! It hit ${names}` : null;
+    if (a.kind === 'fire' && T.verb) return `${{ drop: '💥', snipe: '🎯', burst: '🔫', blast: '🧨', bite: '🐕' }[T.fx] || '💥'} ${T.name} ${T.verb} ${names}${victims.length > 1 ? '!' : ''}`;
     if (a.kind === 'run') return `💣 ${T.name} bombing run hit ${names}!`;
     if (a.kind === 'dive') return `💥 ${T.name} dived into ${names}. Both are gone!`;
     if (a.kind === 'fire' && T.fly) return `${{ fighter: '🔫', heli: '🚀', stuka: '💣', gunship: '💥' }[u.k] || '💥'} ${T.name} ${{ stuka: 'bombed', heli: 'rockets hit' }[u.k] || 'shot'} ${names}`;
@@ -668,6 +764,14 @@
       if (a.kind === 'breath') await breathFx(a);
       else if (a.kind === 'swipe') await swipeFx(a);
       else sound('tank');   // (it lands, and stomps, once it has moved: see below)
+    } else if (a.kind === 'fire' && R.TANKS[u.k].fx) {   // soldiers and their guns
+      const F = R.TANKS[u.k].fx;
+      if (F === 'drop') await artillery(a, u);
+      else if (F === 'snipe') await snipe(a.from, a.to);
+      else if (F === 'burst') { await burst(a.from, a.hits[a.hits.length - 1]); for (const h of a.hits.slice(0, -1)) explode(h, false, true); }
+      else if (F === 'blast') await lunge(a.from, a.to, async () => { sound('boom'); a.hits.forEach((h, k) => explode(h, k === 0, true)); shakeBoard(); await wait(120); });
+      else if (F === 'bite') await lunge(a.from, a.to, async () => { sound('bark'); explode(a.to, false, true); await wait(80); });
+      else await shoot(a.from, a.hits);
     } else if (a.kind === 'fire') {
       if (u.k === 'kat' || u.k === 'heli') await rockets(a.from, a.to, u.k === 'heli');
       else if (u.k === 'stuka') await diveBomb(a.from, a.to);
@@ -677,6 +781,7 @@
     else if (a.kind === 'dive') await kamikaze(a);
     else if (a.kind === 'crush') { sound('tank'); dust(a.from); }
     else if (R.TANKS[u.k].fly) sound('plane');
+    else if (R.TANKS[u.k].foot) sound(u.k === 'k9' ? 'bark' : 'step');
     else { sound('tank'); dust(a.from); }
     if (my !== run) return;
     st = next; lastMove = { from: a.from, to: a.to };
@@ -874,7 +979,54 @@
     { title: 'You\'re ready!', setup: 'start', wait: 'done',
       text: 'Stay out of the red squares, keep big pieces in front of your pawns to block its stomps, attack from far away, and use your double moves. Good luck, monster hunter!' },
   ];
-  const TUTS = { tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU };
+  const TUT_ART = [
+    { title: 'Chess vs Artillery', setup: 'start', wait: 'next',
+      text: 'An artillery battery waits at the top: two howitzers (1 and 2), two forward observers with radios, a mortar, a sniper and a machine gun team. Knock them all out to win. They win if they get your king.' },
+    { title: 'Spotters', setup: { c: [[0, 6, 'k'], [3, 2, 'n'], [1, 1, 'p']], t: [[5, 2, 'fo1'], [7, 6, 'how1']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(7, 6) && a.kind === 'fire',
+      text: 'A howitzer can fire anywhere on the board, but only at pieces a forward observer can see: everything within 2 squares of one (the red squares). Watch…',
+      after: 'The observer radioed the target in! A howitzer reloads for 2 turns after each shot.' },
+    { title: 'Blind the guns', setup: { c: [[0, 4, 'k'], [2, 0, 'b']], t: [[4, 2, 'fo1'], [7, 6, 'how1'], [7, 1, 'how2', 2, 1]] },
+      wait: 'act', glow: [[2, 0], [4, 2]], allow: a => a.from === P(2, 0) && a.to === P(4, 2),
+      text: 'Your bishop is in sight of the observer, and a howitzer is loaded. Knock out the observer first! Tap the bishop, then the observer.',
+      after: 'Observer down! With no one to spot for them, the howitzers can\'t see your pieces any more (no red squares).' },
+    { title: 'The mortar', setup: { c: [[0, 6, 'k'], [4, 3, 'r'], [5, 3, 'p']], t: [[7, 3, 'mortar'], [7, 7, 'how1']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(7, 3) && a.to === P(4, 3),
+      text: 'The mortar lobs a bomb over everything, 2 or 3 squares away in a straight line. Watch…',
+      after: 'Right over the pawn! Pieces right next to the mortar are safe from it, so get close.' },
+    { title: 'The sniper', setup: { c: [[0, 6, 'k'], [1, 4, 'q']], t: [[7, 4, 'sniper'], [7, 0, 'mg']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(7, 4) && a.kind === 'fire',
+      text: 'The sniper lies flat and shoots up to 6 squares in a straight line. Your queen thinks she\'s far enough away… Watch.',
+      after: 'Sniped from across the board! A piece in between would have blocked the shot.' },
+    { title: 'Charge the machine gun', setup: { c: [[0, 0, 'k'], [4, 3, 'n']], t: [[6, 4, 'mg'], [7, 7, 'fo2']] },
+      wait: 'act', glow: [[4, 3], [6, 4]], allow: a => a.from === P(4, 3) && a.to === P(6, 4),
+      text: 'The machine gun sprays bullets ahead and diagonally ahead, through 2 pieces in a row. But a knight can jump in from the side! Tap the knight, then the MG team.',
+      after: 'Got it! A knight hits for 2, and the MG team had 2 health.' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Hunt down the observers, stay out of the red squares, and rush the guns. Good luck, commander!' },
+  ];
+  const TUT_NIGHT = [
+    { title: 'Chess vs Night Raid', setup: 'start', wait: 'next',
+      text: 'It\'s night. Seven special forces raiders with night-vision goggles are out there somewhere, but you can only see 2 squares around your own pieces. Catch them all to win. They win if they get your king.' },
+    { title: 'Shots from the dark', setup: { c: [[0, 6, 'k'], [3, 2, 'n'], [1, 5, 'p']], t: [[7, 2, 'nsniper'], [7, 6, 'op1']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(7, 2) && a.kind === 'fire',
+      text: 'Something is out there in the dark… Watch your knight.',
+      after: 'A night sniper, hiding in the dark! The red squares still warn you where shots can land, but only near your pieces.' },
+    { title: 'Light the way', setup: { c: [[0, 4, 'k'], [1, 0, 'r'], [1, 6, 'p']], t: [[5, 0, 'op1'], [7, 6, 'lead']] },
+      wait: 'act', glow: [[1, 0], [3, 0]], allow: a => a.from === P(1, 0) && a.to === P(3, 0),
+      text: 'Your pieces light up 2 squares around them. Move your rook up the board to see what\'s hiding there.',
+      after: 'There\'s a raider!' },
+    { title: 'Catch it', setup: 'keep', turn: 'c', wait: 'act', glow: [[3, 0], [5, 0]], allow: a => a.from === P(3, 0) && a.to === P(5, 0),
+      text: 'Now you can see it. Take it out before it shoots: tap the rook, then the raider.',
+      after: 'Caught one! A rook hits for 3, and raiders only have 1 health (the team leader has 2).' },
+    { title: 'The breacher', setup: { c: [[0, 6, 'k'], [3, 3, 'p'], [3, 4, 'p'], [2, 3, 'n']], t: [[4, 4, 'breacher'], [7, 0, 'op2']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(4, 4) && a.to === P(3, 4),
+      text: 'The breacher blows up a piece right next to it, and the blast hits every piece next to that one too. Watch…',
+      after: 'Three pieces in one blast! Don\'t bunch up in the dark.' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Move your pieces together so they light each other\'s way, watch the red squares near them, and catch every raider. Good luck!' },
+  ];
+  const TUTS = { tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT };
   let TUT = TUT_TANKS;
   let tut = null;   // { i, ok, msg } while the tutorial runs
   function makePos(spec) {
@@ -987,7 +1139,7 @@
     const options = acts.filter(a => (a.to === i && !a.marks) || (a.hits && a.hits.includes(i)) || (a.marks && a.marks.includes(i))).sort((p, q) => (q.kind === 'fire') - (p.kind === 'fire'));
     if (sel >= 0 && options.length > 1) { askChoice(options, i); return; }
     if (sel >= 0 && options.length) { perform(options[0]); return; }
-    const u = st.cells[i];
+    const u = dark(i) ? null : st.cells[i];   // (you can't see what's in the dark)
     if (u && u.s === st.turn && i !== sel) { sel = i; acts = R.actionsFrom(st, i); if (tut) acts = acts.filter(TUT[tut.i].allow || (() => false)); GS.sfx('click'); }
     else if (u && u.s !== st.turn) { sel = i; acts = []; }   // look at an enemy unit
     else { sel = -1; acts = []; }

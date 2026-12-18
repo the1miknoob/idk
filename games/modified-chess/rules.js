@@ -66,6 +66,41 @@
     kaiju: { name: 'Kaiju', what: 'Giant monster', hp: 20, move: 1, big: 2, slow: true, rage: 0.5, stompOnly: 'p', startCd: 2, mark: '',
       boss: { breath: { pierce: 1, range: 4, reload: 2 }, swipe: { reload: 2 } },
       about: 'Stomps 1 square, crushing pawns underfoot (bigger pieces block it). Atomic breath: a 4-square beam that destroys the first piece it hits. Tail swipe: hits every piece right next to it. Breath and swipe need 2 turns to recharge. It\'s slow, so you move twice for each of its moves, until it gets angry at half health.' },
+
+    // ✏️ EDIT: the artillery battery (Chess vs Artillery). spot: a forward observer sees this many squares around it.
+    //   gun.spotted: a howitzer fires anywhere on the board, at any chess piece a forward observer can see.
+    how1: { name: 'Howitzer 1', what: 'Field gun', hp: 2, move: 1, gun: { spotted: true }, reload: 2, mark: '1', fx: 'drop', verb: 'shelled',
+      about: 'Fires anywhere on the board, but only at pieces a forward observer can see (2 squares around one). Reloads for 2 turns. Knock out the observers and it\'s blind!' },
+    how2: { name: 'Howitzer 2', what: 'Field gun', hp: 2, move: 1, gun: { spotted: true }, reload: 2, mark: '2', fx: 'drop', verb: 'shelled',
+      about: 'Fires anywhere on the board, but only at pieces a forward observer can see (2 squares around one). Reloads for 2 turns. Knock out the observers and it\'s blind!' },
+    fo1: { name: 'Observer 1', what: 'Forward observer', foot: true, hp: 1, move: 2, spot: 2, mark: '', fx: '',
+      about: 'No gun: runs ahead and radios targets back to the howitzers. They can hit any piece within 2 squares of it.' },
+    fo2: { name: 'Observer 2', what: 'Forward observer', foot: true, hp: 1, move: 2, spot: 2, mark: '', fx: '',
+      about: 'No gun: runs ahead and radios targets back to the howitzers. They can hit any piece within 2 squares of it.' },
+    mortar: { name: 'Mortar team', what: 'Mortar', foot: true, hp: 1, move: 1, gun: { dirs: 'all', min: 2, range: 3, indirect: true }, reload: 1, mark: '', fx: 'drop', verb: 'hit',
+      about: 'Lobs a bomb over everything, in a straight line 2 or 3 squares away. Reloads for 1 turn.' },
+    sniper: { name: 'Sniper', what: 'Sniper team', foot: true, hp: 1, move: 1, gun: { dirs: 'all', range: 6 }, reload: 2, mark: '', fx: 'snipe', verb: 'sniped',
+      about: 'Lies flat and shoots up to 6 squares in any straight line (the first piece in the way). Reloads for 2 turns.' },
+    mg: { name: 'MG team', what: 'Machine gun', foot: true, hp: 2, move: 1, gun: { dirs: 'arc', range: 3, pierce: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'gunned down',
+      about: 'Sprays bullets ahead and diagonally ahead, 3 squares, through 2 pieces in a row. Reloads for 1 turn.' },
+
+    // ✏️ EDIT: the night raid (Chess vs Night Raid): special forces with night vision. The chess army can only see
+    //   2 squares around its own pieces (that's on the page; the rules don't change). gun.splash: the blast also hits
+    //   every chess piece right next to the target.
+    op1: { name: 'Operator 1', what: 'Special forces', foot: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '1', fx: 'snipe', verb: 'took out',
+      about: 'Moves 2 squares, unseen in the dark. Its silenced rifle shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    op2: { name: 'Operator 2', what: 'Special forces', foot: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '2', fx: 'snipe', verb: 'took out',
+      about: 'Moves 2 squares, unseen in the dark. Its silenced rifle shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    op3: { name: 'Operator 3', what: 'Special forces', foot: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '3', fx: 'snipe', verb: 'took out',
+      about: 'Moves 2 squares, unseen in the dark. Its silenced rifle shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    lead: { name: 'Team leader', what: 'Special forces', foot: true, hp: 2, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '', fx: 'snipe', verb: 'took out',
+      about: 'Tougher than the others (2 health). Shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    nsniper: { name: 'Night sniper', what: 'Sniper', foot: true, hp: 1, move: 1, gun: { dirs: 'all', range: 4 }, reload: 2, mark: '', fx: 'snipe', verb: 'sniped',
+      about: 'Sees in the dark through its scope: shoots up to 4 squares in any straight line. Reloads for 2 turns.' },
+    breacher: { name: 'Breacher', what: 'Demolitions', foot: true, hp: 1, move: 2, gun: { dirs: 'all', range: 1, splash: true }, reload: 3, mark: '', fx: 'blast', verb: 'blew up',
+      about: 'Sneaks up and blows up a piece right next to it, and the blast hits every piece next to that one too. Takes 3 turns to set up another charge.' },
+    k9: { name: 'K9', what: 'Attack dog', foot: true, hp: 1, move: 2, gun: { dirs: 'all', range: 1 }, reload: 1, mark: '', fx: 'bite', verb: 'bit',
+      about: 'Runs 2 squares and attacks a piece right next to it. Rests for 1 turn after.' },
   };
   const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
   // ✏️ EDIT: the enemy armies you can fight (their units, top to bottom along the right edge)
@@ -73,6 +108,10 @@
     tanks: { rows: TANK_ROWS, name: 'tanks', one: 'tank', army: 'The tank army', allGone: 'Every tank is destroyed' },
     air: { rows: ['b17', 'fighter', 'heli', 'gunship', 'stuka', 'drone', 'drone2'], name: 'aircraft', one: 'aircraft', army: 'The air force', allGone: 'Every aircraft is shot down' },
     kaiju: { rows: ['kaiju'], place: [['kaiju', 6, 3]], name: 'the Kaiju', one: 'Kaiju', army: 'The Kaiju', allGone: 'The Kaiju is defeated!' },
+    artillery: { rows: ['how1', 'fo1', 'mortar', 'sniper', 'mg', 'fo2', 'how2'], name: 'the artillery', one: 'unit', army: 'The artillery battery', allGone: 'The whole battery is knocked out',
+      place: [['how1', 7, 1], ['how2', 7, 6], ['mortar', 7, 3], ['sniper', 7, 4], ['fo1', 6, 2], ['fo2', 6, 5], ['mg', 6, 4]] },
+    night: { rows: ['lead', 'op1', 'op2', 'op3', 'nsniper', 'breacher', 'k9'], night: true, name: 'the raiders', one: 'raider', army: 'The night raiders', allGone: 'Every raider is caught',
+      place: [['nsniper', 7, 0], ['op1', 7, 2], ['lead', 7, 3], ['op2', 7, 4], ['op3', 7, 6], ['breacher', 6, 1], ['k9', 6, 5]] },
   };
   // The squares a unit covers (a big one covers big × big squares, from its top-left square `at`)
   const foot = (atSq, big) => { if (!big) return [atSq]; const out = []; for (let dy = 0; dy < big; dy++) for (let dx = 0; dx < big; dx++) out.push(atSq + dx + dy * N); return out; };
@@ -143,8 +182,29 @@
     return out;
   }
   // The squares a tank's gun hits from where it stands: [[first hit, second hit…], …] (only squares with chess pieces)
+  // the squares the forward observers can see (for the howitzers)
+  function spotted(cells) {
+    const seen = new Set();
+    for (let i = 0; i < N * N; i++) {
+      const u = cells[i];
+      if (!u || u.s !== 't' || !TANKS[u.k].spot) continue;
+      const [x, y] = xy(i), r = TANKS[u.k].spot;
+      for (let tx = x - r; tx <= x + r; tx++) for (let ty = y - r; ty <= y + r; ty++) if (inside(tx, ty)) seen.add(at(tx, ty));
+    }
+    return seen;
+  }
+  // a blast hits its target and every chess piece right next to it
+  function withSplash(cells, sq) {
+    const [x, y] = xy(sq), out = [sq];
+    for (const [dx, dy] of DIRS.all) { const tx = x + dx, ty = y + dy; if (inside(tx, ty) && cells[at(tx, ty)] && cells[at(tx, ty)].s === 'c') out.push(at(tx, ty)); }
+    return out;
+  }
   function gunTargets(cells, from, k) {
     const g = TANKS[k].gun, [x, y] = xy(from), out = [];
+    if (g.spotted) {
+      for (const i of spotted(cells)) if (cells[i] && cells[i].s === 'c') out.push([i]);
+      return out;
+    }
     for (const [dx, dy] of DIRS[g.dirs]) {
       if (g.indirect) {
         for (let d = g.min || 1; d <= g.range; d++) {
@@ -165,7 +225,7 @@
         hits.push(at(tx, ty));
         if (hits.length >= (g.pierce || 1)) break;
       }
-      if (hits.length) out.push(hits);
+      if (hits.length) out.push(g.splash ? withSplash(cells, hits[0]) : hits);
     }
     return out;
   }
@@ -376,6 +436,7 @@
     c.forEach((u, i) => {
       if (!u || u.s !== 't' || u.cd || u.big) return;
       const T = TANKS[u.k], [x, y] = xy(i);
+      if (T.gun && T.gun.spotted) { for (const sq of spotted(c)) out.add(sq); return; }
       if (T.gun) for (const [dx, dy] of DIRS[T.gun.dirs]) {
         let pierced = 0;
         for (let d = 1; d <= T.gun.range; d++) {
@@ -499,7 +560,7 @@
     return best;
   }
 
-  const API = { strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, apply, result, evaluate, bestAction, LEVELS };
+  const API = { spotted, strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, apply, result, evaluate, bestAction, LEVELS };
   root.CVT = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
