@@ -1,7 +1,7 @@
-// Modified Chess: the drawings of the soldiers, their gear, vehicles, ships, spies and bugs (for every mode except
-// tanks, aircraft and the Kaiju, which are in game.js). Side view, facing right (the page flips them to face the chess
-// army), on a 100×100 square. Colors come from each unit's look in game.js: --tb uniform or paint, --ts darker cloth,
-// --tt dark gear, boots and tires, --tw lenses, windows and glowing bits, --tw2 wheel hubs.
+// Modified Chess: the drawings of the soldiers, their gear, vehicles, ships, spies, bugs, robots and aliens (for every
+// mode except tanks, aircraft and the Kaiju, which are in game.js). Side view, facing right (the page flips them to
+// face the chess army), on a 100×100 square. Colors come from each unit's look in game.js: --tb uniform or paint,
+// --ts darker cloth, --tt dark gear, boots and tires, --tw lenses, windows and glowing bits, --tw2 wheel hubs.
 (function (root) {
   'use strict';
   const SK = '#e2b48c';
@@ -245,6 +245,38 @@
       <path class="tl" d="M24 50 Q30 46 36 50 M26 60 Q34 56 42 60" style="stroke:#3a6a14"/>`,
     // a grub: a fat, curled larva
     grub: `<path d="M20 74 Q12 60 24 52 Q38 44 56 48 Q76 52 80 66 Q82 80 66 82 L32 82 Q22 82 20 74 Z"/><path class="tl" d="M34 50 Q38 66 34 80 M48 48 Q52 66 48 82 M62 52 Q66 68 62 82"/><circle class="tt" cx="74" cy="62" r="3"/>`,
+  });
+  Object.assign(SVG, {
+    // the AI Core: a glowing brain in a glass dome on a big machine
+    core: `<path class="ts" d="M14 90 H86 L80 70 H20 Z"/><rect x="22" y="56" width="56" height="16" rx="3"/><path class="tl" d="M30 60 H44 M30 66 H40 M56 60 H70 M60 66 H70"/>
+      <circle class="tw" cx="50" cy="64" r="4"/><path class="ts" d="M26 56 Q26 18 50 16 Q74 18 74 56 Z" style="opacity:.55"/>
+      <path class="tw" d="M36 46 Q34 30 46 28 Q52 22 58 28 Q68 30 66 44 Q64 52 50 52 Q38 52 36 46 Z"/><path class="tl" d="M50 28 V52 M40 36 Q46 38 44 44 M60 36 Q54 38 56 44"/>`,
+    // a laser turret: a cannon on a three-legged mount
+    turret: `<path class="tl" d="M50 66 L28 90 M50 66 L72 90 M50 66 V90" style="stroke-width:4;stroke:var(--tt)"/><circle class="tt" cx="50" cy="64" r="8"/>
+      <path d="M30 60 Q30 40 50 40 Q70 40 70 60 Z"/><rect class="ts" x="62" y="46" width="30" height="8" rx="3"/><rect class="tw" x="88" y="47.5" width="6" height="5" rx="2"/><circle class="tw" cx="46" cy="50" r="4"/>`,
+    // a mech: a walking battle robot with a cannon arm
+    mech: `<path d="M32 70 L26 90 H38 L42 72 Z M60 70 L66 90 H78 L70 72 Z"/><path class="tt" d="M22 90 H40 V94 H22 Z M62 90 H80 V94 H62 Z"/>
+      <path d="M28 40 Q28 30 40 30 H64 Q76 30 76 42 L72 70 H32 Z"/><path class="tw" d="M54 36 H70 L68 44 H54 Z"/><path class="tl" d="M36 52 H68 M36 60 H68"/>
+      <rect class="ts" x="70" y="44" width="10" height="14" rx="3"/><rect class="tt" x="78" y="48" width="18" height="6" rx="2"/><rect class="ts" x="18" y="40" width="12" height="20" rx="3"/>`,
+    // a robot soldier: boxy head with a glowing visor, a blaster
+    bot: `<path class="tt" d="M38 64 L36 88 H47 L50 72 L53 88 H64 L62 64 Z"/><path d="M36 40 Q36 34 44 34 H58 Q64 34 64 40 L62 66 H38 Z"/><rect class="ts" x="40" y="44" width="20" height="10" rx="2"/><circle class="tw" cx="50" cy="49" r="3"/>
+      <rect x="40" y="14" width="22" height="18" rx="4"/><rect class="tw" x="48" y="19" width="14" height="5" rx="2"/><path class="tl" d="M44 14 V8"/><circle class="tw" cx="44" cy="7" r="2"/>
+      <path class="tt" d="M52 44 H82 V48 H60 L58 54 H52 Z"/><rect class="tw" x="80" y="44.5" width="4" height="3" rx="1"/>`,
+    // a repair drone: a small flying robot with a wrench arm
+    fixer: `<rect class="tt" x="19" y="33" width="4" height="8"/><rect class="tt" x="77" y="33" width="4" height="8"/><path class="rot" d="M7 33 H35" style="stroke-width:2.2"/><path class="rot" d="M65 33 H93" style="stroke-width:2.2"/>
+      <rect class="tt" x="18" y="39.5" width="64" height="3.6" rx="1.5"/><circle cx="50" cy="46" r="11"/><circle class="tw" cx="54" cy="45" r="3.5"/>
+      <path class="tl" d="M50 57 L60 66" style="stroke-width:2.4"/><path class="ts" d="M58 64 L66 62 L68 66 L64 70 L60 68 Z"/>`,
+    // a tripod: a tall three-legged alien walker with a dome head and a heat ray
+    tripod: `<path class="tl" d="M50 46 L24 92 M50 46 L76 92 M50 46 L52 92" style="stroke-width:3.4;stroke:var(--tt)"/>
+      <path d="M28 38 Q28 18 50 16 Q74 18 74 38 Q74 46 50 48 Q28 46 28 38 Z"/><path class="ts" d="M28 38 Q50 30 74 38 Q74 46 50 48 Q28 46 28 38 Z"/>
+      <circle class="tw" cx="62" cy="30" r="5"/><rect class="tt" x="70" y="34" width="20" height="5" rx="2"/><circle class="tw" cx="90" cy="36.5" r="3"/>`,
+    // a flying saucer with a dome and lights
+    saucer: `<path class="ts" d="M38 36 Q38 22 50 22 Q62 22 62 36 Z" style="opacity:.7"/><ellipse cx="50" cy="42" rx="42" ry="10"/><ellipse class="ts" cx="50" cy="46" rx="26" ry="5"/>
+      <circle class="tw" cx="22" cy="42" r="2.6"/><circle class="tw" cx="36" cy="44.5" r="2.6"/><circle class="tw" cx="50" cy="45.5" r="2.6"/><circle class="tw" cx="64" cy="44.5" r="2.6"/><circle class="tw" cx="78" cy="42" r="2.6"/>`,
+    // a cloaked alien trooper: a big head, huge eyes, a ray gun
+    alien: `<path class="tt" d="M40 64 L38 88 H48 L50 72 L52 88 H62 L60 64 Z"/><path d="M38 40 Q38 34 46 34 H56 Q62 34 62 40 L60 66 H40 Z"/>
+      <path d="M36 20 Q36 6 50 6 Q66 6 66 20 Q66 32 52 34 Q38 32 36 20 Z"/><path class="tt" d="M50 18 Q56 14 62 18 Q60 24 54 24 Z"/><path class="tt" d="M40 18 Q44 15 48 18 Q47 23 43 23 Z"/>
+      <path class="tt" d="M52 44 H74 L78 41 V51 L74 48 H60 L58 54 H52 Z"/><circle class="tw" cx="79" cy="46" r="3"/>`,
   });
   root.CVT_TROOPS = { SVG, soldier, prone };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -265,6 +265,21 @@
     crawler: { draw: 'crawler', tb: '#6b4a7a', ts: '#4a3256', tt: '#1f1626', tw: '#9ad14a' },
     spitter: { draw: 'spitter', tb: '#5b6b3a', ts: '#4a5630', tt: '#1f2616', tw: '#a6e24a' },
     grub: { draw: 'grub', tb: '#d9c9a8', ts: '#b8a684', tt: '#3a2a1a', tw: '#9ad14a' },
+    // the robots
+    core: { draw: 'core', tb: '#6f7a86', ts: '#9fd8ff', tt: '#2a3038', tw: '#ff4fd8' },
+    turret1: { draw: 'turret', tb: '#8a929c', ts: '#5d656e', tt: '#2a3038', tw: '#ff3b3b', mark: [50, 52, 8] },
+    turret2: { draw: 'turret', tb: '#8a929c', ts: '#5d656e', tt: '#2a3038', tw: '#ff3b3b', mark: [50, 52, 8] },
+    mech: { draw: 'mech', tb: '#7d8a96', ts: '#5d6974', tt: '#262c33', tw: '#ff3b3b' },
+    bot1: { draw: 'bot', tb: '#a8b1bb', ts: '#7d8690', tt: '#2a3038', tw: '#ff3b3b', mark: [50, 60, 8] },
+    bot2: { draw: 'bot', tb: '#a8b1bb', ts: '#7d8690', tt: '#2a3038', tw: '#ff3b3b', mark: [50, 60, 8] },
+    fixer: { draw: 'fixer', tb: '#e3c83a', ts: '#9aa3ad', tt: '#2a3038', tw: '#7cf0ff' },
+    // the aliens
+    tripod1: { draw: 'tripod', tb: '#6a8a7a', ts: '#4a6a5a', tt: '#1f2a24', tw: '#7cff9a', mark: [44, 30, 8] },
+    tripod2: { draw: 'tripod', tb: '#6a8a7a', ts: '#4a6a5a', tt: '#1f2a24', tw: '#7cff9a', mark: [44, 30, 8] },
+    saucer: { draw: 'saucer', tb: '#a8b1bb', ts: '#7cf0ff', tt: '#2a3038', tw: '#7cff9a' },
+    cloak1: { draw: 'alien', tb: '#7cbf6a', ts: '#5a9a4a', tt: '#1f2a1a', tw: '#7cff9a', mark: [50, 58, 8] },
+    cloak2: { draw: 'alien', tb: '#7cbf6a', ts: '#5a9a4a', tt: '#1f2a1a', tw: '#7cff9a', mark: [50, 58, 8] },
+    cloak3: { draw: 'alien', tb: '#7cbf6a', ts: '#5a9a4a', tt: '#1f2a1a', tw: '#7cff9a', mark: [50, 58, 8] },
     // the trenches (old-fashioned khaki)
     nest1: { draw: 'nest', tb: '#7b6a4a', ts: '#b99868', tt: '#2b241a', tw: '#d9cfa0', mark: [24, 86, 8] },
     nest2: { draw: 'nest', tb: '#7b6a4a', ts: '#b99868', tt: '#2b241a', tw: '#d9cfa0', mark: [24, 86, 8] },
@@ -340,6 +355,14 @@
       army: 'The swarm', your: 'Your swarm', comp: 'Computer swarm', pick: 'Pick one bug: crawl, bite, spit or lay eggs.', gone: 'squashed', move: 'crawls',
       blurb: 'An alien bug swarm crawls out of holes in the ground. Crawlers infect the pieces they bite and turn them into grubs, spitters spit acid, and the brood mother lays more crawlers.', goal: 'Wipe out the swarm!',
       chessSub: '16 pieces against a growing bug swarm.', enemySub: 'Bite, infect and spread. Get the king!', tutKey: 'tutSwarmDone' },
+    robots: { title: 'Chess vs Robots', icon: '🤖', one: 'robot', a: 'a robot', the: 'the robots', many: 'robots', Many: 'Robots', are: 'are', win: 'win', turn: 'Robots\' turn', count: 7, hpWord: 'armor',
+      army: 'Robot army', your: 'Your robots', comp: 'Computer robots', pick: 'Pick one robot: move, fire, or repair.', gone: 'scrapped', move: 'rolls',
+      blurb: 'A robot army run by its AI Core: laser turrets, a mech, robot soldiers and a repair drone. Destroy the AI Core and every robot shuts down!', goal: 'Destroy the AI Core (or scrap every robot)!',
+      chessSub: '16 pieces against a robot army and its AI Core.', enemySub: 'Guard the Core and zap them. Get the king!', tutKey: 'tutRobotDone' },
+    aliens: { title: 'Chess vs Aliens', icon: '👽', one: 'alien', a: 'an alien', the: 'the aliens', many: 'aliens', Many: 'Aliens', are: 'are', win: 'win', turn: 'Aliens\' turn', count: 6, hpWord: 'health',
+      army: 'Alien invaders', your: 'Your aliens', comp: 'Computer aliens', pick: 'Pick one alien: move, fire, or beam something up.', gone: 'beaten', move: 'moves',
+      blurb: 'An alien invasion: giant tripod walkers with heat rays, a flying saucer that beams pieces up, and cloaked troopers you can\'t see until one of your pieces is right next to them.', goal: 'Beat the alien invasion!',
+      chessSub: '16 pieces against tripods, a saucer and invisible troopers.', enemySub: 'Cloak, beam and burn. Get the king!', tutKey: 'tutAlienDone' },
     night: { title: 'Chess vs Night Raid', icon: '🌙', one: 'raider', a: 'a raider', the: 'the raiders', many: 'raiders', Many: 'Raiders', are: 'are', win: 'win', turn: 'Raiders\' turn', count: 7, hpWord: 'health',
       army: 'Night raiders', your: 'Your raiders', comp: 'Computer raiders', pick: 'Pick one raider: sneak, or attack.', gone: 'caught', move: 'sneaks',
       blurb: 'A battle at night: special forces with night-vision goggles sneak through the dark. You can only see 2 squares around your own pieces, so watch for shots from the shadows.', goal: 'Catch every raider!',
@@ -424,7 +447,7 @@
     for (const [id, el] of unitEls) if (!seen.has(id)) { el.remove(); unitEls.delete(id); }
   }
   // the squares a loaded tank or aircraft can hit right now (empty squares too), for the red danger zones
-  const dangerSquares = () => R.danger(st.terrain && st.terrain.includes('jungle') ? { ...st, cells: st.cells.map((u, i) => u && u.s === 't' && jungleHidden(i) ? null : u) } : st);   // (hidden guerrillas don't give themselves away)
+  const dangerSquares = () => R.danger({ ...st, cells: st.cells.map((u, i) => u && u.s === 't' && jungleHidden(i) ? null : u) });   // (hidden guerrillas don't give themselves away)
   // Chess vs Night Raid: the chess army only sees 2 squares around its own pieces (the raiders see everything).
   // (Only on the page, for the person commanding the chess army: the rules and the computer don't change.)
   function seenSquares() {
@@ -441,7 +464,8 @@
   const dark = i => !!seen && !seen.has(i);
   // Chess vs Guerrillas: a unit in the jungle is hidden from the chess army until one of its pieces is right next to it
   function jungleHidden(i) {
-    if (!st.terrain || st.terrain[i] !== 'jungle' || st.over || (!tut && S.side === 't')) return false;
+    const v0 = st.cells[i], cloaked = !!v0 && v0.s === 't' && !!R.TANKS[v0.k].cloak;   // (a cloaked alien is hidden anywhere)
+    if ((!cloaked && (!st.terrain || st.terrain[i] !== 'jungle')) || st.over || (!tut && S.side === 't')) return false;
     const [x, y] = R.xy(i);
     for (let tx = x - 1; tx <= x + 1; tx++) for (let ty = y - 1; ty <= y + 1; ty++) {
       if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
@@ -491,7 +515,7 @@
     [...clicks.children].forEach(b => {
       const i = +b.dataset.i;
       const here = acts.filter(x => (x.to === i && !x.marks) || (x.hits && x.hits.includes(i)) || (x.marks && x.marks.includes(i))), a = here.find(x => x.kind === 'fire') || here[0];
-      b.className = (!a ? '' : a.kind === 'lay' || a.kind === 'drop' ? 'dot lay' + (a.kind === 'drop' ? ' drop' : '') : a.kind === 'jam' ? 'hit jam' : a.kind === 'turn' ? 'hit turn' : a.kind === 'move' || veiled(i) ? 'dot' + (a.side === 'c' && ground(i) === 'smine' ? ' boom' : '') : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
+      b.className = (!a ? '' : a.kind === 'lay' || a.kind === 'drop' || a.kind === 'repair' ? 'dot lay' + (a.kind === 'drop' ? ' drop' : a.kind === 'repair' ? ' fix' : '') : a.kind === 'jam' ? 'hit jam' : a.kind === 'turn' ? 'hit turn' : a.kind === 'move' || veiled(i) ? 'dot' + (a.side === 'c' && ground(i) === 'smine' ? ' boom' : '') : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
       const u = veiled(i) ? null : st.cells[i], { col, row } = toScreen(i);
       b.setAttribute('aria-label', `Row ${N - row}, column ${col + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : 'attack') + ')' : ''}`);
     });
@@ -601,6 +625,9 @@
       if (T.climb) stats.push('🧗 climbs rocks');
       if (T.tunnel || T.hole) stats.push(T.hole ? '🕳️ uses the holes' : '🕳️ uses the tunnels');
       if (T.infect) stats.push('🦠 turns pieces it destroys into grubs');
+      if (T.core) stats.push('🧠 destroy it and every robot shuts down');
+      if (T.cloak) stats.push('👻 invisible until you\'re right next to it');
+      if (T.special && T.special.kind === 'repair') stats.push('🔧 repairs a robot next to it');
       if (T.special && T.special.kind === 'turn') stats.push(`🕶️ turns a piece ${T.special.range} squares away`);
       if (T.spot && !T.gun && !T.foot) stats.push(`📡 sees ${T.spot} squares around it`);
       if (T.naval) stats.push(T.sub ? '🫧 underwater: hit it from right next to it' : '🌊 stays at sea');
@@ -856,6 +883,21 @@
     await wait(100);
     explode(to, false, true);
   }
+  // a laser (red) or alien ray (green): a bright beam to the last piece it hits
+  async function laser(from, hits, kind) {
+    const a = center(from), b = center(hits[hits.length - 1]), s = a.s, ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const x0 = a.x + Math.cos(ang) * s * .35, y0 = a.y - s * .1 + Math.sin(ang) * s * .35, len = Math.hypot(b.x - x0, b.y - y0) + s * .1, h = s * (kind === 'beamup' ? .5 : .16);
+    sound(kind === 'laser' ? 'zap' : 'ray');
+    const f = document.createElement('div');
+    f.className = 'beam ' + (kind === 'laser' ? 'laser' : 'ray'); f.style.width = len + 'px'; f.style.height = h + 'px';
+    f.style.transform = `translate(${x0}px, ${y0 - h / 2}px) rotate(${ang}rad)`;
+    fx.appendChild(f);
+    gone(f, f.animate([{ clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .3 }, { clipPath: 'inset(0 0 0 0)', opacity: .9, offset: .7 }, { opacity: 0 }], { duration: kind === 'beamup' ? 800 : 480, easing: 'ease-out' }));
+    await wait(kind === 'beamup' ? 420 : 200);
+    if (kind === 'beamup') { for (const h2 of hits) { puff(h2, 'rgba(160,255,190,.85)'); ping(h2); } sound('whoosh'); }
+    else for (const h2 of hits) explode(h2, false, true);
+    await wait(160);
+  }
   // acid: a green, sizzling streak
   async function acid(from, to) {
     const a = center(from), b = center(to), s = a.s, ang = Math.atan2(b.y - a.y, b.x - a.x), len = Math.hypot(b.x - a.x, b.y - a.y);
@@ -1013,6 +1055,8 @@
       if (kind === 'whistle') tone(1400, 0, 0.3, 0.07, 'sine', 380);
       if (kind === 'whoosh') noise(0.18, 900, 0.18, 1.2, 'bandpass', 2600);
       if (kind === 'crunch') { noise(0.3, 1400, 0.45, 2); tone(140, 0, 0.18, 0.3, 'square', 60); }
+      if (kind === 'zap') { tone(1400, 0, 0.18, 0.08, 'square', 300); tone(900, 0.02, 0.16, 0.06, 'sawtooth', 200); }
+      if (kind === 'ray') { tone(300, 0, 0.5, 0.07, 'sine', 1200); tone(310, 0, 0.5, 0.05, 'triangle', 1250); }
       if (kind === 'hiss') noise(0.9, 2600, 0.16, 0.6, 'highpass');
       if (kind === 'rumble') { noise(1.1, 220, 0.6, 1.1); tone(45, 0, 1, 0.4, 'sine', 28); }
       if (kind === 'jam') { tone(180, 0, 0.5, 0.05, 'square', 900); noise(0.5, 1500, 0.12, 0.8, 'bandpass', 400); }
@@ -1053,7 +1097,7 @@
     const names = victims.map(v => you('c') + R.PIECE[v.t].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');
     if (a.kind === 'capture') return `🕶️ The double agent ${R.PIECE[u.as].toLowerCase()} captured ${names}!`;
     if (T.big) return a.kind === 'stomp' ? `🦶 The Kaiju stomped on ${names}!` : a.kind === 'breath' ? `🔥 Atomic breath burned ${names}!` : a.kind === 'swipe' ? `🌀 Tail swipe! It hit ${names}` : null;
-    if (a.kind === 'fire' && T.verb) return `${T.infect || u.k === 'grub' ? '🦠' : { drop: '💥', snipe: '🎯', burst: '🔫', blast: '🧨', bite: '🐕', acid: '🧪', torpedo: '🌊', missile: '🚀', hrockets: '🚀', flame: '🔥' }[T.fx] || '💥'} ${T.name} ${T.verb} ${names}${victims.length > 1 ? '!' : ''}`;
+    if (a.kind === 'fire' && T.verb) return `${T.infect || u.k === 'grub' ? '🦠' : { laser: '🔴', ray: '🟢', beamup: '🛸', drop: '💥', snipe: '🎯', burst: '🔫', blast: '🧨', bite: '🐕', acid: '🧪', torpedo: '🌊', missile: '🚀', hrockets: '🚀', flame: '🔥' }[T.fx] || '💥'} ${T.name} ${T.verb} ${names}${victims.length > 1 ? '!' : ''}`;
     if (a.kind === 'avalanche') return `🏔️ Avalanche! The snow swept away ${names}!`;
     if (a.kind === 'run') return `💣 ${T.name} bombing run hit ${names}!`;
     if (a.kind === 'dive') return `💥 ${T.name} dived into ${names}. ${victims.length > 1 ? 'Boom!' : 'Both are gone!'}`;
@@ -1091,9 +1135,11 @@
       else if (F === 'flame') await flame(a.from, a.hits);
       else if (F === 'torpedo') await torpedo(a.from, a.to);
       else if (F === 'acid') await acid(a.from, a.to);
+      else if (F === 'laser' || F === 'ray' || F === 'beamup') await laser(a.from, a.hits, F);
       else if (R.TANKS[u.k].gun.splash) { await shoot(a.from, [a.hits[0]]); a.hits.slice(1).forEach(h => explode(h, false, true)); shakeBoard(); }
       else await shoot(a.from, a.hits);
     } else if (a.kind === 'turn') { ping(a.from); sound('radio'); await wait(260); ping(a.to); await wait(240); }
+    else if (a.kind === 'repair') { await lunge(a.from, a.to, async () => { sound('clink'); const q = center(a.to), r = fxEl('ping', q.x, q.y, q.s * .8); r.style.borderColor = '#ffd23f'; gone(r, r.animate([{ transform: r.style.transform + ' scale(.3)', opacity: 1 }, { transform: r.style.transform + ' scale(1.3)', opacity: 0 }], { duration: 500 })); await wait(150); }); }
     else if (a.kind === 'capture') sound('move');
     else if (a.kind === 'jam') await jamFx(a);
     else if (a.kind === 'gas') await gasFx(a);
@@ -1118,6 +1164,7 @@
     if (a.kind === 'crush' || a.kind === 'capture') { setTimeout(() => { explode(a.to, false, true); sound('crunch'); }, 260); }
     if (ev.turned) { puff(a.to, 'rgba(60,40,30,.8)'); addLog(`🕶️ ${R.TANKS[u.k].name} turned ${S.side === 'c' ? 'your' : 'the'} ${R.PIECE[ev.turned.unit.t].toLowerCase()} into a double agent!`, 't'); }
     if (ev.infected) setTimeout(() => { ev.infected.forEach(i => puff(i)); sound('hiss'); }, 250);
+    if (ev.repaired) addLog(`🔧 ${R.TANKS[u.k].name} fixed ${R.TANKS[before.cells[a.to].k].name} (+1)`, 't');
     if (ev.infected) addLog(`🦠 The bite infected it: it's a grub now!`, 't');
     if (u.big && (a.kind === 'stomp' || a.kind === 'move')) setTimeout(() => stompLanding(a, ev), 380);
     if (ev.mine) setTimeout(() => { explode(ev.mine.sq, true, false); sound('boom'); }, 200);
@@ -1612,7 +1659,47 @@
     { title: 'You\'re ready!', setup: 'start', wait: 'done',
       text: 'Squash crawlers before they bite, block the holes, take out the brood mother, and wipe out the swarm. Good luck!' },
   ];
-  const TUTS = { spies: TUT_SPIES, swarm: TUT_SWARM, airdef: TUT_AIRDEF, guerrilla: TUT_GUER, navy: TUT_NAVY, beach: TUT_BEACH, mountain: TUT_MTN, gas: TUT_GAS, drones: TUT_DRONES, para: TUT_PARA, tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT, engineers: TUT_ENG, trenches: TUT_TRENCH };
+  const TUT_ROBOTS = [
+    { title: 'Chess vs Robots', setup: 'start', wait: 'next',
+      text: 'A robot army run by its AI Core (the brain in the glass dome). Destroy the Core and every robot shuts down. Or scrap every robot. They win if they get your king.' },
+    { title: 'Laser turrets', setup: { c: [[0, 4, 'k'], [3, 0, 'p'], [2, 0, 'n'], [1, 6, 'p']], t: [[7, 0, 'turret1'], [7, 7, 'core']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(7, 0) && a.kind === 'fire',
+      text: 'A laser turret can\'t move, but its beam goes all the way along its row or column, through 2 pieces in a row. Watch…',
+      after: 'Zapped two at once! Keep out of the turrets\' red lines.' },
+    { title: 'Repairs', setup: { c: [[0, 4, 'k'], [1, 1, 'p']], t: [[5, 3, 'bot1', 1], [6, 3, 'fixer'], [7, 7, 'core']], turn: 't' },
+      wait: 'auto', auto: a => a.kind === 'repair',
+      text: 'The repair drone fixes 1 damage on a robot right next to it. Watch…',
+      after: 'Fixed! Knock out the repair drone (it only has 1 health), or your hits won\'t last.' },
+    { title: 'Destroy the Core', setup: { c: [[0, 4, 'k'], [2, 3, 'r']], t: [[7, 3, 'core', 3], [6, 0, 'bot1']] },
+      wait: 'act', glow: [[2, 3], [7, 3]], allow: a => a.from === P(2, 3) && a.to === P(7, 3),
+      text: 'The AI Core has 3 armor left, and your rook hits for 3. Tap the rook, then the Core!',
+      after: 'The AI Core is destroyed: every robot shuts down! That\'s how you win.' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Dodge the laser lines, knock out the repair drone, and go for the AI Core. Good luck!' },
+  ];
+  const TUT_ALIENS = [
+    { title: 'Chess vs Aliens', setup: 'start', wait: 'next',
+      text: 'An alien invasion! Beat them all to win. They win if they get your king.' },
+    { title: 'Invisible!', setup: { c: [[0, 6, 'k'], [2, 3, 'n'], [1, 0, 'p']], t: [[4, 3, 'cloak1'], [7, 7, 'tripod1']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(4, 3) && a.kind === 'fire',
+      text: 'Cloaked troopers are invisible until one of your pieces is right next to them… Watch your knight.',
+      after: 'Zapped by something invisible!' },
+    { title: 'Find it', setup: { c: [[0, 4, 'k'], [2, 1, 'p'], [1, 6, 'p']], t: [[4, 1, 'cloak2'], [7, 7, 'tripod1']] },
+      wait: 'act', glow: [[2, 1], [3, 1]], allow: a => a.from === P(2, 1) && a.to === P(3, 1),
+      text: 'Move your pawn up to look around.',
+      after: 'There it is! Now it can\'t hide from that pawn.' },
+    { title: 'Heat ray', setup: { c: [[0, 6, 'k'], [4, 2, 'p'], [3, 2, 'b']], t: [[7, 2, 'tripod1'], [7, 7, 'saucer']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(7, 2) && a.kind === 'fire',
+      text: 'A tripod\'s heat ray burns 2 pieces in a row, up to 4 squares along its row or column. Watch…',
+      after: 'Two at once! Tripods have 4 armor and need 2 turns to recharge.' },
+    { title: 'Tractor beam', setup: { c: [[0, 6, 'k'], [3, 3, 'q']], t: [[4, 4, 'saucer'], [7, 0, 'tripod1']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(4, 4) && a.kind === 'fire',
+      text: 'The flying saucer beams up a piece right next to it. Watch your queen…',
+      after: 'Beamed up! Keep your best pieces away from the saucer.' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Move carefully to find the cloaked troopers, stay out of the heat rays, and keep the saucer away from your queen. Good luck!' },
+  ];
+  const TUTS = { robots: TUT_ROBOTS, aliens: TUT_ALIENS, spies: TUT_SPIES, swarm: TUT_SWARM, airdef: TUT_AIRDEF, guerrilla: TUT_GUER, navy: TUT_NAVY, beach: TUT_BEACH, mountain: TUT_MTN, gas: TUT_GAS, drones: TUT_DRONES, para: TUT_PARA, tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT, engineers: TUT_ENG, trenches: TUT_TRENCH };
   let TUT = TUT_TANKS;
   let tut = null;   // { i, ok, msg } while the tutorial runs
   function makePos(spec) {
@@ -1745,7 +1832,7 @@
     const { x, y, s } = center(i), box = document.createElement('div');
     box.className = 'choice';
     box.style.left = Math.min(Math.max(x, 90), s * N - 90) + 'px'; box.style.top = Math.max(y - s * .35, 50) + 'px';
-    const label = a => ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp', lay: '💣 Lay a mine', jam: '📡 Jam it', dive: '💥 Dive in', turn: '🕶️ Turn it', capture: '🎯 Capture', gas: '☣️ Gas shell', avalanche: '🏔️ Avalanche', drop: a.kind === 'drop' ? ({ swd: '🛸 Launch a drone', jet: '✈️ Launch a jet', marine: '🏖️ Land marines' }[R.TANKS[st.cells[a.from].k].special.unit] || '🪂 Drop a paratrooper') : '' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : R.TANKS[st.cells[a.from].k].foot ? '🥾 Move here' : '🛞 Drive here');
+    const label = a => ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp', lay: '💣 Lay a mine', jam: '📡 Jam it', dive: '💥 Dive in', turn: '🕶️ Turn it', capture: '🎯 Capture', repair: '🔧 Repair', gas: '☣️ Gas shell', avalanche: '🏔️ Avalanche', drop: a.kind === 'drop' ? ({ swd: '🛸 Launch a drone', jet: '✈️ Launch a jet', marine: '🏖️ Land marines' }[R.TANKS[st.cells[a.from].k].special.unit] || '🪂 Drop a paratrooper') : '' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : R.TANKS[st.cells[a.from].k].foot ? '🥾 Move here' : '🛞 Drive here');
     box.innerHTML = options.map((a, k) => `<button data-k="${k}">${label(a)}</button>`).join('');
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; closeChoice(); perform(options[+b.dataset.k]); });
     $('board').appendChild(box);

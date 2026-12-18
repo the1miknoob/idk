@@ -275,6 +275,37 @@
       about: 'Spits acid 3 squares in any straight line. Reloads for 2 turns. Uses the holes too.' },
     grub: { name: 'Grub', what: 'Infected piece', hp: 1, move: 1, gun: { dirs: 'all', range: 1 }, reload: 1, mark: '', fx: 'bite', verb: 'bit',
       about: 'A chess piece that was infected by a crawler. It crawls 1 square and bites a piece right next to it. Reloads for 1 turn.' },
+
+    // ✏️ EDIT: the robots (Chess vs Robots). core: if it's destroyed, every robot shuts down and the chess army wins.
+    //   special repair: fixes 1 damage on a robot right next to it.
+    core: { name: 'AI Core', what: 'Robot brain', core: true, hp: 8, move: 0, mark: '',
+      about: 'The brain that runs every robot. It can\'t move or shoot, but if you destroy it, every robot shuts down and you win! 8 armor.' },
+    turret1: { name: 'Laser turret 1', what: 'Sentry gun', hp: 2, move: 0, gun: { dirs: 'orth', range: 7, pierce: 2 }, reload: 2, mark: '1', fx: 'laser', verb: 'zapped',
+      about: 'Bolted to the floor: it can\'t move. Fires a laser beam all the way along its row or column, through 2 pieces in a row. Recharges for 2 turns.' },
+    turret2: { name: 'Laser turret 2', what: 'Sentry gun', hp: 2, move: 0, gun: { dirs: 'orth', range: 7, pierce: 2 }, reload: 2, mark: '2', fx: 'laser', verb: 'zapped',
+      about: 'Bolted to the floor: it can\'t move. Fires a laser beam all the way along its row or column, through 2 pieces in a row. Recharges for 2 turns.' },
+    mech: { name: 'Mech', what: 'Walking battle robot', hp: 4, move: 1, crush: true, gun: { dirs: 'all', range: 3, pierce: 2 }, reload: 1, mark: '', fx: 'shell', verb: 'blasted',
+      about: 'A huge walking robot. Its cannons shoot 3 squares in any straight line, through 2 pieces in a row, and it steps on pawns. 4 armor. Reloads for 1 turn.' },
+    bot1: { name: 'Robot 1', what: 'Robot soldier', hp: 2, move: 1, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '1', fx: 'laser', verb: 'zapped',
+      about: 'Its laser blaster shoots 3 squares in any straight line. 2 health. Recharges for 1 turn.' },
+    bot2: { name: 'Robot 2', what: 'Robot soldier', hp: 2, move: 1, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '2', fx: 'laser', verb: 'zapped',
+      about: 'Its laser blaster shoots 3 squares in any straight line. 2 health. Recharges for 1 turn.' },
+    fixer: { name: 'Repair drone', what: 'Flying robot', hp: 1, move: 2, fly: true, special: { kind: 'repair' }, reload: 1, mark: '',
+      about: 'Flies 2 squares and fixes 1 damage on a robot right next to it. No gun.' },
+
+    // ✏️ EDIT: the aliens (Chess vs Aliens). cloak: invisible to the chess army until one of its pieces is right next to it.
+    tripod1: { name: 'Tripod 1', what: 'Alien walker', hp: 4, move: 1, crush: true, gun: { dirs: 'orth', range: 4, pierce: 2 }, reload: 2, mark: '1', fx: 'ray', verb: 'burned',
+      about: 'A giant three-legged walker. Its heat ray burns 2 pieces in a row, up to 4 squares along its row or column. Steps on pawns. 4 armor. Recharges for 2 turns.' },
+    tripod2: { name: 'Tripod 2', what: 'Alien walker', hp: 4, move: 1, crush: true, gun: { dirs: 'orth', range: 4, pierce: 2 }, reload: 2, mark: '2', fx: 'ray', verb: 'burned',
+      about: 'A giant three-legged walker. Its heat ray burns 2 pieces in a row, up to 4 squares along its row or column. Steps on pawns. 4 armor. Recharges for 2 turns.' },
+    saucer: { name: 'Flying saucer', what: 'Alien spaceship', hp: 2, move: 3, fly: true, gun: { dirs: 'all', range: 1 }, reload: 1, mark: '', fx: 'beamup', verb: 'beamed up',
+      about: 'Flies 3 squares over everything and beams up a piece right next to it with its tractor beam. Recharges for 1 turn.' },
+    cloak1: { name: 'Cloaked trooper 1', what: 'Invisible alien', cloak: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '1', fx: 'ray', verb: 'zapped',
+      about: 'Invisible: you can\'t see it until one of your pieces is right next to it. Its ray gun shoots 2 squares in any straight line. Recharges for 1 turn.' },
+    cloak2: { name: 'Cloaked trooper 2', what: 'Invisible alien', cloak: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '2', fx: 'ray', verb: 'zapped',
+      about: 'Invisible: you can\'t see it until one of your pieces is right next to it. Its ray gun shoots 2 squares in any straight line. Recharges for 1 turn.' },
+    cloak3: { name: 'Cloaked trooper 3', what: 'Invisible alien', cloak: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '3', fx: 'ray', verb: 'zapped',
+      about: 'Invisible: you can\'t see it until one of your pieces is right next to it. Its ray gun shoots 2 squares in any straight line. Recharges for 1 turn.' },
   };
   const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
   // ✏️ EDIT: the enemy armies you can fight (their units, top to bottom along the right edge)
@@ -316,6 +347,10 @@
     swarm: { rows: ['brood', 'crawler', 'spitter', 'grub'], name: 'the swarm', one: 'bug', army: 'The swarm', allGone: 'The swarm is wiped out',
       place: [['brood', 7, 3], ['crawler', 6, 1], ['crawler', 6, 4], ['crawler', 6, 6], ['spitter', 7, 1], ['spitter', 7, 6]],
       terrain: [[5, 0], [5, 7], [3, 3], [7, 4]].map(([x, y]) => [x, y, 'hole']) },
+    robots: { rows: ['turret1', 'bot1', 'core', 'mech', 'bot2', 'fixer', 'turret2'], core: 'core', name: 'the robots', one: 'robot', army: 'The robots', allGone: 'Every robot is scrapped',
+      place: [['turret1', 7, 0], ['turret2', 7, 7], ['core', 7, 3], ['mech', 6, 4], ['bot1', 6, 2], ['bot2', 6, 5], ['fixer', 7, 4]] },
+    aliens: { rows: ['tripod1', 'cloak1', 'saucer', 'cloak2', 'cloak3', 'tripod2'], name: 'the aliens', one: 'alien', army: 'The aliens', allGone: 'The alien invasion is beaten',
+      place: [['tripod1', 7, 1], ['tripod2', 7, 6], ['saucer', 7, 3], ['cloak1', 6, 2], ['cloak2', 6, 4], ['cloak3', 5, 6]] },
     night: { rows: ['lead', 'op1', 'op2', 'op3', 'nsniper', 'breacher', 'k9'], night: true, name: 'the raiders', one: 'raider', army: 'The night raiders', allGone: 'Every raider is caught',
       place: [['nsniper', 7, 0], ['op1', 7, 2], ['lead', 7, 3], ['op2', 7, 4], ['op3', 7, 6], ['breacher', 6, 1], ['k9', 6, 5]] },
   };
@@ -581,6 +616,11 @@
     // through the tunnels: from one entrance to any other empty one
     if (T.tunnel && ground(st, from) === 'tunnel') for (let i = 0; i < N * N; i++) if (i !== from && !c[i] && ground(st, i) === 'tunnel') out.push({ side: 't', kind: 'move', from, to: i, tunnel: true });
     if (T.hole && ground(st, from) === 'hole') for (let i = 0; i < N * N; i++) if (i !== from && !c[i] && ground(st, i) === 'hole') out.push({ side: 't', kind: 'move', from, to: i, tunnel: true });
+    // a repair drone fixes a damaged robot next to it
+    if (T.special && T.special.kind === 'repair' && !u.cd) for (const [dx, dy] of DIRS.all) {
+      const tx = x + dx, ty = y + dy, t = inside(tx, ty) && c[at(tx, ty)];
+      if (t && t.s === 't' && !t.big && t.hp < TANKS[t.k].hp) out.push({ side: 't', kind: 'repair', from, to: at(tx, ty) });
+    }
     // a spy turns a chess piece right next to it (not the king) into a double agent
     if (T.special && T.special.kind === 'turn' && !u.cd) { const r = T.special.range || 1; for (let tx = x - r; tx <= x + r; tx++) for (let ty = y - r; ty <= y + r; ty++) {
       const t = inside(tx, ty) && c[at(tx, ty)];
@@ -691,6 +731,8 @@
       } else if (a.kind === 'avalanche') {   // the snow sweeps the pieces away
         for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
         mover.charges--; cells[a.from] = mover;
+      } else if (a.kind === 'repair') {   // the repair drone fixes 1 damage
+        cells[a.from] = mover; cells[a.to] = { ...cells[a.to], hp: cells[a.to].hp + 1 }; ev.repaired = a.to;
       } else if (a.kind === 'turn') {   // the spy turns a chess piece: it's a double agent now
         const was = cells[a.to];
         let id = 0; for (const v of cells) if (v && v.id >= id) id = v.id + 1;
@@ -707,7 +749,7 @@
         if (isMine(g) || g === 'wire') { ev.cleared = g === 'wire' ? 'wire' : 'mine'; dig(a.to, ''); }   // the bulldozer clears a mine, a tank crushes the wire
       }
       // reloading: the tank that fired starts its wait; every other tank gets one turn closer to firing again
-      const fired = a.kind === 'fire' || a.kind === 'run' || a.kind === 'breath' || a.kind === 'swipe' || a.kind === 'jam' || a.kind === 'gas' || a.kind === 'avalanche' || a.kind === 'turn', copies = new Map();
+      const fired = a.kind === 'fire' || a.kind === 'run' || a.kind === 'breath' || a.kind === 'swipe' || a.kind === 'jam' || a.kind === 'gas' || a.kind === 'avalanche' || a.kind === 'turn' || a.kind === 'repair', copies = new Map();
       for (let i = 0; i < N * N; i++) {
         const u = cells[i];
         if (!u || u.s !== 't') continue;
@@ -755,6 +797,7 @@
     let king = false, tanks = 0, army = 0;
     for (const [, u] of unitsOf(st.cells)) { if (u.s === 't') tanks++; else if (u.t === 'k') king = true; else army++; }
     if (!tanks) return { winner: 'c', why: armyOf(st).allGone };
+    if (armyOf(st).core && !unitsOf(st.cells, 't').some(([, u]) => u.k === armyOf(st).core)) return { winner: 'c', why: 'The AI Core is destroyed: every robot shuts down!' };
     if (!king) return { winner: 't', why: 'The king was destroyed' };
     if (!army) return { winner: 't', why: 'The king was left all alone and surrendered' };
     if (st.ply >= MAX_PLIES || st.quiet >= QUIET_PLIES) {
@@ -829,7 +872,7 @@
         if (u.t === 'k') kingSq = i; else army++;
       } else {
         tanks.push(i);
-        s -= u.k === 'agent' ? 120 + VALUE[u.as] : tankValue(u) + (u.cargo || 0) * 300;   // (paratroopers still aboard a plane; a double agent is worth its piece)
+        s -= u.k === 'agent' ? 120 + VALUE[u.as] : tankValue(u) + (u.cargo || 0) * 300 + (TANKS[u.k].core ? 700 : 0);   // (the AI Core: destroy it and you win)   // (paratroopers still aboard a plane; a double agent is worth its piece)
         if (u.cd) s += 25 * u.cd;   // a reloading tank is less of a danger
       }
     }
@@ -884,7 +927,7 @@
   function order(st, list) {
     const c = st.cells;
     const score = a => {
-      if (a.side === 't') { if (a.kind === 'turn') return 200 + VALUE[c[a.to].t]; if (a.kind === 'lay' || a.kind === 'jam' || a.kind === 'gas') return 5; if (a.kind === 'drop') return 40; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
+      if (a.side === 't') { if (a.kind === 'repair') return 20; if (a.kind === 'turn') return 200 + VALUE[c[a.to].t]; if (a.kind === 'lay' || a.kind === 'jam' || a.kind === 'gas') return 5; if (a.kind === 'drop') return 40; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
       if (a.kind === 'attack') return 1000 + HIT[c[a.from].t] * 100 - VALUE[c[a.from].t] / 10;
       return 0;
     };
