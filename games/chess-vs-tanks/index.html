@@ -115,6 +115,27 @@
     details summary { cursor: pointer; font-weight: 700; }
     details ul { margin: 8px 0 0 18px; font-size: 13.5px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 
+    /* ---------- Tutorial ---------- */
+    .coach { background: var(--surface); border: 2px solid var(--accent); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+    .coach[hidden] { display: none; }
+    .coach-top { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .coach-top span { color: var(--muted); flex: 1; }
+    .coach-top button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; text-decoration: underline; }
+    .coach-bar { height: 5px; border-radius: 3px; background: var(--surface-2); margin: 6px 0 8px; overflow: hidden; }
+    .coach-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .3s; }
+    .coach h3 { font-size: 18px; line-height: 1.25; }
+    .coach p { font-size: 14.5px; margin-top: 3px; }
+    .coach-msg { font-size: 14px; font-weight: 700; color: var(--muted); margin-top: 6px; min-height: 20px; }
+    .coach-msg.ok { color: var(--good); }
+    .coach-msg.nudge { animation: nudge .4s; color: var(--bad); }
+    @keyframes nudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    .coach-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
+    .clicks button.glow { box-shadow: inset 0 0 0 4px #ffd23f, inset 0 0 18px rgba(255,210,63,.7); animation: glow 1s ease-in-out infinite; }
+    @keyframes glow { 50% { box-shadow: inset 0 0 0 4px rgba(255,210,63,.35), inset 0 0 8px rgba(255,210,63,.2); } }
+    body.tutorial #status-panel, body.tutorial #settings-panel { display: none; }
+    aside .coach { margin-bottom: 0; }
+    .sides button.first { border: 2px solid var(--accent); background: var(--accent-soft); }
+
     /* ---------- Overlays ---------- */
     .stage { position: relative; }
     .card { max-width: 420px; }
@@ -139,6 +160,14 @@
 
     <div class="layout">
       <div class="board-wrap stage" id="stage">
+        <div class="coach" id="coach" hidden aria-live="polite">
+          <div class="coach-top"><b>🎓 Tutorial</b><span id="coach-step"></span><button type="button" id="coach-exit">Exit</button></div>
+          <div class="coach-bar"><i id="coach-fill"></i></div>
+          <h3 id="coach-title"></h3>
+          <p id="coach-text"></p>
+          <div class="coach-msg" id="coach-msg"></div>
+          <div class="coach-btns" id="coach-btns"></div>
+        </div>
         <div class="bar"><span id="top-name">Tank army</span><span class="army" id="tank-army"></span></div>
         <div class="frame">
           <div class="board" id="board">
@@ -152,8 +181,8 @@
         <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
       </div>
 
-      <aside>
-        <div class="panel">
+      <aside id="aside">
+        <div class="panel" id="status-panel">
           <div class="status" id="status"><span class="spin"></span><span id="status-text">Your move</span></div>
           <div class="sub" id="status-sub"></div>
           <div class="btns">
@@ -166,7 +195,7 @@
           <div class="info" id="info"></div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="settings-panel">
           <div class="label">You command</div>
           <div class="seg" data-set="side"><button data-v="c">♟ Chess army</button><button data-v="t">🪖 Tanks</button><button data-v="2p">👥 Two players</button></div>
           <div id="level-box">
@@ -183,6 +212,7 @@
         </div>
 
         <div class="panel">
+          <button class="btn" id="tutorial" style="width:100%;margin-bottom:12px">🎓 Tutorial: learn to play</button>
           <details>
             <summary>📖 How to play</summary>
             <ul>
