@@ -210,6 +210,21 @@
     para: { draw: 'para', tb: '#7a7650', ts: '#5a5a3a', tt: '#262a1c', tw: '#bcd7e6' },
     packhow: { draw: 'packhow', tb: '#6a7350', ts: '#4e5639', tt: '#23261a', tw: '#bcd7e6' },
     jeep: { draw: 'jeep', tb: '#6d7a4f', ts: '#4f5a37', tt: '#262a1c', tw: '#bcd7e6', tw2: '#7b8270' },
+    // the mountain troops (snow camouflage)
+    alp1: { draw: 'alpine', tb: '#e9ecef', ts: '#9aa3ad', tt: '#2b2f36', tw: '#c9372c', mark: [50, 60.5, 8] },
+    alp2: { draw: 'alpine', tb: '#e9ecef', ts: '#9aa3ad', tt: '#2b2f36', tw: '#c9372c', mark: [50, 60.5, 8] },
+    alp3: { draw: 'alpine', tb: '#e9ecef', ts: '#9aa3ad', tt: '#2b2f36', tw: '#c9372c', mark: [50, 60.5, 8] },
+    msniper: { draw: 'msniper', tb: '#eef1f4', ts: '#c3cad2', tt: '#2b2f36', tw: '#9fc6dd' },
+    sapper: { draw: 'sapper', tb: '#e9ecef', ts: '#9aa3ad', tt: '#2b2f36', tw: '#ffd23f' },
+    mgun: { draw: 'packhow', tb: '#7d8590', ts: '#5d646d', tt: '#23262b', tw: '#bcd7e6' },
+    skier: { draw: 'skier', tb: '#e9ecef', ts: '#9aa3ad', tt: '#2b2f36', tw: '#c9372c' },
+    // the chemical troops (yellow suits, gas masks)
+    cm1: { draw: 'cmortar', tb: '#e3c83a', ts: '#b39a22', tt: '#2b2b26', tw: '#a6d64a', mark: [64, 70, 8] },
+    cm2: { draw: 'cmortar', tb: '#e3c83a', ts: '#b39a22', tt: '#2b2b26', tw: '#a6d64a', mark: [64, 70, 8] },
+    haz1: { draw: 'hazmat', tb: '#e3c83a', ts: '#b39a22', tt: '#2b2b26', tw: '#9fe3ff', mark: [50, 58.5, 8] },
+    haz2: { draw: 'hazmat', tb: '#e3c83a', ts: '#b39a22', tt: '#2b2b26', tw: '#9fe3ff', mark: [50, 58.5, 8] },
+    haz3: { draw: 'hazmat', tb: '#e3c83a', ts: '#b39a22', tt: '#2b2b26', tw: '#9fe3ff', mark: [50, 58.5, 8] },
+    cbrnv: { draw: 'cbrnv', tb: '#6b7a5a', ts: '#4f5a40', tt: '#22261a', tw: '#a6d64a', tw2: '#7b8270' },
     // the trenches (old-fashioned khaki)
     nest1: { draw: 'nest', tb: '#7b6a4a', ts: '#b99868', tt: '#2b241a', tw: '#d9cfa0', mark: [24, 86, 8] },
     nest2: { draw: 'nest', tb: '#7b6a4a', ts: '#b99868', tt: '#2b241a', tw: '#d9cfa0', mark: [24, 86, 8] },
@@ -253,6 +268,14 @@
       army: 'Airborne army', your: 'Your airborne army', comp: 'Computer airborne army', pick: 'Pick one: fly, drop a paratrooper, move or fire.', gone: 'caught', move: 'moves',
       blurb: 'Two transport planes each carry 3 paratroopers and drop them right next to themselves, anywhere on the board, even behind your lines. There\'s also a pack howitzer and a fast gun jeep.', goal: 'Shoot down the planes and catch every paratrooper!',
       chessSub: '16 pieces against planes full of paratroopers.', enemySub: 'Fly in and drop behind their lines. Get the king!', tutKey: 'tutParaDone' },
+    mountain: { title: 'Chess vs Mountains', icon: '🏔️', one: 'unit', a: 'a unit', the: 'the mountain troops', many: 'units', Many: 'Units', are: 'are', win: 'win', turn: 'Mountain troops\' turn', count: 7, hpWord: 'health',
+      army: 'Mountain troops', your: 'Your mountain troops', comp: 'Computer mountain troops', pick: 'Pick one unit: climb, fire, or set off an avalanche.', gone: 'knocked out', move: 'climbs',
+      blurb: 'A battle in the mountains. Rocky peaks block your pieces and straight shots, but alpine troops climb right up onto them. Watch out for the sniper and the avalanche!', goal: 'Take the mountain!',
+      chessSub: '16 pieces against 7 mountain units among the rocks.', enemySub: 'Climb, snipe and start an avalanche. Get the king!', tutKey: 'tutMtnDone' },
+    gas: { title: 'Chess vs Gas', icon: '☣️', one: 'unit', a: 'a unit', the: 'the chemical troops', many: 'units', Many: 'Units', are: 'are', win: 'win', turn: 'Chemical troops\' turn', count: 7, hpWord: 'health',
+      army: 'Chemical troops', your: 'Your chemical troops', comp: 'Computer chemical troops', pick: 'Pick one unit: move, fire, or fire a gas shell.', gone: 'knocked out', move: 'moves',
+      blurb: 'Gas mortars fire clouds that stop your pieces from moving for 2 turns, and nobody can walk into a cloud, except the hazmat teams in gas masks, who walk right through them.', goal: 'Knock out every chemical unit!',
+      chessSub: '16 pieces against gas clouds and hazmat teams.', enemySub: 'Gas them and close in. Get the king!', tutKey: 'tutGasDone' },
     night: { title: 'Chess vs Night Raid', icon: '🌙', one: 'raider', a: 'a raider', the: 'the raiders', many: 'raiders', Many: 'Raiders', are: 'are', win: 'win', turn: 'Raiders\' turn', count: 7, hpWord: 'health',
       army: 'Night raiders', your: 'Your raiders', comp: 'Computer raiders', pick: 'Pick one raider: sneak, or attack.', gone: 'caught', move: 'sneaks',
       blurb: 'A battle at night: special forces with night-vision goggles sneak through the dark. You can only see 2 squares around your own pieces, so watch for shots from the shadows.', goal: 'Catch every raider!',
@@ -288,6 +311,9 @@
   const toScreen = i => { const [x, y] = R.xy(i); return { col: y, row: N - 1 - x }; };
   const fromScreen = (col, row) => R.at(N - 1 - row, col);
   const squares = $('squares'), clicks = $('clicks'), units = $('units'), fx = $('fx');
+  // gas clouds float above the pieces
+  const clouds = document.createElement('div'), cloudEls = [];
+  clouds.className = 'clouds'; units.after(clouds);
   for (let row = 0; row < N; row++) for (let col = 0; col < N; col++) {
     const i = fromScreen(col, row);
     const sq = document.createElement('div');
@@ -297,6 +323,7 @@
     const b = document.createElement('button');
     b.dataset.i = i;
     clicks.appendChild(b);
+    cloudEls[i] = clouds.appendChild(document.createElement('div'));
   }
   // where a unit's picture goes (a big unit, like the Kaiju, from the top-left of all its squares)
   function screenSpot(u, i) {
@@ -372,6 +399,9 @@
       sq.classList.toggle('g-hid', g === 'mine' && showHidden());
       sq.classList.toggle('g-wire', g === 'wire');
       sq.classList.toggle('g-trench', g === 'trench');
+      sq.classList.toggle('g-rock', g === 'rock');
+      const cl = cloudEls[i];
+      cl.classList.toggle('gas', R.isGas(g)); cl.classList.toggle('thin', g === 'gas1');
     });
     for (const [, el] of unitEls) el.classList.toggle('threat', threatened.has(+el.dataset.sq) || (st.cells[+el.dataset.sq] && st.cells[+el.dataset.sq].big && R.footOf(st.cells[+el.dataset.sq]).some(c => threatened.has(c))));
     [...clicks.children].forEach(b => {
@@ -413,9 +443,9 @@
     document.title = at.title + ' · Modified Chess';
     let txt, sub = '';
     // the slow Kaiju: the chess army moves twice for each of its moves
-    const jammed = st.turn === 'c' ? st.cells.filter(u => u && u.s === 'c' && u.jam).map(u => R.PIECE[u.t].toLowerCase()) : [];
+    const jammed = st.turn === 'c' ? st.cells.map((u, i) => u && u.s === 'c' && (u.jam || R.isGas(ground(i))) ? R.PIECE[u.t].toLowerCase() : null).filter(Boolean) : [];
     const slow = st.turn !== 'c' ? '' : (st.again ? ' The Kaiju is still catching its breath.' : st.rest ? ' The Kaiju is slow: you get 2 moves in a row.' : '') +
-      (jammed.length ? ` ⚡ Jammed this turn: ${jammed.join(', ')}.` : '');
+      (jammed.length ? ` ⚡ Can't move this turn (jammed or in gas): ${jammed.join(', ')}.` : '');
     if (tut) { txt = '🎓 Tutorial'; sub = `Lesson ${tut.i + 1} of ${TUT.length}: ${TUT[tut.i].title}`; }
     else if (st.over) {
       txt = st.over.winner === 'draw' ? '🤝 Ceasefire' : st.over.winner === 'c' ? '♟ The chess army wins' : `${at.icon} ${cap(at.the)} ${at.win}`;
@@ -438,6 +468,9 @@
     smine: ['💣 Mine', 'A piece that stops here is blown up, and the mine with it. Moving over it is fine. Enemy units can\'t step here (except the bulldozer, which clears it).'],
     mine: ['💣 Hidden mine', 'The chess army can\'t see this mine until one of its pieces is right next to it. A piece that stops here is blown up.'],
     wire: ['🧷 Barbed wire', 'Chess pieces can\'t cross it. A pawn marching straight into it cuts it, and knights can jump over it. Tanks and the bulldozer crush it.'],
+    rock: ['⛰️ Rocks', 'Chess pieces can\'t climb onto rocks or move through them, and rocks block straight shots. Alpine troops climb right up: you can still hit a unit up there from next to the rock (for 1 less), but your piece stays where it is.'],
+    gas2: ['☣️ Gas cloud', 'Pieces in the cloud can\'t move until it clears (in 2 turns), and nobody can walk in, except the gas-proof units. You can still hit a unit inside, but your piece will be stuck in the gas too.'],
+    gas1: ['☣️ Gas cloud', 'Pieces in the cloud can\'t move until it clears (next turn), and nobody can walk in, except the gas-proof units. You can still hit a unit inside, but your piece will be stuck in the gas too.'],
     trench: ['🪖 Trench', 'A piece in a trench is safe from guns that shoot straight: only mortars and bombs dropping from above can hit it. Units in a trench take 1 less damage.'],
   };
   let groundSq = -1;   // an empty square with something on the ground, that was tapped
@@ -445,7 +478,7 @@
     const u = sel >= 0 ? st.cells[sel] : null;
     const g = groundSq >= 0 && !st.cells[groundSq] ? ground(groundSq) : '';
     if (!u && g && GROUND[g] && (g !== 'mine' || showHidden())) {
-      $('info').innerHTML = `<div class="pic"><div class="gpic g-${g === 'smine' ? 'mine' : g}"></div></div><div><h3>${GROUND[g][0]}</h3><p>${GROUND[g][1]}</p></div>`;
+      $('info').innerHTML = `<div class="pic"><div class="gpic g-${g === 'smine' ? 'mine' : R.isGas(g) ? 'gas' : g}"></div></div><div><h3>${GROUND[g][0]}</h3><p>${GROUND[g][1]}</p></div>`;
       return;
     }
     if (!u) {
@@ -456,7 +489,7 @@
       return;
     }
     if (u.s === 'c') {
-      $('info').innerHTML = `<div class="pic">${pieceSVG(u.t)}</div><div><h3>${R.PIECE[u.t]}</h3><p>Moves like a chess ${R.PIECE[u.t].toLowerCase()}${u.t === 'p' ? ' (up the board)' : ''}. Hits ${AT().a} for ${R.HIT[u.t]}.${ground(sel) === 'trench' ? ' In a trench: safe from straight shots.' : ''}${u.jam ? ' ⚡ Jammed: it can\'t move this turn.' : ''}</p>
+      $('info').innerHTML = `<div class="pic">${pieceSVG(u.t)}</div><div><h3>${R.PIECE[u.t]}</h3><p>Moves like a chess ${R.PIECE[u.t].toLowerCase()}${u.t === 'p' ? ' (up the board)' : ''}. Hits ${AT().a} for ${R.HIT[u.t]}.${ground(sel) === 'trench' ? ' In a trench: safe from straight shots.' : ''}${u.jam ? ' ⚡ Jammed: it can\'t move this turn.' : ''}${R.isGas(ground(sel)) ? ' ☣️ Stuck in a gas cloud: it can\'t move until it clears.' : ''}</p>
         <div class="stats"><span>💥 ${R.HIT[u.t]} damage</span></div></div>`;
       return;
     }
@@ -471,6 +504,10 @@
       if (T.gun && T.gun.spotted) stats.push('🎯 fires at whatever the observers see');
       if (T.gun && T.gun.splash) stats.push('🧨 the blast hits pieces next to the target');
       if (T.special && T.special.kind === 'jam') stats.push('📡 jams a piece 3 squares away');
+      if (T.climb) stats.push('🧗 climbs rocks');
+      if (T.gasproof) stats.push('😷 walks through gas');
+      if (T.gun && T.gun.gas) stats.push('☣️ fires gas clouds');
+      if (u.charges !== undefined) stats.push(u.charges ? '🏔️ avalanche ready (from up on a rock)' : '🏔️ avalanche used');
       if (T.special && T.special.kind === 'dive' && T.special.splash) stats.push('💥 the blast hits pieces next to the target');
       if (u.cargo !== undefined) stats.push(`${T.special.unit === 'swd' ? '🛸' : '🪂'} ${u.cargo} aboard`);
       if (T.crush) stats.push('⛓ runs over pawns');
@@ -613,6 +650,32 @@
     }, k * 130);
     await wait(680);
     ping(a.to);
+  }
+  // a gas shell drops, and the cloud puffs out
+  async function gasFx(a) {
+    const c = center(a.from);
+    flash(c.x - c.s * .3, c.y - c.s * .25, c.s * .7); sound('thump');
+    await wait(220);
+    const { x, y, s } = center(a.to), b = fxEl('bomb', x, y - s * .8, 7, 13), t0 = b.style.transform;
+    sound('whistle');
+    await new Promise(r => { b.animate([{ transform: t0 }, { transform: t0 + ` translateY(${s * .8}px)` }], { duration: calm() ? 40 : 280, easing: 'ease-in' }).onfinish = () => { b.remove(); r(); }; });
+    sound('hiss');
+    for (const i of a.cloud) { const q = center(i), f = fxEl('puff', q.x, q.y, s * 1.2), t1 = f.style.transform; gone(f, f.animate([{ transform: t1 + ' scale(.2)', opacity: .95 }, { transform: t1 + ' scale(1.1)', opacity: 0 }], { duration: 750, easing: 'ease-out' })); }
+    await wait(320);
+  }
+  // an avalanche: snow tumbles down the board onto the pieces below
+  async function avalancheFx(a) {
+    const A = center(a.from), B = center(a.hits[a.hits.length - 1]), s = A.s;
+    sound('rumble'); shakeBoard();
+    for (let k = 0; k < 10; k++) setTimeout(() => {
+      const r = s * (.22 + Math.random() * .25), ox = (Math.random() - .5) * s * .7;
+      const sn = fxEl('snow', A.x + ox, A.y, r), t0 = sn.style.transform;
+      gone(sn, sn.animate([{ transform: t0, opacity: 1 }, { transform: `translate(${B.x + ox - r / 2}px, ${B.y + s * .35 - r / 2}px) rotate(420deg)`, opacity: .9 }], { duration: 540, easing: 'ease-in' }));
+    }, k * 45);
+    await wait(580);
+    for (const h of a.hits) explode(h, false, true);
+    shakeBoard();
+    await wait(220);
   }
   // a paratrooper floats down under a parachute (or a drone shoots off the launcher truck)
   async function dropFx(a, kind) {
@@ -813,6 +876,8 @@
       if (kind === 'whistle') tone(1400, 0, 0.3, 0.07, 'sine', 380);
       if (kind === 'whoosh') noise(0.18, 900, 0.18, 1.2, 'bandpass', 2600);
       if (kind === 'crunch') { noise(0.3, 1400, 0.45, 2); tone(140, 0, 0.18, 0.3, 'square', 60); }
+      if (kind === 'hiss') noise(0.9, 2600, 0.16, 0.6, 'highpass');
+      if (kind === 'rumble') { noise(1.1, 220, 0.6, 1.1); tone(45, 0, 1, 0.4, 'sine', 28); }
       if (kind === 'jam') { tone(180, 0, 0.5, 0.05, 'square', 900); noise(0.5, 1500, 0.12, 0.8, 'bandpass', 400); }
       if (kind === 'clink') { tone(1500, 0, 0.05, 0.08, 'square', 900); tone(700, 0.06, 0.08, 0.1, 'triangle'); }
       if (kind === 'snip') { noise(0.05, 4000, 0.3, 2, 'highpass'); tone(2400, 0, 0.04, 0.08, 'square'); }
@@ -850,6 +915,7 @@
     const names = victims.map(v => you('c') + R.PIECE[v.t].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');
     if (T.big) return a.kind === 'stomp' ? `🦶 The Kaiju stomped on ${names}!` : a.kind === 'breath' ? `🔥 Atomic breath burned ${names}!` : a.kind === 'swipe' ? `🌀 Tail swipe! It hit ${names}` : null;
     if (a.kind === 'fire' && T.verb) return `${{ drop: '💥', snipe: '🎯', burst: '🔫', blast: '🧨', bite: '🐕' }[T.fx] || '💥'} ${T.name} ${T.verb} ${names}${victims.length > 1 ? '!' : ''}`;
+    if (a.kind === 'avalanche') return `🏔️ Avalanche! The snow swept away ${names}!`;
     if (a.kind === 'run') return `💣 ${T.name} bombing run hit ${names}!`;
     if (a.kind === 'dive') return `💥 ${T.name} dived into ${names}. ${victims.length > 1 ? 'Boom!' : 'Both are gone!'}`;
     if (a.kind === 'fire' && T.fly) return `${{ fighter: '🔫', heli: '🚀', stuka: '💣', gunship: '💥' }[u.k] || '💥'} ${T.name} ${{ stuka: 'bombed', heli: 'rockets hit' }[u.k] || 'shot'} ${names}`;
@@ -886,6 +952,8 @@
       else if (R.TANKS[u.k].gun.splash) { await shoot(a.from, [a.hits[0]]); a.hits.slice(1).forEach(h => explode(h, false, true)); shakeBoard(); }
       else await shoot(a.from, a.hits);
     } else if (a.kind === 'jam') await jamFx(a);
+    else if (a.kind === 'gas') await gasFx(a);
+    else if (a.kind === 'avalanche') await avalancheFx(a);
     else if (a.kind === 'drop') await dropFx(a, R.TANKS[u.k].special.unit);
     else if (a.kind === 'pass') await wait(300);
     else if (a.kind === 'lay') {   // an engineer kneels and buries a mine
@@ -918,6 +986,7 @@
     if (ev.spotted) addLog(`🔍 ${cap(yours)}${R.PIECE[u.t] ? R.PIECE[u.t].toLowerCase() : 'army'} spotted ${ev.spotted.length > 1 ? ev.spotted.length + ' mines' : 'a mine'}!`, 'c');
     if (ev.cut) addLog(`✂️ ${cap(yours)}pawn cut through the barbed wire`, 'c');
     if (ev.cleared) addLog(ev.cleared === 'mine' ? `🚜 The ${R.TANKS[u.k].name.toLowerCase()} cleared a mine` : `🧷 The ${R.TANKS[u.k].name.toLowerCase()} crushed the barbed wire`, 't');
+    if (a.kind === 'gas') { const stuck = a.choke.map(i => R.PIECE[before.cells[i].t].toLowerCase()); addLog(`☣️ ${R.TANKS[u.k].name} fired a gas shell!${stuck.length ? ` ${cap(S.side === 'c' ? 'your ' : 'the ')}${stuck.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${stuck.length > 1 ? 'are' : 'is'} stuck in the cloud.` : ''}`, 't'); }
     if (a.kind === 'jam') addLog(`📡 The jammer jammed ${S.side === 'c' ? 'your' : 'the'} ${R.PIECE[st.cells[a.to].t].toLowerCase()}: it can't move next turn!`, 't');
     if (a.kind === 'drop') addLog(R.TANKS[u.k].special.unit === 'swd' ? '🛸 The launcher sent out another drone!' : `🪂 ${R.TANKS[u.k].name} dropped a paratrooper!`, 't');
     if (a.kind === 'pass') addLog('⚡ Every piece that could move was jammed, so the chess army skipped a turn.', 'c');
@@ -1251,7 +1320,45 @@
     { title: 'You\'re ready!', setup: 'start', wait: 'done',
       text: 'Shoot down the planes before they drop everyone, keep guards near your king, and catch every paratrooper. Good luck!' },
   ];
-  const TUTS = { drones: TUT_DRONES, para: TUT_PARA, tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT, engineers: TUT_ENG, trenches: TUT_TRENCH };
+  const TUT_MTN = [
+    { title: 'Chess vs Mountains', setup: 'start', wait: 'next',
+      text: 'A battle in the mountains, against 7 mountain units. Take the mountain: knock them all out to win. They win if they get your king.' },
+    { title: 'Climbers', setup: { c: [[0, 4, 'k'], [2, 1, 'n'], [1, 6, 'p']], t: [[5, 2, 'alp1'], [7, 7, 'mgun']], g: [[4, 2, 'rock'], [5, 5, 'rock']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(5, 2) && a.to === P(4, 2),
+      text: 'Rocks block your pieces and straight shots, but alpine troops climb right up onto them. Watch…',
+      after: 'Up on the rock! Your pieces can\'t climb up after it.' },
+    { title: 'Knock it off the rock', setup: 'keep', turn: 'c', wait: 'act', glow: [[2, 1], [4, 2]], allow: a => a.from === P(2, 1) && a.to === P(4, 2),
+      text: 'You can still hit a unit up on a rock from next to it (or with a knight\'s jump), for 1 less, and your piece stays where it is. Tap the knight, then the alpine troops.',
+      after: 'Knocked off the rock! The knight hit for 2 − 1 = 1, which was enough.' },
+    { title: 'Avalanche!', setup: { c: [[0, 6, 'k'], [3, 4, 'p'], [2, 4, 'b'], [1, 4, 'p']], t: [[5, 4, 'sapper'], [7, 0, 'mgun']], g: [[5, 4, 'rock']], turn: 't' },
+      wait: 'auto', auto: a => a.kind === 'avalanche',
+      text: 'Once per battle, the avalanche team sets off an avalanche from up on a rock, sweeping away every piece in the 3 squares below it. Watch…',
+      after: 'Swept away! The pawn 4 squares down was safe. Keep out of the red squares below the avalanche team, or knock it out first.' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Go around the rocks, hit climbers from beside their rocks, and watch out for the sniper and the avalanche. Good luck!' },
+  ];
+  const TUT_GAS = [
+    { title: 'Chess vs Gas', setup: 'start', wait: 'next',
+      text: 'Chemical troops with gas mortars and hazmat teams. Knock them all out to win. They win if they get your king.' },
+    { title: 'Gas!', setup: { c: [[0, 6, 'k'], [3, 3, 'n'], [3, 4, 'p'], [0, 2, 'b']], t: [[6, 3, 'cm1'], [7, 7, 'haz1']], turn: 't' },
+      wait: 'auto', auto: a => a.kind === 'gas' && a.to === P(3, 3),
+      text: 'A gas mortar lobs a gas shell over everything. The cloud covers the target and the 4 squares next to it for 2 turns. Watch…',
+      after: 'Your knight and pawn are stuck in the cloud: they can\'t move until it clears.' },
+    { title: 'Stuck', setup: 'keep', turn: 'c', wait: 'act', glow: [[0, 2], [1, 3]], allow: a => a.from === P(0, 2) && a.to === P(1, 3),
+      text: 'Pieces in the gas can\'t move, and nobody can walk into it. Move your bishop instead.',
+      after: 'The cloud thins out each turn, and it\'s gone after 2.' },
+    { title: 'Hazmat teams', setup: { c: [[0, 6, 'k'], [2, 3, 'p']], t: [[4, 3, 'haz1'], [7, 0, 'cm1']], g: [[3, 3, 'gas2'], [2, 3, 'gas2'], [3, 2, 'gas2'], [3, 4, 'gas2']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(4, 3) && a.to === P(3, 3) && a.kind === 'move',
+      text: 'Hazmat teams wear gas masks and sealed suits, so they walk right through the clouds. Watch…',
+      after: 'It\'s inside the cloud. You can still hit a unit in the gas, but your piece will be stuck in there too.' },
+    { title: 'Knock out the mortar', setup: { c: [[0, 4, 'k'], [2, 1, 'r']], t: [[6, 1, 'cm1'], [7, 7, 'haz1']] },
+      wait: 'act', glow: [[2, 1], [6, 1]], allow: a => a.from === P(2, 1) && a.to === P(6, 1),
+      text: 'A gas mortar needs 3 turns to reload. Knock it out with your rook!',
+      after: 'No more gas from that one!' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Spread out so one gas shell can\'t stop several pieces, knock out the gas mortars, and catch the hazmat teams. Good luck!' },
+  ];
+  const TUTS = { mountain: TUT_MTN, gas: TUT_GAS, drones: TUT_DRONES, para: TUT_PARA, tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT, engineers: TUT_ENG, trenches: TUT_TRENCH };
   let TUT = TUT_TANKS;
   let tut = null;   // { i, ok, msg } while the tutorial runs
   function makePos(spec) {
@@ -1270,6 +1377,7 @@
     for (const [x, y, k, hp, cd] of spec.t) {
       const u = { s: 't', k, hp: hp || R.TANKS[k].hp, cd: cd || 0, id: id++ }, big = R.TANKS[k].big;
       if (R.TANKS[k].special && R.TANKS[k].special.cargo) u.cargo = R.TANKS[k].special.cargo;
+      if (R.TANKS[k].special && R.TANKS[k].special.charges) u.charges = R.TANKS[k].special.charges;
       if (big) { u.big = big; u.at = P(x, y); }
       for (const c of R.foot(P(x, y), big)) s.cells[c] = u;
     }
@@ -1382,7 +1490,7 @@
     const { x, y, s } = center(i), box = document.createElement('div');
     box.className = 'choice';
     box.style.left = Math.min(Math.max(x, 90), s * N - 90) + 'px'; box.style.top = Math.max(y - s * .35, 50) + 'px';
-    const label = a => ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp', lay: '💣 Lay a mine', jam: '📡 Jam it', dive: '💥 Dive in', drop: a.kind === 'drop' && R.TANKS[st.cells[a.from].k].special.unit === 'swd' ? '🛸 Launch a drone' : '🪂 Drop a paratrooper' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : R.TANKS[st.cells[a.from].k].foot ? '🥾 Move here' : '🛞 Drive here');
+    const label = a => ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp', lay: '💣 Lay a mine', jam: '📡 Jam it', dive: '💥 Dive in', gas: '☣️ Gas shell', avalanche: '🏔️ Avalanche', drop: a.kind === 'drop' && R.TANKS[st.cells[a.from].k].special.unit === 'swd' ? '🛸 Launch a drone' : '🪂 Drop a paratrooper' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : R.TANKS[st.cells[a.from].k].foot ? '🥾 Move here' : '🛞 Drive here');
     box.innerHTML = options.map((a, k) => `<button data-k="${k}">${label(a)}</button>`).join('');
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; closeChoice(); perform(options[+b.dataset.k]); });
     $('board').appendChild(box);

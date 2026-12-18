@@ -1,7 +1,8 @@
 // Modified Chess: the drawings of the soldiers, their gear and vehicles (for the artillery, the night raiders, the
-// engineers, the trenches, the drones and the paratroopers, and more modes to come). Side view, facing right (the page
-// flips them to face the chess army), on a 100×100 square. Colors come from each unit's look in game.js: --tb uniform
-// or paint, --ts darker cloth, --tt dark gear, boots and tires, --tw lenses and windows, --tw2 wheel hubs.
+// engineers, the trenches, the drones, the paratroopers, the mountain troops and the chemical troops). Side view,
+// facing right (the page flips them to face the chess army), on a 100×100 square. Colors come from each unit's look in
+// game.js: --tb uniform or paint, --ts darker cloth, --tt dark gear, boots and tires, --tw lenses and windows,
+// --tw2 wheel hubs.
 (function (root) {
   'use strict';
   const SK = '#e2b48c';
@@ -17,6 +18,8 @@
       if (gear === 'beret') h += `<path class="tt" d="M42 22 Q42 14 51 14 Q60 15 60 21 L58 22 Z"/>`;
       if (gear === 'brodie') h += `<path class="tb" d="M38 22 Q42 12 51 12 Q60 12 64 22 Q51 25 38 22 Z"/>`;
       if (gear === 'cap') h += `<path class="tt" d="M42 20 Q42 13 51 13 Q59 13 60 19 L66 21 Q60 23 42 22 Z"/><rect class="ts" x="43" y="18" width="16" height="3"/>`;
+      if (gear === 'wool') h += `<path class="ts" d="M42 22 Q41 12 51 12 Q60 12 60 22 Z"/><circle class="tw" cx="51" cy="11" r="3"/><path class="tl" d="M42 20 H60"/>`;
+      if (gear === 'gasmask') h += `<path class="ts" d="M41 26 Q40 13 51 13 Q61 13 62 25 L63 26 H40 Z"/><path class="tt" d="M47 22 Q52 19 60 21 L61 31 Q56 35 49 32 Z"/><circle class="tw" cx="57" cy="24" r="2.4"/><rect class="tt" x="56" y="30" width="8" height="7" rx="2"/>`;
       if (gear === 'hood') h += `<path class="tb" d="M42 30 Q38 14 51 12 Q63 13 61 24 L58 22 Q50 19 45 24 Z"/>`;
       return h;
     },
@@ -129,6 +132,28 @@
     jeep: `${TIRE(26, 80, 10)}${TIRE(72, 80, 10)}<path d="M8 74 V62 Q8 58 12 58 H60 L66 48 H70 L72 58 H88 Q94 58 94 64 V74 Z"/><path class="tl" d="M64 58 L70 40"/>
       <path class="ts" d="M14 62 H56 V70 H14 Z"/><path class="tt" d="M34 58 V38 M34 40 H60 V43.5 H40 L38 47 H34 Z"/><rect class="tt" x="40" y="36" width="8" height="5"/>
       <circle cx="28" cy="46" r="6" style="fill:${SK}"/><path class="tb" d="M21 47 Q20 37 28 37 Q36 37 36 46 L37 47.5 H20 Z"/>`,
+  });
+  const TIRE2 = (x, y, r) => `<circle class="tt" cx="${x}" cy="${y}" r="${r}"/><circle class="tw2" cx="${x}" cy="${y}" r="${(r * .5).toFixed(1)}"/><circle class="th" cx="${x}" cy="${y}" r="${(r * .18).toFixed(1)}"/>`;
+  Object.assign(SVG, {
+    // alpine troops: a knitted cap, a coil of rope over the shoulder and an ice axe
+    alpine: soldier({ gear: 'wool', weapon: 'rifle', back: 'pack' }) + `<circle class="tl" cx="50" cy="46" r="7" style="stroke:#c9a35f;stroke-width:2.4"/><path class="tt" d="M30 34 L36 60" style="stroke:var(--tt);stroke-width:2.2"/><path class="tt" d="M26 34 H35 L33 37 Z"/>`,
+    // a sniper lying in the snow (white camouflage)
+    msniper: prone('hood'),
+    // the avalanche team: a box of explosives on his back and a detonator in his hands
+    sapper: `<rect class="ts" x="26" y="36" width="13" height="20" rx="2"/><path class="tl" d="M28 42 H37 M28 48 H37"/><rect style="fill:#c9372c" x="29" y="37.5" width="7" height="3" rx="1"/>` + soldier({ gear: 'wool', weapon: '' }) +
+      `<rect class="tt" x="56" y="42" width="10" height="9" rx="2"/><rect class="tw" x="59" y="38" width="3" height="5"/><path d="M44 37 Q40 46 47 50 L58 48 L57 44 L49 44 Q49 40 48 37 Z"/><circle cx="58" cy="46" r="3" style="fill:${SK}"/>`,
+    // a ski scout: leaning forward on skis, poles behind
+    skier: `<g transform="rotate(8 50 88)">${soldier({ gear: 'wool', weapon: 'rifle' })}</g><path class="tt" d="M14 91 H86 Q92 91 94 86 L92 86 Q90 89 86 89 H14 Z"/><path class="tl" d="M40 52 L22 88 M44 50 L30 88" style="stroke-width:1.8"/>`,
+    // a hazmat soldier: a sealed suit and a gas mask
+    hazmat: soldier({ gear: 'gasmask', weapon: 'rifle', back: 'pack' }) + `<path class="tl" d="M40 36 Q36 44 38 54" style="stroke-width:1.6"/><rect class="tt" x="38" y="60" width="24" height="4" rx="1.5"/>`,
+    // a gas mortar: a soldier in a gas mask with a mortar tube
+    cmortar: `<path class="tt" d="M60 86 L80 40 L86 42 L68 88 Z"/><rect class="tt" x="56" y="85" width="22" height="5" rx="2"/><path class="tl" d="M78 52 L90 86 M76 56 L72 86"/><rect class="tw" x="76.5" y="44" width="5" height="4" rx="1" transform="rotate(22 79 46)"/>
+      <g transform="translate(-18 0)">${soldier({ pose: 'kneel', gear: 'gasmask', weapon: '' }).replace(/<g transform="translate\(0 6\)">/g, '<g transform="translate(0 6)">')}</g>
+      <path d="M30 44 Q44 36 72 34 L72 38 Q50 42 36 50 Z"/><circle cx="74" cy="36" r="3" style="fill:${SK}"/>`,
+    // a sealed armored car with a gas detector mast
+    cbrnv: `${TIRE2(22, 80, 10)}${TIRE2(48, 80, 10)}${TIRE2(76, 80, 10)}<path d="M8 74 V56 L18 44 H68 L80 52 H90 Q94 52 94 58 V74 Z"/><path class="tw" d="M70 48 L78 53 H70 Z"/>
+      <path class="ts" d="M14 58 H84 V66 H14 Z"/><path class="tl" d="M30 58 V66 M52 58 V66"/><rect class="tt" x="40" y="38" width="16" height="7" rx="2"/><rect class="tt" x="54" y="40" width="18" height="4" rx="1.5"/>
+      <path class="tl" d="M24 44 V26"/><path class="ts" d="M20 26 H28 V22 H20 Z"/><circle class="tw" cx="24" cy="20" r="2.2"/>`,
   });
   root.CVT_TROOPS = { SVG, soldier, prone };
 })(typeof window !== 'undefined' ? window : globalThis);

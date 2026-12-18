@@ -157,6 +157,37 @@
       about: 'A small gun dropped in pieces. Lobs shells over everything, 2 to 4 squares away in a straight line. Reloads for 2 turns.' },
     jeep: { name: 'Airborne jeep', what: 'Gun jeep', hp: 2, move: 3, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'shot',
       about: 'Fast: drives 3 squares. Its machine gun shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+
+    // ✏️ EDIT: the mountain troops (Chess vs Mountains). Rocks block the way and straight shots; climb: can stand on rocks.
+    //   special avalanche: from up on a rock, sends snow crashing down the board onto the first few pieces below it.
+    alp1: { name: 'Alpine troops 1', what: 'Mountain soldiers', foot: true, climb: true, hp: 1, move: 1, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '1', fx: 'snipe', verb: 'shot',
+      about: 'Climbs onto rocks, where chess pieces can\'t follow (they can still hit it from next to the rock, for 1 less). Shoots 3 squares in any straight line. Reloads for 1 turn.' },
+    alp2: { name: 'Alpine troops 2', what: 'Mountain soldiers', foot: true, climb: true, hp: 1, move: 1, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '2', fx: 'snipe', verb: 'shot',
+      about: 'Climbs onto rocks, where chess pieces can\'t follow (they can still hit it from next to the rock, for 1 less). Shoots 3 squares in any straight line. Reloads for 1 turn.' },
+    alp3: { name: 'Alpine troops 3', what: 'Mountain soldiers', foot: true, climb: true, hp: 1, move: 1, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '3', fx: 'snipe', verb: 'shot',
+      about: 'Climbs onto rocks, where chess pieces can\'t follow (they can still hit it from next to the rock, for 1 less). Shoots 3 squares in any straight line. Reloads for 1 turn.' },
+    msniper: { name: 'Mountain sniper', what: 'Sniper', foot: true, climb: true, hp: 1, move: 1, gun: { dirs: 'all', range: 6 }, reload: 2, mark: '', fx: 'snipe', verb: 'sniped',
+      about: 'Climbs onto rocks and shoots up to 6 squares in any straight line. Reloads for 2 turns.' },
+    sapper: { name: 'Avalanche team', what: 'Mountain engineers', foot: true, climb: true, hp: 1, move: 1, special: { kind: 'avalanche', charges: 1, range: 3, pierce: 3 }, reload: 1, mark: '',
+      about: 'Once per battle, from up on a rock, it sets off an avalanche straight down the board that sweeps away every piece in the 3 squares below it.' },
+    mgun: { name: 'Mountain gun', what: 'Pack gun', foot: true, hp: 1, move: 1, gun: { dirs: 'all', min: 2, range: 4, indirect: true }, reload: 2, mark: '', fx: 'drop', verb: 'shelled',
+      about: 'A small gun carried up the mountain by mules. Lobs shells over everything, 2 to 4 squares away in a straight line. Reloads for 2 turns.' },
+    skier: { name: 'Ski scout', what: 'Ski troops', foot: true, hp: 1, move: 3, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '', fx: 'snipe', verb: 'shot',
+      about: 'Fast on skis: moves 3 squares (but can\'t climb rocks). Shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+
+    // ✏️ EDIT: the chemical troops (Chess vs Gas). gun.gas: fires a gas cloud instead of a shell. gasproof: walks through gas.
+    cm1: { name: 'Gas mortar 1', what: 'Chemical mortar', foot: true, gasproof: true, hp: 1, move: 1, gun: { dirs: 'all', min: 2, range: 4, indirect: true, gas: true }, reload: 3, mark: '1', fx: 'gas',
+      about: 'Lobs a gas shell over everything, 2 to 4 squares away in a straight line. The cloud covers that square and the 4 next to it for 2 turns: pieces in it can\'t move, and nobody can walk in (except the gas-proof units). Reloads for 3 turns.' },
+    cm2: { name: 'Gas mortar 2', what: 'Chemical mortar', foot: true, gasproof: true, hp: 1, move: 1, gun: { dirs: 'all', min: 2, range: 4, indirect: true, gas: true }, reload: 3, mark: '2', fx: 'gas',
+      about: 'Lobs a gas shell over everything, 2 to 4 squares away in a straight line. The cloud covers that square and the 4 next to it for 2 turns: pieces in it can\'t move, and nobody can walk in (except the gas-proof units). Reloads for 3 turns.' },
+    haz1: { name: 'Hazmat team 1', what: 'Gas-mask soldiers', foot: true, gasproof: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '1', fx: 'snipe', verb: 'shot',
+      about: 'Gas masks and suits: walks right through gas clouds. Shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    haz2: { name: 'Hazmat team 2', what: 'Gas-mask soldiers', foot: true, gasproof: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '2', fx: 'snipe', verb: 'shot',
+      about: 'Gas masks and suits: walks right through gas clouds. Shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    haz3: { name: 'Hazmat team 3', what: 'Gas-mask soldiers', foot: true, gasproof: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '3', fx: 'snipe', verb: 'shot',
+      about: 'Gas masks and suits: walks right through gas clouds. Shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    cbrnv: { name: 'CBRN vehicle', what: 'Sealed armored car', gasproof: true, hp: 3, move: 2, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'shot',
+      about: 'Sealed against gas: drives right through the clouds. Its machine gun shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
   };
   const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
   // ✏️ EDIT: the enemy armies you can fight (their units, top to bottom along the right edge)
@@ -177,6 +208,10 @@
       place: [['quad1', 7, 1], ['launcher', 7, 3], ['jammer', 7, 4], ['quad2', 7, 6], ['swd', 6, 1], ['swd', 6, 4], ['swd', 6, 6]] },
     para: { rows: ['plane1', 'para', 'packhow', 'jeep', 'plane2'], name: 'the paratroopers', one: 'unit', army: 'The airborne army', allGone: 'The whole airborne army is caught',
       place: [['plane1', 7, 0], ['plane2', 7, 7], ['packhow', 7, 3], ['jeep', 7, 4], ['para', 6, 2], ['para', 6, 5]] },
+    mountain: { rows: ['alp1', 'alp2', 'msniper', 'sapper', 'mgun', 'skier', 'alp3'], name: 'the mountain troops', one: 'unit', army: 'The mountain troops', allGone: 'The mountain is taken',
+      place: [['alp1', 6, 2], ['alp2', 5, 0], ['alp3', 5, 7], ['msniper', 5, 3], ['sapper', 6, 5], ['mgun', 7, 3], ['skier', 7, 4]],
+      terrain: [[6, 2], [5, 0], [5, 7], [5, 3], [6, 5], [5, 4], [4, 1], [4, 6], [6, 7], [7, 0]].map(([x, y]) => [x, y, 'rock']) },
+    gas: { rows: ['cm1', 'haz1', 'cbrnv', 'mg', 'haz2', 'haz3', 'cm2'], name: 'the chemical troops', one: 'unit', army: 'The chemical troops', allGone: 'Every chemical unit is knocked out' },
     night: { rows: ['lead', 'op1', 'op2', 'op3', 'nsniper', 'breacher', 'k9'], night: true, name: 'the raiders', one: 'raider', army: 'The night raiders', allGone: 'Every raider is caught',
       place: [['nsniper', 7, 0], ['op1', 7, 2], ['lead', 7, 3], ['op2', 7, 4], ['op3', 7, 6], ['breacher', 6, 1], ['k9', 6, 5]] },
   };
@@ -209,6 +244,7 @@
       for (const [k, x, y] of ARMIES[army].place) {
         const T = TANKS[k], u = { s: 't', k, hp: T.hp, cd: T.startCd || 0, id: id++ };
         if (T.special && T.special.cargo) u.cargo = T.special.cargo;
+        if (T.special && T.special.charges) u.charges = T.special.charges;
         if (T.big) { u.big = T.big; u.at = at(x, y); }
         for (const c of foot(at(x, y), T.big)) cells[c] = u;
       }
@@ -223,16 +259,18 @@
   // the ground: '' (open), 'mine' (hidden), 'smine' (a mine the chess army has spotted), 'wire' or 'trench'
   const ground = (st, i) => st.terrain ? st.terrain[i] : '';
   const isMine = g => g === 'mine' || g === 'smine';
+  const isGas = g => g === 'gas1' || g === 'gas2';   // a gas cloud (the number: how many more chess turns it lasts)
   // Chess pieces and the ground: barbed wire can't be crossed (only a pawn marching straight into it cuts it); knights
   // jump over it. A piece that stops on a mine is blown up with it (moving over one is fine). The chess army can't see
   // a mine until one of its pieces is right next to it.
   function chessActions(st, from) {
     const out = [], c = st.cells, u = c[from], [x, y] = xy(from);
-    if (u.jam) return out;   // jammed: it can't move this turn
+    if (u.jam || isGas(ground(st, from))) return out;   // jammed, or choking in a gas cloud: it can't move this turn
     const add = (tx, ty) => {
       if (!inside(tx, ty)) return false;
       const t = c[at(tx, ty)], g = ground(st, at(tx, ty));
       if (g === 'wire') return false;
+      if (g === 'rock' || isGas(g)) { if (t && t.s === 't') out.push({ side: 'c', kind: 'attack', from, to: at(tx, ty) }); return false; }   // rocks and gas block the way (a unit in them can still be hit)
       if (!t) { out.push({ side: 'c', kind: 'move', from, to: at(tx, ty) }); return true; }
       if (t.s === 't') out.push({ side: 'c', kind: 'attack', from, to: at(tx, ty) });
       return false;
@@ -240,9 +278,10 @@
     const slide = dirs => dirs.forEach(([dx, dy]) => { for (let k = 1; k < N && add(x + dx * k, y + dy * k); k++); });
     switch (u.t) {
       case 'p': {   // pawns march to the right; they attack diagonally forward
-        if (inside(x + 1, y) && !c[at(x + 1, y)]) {
+        const wall = g => g === 'rock' || isGas(g);
+        if (inside(x + 1, y) && !c[at(x + 1, y)] && !wall(ground(st, at(x + 1, y)))) {
           out.push({ side: 'c', kind: 'move', from, to: at(x + 1, y) });
-          if (x === 1 && !c[at(x + 2, y)] && ground(st, at(x + 1, y)) !== 'wire' && ground(st, at(x + 2, y)) !== 'wire') out.push({ side: 'c', kind: 'move', from, to: at(x + 2, y) });
+          if (x === 1 && !c[at(x + 2, y)] && ground(st, at(x + 1, y)) !== 'wire' && ground(st, at(x + 2, y)) !== 'wire' && !wall(ground(st, at(x + 2, y)))) out.push({ side: 'c', kind: 'move', from, to: at(x + 2, y) });
         }
         for (const dy of [-1, 1]) {
           if (!inside(x + 1, y + dy)) continue;
@@ -298,6 +337,7 @@
         const tx = x + dx * d, ty = y + dy * d;
         if (!inside(tx, ty)) break;
         const t = cells[at(tx, ty)];
+        if (terrain && terrain[at(tx, ty)] === 'rock' && !(t && t.s === 'c')) break;   // a rock is in the way
         if (!t) continue;
         if (t.s === 't') break;   // its own tanks are in the way
         if (terrain && terrain[at(tx, ty)] === 'trench') break;   // a piece in a trench ducks: the shot can't hit it
@@ -314,7 +354,20 @@
     if (T.big) return bossStrikes(cells, u);
     if (u.cd) return [];
     const out = [], [x, y] = xy(from);
-    if (T.gun) for (const hits of gunTargets(cells, from, u.k, terrain)) out.push({ kind: 'fire', to: hits[0], hits });
+    if (T.gun) for (const hits of gunTargets(cells, from, u.k, terrain)) {
+      if (!T.gun.gas) { out.push({ kind: 'fire', to: hits[0], hits }); continue; }
+      if (terrain && isGas(terrain[hits[0]])) continue;   // (it's already in a cloud)
+      const [gx, gy] = xy(hits[0]), cloud = [hits[0]];   // a gas shell: a cloud on the target and the 4 squares next to it
+      for (const [dx, dy] of DIRS.orth) { const tx = gx + dx, ty = gy + dy; if (inside(tx, ty) && (!terrain || !terrain[at(tx, ty)] || isGas(terrain[at(tx, ty)]))) cloud.push(at(tx, ty)); }
+      out.push({ kind: 'gas', to: hits[0], cloud, choke: cloud.filter(i => cells[i] && cells[i].s === 'c') });
+    }
+    // an avalanche: from up on a rock, snow crashes down the board (toward the chess army) onto the first pieces in its way
+    const av = T.special;
+    if (av && av.kind === 'avalanche' && u.charges > 0 && terrain && terrain[from] === 'rock') {
+      const hits = [];
+      for (let d = 1; d <= av.range && hits.length < av.pierce; d++) { const sq = at(x - d, y); if (x - d < 0) break; if (cells[sq] && cells[sq].s === 'c') hits.push(sq); }
+      if (hits.length) out.push({ kind: 'avalanche', to: hits[0], hits });
+    }
     const sp = T.special;
     if (sp && sp.dirs) for (const [dx, dy] of DIRS[sp.dirs]) {
       if (sp.kind === 'dive') {   // a kamikaze drone: into any chess piece up to `range` squares away, flying over the rest
@@ -383,7 +436,7 @@
         const tx = x + dx * d, ty = y + dy * d;
         if (!inside(tx, ty)) break;
         const t = c[at(tx, ty)], g = T.fly ? '' : ground(st, at(tx, ty));
-        if ((isMine(g) && !T.clear) || (g === 'wire' && !T.crush && !T.clear)) break;   // mines and barbed wire block the way
+        if ((isMine(g) && !T.clear) || (g === 'wire' && !T.crush && !T.clear) || (g === 'rock' && !T.climb) || (isGas(g) && !T.gasproof)) break;   // mines, wire, rocks and gas block the way
         if (!t) { out.push({ side: 't', kind: 'move', from, to: at(tx, ty) }); if (isMine(g) || g === 'wire') break; continue; }
         if (T.fly) continue;   // aircraft fly over whatever is in the way
         if (T.crush && t.s === 'c' && t.t === 'p') out.push({ side: 't', kind: 'crush', from, to: at(tx, ty), hits: [at(tx, ty)] });
@@ -420,8 +473,8 @@
     if (st.over) return [];
     const out = [];
     for (const [i] of unitsOf(st.cells, st.turn)) out.push(...actionsFrom(st, i));
-    // every piece that could move is jammed: the chess army has to skip its turn
-    if (!out.length && st.turn === 'c' && st.cells.some(u => u && u.s === 'c' && u.jam)) out.push({ side: 'c', kind: 'pass', from: -1, to: -1 });
+    // every piece that could move is jammed (or choking in gas): the chess army has to skip its turn
+    if (!out.length && st.turn === 'c' && st.cells.some((u, i) => u && u.s === 'c' && (u.jam || isGas(ground(st, i))))) out.push({ side: 'c', kind: 'pass', from: -1, to: -1 });
     return out;
   }
 
@@ -436,12 +489,13 @@
       if (a.kind === 'pass') { /* every piece is jammed */ } else
       if (a.kind === 'attack') {
         const orig = cells[a.to], tank = { ...orig }, all = footOf(orig, a.to);
-        const dmg = terrain && terrain[a.to] === 'trench' ? Math.max(1, HIT[mover.t] - 1) : HIT[mover.t];   // a unit in a trench takes 1 less
+        const dmg = terrain && (terrain[a.to] === 'trench' || terrain[a.to] === 'rock') ? Math.max(1, HIT[mover.t] - 1) : HIT[mover.t];   // a unit in a trench or up on a rock takes 1 less
         tank.hp -= dmg;
         if (tank.hp <= 0) {
           ev.destroyed.push({ sq: a.to, unit: orig });
           for (const c of all) cells[c] = null;
-          cells[a.to] = mover; cells[a.from] = null;
+          if (terrain && terrain[a.to] === 'rock') cells[a.from] = mover;   // (it can't climb up the rock, so it stays where it was)
+          else { cells[a.to] = mover; cells[a.from] = null; }
         } else {
           ev.damaged.push({ sq: a.to, unit: tank, dmg });
           for (const c of all) cells[c] = tank;
@@ -456,6 +510,8 @@
       }
       const [tx] = xy(a.to);
       if (a.kind !== 'pass' && mover.t === 'p' && cells[a.to] === mover && tx === N - 1) { mover.t = 'q'; ev.promoted = true; }
+      // gas clouds thin out
+      if (terrain && terrain.some(isGas)) for (let i = 0; i < N * N; i++) if (isGas(terrain[i])) dig(i, terrain[i] === 'gas2' ? 'gas1' : '');
       // jammed pieces get their radios back after sitting out a turn
       for (let i = 0; i < N * N; i++) if (cells[i] && cells[i].s === 'c' && cells[i].jam) cells[i] = { ...cells[i], jam: cells[i].jam - 1 };
     } else {
@@ -478,6 +534,11 @@
         let id = 0; for (const v of cells) if (v && v.id >= id) id = v.id + 1;
         cells[a.to] = { s: 't', k: sp.unit, hp: TANKS[sp.unit].hp, cd: 1, id };
         ev.dropped = a.to;
+      } else if (a.kind === 'gas') {   // a gas shell: a cloud that lasts 2 chess turns
+        cells[a.from] = mover; for (const i of a.cloud) dig(i, 'gas2'); ev.gassed = a.cloud;
+      } else if (a.kind === 'avalanche') {   // the snow sweeps the pieces away
+        for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
+        mover.charges--; cells[a.from] = mover;
       } else if (a.kind === 'jam') {   // the jammer jams a chess piece's radio
         cells[a.from] = mover; cells[a.to] = { ...cells[a.to], jam: 1 }; ev.jammed = a.to;
       } else if (a.kind === 'lay') {   // an engineer lays a mine
@@ -489,7 +550,7 @@
         if (isMine(g) || g === 'wire') { ev.cleared = g === 'wire' ? 'wire' : 'mine'; dig(a.to, ''); }   // the bulldozer clears a mine, a tank crushes the wire
       }
       // reloading: the tank that fired starts its wait; every other tank gets one turn closer to firing again
-      const fired = a.kind === 'fire' || a.kind === 'run' || a.kind === 'breath' || a.kind === 'swipe' || a.kind === 'jam', copies = new Map();
+      const fired = a.kind === 'fire' || a.kind === 'run' || a.kind === 'breath' || a.kind === 'swipe' || a.kind === 'jam' || a.kind === 'gas' || a.kind === 'avalanche', copies = new Map();
       for (let i = 0; i < N * N; i++) {
         const u = cells[i];
         if (!u || u.s !== 't') continue;
@@ -577,11 +638,13 @@
           if (T.gun.indirect) { if (d >= (T.gun.min || 1)) out.add(at(tx, ty)); continue; }
           const t = c[at(tx, ty)];
           if (t && t.s === 't') break;
+          if (ground(st, at(tx, ty)) === 'rock') break;
           if (ground(st, at(tx, ty)) === 'trench') { if (t) break; continue; }
           out.add(at(tx, ty));
           if (t && ++pierced >= (T.gun.pierce || 1)) break;
         }
       }
+      if (T.special && T.special.kind === 'avalanche' && u.charges > 0 && ground(st, i) === 'rock') for (let d = 1; d <= T.special.range && x - d >= 0; d++) out.add(at(x - d, y));
       if (T.special && T.special.dirs) for (const [dx, dy] of DIRS[T.special.dirs]) {
         const reach = T.special.kind === 'dive' ? T.special.range : T.special.max - 1;
         for (let d = 1; d <= reach; d++) { const tx = x + dx * d, ty = y + dy * d; if (inside(tx, ty)) out.add(at(tx, ty)); }
@@ -610,7 +673,10 @@
       }
     }
     const dist = (a, b) => Math.max(Math.abs(a % N - b % N), Math.abs(Math.floor(a / N) - Math.floor(b / N)));
-    if (st.terrain) for (let i = 0; i < N * N; i++) if (isMine(st.terrain[i])) s -= MINE_VALUE;
+    if (st.terrain) for (let i = 0; i < N * N; i++) {
+      if (isMine(st.terrain[i])) s -= MINE_VALUE;
+      if (isGas(st.terrain[i]) && c[i] && c[i].s === 'c') s -= 45;   // a piece choking in gas can't do anything
+    }
     // both armies push forward (bolder the longer nothing happens); tanks hunt the king harder as the chess army shrinks
     const q = st.quiet || 0;
     for (const [i, u] of unitsOf(c)) {
@@ -657,7 +723,7 @@
   function order(st, list) {
     const c = st.cells;
     const score = a => {
-      if (a.side === 't') { if (a.kind === 'lay' || a.kind === 'jam') return 5; if (a.kind === 'drop') return 40; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
+      if (a.side === 't') { if (a.kind === 'lay' || a.kind === 'jam' || a.kind === 'gas') return 5; if (a.kind === 'drop') return 40; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
       if (a.kind === 'attack') return 1000 + HIT[c[a.from].t] * 100 - VALUE[c[a.from].t] / 10;
       return 0;
     };
@@ -697,7 +763,7 @@
     return best;
   }
 
-  const API = { ground, isMine, spotted, strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, apply, result, evaluate, bestAction, LEVELS };
+  const API = { ground, isMine, isGas, spotted, strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, apply, result, evaluate, bestAction, LEVELS };
   root.CVT = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
