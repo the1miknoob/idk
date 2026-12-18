@@ -515,9 +515,9 @@
     [...clicks.children].forEach(b => {
       const i = +b.dataset.i;
       const here = acts.filter(x => (x.to === i && !x.marks) || (x.hits && x.hits.includes(i)) || (x.marks && x.marks.includes(i))), a = here.find(x => x.kind === 'fire') || here[0];
-      b.className = (!a ? '' : a.kind === 'lay' || a.kind === 'drop' || a.kind === 'repair' ? 'dot lay' + (a.kind === 'drop' ? ' drop' : a.kind === 'repair' ? ' fix' : '') : a.kind === 'jam' ? 'hit jam' : a.kind === 'turn' ? 'hit turn' : a.kind === 'move' || veiled(i) ? 'dot' + (a.side === 'c' && ground(i) === 'smine' ? ' boom' : '') : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
+      b.className = (!a ? '' : a.kind === 'castle' ? 'dot castle' : a.kind === 'enpassant' ? (a.to === i || veiled(i) ? 'dot' : 'hit') : a.kind === 'lay' || a.kind === 'drop' || a.kind === 'repair' ? 'dot lay' + (a.kind === 'drop' ? ' drop' : a.kind === 'repair' ? ' fix' : '') : a.kind === 'jam' ? 'hit jam' : a.kind === 'turn' ? 'hit turn' : a.kind === 'move' || veiled(i) ? 'dot' + (a.side === 'c' && ground(i) === 'smine' ? ' boom' : '') : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
       const u = veiled(i) ? null : st.cells[i], { col, row } = toScreen(i);
-      b.setAttribute('aria-label', `Row ${N - row}, column ${col + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : 'attack') + ')' : ''}`);
+      b.setAttribute('aria-label', `Row ${N - row}, column ${col + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : a.kind === 'castle' ? 'castle here' : a.kind === 'enpassant' && a.to === i ? 'en passant: step here' : 'attack') + ')' : ''}`);
     });
     drawArmies();
     drawStatus();
@@ -545,6 +545,11 @@
     $('top-name').textContent = tut ? AT().army : S.side === 't' ? AT().your : S.side === '2p' ? AT().army : AT().comp;
     $('bottom-name').textContent = tut ? 'Chess army' : S.side === 'c' ? 'Your chess army' : S.side === '2p' ? 'Chess army' : 'Computer chess army';
   }
+  // "check": the chess king stands on a square an enemy can hit right now
+  function checked() {
+    const k = st.cells.findIndex(u => u && u.s === 'c' && u.t === 'k');
+    return k >= 0 && dangerSquares().has(k) && !dark(k);
+  }
   function drawStatus() {
     const el = $('status'), side = st.turn === 'c' ? 'chess army' : AT().many, at = AT();
     $('mode-pill').textContent = at.icon + ' ' + at.title;
@@ -559,6 +564,7 @@
       txt = st.over.winner === 'draw' ? '🤝 Ceasefire' : st.over.winner === 'c' ? '♟ The chess army wins' : `${at.icon} ${cap(at.the)} ${at.win}`;
       sub = st.over.why;
     } else if (busy && !human(st.turn)) { txt = st.turn === 'c' ? 'The chess army is thinking…' : `${cap(at.the)} ${at.are} thinking…`; }
+    else if (human(st.turn) && st.turn === 'c' && checked()) { txt = '⚠️ Check!'; sub = (S.side === '2p' ? 'The chess king' : 'Your king') + ' is on a red square: an enemy can hit him. Move him, or block or take the threat.' + slow; }
     else if (S.side === '2p') { txt = st.turn === 'c' ? (st.again ? '♟ Chess army: move again!' : '♟ Chess army\'s turn') : `${at.icon} ${at.turn}`; sub = st.turn === 'c' ? `Move a chess piece, or move onto ${at.a} to hit it.` + slow : at.pick; }
     else if (human(st.turn)) { txt = st.again ? 'Move again!' : 'Your move'; sub = st.turn === 'c' ? `Move a chess piece, or move onto ${at.a} to hit it.` + slow : at.pick; }
     else txt = 'The ' + side + '…';
@@ -1119,7 +1125,11 @@
         if (big && ev.destroyed.length) { kaijuFalls(a.to, ev.destroyed[0].unit); await wait(900); }
         else if (!ev.destroyed.length) floatText(a.to, '−' + ev.damaged[0].dmg); else await wait(160);
         if (ev.rage) { pulse(elOn(a.to), 'roar', 650); sound('roar'); shakeBoard(); await wait(500); }
-      } else sound('move');
+      } else if (a.kind === 'enpassant') {   // the pawn lunges at the unit that went past it
+        await charge(a.from, a.hits[0], ev.destroyed.length > 0);
+        if (!ev.destroyed.length) floatText(a.hits[0], '−' + ev.damaged[0].dmg); else await wait(160);
+      } else if (a.kind === 'castle') { sound('move'); setTimeout(() => sound('move'), 140); }
+      else sound('move');
     } else if (u.big) {
       if (a.kind === 'breath') await breathFx(a);
       else if (a.kind === 'swipe') await swipeFx(a);
@@ -1175,7 +1185,9 @@
     const text = describe(a, u, ev);
     if (text) addLog(text, a.side);
     if (ev.rage) { addLog('😡 The Kaiju is angry! It stops resting: one move each from now on.', 't'); GS.toast('😡 The Kaiju is angry! No more double moves.'); }
-    if (ev.promoted) { addLog('👑 A pawn reached the far side and became a queen!', 'c'); GS.toast('👑 Your pawn became a queen!'); }
+    if (ev.promoted) { const nm = R.PIECE[ev.promoted].toLowerCase(); addLog(`👑 A pawn reached the far side and became a ${nm}!`, 'c'); if (S.side !== 't') GS.toast(`👑 Your pawn became a ${nm}!`); }
+    if (ev.castled) addLog(`🏰 Castled! The king tucked in behind the rook.`, 'c');
+    if (ev.enpassant) { const T = R.TANKS[(ev.destroyed[0] || ev.damaged[0]).unit.k]; addLog(`♟ En passant! The pawn caught the ${T.name} as it went past${ev.destroyed.length ? ' and destroyed it!' : ` (${ev.damaged[0].unit.hp} left)`}`, 'c'); }
     const yours = S.side === 'c' ? 'your ' : 'the ';
     if (ev.mine) addLog(`💥 ${cap(yours)}${R.PIECE[ev.mine.unit.t].toLowerCase()} stepped on ${ev.mine.hidden ? 'a hidden' : 'a'} mine!`, 't');
     if (ev.spotted) addLog(`🔍 ${cap(yours)}${R.PIECE[u.t] ? R.PIECE[u.t].toLowerCase() : 'army'} spotted ${ev.spotted.length > 1 ? ev.spotted.length + ' mines' : 'a mine'}!`, 'c');
@@ -1832,7 +1844,9 @@
     const { x, y, s } = center(i), box = document.createElement('div');
     box.className = 'choice';
     box.style.left = Math.min(Math.max(x, 90), s * N - 90) + 'px'; box.style.top = Math.max(y - s * .35, 50) + 'px';
-    const label = a => ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp', lay: '💣 Lay a mine', jam: '📡 Jam it', dive: '💥 Dive in', turn: '🕶️ Turn it', capture: '🎯 Capture', repair: '🔧 Repair', gas: '☣️ Gas shell', avalanche: '🏔️ Avalanche', drop: a.kind === 'drop' ? ({ swd: '🛸 Launch a drone', jet: '✈️ Launch a jet', marine: '🏖️ Land marines' }[R.TANKS[st.cells[a.from].k].special.unit] || '🪂 Drop a paratrooper') : '' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : R.TANKS[st.cells[a.from].k].foot ? '🥾 Move here' : '🛞 Drive here');
+    const PROMO = { q: '♛ Queen', r: '♜ Rook', b: '♝ Bishop', n: '♞ Knight' };
+    if (options.every(a => a.promo)) box.classList.add('promo');
+    const label = a => a.promo ? PROMO[a.promo] : a.kind === 'castle' ? '🏰 Castle' : a.kind === 'enpassant' ? '♟ En passant' : ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp', lay: '💣 Lay a mine', jam: '📡 Jam it', dive: '💥 Dive in', turn: '🕶️ Turn it', capture: '🎯 Capture', repair: '🔧 Repair', gas: '☣️ Gas shell', avalanche: '🏔️ Avalanche', drop: a.kind === 'drop' ? ({ swd: '🛸 Launch a drone', jet: '✈️ Launch a jet', marine: '🏖️ Land marines' }[R.TANKS[st.cells[a.from].k].special.unit] || '🪂 Drop a paratrooper') : '' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : R.TANKS[st.cells[a.from].k].foot ? '🥾 Move here' : '🛞 Drive here');
     box.innerHTML = options.map((a, k) => `<button data-k="${k}">${label(a)}</button>`).join('');
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; closeChoice(); perform(options[+b.dataset.k]); });
     $('board').appendChild(box);
