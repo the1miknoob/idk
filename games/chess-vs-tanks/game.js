@@ -96,8 +96,8 @@
   let S = Object.assign({ side: 'c', level: 'medium', danger: true, seen: false }, store.get('cvt-settings', {}));
   const saveS = () => store.set('cvt-settings', S);
   let st, hist = [], log = [], sel = -1, acts = [], busy = false, lastMove = null, run = 0;
-  const human = side => S.side === '2p' || S.side === side;
-  function save() { store.set('cvt-game', { side: S.side, level: S.level, st, hist: hist.slice(-80), log: log.slice(0, 30), lastMove }); }
+  const human = side => !!tut || S.side === '2p' || S.side === side;
+  function save() { if (tut) return; store.set('cvt-game', { side: S.side, level: S.level, st, hist: hist.slice(-80), log: log.slice(0, 30), lastMove }); }
 
   // ---------- the board ----------
   const squares = $('squares'), clicks = $('clicks'), units = $('units'), fx = $('fx');
@@ -157,14 +157,15 @@
   }
   function render() {
     drawUnits();
-    const danger = S.danger && !st.over ? dangerSquares() : new Set();
+    const danger = (tut ? TUT[tut.i].danger !== false : S.danger && S.side !== 't') && !st.over ? dangerSquares() : new Set();
+    const glow = new Set(tut && TUT[tut.i].glow && (!tut.ok || TUT[tut.i].wait === 'next') ? TUT[tut.i].glow.map(([x, y]) => P(x, y)) : []);
     // chess pieces that can hit a tank right now (shown to the tank commander)
     const threatened = new Set();
     if (human('t') && st.turn === 't' && !st.over) {
       st.cells.forEach((u, i) => { if (u && u.s === 'c') for (const a of R.actionsFrom({ ...st, turn: 'c' }, i)) if (a.kind === 'attack') threatened.add(a.to); });
     }
     [...squares.children].forEach((sq, i) => {
-      sq.classList.toggle('danger', danger.has(i) && S.side !== 't');
+      sq.classList.toggle('danger', danger.has(i));
       sq.classList.toggle('sel', i === sel);
       sq.classList.toggle('from', !!lastMove && lastMove.from === i && i !== sel);
       sq.classList.toggle('to', !!lastMove && lastMove.to === i && i !== sel);
@@ -172,14 +173,14 @@
     for (const [, el] of unitEls) el.classList.toggle('threat', threatened.has(+el.dataset.sq));
     [...clicks.children].forEach((b, i) => {
       const here = acts.filter(x => x.to === i || (x.hits && x.hits.includes(i))), a = here.find(x => x.kind === 'fire') || here[0];
-      b.className = !a ? '' : a.kind === 'move' ? 'dot' : a.kind === 'crush' ? 'crush' : 'hit';
+      b.className = (!a ? '' : a.kind === 'move' ? 'dot' : a.kind === 'crush' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
       const u = st.cells[i], [x, y] = R.xy(i);
       b.setAttribute('aria-label', `Row ${y + 1}, column ${x + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : 'attack') + ')' : ''}`);
     });
     drawArmies();
     drawStatus();
     drawInfo();
-    $('undo').disabled = busy || !hist.length;
+    $('undo').disabled = busy || !hist.length || !!tut;
   }
   function drawArmies() {
     const tanks = new Map(st.cells.filter(u => u && u.s === 't').map(u => [u.k, u]));
@@ -192,13 +193,14 @@
       for (let k = 0; k < Math.max(n, full[t]); k++) html += `<span class="${k < n ? '' : 'lost'}">${pieceSVG(t)}</span>`;
     }
     $('chess-army').innerHTML = html;
-    $('top-name').textContent = S.side === 't' ? 'Your tanks' : S.side === '2p' ? 'Tank army' : 'Computer tanks';
-    $('bottom-name').textContent = S.side === 'c' ? 'Your chess army' : S.side === '2p' ? 'Chess army' : 'Computer chess army';
+    $('top-name').textContent = tut ? 'Tank army' : S.side === 't' ? 'Your tanks' : S.side === '2p' ? 'Tank army' : 'Computer tanks';
+    $('bottom-name').textContent = tut ? 'Chess army' : S.side === 'c' ? 'Your chess army' : S.side === '2p' ? 'Chess army' : 'Computer chess army';
   }
   function drawStatus() {
     const el = $('status'), side = st.turn === 'c' ? 'chess army' : 'tanks';
     let txt, sub = '';
-    if (st.over) {
+    if (tut) { txt = '🎓 Tutorial'; sub = `Lesson ${tut.i + 1} of ${TUT.length}: ${TUT[tut.i].title}`; }
+    else if (st.over) {
       txt = st.over.winner === 'draw' ? '🤝 Ceasefire' : st.over.winner === 'c' ? '♟ The chess army wins' : '🪖 The tanks win';
       sub = st.over.why;
     } else if (busy && !human(st.turn)) { txt = st.turn === 'c' ? 'The chess army is thinking…' : 'The tanks are thinking…'; }
@@ -420,12 +422,13 @@
     await wait(a.side === 't' || a.kind === 'attack' ? 380 : 260);
     if (my !== run) return;
     busy = false;
+    if (tut) return tutDone();
     if (st.over) return gameOver();
     render();
     next_();
   }
   function next_() {
-    if (st.over || human(st.turn)) { render(); return; }
+    if (tut || st.over || human(st.turn)) { render(); return; }
     busy = true; render();
     const my = run;
     setTimeout(() => {
@@ -453,6 +456,7 @@
     store.set('cvt-game', null);
   }
   function newGame() {
+    endTutorial();
     run++; busy = false; sel = -1; acts = []; lastMove = null; hist = []; log = [];
     st = R.start();
     $('overlay').classList.remove('show');
@@ -464,27 +468,187 @@
   function intro() {
     $('card').innerHTML = `<h2>🪖 Chess vs Tanks</h2><p>A wooden chess army against a row of tanks, like the photo. Which side do you command?</p>
       <div class="sides">
+        <button data-side="tut" class="${S.tutDone ? '' : 'first'}"><span class="emo">🎓</span><span><b>Learn to play</b><small>A quick tutorial: 16 short lessons, about 3 minutes.</small></span></button>
         <button data-side="c"><span class="emo">♟</span><span><b>The chess army</b><small>16 pieces against 7 tanks. Swarm them!</small></span></button>
         <button data-side="t"><span class="emo">🪖</span><span><b>The tanks</b><small>Drive, aim and fire. Get the king!</small></span></button>
         <button data-side="2p"><span class="emo">👥</span><span><b>Two players</b><small>Take turns on this device.</small></span></button>
       </div>`;
     $('overlay').classList.add('show');
-    $('card').querySelectorAll('[data-side]').forEach(b => b.onclick = () => { S.side = b.dataset.side; S.seen = true; saveS(); newGame(); });
+    $('card').querySelectorAll('[data-side]').forEach(b => b.onclick = () => { if (b.dataset.side === 'tut') { startTutorial(); return; } S.side = b.dataset.side; S.seen = true; saveS(); newGame(); });
   }
+
+
+  // ---------- the tutorial ----------
+  // Short lessons, each on its own small battlefield. Some wait for you to do something (the glowing squares show
+  // what), some show a tank in action. x is the column (0 = left), y the row (0 = top).
+  const P = (x, y) => R.at(x, y);
+  // ✏️ EDIT: the lessons
+  const TUT = [
+    { title: 'Welcome to the battlefield', setup: 'start', wait: 'next',
+      text: 'Your wooden chess army is on the left. Seven tanks wait on the right, aiming at you. Destroy every tank to win. The tanks win if they destroy your king.' },
+    { title: 'Move like in chess', setup: 'start', wait: 'act', glow: [[1, 6], [3, 6]], allow: a => a.from === P(1, 6) && a.to === P(3, 6),
+      text: 'Your pieces move like chess pieces, and pawns march to the right, toward the tanks. Tap the glowing pawn, then the glowing square.',
+      after: 'Nice! Pawns can move two squares on their first move, just like in chess.' },
+    { title: 'Red squares are danger', setup: { c: 'start', move: [[1, 3, 3, 3]], turn: 't' }, wait: 'auto', auto: a => a.from === P(7, 3) && a.kind === 'fire',
+      text: 'The red squares show where a loaded tank can shoot. This pawn just stepped onto a red square, in front of the IS-2. Watch…',
+      after: 'Boom! Never stop on a red square. The ⟳2 on the IS-2 means it must reload for 2 turns before it can shoot again.' },
+    { title: 'Get to know the tanks', setup: 'start', wait: 'selectTank', glow: [[7, 0], [7, 1], [7, 2], [7, 3], [7, 4], [7, 5], [7, 6]],
+      text: 'Every tank is different. Tap any tank: the box next to the board says what it does. Tap a few!',
+      after: 'Each tank has its own armor (the green bars), gun, range and reload. Tap any unit during a battle to check.' },
+    { title: 'Hit a tank', setup: { c: [[0, 4, 'k'], [4, 5, 'n'], [1, 2, 'p'], [1, 6, 'p']], t: [[6, 6, 't34b'], [7, 1, 'is'], [7, 3, 't35']] },
+      wait: 'act', glow: [[4, 5], [6, 6]], allow: a => a.from === P(4, 5) && a.to === P(6, 6),
+      text: 'To hit a tank, move onto it. Your knight can reach the T-34. A knight hits for 2, and this T-34 has 2 armor. Tap the knight, then the tank.',
+      after: 'Destroyed! When you finish a tank off, your piece takes its square.' },
+    { title: 'Big tanks take several hits', setup: { c: [[0, 4, 'k'], [3, 4, 'b'], [4, 1, 'p'], [1, 6, 'p']], t: [[5, 2, 'kv'], [7, 7, 't34b'], [7, 5, 't35']] },
+      wait: 'act', glow: [[3, 4], [5, 2]], allow: a => a.from === P(3, 4) && a.to === P(5, 2),
+      text: 'The KV-2 has 3 armor. Your bishop hits for 2. Hit it!',
+      after: 'It survived with 1 armor left, and your bishop stayed where it was. Hits: pawn 1, knight 2, bishop 2, king 2, rook 3, queen 4.' },
+    { title: 'Finish it off', setup: 'keep', turn: 'c', wait: 'act', glow: [[4, 1], [5, 2]], allow: a => a.from === P(4, 1) && a.to === P(5, 2),
+      text: 'Now finish the KV-2 with your pawn. Pawns hit diagonally forward, like a pawn capturing in chess.',
+      after: 'Destroyed! Teamwork: several pieces hitting the same big tank.' },
+    { title: 'Sneak behind them', setup: { c: [[0, 4, 'k'], [7, 6, 'r'], [1, 3, 'p'], [1, 5, 'p'], [0, 1, 'n']], t: [[5, 3, 'is'], [7, 0, 'kat'], [6, 7, 't34a']] },
+      wait: 'act', glow: [[7, 6], [7, 3]], allow: a => a.from === P(7, 6) && a.to === P(7, 3),
+      text: 'Most tanks only shoot forward, to the left. See how the IS-2\'s red squares are all in front of it? Move your rook behind it, to the glowing square.',
+      after: 'Safe! Behind most tanks, nothing can hit you.' },
+    { title: 'Hit it from behind', setup: 'keep', turn: 'c', wait: 'act', glow: [[7, 3], [5, 3]], allow: a => a.from === P(7, 3) && a.to === P(5, 3),
+      text: 'Now attack the IS-2 from behind. Your rook hits for 3.',
+      after: 'Destroyed! Going around the tanks is the smartest way to win.' },
+    { title: 'Charge while they reload', setup: { c: [[0, 4, 'k'], [2, 1, 'q'], [1, 5, 'p'], [1, 6, 'p']], t: [[5, 4, 't34a', 3, 1], [7, 6, 't35'], [7, 1, 'bmp']] },
+      wait: 'act', glow: [[2, 1], [5, 4]], allow: a => a.from === P(2, 1) && a.to === P(5, 4),
+      text: 'This T-34-85 just fired, so it\'s reloading (⟳1) and can\'t shoot this turn. That\'s why it has no red squares. Charge it with your queen: she hits for 4!',
+      after: 'Destroyed! Watch for the ⟳ badges: a reloading tank can\'t shoot back.' },
+    { title: 'Watch out: the Katyusha', setup: { c: [[0, 4, 'k'], [6, 1, 'p'], [4, 3, 'q'], [1, 6, 'p']], t: [[7, 0, 'kat'], [7, 5, 't35']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(7, 0) && a.kind === 'fire',
+      text: 'The Katyusha fires rockets diagonally, 2 to 4 squares away, and they fly over everything. Your queen thinks the pawn protects her…',
+      after: 'Hiding behind a piece doesn\'t help against rockets. Keep away from its diagonals.' },
+    { title: 'Watch out: the KV-2', setup: { c: [[0, 1, 'k'], [4, 4, 'p'], [3, 4, 'n'], [1, 6, 'b']], t: [[6, 4, 'kv'], [7, 7, 't34b']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(6, 4) && a.kind === 'fire',
+      text: 'The KV-2\'s huge shell goes through the first piece and hits the one behind it too…',
+      after: 'Two pieces with one shell! Don\'t line your pieces up in front of a KV-2.' },
+    { title: 'Watch out: tanks run over pawns', setup: { c: [[0, 4, 'k'], [4, 6, 'p'], [0, 0, 'r']], t: [[6, 6, 't34b'], [7, 2, 'kv']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(6, 6) && a.kind === 'crush',
+      text: 'Heavy tanks (every tank except the BMP and the Katyusha) can drive right over a pawn…',
+      after: 'Squashed! Pawns are safest next to bigger pieces that can hit back.' },
+    { title: 'Protect your king', setup: 'start', wait: 'next', glow: [[0, 4]],
+      text: 'If a tank destroys your king, you lose. You also lose if he\'s left all alone. Keep him behind your pawns and off the red squares.' },
+    { title: 'Commanding the tanks', setup: { c: [[0, 4, 'k'], [4, 4, 'p'], [1, 2, 'p'], [2, 6, 'n']], t: [[6, 4, 't34a'], [7, 1, 'kv'], [7, 6, 't35']], turn: 't' },
+      wait: 'act', glow: [[6, 4], [4, 4]], allow: a => a.from === P(6, 4) && a.kind === 'fire',
+      text: 'You can command the tanks too. Each turn you pick ONE tank: drive it (dots) or fire at a target (red circles). Tap the T-34-85, then fire at the pawn.',
+      after: 'Hit! Now that tank has to reload, so use a different one next turn.' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'That\'s everything. Swarm the tanks with the chess army, or take command of the tanks and hunt the king. Good luck, commander!' },
+  ];
+  let tut = null;   // { i, ok, msg } while the tutorial runs
+  function makePos(spec) {
+    if (spec === 'start' || (spec && spec.c === 'start')) {
+      const s = R.start();
+      for (const [fx, fy, tx, ty] of (spec.move || [])) { s.cells[P(tx, ty)] = s.cells[P(fx, fy)]; s.cells[P(fx, fy)] = null; }
+      if (spec.turn) s.turn = spec.turn;
+      return s;
+    }
+    const s = { cells: new Array(N * N).fill(null), turn: spec.turn || 'c', ply: 0, quiet: 0, over: null };
+    let id = 900;
+    for (const [x, y, t] of spec.c) s.cells[P(x, y)] = { s: 'c', t, id: id++ };
+    for (const [x, y, k, hp, cd] of spec.t) s.cells[P(x, y)] = { s: 't', k, hp: hp || R.TANKS[k].hp, cd: cd || 0, id: id++ };
+    return s;
+  }
+  function startTutorial() {
+    run++; busy = false; closeChoice(); fx.innerHTML = '';
+    $('overlay').classList.remove('show');
+    tut = { i: 0, ok: false, msg: '' };
+    log = []; $('log').innerHTML = '';
+    showStep(0);
+  }
+  function showStep(k) {
+    run++; busy = false; closeChoice(); fx.innerHTML = '';
+    const step = TUT[k];
+    tut = { i: k, ok: step.wait === 'next', msg: '' };
+    if (step.setup !== 'keep') { st = makePos(step.setup); unitEls.forEach(el => el.remove()); unitEls.clear(); }
+    else { st = { ...st, turn: step.turn || st.turn, over: null }; }
+    sel = -1; acts = []; lastMove = null; hist = [];
+    log = []; $('log').innerHTML = '<li>Each lesson\'s events show up here.</li>';
+    render(); drawCoach();
+    if (step.wait === 'auto') {
+      const my = run;
+      setTimeout(() => {
+        if (my !== run) return;
+        const a = R.actions(st).find(step.auto);
+        if (a) perform(a);
+      }, 1600);
+    }
+  }
+  // the lesson's action is done (or the demo has played)
+  function tutDone(keepSel) {
+    const step = TUT[tut.i];
+    tut.ok = true; tut.msg = step.after || '';
+    if (!keepSel) { sel = -1; acts = []; }
+    render(); drawCoach();
+    GS.sfx('pop');
+  }
+  function drawCoach() {
+    const box = $('coach');
+    box.hidden = !tut;
+    document.body.classList.toggle('tutorial', !!tut);
+    if (!tut) return;
+    const step = TUT[tut.i], n = TUT.length;
+    $('coach-step').textContent = `${tut.i + 1} of ${n}`;
+    $('coach-fill').style.width = ((tut.i + 1) / n * 100) + '%';
+    $('coach-title').textContent = step.title;
+    $('coach-text').textContent = step.text;
+    const msg = $('coach-msg');
+    msg.textContent = tut.msg ? '✅ ' + tut.msg : step.wait === 'act' ? '👉 Tap the glowing squares.' : step.wait === 'auto' ? '👀 Watch the board…' : step.wait === 'selectTank' ? '👉 Tap a tank.' : '';
+    msg.classList.toggle('ok', !!tut.msg);
+    msg.classList.remove('nudge');
+    placeCoach();
+    if (step.wait === 'done') {
+      $('coach-btns').innerHTML = `<button class="btn" id="coach-back">‹ Back</button><button class="btn primary" data-go="c">♟ Battle as the chess army</button><button class="btn primary" data-go="t">🪖 Battle as the tanks</button>`;
+    } else {
+      $('coach-btns').innerHTML = `${tut.i ? '<button class="btn" id="coach-back">‹ Back</button>' : ''}<button class="btn primary" id="coach-next"${tut.ok ? '' : ' disabled'}>${tut.ok ? 'Next ›' : step.wait === 'auto' ? 'Watch…' : 'Your turn…'}</button>`;
+    }
+  }
+  // the coach card: beside the board on wide screens (so the whole board fits), right above it on phones
+  const wide = matchMedia('(min-width: 881px)');
+  function placeCoach() {
+    const c = $('coach');
+    if (wide.matches) { if (c.parentElement !== $('aside')) $('aside').prepend(c); }
+    else if (c.parentElement !== $('stage')) $('stage').prepend(c);
+  }
+  wide.addEventListener('change', placeCoach);
+  function endTutorial() {
+    if (!tut) return;
+    tut = null;
+    drawCoach();
+  }
+  $('coach').addEventListener('click', e => {
+    if (!tut) return;
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'coach-exit') { endTutorial(); resume(); return; }
+    if (b.id === 'coach-next' && tut.ok) { if (tut.i + 1 < TUT.length) showStep(tut.i + 1); return; }
+    if (b.id === 'coach-back') {
+      let k = tut.i - 1;
+      while (k > 0 && TUT[k].setup === 'keep') k--;   // a lesson that carries on from the one before it starts with that one
+      showStep(Math.max(0, k));
+      return;
+    }
+    if (b.dataset.go) { S.side = b.dataset.go; S.tutDone = true; saveS(); endTutorial(); newGame(); }
+  });
 
   // ---------- input ----------
   clicks.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const i = +b.dataset.i;
     if (busy || st.over || !human(st.turn)) return;
+    if (tut && tut.ok && TUT[tut.i].wait !== 'selectTank') return;   // (this lesson is done: on to the next one)
     closeChoice();
     const options = acts.filter(a => a.to === i || (a.hits && a.hits.includes(i))).sort((p, q) => (q.kind === 'fire') - (p.kind === 'fire'));
     if (sel >= 0 && options.length > 1) { askChoice(options, i); return; }
     if (sel >= 0 && options.length) { perform(options[0]); return; }
     const u = st.cells[i];
-    if (u && u.s === st.turn && i !== sel) { sel = i; acts = R.actionsFrom(st, i); GS.sfx('click'); }
+    if (u && u.s === st.turn && i !== sel) { sel = i; acts = R.actionsFrom(st, i); if (tut) acts = acts.filter(TUT[tut.i].allow || (() => false)); GS.sfx('click'); }
     else if (u && u.s !== st.turn) { sel = i; acts = []; }   // look at an enemy unit
     else { sel = -1; acts = []; }
+    if (tut && TUT[tut.i].wait === 'selectTank' && u && u.s === 't') { tutDone(true); return; }
+    if (tut && TUT[tut.i].wait === 'act' && u && !acts.length && u.s === st.turn) { const m = $('coach-msg'); m.textContent = '👉 Not that one: tap a glowing square.'; m.classList.remove('nudge'); void m.offsetWidth; m.classList.add('nudge'); }
     render();
   });
   // a tank that could either shoot a pawn or drive over it: ask which
@@ -521,18 +685,25 @@
   addEventListener('resize', () => { fx.innerHTML = ''; });
 
   // ---------- start: carry on with a saved battle, or pick a side ----------
-  const saved = store.get('cvt-game', null);
-  if (saved && saved.st && !saved.st.over) {
-    S.side = saved.side; S.level = saved.level;
-    st = saved.st; hist = saved.hist || []; log = saved.log || []; lastMove = saved.lastMove || null;
-    $('log').innerHTML = log.map(l => `<li class="${l.side}">${l.text}</li>`).join('');
-    render();
-    next_();
-  } else {
-    st = R.start();
-    render();
-    addLog('The battle is about to begin.', 'c');
-    intro();
+  function resume() {
+    run++; busy = false; sel = -1; acts = []; fx.innerHTML = '';
+    const saved = store.get('cvt-game', null);
+    if (saved && saved.st && !saved.st.over) {
+      S.side = saved.side; S.level = saved.level;
+      st = saved.st; hist = saved.hist || []; log = saved.log || []; lastMove = saved.lastMove || null;
+      $('log').innerHTML = log.map(l => `<li class="${l.side}">${l.text}</li>`).join('');
+      unitEls.forEach(el => el.remove()); unitEls.clear();
+      render();
+      next_();
+    } else {
+      st = R.start(); hist = []; log = []; lastMove = null;
+      unitEls.forEach(el => el.remove()); unitEls.clear();
+      render();
+      addLog('The battle is about to begin.', 'c');
+      intro();
+    }
   }
-  window.CVTGame = { get st() { return st; }, get busy() { return busy; }, perform, newGame };   // for the automated tests
+  $('tutorial').onclick = () => { if (st && st.ply > 2 && !st.over && !tut && !confirm('Start the tutorial? Your battle is saved, and Exit brings you back to it.')) return; startTutorial(); };
+  resume();
+  window.CVTGame = { get st() { return st; }, get busy() { return busy; }, get tut() { return tut; }, perform, newGame, startTutorial, showStep };   // for the automated tests
 })();
