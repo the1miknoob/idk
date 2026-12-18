@@ -101,6 +101,36 @@
       about: 'Sneaks up and blows up a piece right next to it, and the blast hits every piece next to that one too. Takes 3 turns to set up another charge.' },
     k9: { name: 'K9', what: 'Attack dog', foot: true, hp: 1, move: 2, gun: { dirs: 'all', range: 1 }, reload: 1, mark: '', fx: 'bite', verb: 'bit',
       about: 'Runs 2 squares and attacks a piece right next to it. Rests for 1 turn after.' },
+
+    // ✏️ EDIT: the combat engineers (Chess vs Engineers). special lay: puts a mine on an empty square right next to it.
+    //   clear: drives over mines (clearing them) · a minefield is laid out before the battle (see ARMIES below)
+    eng1: { name: 'Engineer 1', what: 'Combat engineer', foot: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, special: { kind: 'lay', reload: 2 }, reload: 1, mark: '1', fx: 'snipe', verb: 'shot',
+      about: 'Lays a new mine on an empty square right next to it (then needs 2 turns for the next one). Its rifle shoots 2 squares.' },
+    eng2: { name: 'Engineer 2', what: 'Combat engineer', foot: true, hp: 1, move: 2, gun: { dirs: 'all', range: 2 }, special: { kind: 'lay', reload: 2 }, reload: 1, mark: '2', fx: 'snipe', verb: 'shot',
+      about: 'Lays a new mine on an empty square right next to it (then needs 2 turns for the next one). Its rifle shoots 2 squares.' },
+    dozer: { name: 'Bulldozer', what: 'Armored bulldozer', hp: 3, move: 1, crush: true, clear: true, mark: '', fx: '',
+      about: 'No gun, but heavily armored. Runs over pawns, and drives over mines and barbed wire to clear them.' },
+    petard: { name: 'Demolition tank', what: 'Engineer tank', hp: 3, move: 1, crush: true, gun: { dirs: 'arc', range: 2, splash: true }, reload: 2, mark: '', fx: 'shell', verb: 'blasted',
+      about: 'Its short, fat gun throws a huge demolition charge 2 squares ahead or diagonally ahead. The blast also hits every piece next to the target. Reloads for 2 turns.' },
+    flamer: { name: 'Flamethrower', what: 'Flame trooper', foot: true, hp: 1, move: 1, gun: { dirs: 'all', range: 2, pierce: 2 }, reload: 1, mark: '', fx: 'flame', verb: 'torched',
+      about: 'A jet of fire 2 squares long, in any straight line, that burns 2 pieces in a row. Refuels for 1 turn.' },
+
+    // ✏️ EDIT: the trenches (Chess vs Trenches). Pieces in a trench are safe from guns that shoot straight (only mortars
+    //   and bombs that drop from above can hit them). Units in a trench take 1 less damage. move 0: it can't move.
+    nest1: { name: 'MG nest 1', what: 'Machine gun nest', hp: 3, move: 0, gun: { dirs: 'arc', range: 4, pierce: 2 }, reload: 1, mark: '1', fx: 'burst', verb: 'gunned down',
+      about: 'Dug in behind sandbags, it can\'t move. Sprays bullets ahead and diagonally ahead, 4 squares, through 2 pieces in a row. Reloads for 1 turn.' },
+    nest2: { name: 'MG nest 2', what: 'Machine gun nest', hp: 3, move: 0, gun: { dirs: 'arc', range: 4, pierce: 2 }, reload: 1, mark: '2', fx: 'burst', verb: 'gunned down',
+      about: 'Dug in behind sandbags, it can\'t move. Sprays bullets ahead and diagonally ahead, 4 squares, through 2 pieces in a row. Reloads for 1 turn.' },
+    rifle1: { name: 'Riflemen 1', what: 'Rifle squad', foot: true, hp: 1, move: 1, gun: { dirs: 'all', range: 4 }, reload: 1, mark: '1', fx: 'snipe', verb: 'shot',
+      about: 'Shoots 4 squares in any straight line. Reloads for 1 turn.' },
+    rifle2: { name: 'Riflemen 2', what: 'Rifle squad', foot: true, hp: 1, move: 1, gun: { dirs: 'all', range: 4 }, reload: 1, mark: '2', fx: 'snipe', verb: 'shot',
+      about: 'Shoots 4 squares in any straight line. Reloads for 1 turn.' },
+    officer: { name: 'Officer', what: 'Captain', foot: true, hp: 2, move: 1, gun: { dirs: 'all', range: 1 }, reload: 1, mark: '', fx: 'snipe', verb: 'shot',
+      about: 'Blows the whistle and leads the charge. Its pistol hits a piece right next to it. Has 2 health.' },
+    tmortar: { name: 'Trench mortar', what: 'Mortar squad', foot: true, hp: 1, move: 1, gun: { dirs: 'all', min: 2, range: 4, indirect: true }, reload: 2, mark: '', fx: 'drop', verb: 'hit',
+      about: 'Lobs bombs over everything, 2 to 4 squares away in a straight line: the only thing that can hit pieces in a trench. Reloads for 2 turns.' },
+    landship: { name: 'Landship', what: 'The first kind of tank', hp: 4, move: 1, crush: true, gun: { dirs: 'vert', range: 3 }, reload: 1, mark: '', fx: 'shell', verb: 'shot',
+      about: 'Slow but very tough (4 armor). Crushes pawns and barbed wire. Its guns stick out of its sides, so it shoots left and right across the board, 3 squares.' },
   };
   const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
   // ✏️ EDIT: the enemy armies you can fight (their units, top to bottom along the right edge)
@@ -110,6 +140,13 @@
     kaiju: { rows: ['kaiju'], place: [['kaiju', 6, 3]], name: 'the Kaiju', one: 'Kaiju', army: 'The Kaiju', allGone: 'The Kaiju is defeated!' },
     artillery: { rows: ['how1', 'fo1', 'mortar', 'sniper', 'mg', 'fo2', 'how2'], name: 'the artillery', one: 'unit', army: 'The artillery battery', allGone: 'The whole battery is knocked out',
       place: [['how1', 7, 1], ['how2', 7, 6], ['mortar', 7, 3], ['sniper', 7, 4], ['fo1', 6, 2], ['fo2', 6, 5], ['mg', 6, 4]] },
+    // terrain: [x, y, 'mine' | 'wire' | 'trench'], laid out before the battle
+    engineers: { rows: ['mortar', 'eng1', 'dozer', 'petard', 'flamer', 'mg', 'eng2'], name: 'the engineers', one: 'unit', army: 'The engineers', allGone: 'Every engineer unit is knocked out',
+      place: [['mortar', 7, 1], ['dozer', 7, 3], ['petard', 7, 4], ['mg', 7, 6], ['eng1', 6, 0], ['flamer', 6, 2], ['eng2', 6, 7]],
+      terrain: [[3, 0, 'mine'], [5, 1, 'mine'], [4, 2, 'mine'], [3, 4, 'mine'], [5, 5, 'mine'], [4, 6, 'mine'], [3, 7, 'mine']] },
+    trenches: { rows: ['nest1', 'rifle1', 'tmortar', 'officer', 'rifle2', 'nest2', 'landship'], name: 'the trench army', one: 'unit', army: 'The trench army', allGone: 'The enemy trench is taken',
+      place: [['nest1', 6, 1], ['rifle1', 6, 3], ['rifle2', 6, 4], ['nest2', 6, 6], ['tmortar', 7, 3], ['officer', 7, 4], ['landship', 7, 7]],
+      terrain: [0, 1, 2, 3, 4, 5, 6, 7].map(y => [6, y, 'trench']).concat([0, 1, 2, 3, 4, 5, 6, 7].map(y => [2, y, 'trench']), [0, 1, 3, 4, 6, 7].map(y => [5, y, 'wire'])) },
     night: { rows: ['lead', 'op1', 'op2', 'op3', 'nsniper', 'breacher', 'k9'], night: true, name: 'the raiders', one: 'raider', army: 'The night raiders', allGone: 'Every raider is caught',
       place: [['nsniper', 7, 0], ['op1', 7, 2], ['lead', 7, 3], ['op2', 7, 4], ['op3', 7, 6], ['breacher', 6, 1], ['k9', 6, 5]] },
   };
@@ -145,16 +182,25 @@
         for (const c of foot(at(x, y), T.big)) cells[c] = u;
       }
     } else ARMIES[army].rows.forEach((k, y) => { cells[at(7, y)] = { s: 't', k, hp: TANKS[k].hp, cd: 0, id: id++ }; });
-    return { cells, turn: 'c', ply: 0, quiet: 0, over: null, army };
+    const st = { cells, turn: 'c', ply: 0, quiet: 0, over: null, army };
+    if (ARMIES[army].terrain) { st.terrain = new Array(N * N).fill(''); for (const [x, y, g] of ARMIES[army].terrain) st.terrain[at(x, y)] = g; }
+    return st;
   }
 
   // ---------- what each side can do ----------
   // chess: { side:'c', kind:'move'|'attack', from, to }  (an attack that destroys the tank also moves onto its square)
+  // the ground: '' (open), 'mine' (hidden), 'smine' (a mine the chess army has spotted), 'wire' or 'trench'
+  const ground = (st, i) => st.terrain ? st.terrain[i] : '';
+  const isMine = g => g === 'mine' || g === 'smine';
+  // Chess pieces and the ground: barbed wire can't be crossed (only a pawn marching straight into it cuts it); knights
+  // jump over it. A piece that stops on a mine is blown up with it (moving over one is fine). The chess army can't see
+  // a mine until one of its pieces is right next to it.
   function chessActions(st, from) {
     const out = [], c = st.cells, u = c[from], [x, y] = xy(from);
     const add = (tx, ty) => {
       if (!inside(tx, ty)) return false;
-      const t = c[at(tx, ty)];
+      const t = c[at(tx, ty)], g = ground(st, at(tx, ty));
+      if (g === 'wire') return false;
       if (!t) { out.push({ side: 'c', kind: 'move', from, to: at(tx, ty) }); return true; }
       if (t.s === 't') out.push({ side: 'c', kind: 'attack', from, to: at(tx, ty) });
       return false;
@@ -164,7 +210,7 @@
       case 'p': {   // pawns march to the right; they attack diagonally forward
         if (inside(x + 1, y) && !c[at(x + 1, y)]) {
           out.push({ side: 'c', kind: 'move', from, to: at(x + 1, y) });
-          if (x === 1 && !c[at(x + 2, y)]) out.push({ side: 'c', kind: 'move', from, to: at(x + 2, y) });
+          if (x === 1 && !c[at(x + 2, y)] && ground(st, at(x + 1, y)) !== 'wire' && ground(st, at(x + 2, y)) !== 'wire') out.push({ side: 'c', kind: 'move', from, to: at(x + 2, y) });
         }
         for (const dy of [-1, 1]) {
           if (!inside(x + 1, y + dy)) continue;
@@ -181,7 +227,6 @@
     }
     return out;
   }
-  // The squares a tank's gun hits from where it stands: [[first hit, second hit…], …] (only squares with chess pieces)
   // the squares the forward observers can see (for the howitzers)
   function spotted(cells) {
     const seen = new Set();
@@ -199,7 +244,8 @@
     for (const [dx, dy] of DIRS.all) { const tx = x + dx, ty = y + dy; if (inside(tx, ty) && cells[at(tx, ty)] && cells[at(tx, ty)].s === 'c') out.push(at(tx, ty)); }
     return out;
   }
-  function gunTargets(cells, from, k) {
+  // The squares a tank's gun hits from where it stands: [[first hit, second hit…], …] (only squares with chess pieces)
+  function gunTargets(cells, from, k, terrain) {
     const g = TANKS[k].gun, [x, y] = xy(from), out = [];
     if (g.spotted) {
       for (const i of spotted(cells)) if (cells[i] && cells[i].s === 'c') out.push([i]);
@@ -222,6 +268,7 @@
         const t = cells[at(tx, ty)];
         if (!t) continue;
         if (t.s === 't') break;   // its own tanks are in the way
+        if (terrain && terrain[at(tx, ty)] === 'trench') break;   // a piece in a trench ducks: the shot can't hit it
         hits.push(at(tx, ty));
         if (hits.length >= (g.pierce || 1)) break;
       }
@@ -230,14 +277,14 @@
     return out;
   }
   // Every way a loaded unit can hit chess pieces from where it is: [{ kind:'fire'|'run'|'dive', to, hits }]
-  function strikes(cells, from, u) {
+  function strikes(cells, from, u, terrain) {
     const T = TANKS[u.k];
     if (T.big) return bossStrikes(cells, u);
     if (u.cd) return [];
     const out = [], [x, y] = xy(from);
-    if (T.gun) for (const hits of gunTargets(cells, from, u.k)) out.push({ kind: 'fire', to: hits[0], hits });
+    if (T.gun) for (const hits of gunTargets(cells, from, u.k, terrain)) out.push({ kind: 'fire', to: hits[0], hits });
     const sp = T.special;
-    if (sp) for (const [dx, dy] of DIRS[sp.dirs]) {
+    if (sp && sp.dirs) for (const [dx, dy] of DIRS[sp.dirs]) {
       if (sp.kind === 'dive') {   // a kamikaze drone: into any chess piece up to `range` squares away, flying over the rest
         for (let d = 1; d <= sp.range; d++) {
           const tx = x + dx * d, ty = y + dy * d;
@@ -303,14 +350,20 @@
       for (let d = 1; d <= T.move; d++) {
         const tx = x + dx * d, ty = y + dy * d;
         if (!inside(tx, ty)) break;
-        const t = c[at(tx, ty)];
-        if (!t) { out.push({ side: 't', kind: 'move', from, to: at(tx, ty) }); continue; }
+        const t = c[at(tx, ty)], g = T.fly ? '' : ground(st, at(tx, ty));
+        if ((isMine(g) && !T.clear) || (g === 'wire' && !T.crush && !T.clear)) break;   // mines and barbed wire block the way
+        if (!t) { out.push({ side: 't', kind: 'move', from, to: at(tx, ty) }); if (isMine(g) || g === 'wire') break; continue; }
         if (T.fly) continue;   // aircraft fly over whatever is in the way
         if (T.crush && t.s === 'c' && t.t === 'p') out.push({ side: 't', kind: 'crush', from, to: at(tx, ty), hits: [at(tx, ty)] });
         break;
       }
     }
-    for (const sk of strikes(c, from, u)) out.push({ side: 't', from, ...sk });
+    for (const sk of strikes(c, from, u, st.terrain)) out.push({ side: 't', from, ...sk });
+    // an engineer lays a mine on an empty square right next to it
+    if (T.special && T.special.kind === 'lay' && !u.cd) for (const [dx, dy] of DIRS.all) {
+      const tx = x + dx, ty = y + dy;
+      if (inside(tx, ty) && !c[at(tx, ty)] && !ground(st, at(tx, ty)) && tx > 0) out.push({ side: 't', kind: 'lay', from, to: at(tx, ty) });
+    }
     return out;
   }
   function actionsFrom(st, from) {
@@ -331,10 +384,12 @@
   function apply(st, a) {
     const cells = st.cells.slice(), ev = { destroyed: [], damaged: [], promoted: false };
     const mover = { ...cells[a.from] };
+    let terrain = st.terrain;
+    const dig = (i, g) => { if (terrain === st.terrain) terrain = terrain ? terrain.slice() : new Array(N * N).fill(''); terrain[i] = g; };   // (the ground changes)
     if (a.side === 'c') {
       if (a.kind === 'attack') {
         const orig = cells[a.to], tank = { ...orig }, all = footOf(orig, a.to);
-        const dmg = HIT[mover.t];
+        const dmg = terrain && terrain[a.to] === 'trench' ? Math.max(1, HIT[mover.t] - 1) : HIT[mover.t];   // a unit in a trench takes 1 less
         tank.hp -= dmg;
         if (tank.hp <= 0) {
           ev.destroyed.push({ sq: a.to, unit: orig });
@@ -346,7 +401,12 @@
           const T = TANKS[tank.k];
           if (T.rage && tank.hp <= T.hp * T.rage && orig.hp > T.hp * T.rage) ev.rage = true;   // it just got angry
         }
-      } else { cells[a.to] = mover; cells[a.from] = null; }
+      } else {
+        cells[a.to] = mover; cells[a.from] = null;
+        const g = terrain ? terrain[a.to] : '';
+        if (isMine(g)) { ev.mine = { sq: a.to, unit: mover, hidden: g === 'mine' }; cells[a.to] = null; dig(a.to, ''); }   // boom: the piece and the mine are both gone
+        if (g === 'wire') { ev.cut = true; dig(a.to, ''); }   // a pawn cuts the wire
+      }
       const [tx] = xy(a.to);
       if (mover.t === 'p' && cells[a.to] === mover && tx === N - 1) { mover.t = 'q'; ev.promoted = true; }
     } else {
@@ -363,9 +423,13 @@
       } else if (a.kind === 'dive') {   // the drone and its target are both gone
         ev.destroyed.push({ sq: a.to, unit: cells[a.to] }); cells[a.to] = null;
         ev.lost = [{ sq: a.from, unit: cells[a.from] }]; cells[a.from] = null;
+      } else if (a.kind === 'lay') {   // an engineer lays a mine
+        dig(a.to, 'mine'); cells[a.from] = mover; mover.cd = TANKS[mover.k].special.reload;
       } else {
         if (a.kind === 'crush') ev.destroyed.push({ sq: a.to, unit: cells[a.to] });
         cells[a.to] = mover; cells[a.from] = null;
+        const g = terrain && !TANKS[mover.k].fly ? terrain[a.to] : '';
+        if (isMine(g) || g === 'wire') { ev.cleared = g === 'wire' ? 'wire' : 'mine'; dig(a.to, ''); }   // the bulldozer clears a mine, a tank crushes the wire
       }
       // reloading: the tank that fired starts its wait; every other tank gets one turn closer to firing again
       const fired = a.kind === 'fire' || a.kind === 'run' || a.kind === 'breath' || a.kind === 'swipe', copies = new Map();
@@ -373,10 +437,20 @@
         const u = cells[i];
         if (!u || u.s !== 't') continue;
         if (u === mover && fired) { const B = TANKS[u.k].boss; mover.cd = B ? B[a.kind].reload : TANKS[u.k].reload; continue; }
+        if (u === mover && a.kind === 'lay') continue;
         if (u.cd) { if (!copies.has(u)) copies.set(u, { ...u, cd: u.cd - 1 }); cells[i] = copies.get(u); }
       }
     }
-    const hit = ev.destroyed.length || ev.damaged.length;
+    // the chess army spots any mine right next to one of its pieces
+    if (terrain && terrain.includes('mine')) for (let i = 0; i < N * N; i++) {
+      if (terrain[i] !== 'mine') continue;
+      const [mx, my] = xy(i);
+      for (const [dx, dy] of DIRS.all) {
+        const tx = mx + dx, ty = my + dy;
+        if (inside(tx, ty) && cells[at(tx, ty)] && cells[at(tx, ty)].s === 'c') { dig(i, 'smine'); (ev.spotted = ev.spotted || []).push(i); break; }
+      }
+    }
+    const hit = ev.destroyed.length || ev.damaged.length || ev.mine;
     let turn = st.turn === 'c' ? 't' : 'c', bonus = false, rest = false;
     if (a.side === 't' && !st.bonus) {
       const m = unitsOf(cells, 't').find(([, u]) => u.id === mover.id), T = TANKS[mover.k];
@@ -388,7 +462,7 @@
       const k = unitsOf(cells, 't').find(([, u]) => TANKS[u.k].slow);
       if (k && !(TANKS[k[1].k].rage && k[1].hp <= TANKS[k[1].k].hp * TANKS[k[1].k].rage)) { turn = 'c'; ev.again = true; }
     }
-    const next = { cells, turn, bonus, rest: rest || undefined, again: ev.again || undefined, ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null, army: st.army || 'tanks' };
+    const next = { cells, turn, bonus, rest: rest || undefined, again: ev.again || undefined, terrain, ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null, army: st.army || 'tanks' };
     next.over = result(next);
     return { st: next, ev };
   }
@@ -445,11 +519,12 @@
           if (T.gun.indirect) { if (d >= (T.gun.min || 1)) out.add(at(tx, ty)); continue; }
           const t = c[at(tx, ty)];
           if (t && t.s === 't') break;
+          if (ground(st, at(tx, ty)) === 'trench') { if (t) break; continue; }
           out.add(at(tx, ty));
           if (t && ++pierced >= (T.gun.pierce || 1)) break;
         }
       }
-      if (T.special) for (const [dx, dy] of DIRS[T.special.dirs]) {
+      if (T.special && T.special.dirs) for (const [dx, dy] of DIRS[T.special.dirs]) {
         const reach = T.special.kind === 'dive' ? T.special.range : T.special.max - 1;
         for (let d = 1; d <= reach; d++) { const tx = x + dx * d, ty = y + dy * d; if (inside(tx, ty)) out.add(at(tx, ty)); }
       }
@@ -460,6 +535,7 @@
   // ---------- the computer player ----------
   const VALUE = { p: 100, n: 310, b: 330, r: 500, q: 900, k: 0 };
   const tankValue = u => 160 + 170 * u.hp;
+  const MINE_VALUE = 30;   // ✏️ EDIT: how much the computer engineers like having a mine on the board
   // Score from the chess army's side (bigger = better for chess)
   function evaluate(st) {
     if (st.over) return st.over.winner === 'c' ? 1e6 - st.ply : st.over.winner === 't' ? -1e6 + st.ply : 0;
@@ -476,6 +552,7 @@
       }
     }
     const dist = (a, b) => Math.max(Math.abs(a % N - b % N), Math.abs(Math.floor(a / N) - Math.floor(b / N)));
+    if (st.terrain) for (let i = 0; i < N * N; i++) if (isMine(st.terrain[i])) s -= MINE_VALUE;
     // both armies push forward (bolder the longer nothing happens); tanks hunt the king harder as the chess army shrinks
     const q = st.quiet || 0;
     for (const [i, u] of unitsOf(c)) {
@@ -488,7 +565,7 @@
     let kingShot = false;
     for (const [i, u] of unitsOf(c, 't')) {
       if (u.cd && !u.big) continue;
-      for (const sk of strikes(c, i, u)) {
+      for (const sk of strikes(c, i, u, st.terrain)) {
         if (!sk.hits) continue;
         let v = 0;
         for (const h of sk.hits) { if (c[h].t === 'k') kingShot = true; v += VALUE[c[h].t]; }
@@ -522,7 +599,7 @@
   function order(st, list) {
     const c = st.cells;
     const score = a => {
-      if (a.side === 't') { if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
+      if (a.side === 't') { if (a.kind === 'lay') return 5; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
       if (a.kind === 'attack') return 1000 + HIT[c[a.from].t] * 100 - VALUE[c[a.from].t] / 10;
       return 0;
     };
@@ -546,6 +623,8 @@
   const LEVELS = { easy: { depth: 1, wobble: 140 }, medium: { depth: 2, wobble: 30 }, hard: { depth: 3, wobble: 0 } };
   function bestAction(st, level, rnd) {
     rnd = rnd || Math.random;
+    // the computer's chess army doesn't know where the hidden mines are either (its moves are the same either way)
+    if (st.turn === 'c' && st.terrain && st.terrain.includes('mine')) return bestAction({ ...st, terrain: st.terrain.map(g => g === 'mine' ? '' : g) }, level, rnd);
     const L = LEVELS[level] || LEVELS.medium;
     const list = order(st, actions(st));
     if (!list.length) return null;
@@ -560,7 +639,7 @@
     return best;
   }
 
-  const API = { spotted, strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, apply, result, evaluate, bestAction, LEVELS };
+  const API = { ground, isMine, spotted, strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, apply, result, evaluate, bestAction, LEVELS };
   root.CVT = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
