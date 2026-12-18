@@ -198,6 +198,18 @@
     dozer: { draw: 'dozer', tb: '#b8933a', ts: '#8c6f2a', tt: '#2a261a', tw: '#bcd7e6', tw2: '#8a8f7c' },
     petard: { draw: 'petard', tb: '#5f6b48', ts: '#465036', tt: '#22261a', tw: '#bcd7e6', tw2: '#7b8270' },
     flamer: { draw: 'flamer', tb: '#6d7a4f', ts: '#4f5a37', tt: '#262a1c', tw: '#bcd7e6' },
+    // the drone swarm
+    swd: { draw: 'adrone', tb: '#8c3a2e', ts: '#6a2a20', tt: '#1b1c1f', tw: '#ffb02e' },
+    quad1: { draw: 'gdrone', tb: '#4c4f55', ts: '#5d6b3a', tt: '#1b1c1f', tw: '#9fc6dd', mark: [50, 43, 8] },
+    quad2: { draw: 'gdrone', tb: '#4c4f55', ts: '#5d6b3a', tt: '#1b1c1f', tw: '#9fc6dd', mark: [50, 43, 8] },
+    launcher: { draw: 'launcher', tb: '#5f6b48', ts: '#465036', tt: '#22261a', tw: '#bcd7e6', tw2: '#7b8270' },
+    jammer: { draw: 'jammer', tb: '#5f6b48', ts: '#465036', tt: '#22261a', tw: '#9fe3ff', tw2: '#7b8270' },
+    // the airborne army
+    plane1: { draw: 'transport', tb: '#6f7356', ts: '#545840', tt: '#2a2c22', tw: '#bcd7e6', mark: [80, 54, 8] },
+    plane2: { draw: 'transport', tb: '#6f7356', ts: '#545840', tt: '#2a2c22', tw: '#bcd7e6', mark: [80, 54, 8] },
+    para: { draw: 'para', tb: '#7a7650', ts: '#5a5a3a', tt: '#262a1c', tw: '#bcd7e6' },
+    packhow: { draw: 'packhow', tb: '#6a7350', ts: '#4e5639', tt: '#23261a', tw: '#bcd7e6' },
+    jeep: { draw: 'jeep', tb: '#6d7a4f', ts: '#4f5a37', tt: '#262a1c', tw: '#bcd7e6', tw2: '#7b8270' },
     // the trenches (old-fashioned khaki)
     nest1: { draw: 'nest', tb: '#7b6a4a', ts: '#b99868', tt: '#2b241a', tw: '#d9cfa0', mark: [24, 86, 8] },
     nest2: { draw: 'nest', tb: '#7b6a4a', ts: '#b99868', tt: '#2b241a', tw: '#d9cfa0', mark: [24, 86, 8] },
@@ -233,6 +245,14 @@
       army: 'Trench army', your: 'Your trench army', comp: 'Computer trench army', pick: 'Pick one unit: move it, or fire.', gone: 'knocked out', move: 'moves',
       blurb: 'Two lines of trenches face each other across no man\'s land. Pieces in a trench are safe from straight shots; only mortars can drop bombs into them. Cut through the barbed wire and storm the enemy trench!', goal: 'Take the enemy trench!',
       chessSub: '16 pieces against machine gun nests, riflemen, a mortar and a landship.', enemySub: 'Hold the trench. Get the king!', tutKey: 'tutTrenchDone' },
+    drones: { title: 'Chess vs Drones', icon: '🛸', one: 'drone', a: 'a drone', the: 'the drones', many: 'drones', Many: 'Drones', are: 'are', win: 'win', turn: 'Drones\' turn', count: 7, hpWord: 'health',
+      army: 'Drone swarm', your: 'Your drone swarm', comp: 'Computer drone swarm', pick: 'Pick one: fly, dive, drop a grenade, jam or launch.', gone: 'brought down', move: 'flies',
+      blurb: 'A drone swarm: kamikaze drones that explode next to your pieces, grenade drones, a launcher truck full of spare drones, and a jammer truck that jams your pieces so they can\'t move.', goal: 'Bring down the whole swarm!',
+      chessSub: '16 pieces against a swarm of drones and a jammer.', enemySub: 'Swarm, dive and jam. Get the king!', tutKey: 'tutDroneDone' },
+    para: { title: 'Chess vs Paratroopers', icon: '🪂', one: 'unit', a: 'a unit', the: 'the paratroopers', many: 'units', Many: 'Units', are: 'are', win: 'win', turn: 'Paratroopers\' turn', count: 12, hpWord: 'health',
+      army: 'Airborne army', your: 'Your airborne army', comp: 'Computer airborne army', pick: 'Pick one: fly, drop a paratrooper, move or fire.', gone: 'caught', move: 'moves',
+      blurb: 'Two transport planes each carry 3 paratroopers and drop them right next to themselves, anywhere on the board, even behind your lines. There\'s also a pack howitzer and a fast gun jeep.', goal: 'Shoot down the planes and catch every paratrooper!',
+      chessSub: '16 pieces against planes full of paratroopers.', enemySub: 'Fly in and drop behind their lines. Get the king!', tutKey: 'tutParaDone' },
     night: { title: 'Chess vs Night Raid', icon: '🌙', one: 'raider', a: 'a raider', the: 'the raiders', many: 'raiders', Many: 'Raiders', are: 'are', win: 'win', turn: 'Raiders\' turn', count: 7, hpWord: 'health',
       army: 'Night raiders', your: 'Your raiders', comp: 'Computer raiders', pick: 'Pick one raider: sneak, or attack.', gone: 'caught', move: 'sneaks',
       blurb: 'A battle at night: special forces with night-vision goggles sneak through the dark. You can only see 2 squares around your own pieces, so watch for shots from the shadows.', goal: 'Catch every raider!',
@@ -287,11 +307,11 @@
   const unitEls = new Map();   // unit id → its element
   const elOn = i => { const u = st.cells[i]; return u ? unitEls.get(u.id) : null; };   // the picture of whatever stands on square i
   function unitHTML(u) {
-    if (u.s === 'c') return pieceSVG(u.t);
+    if (u.s === 'c') return pieceSVG(u.t) + (u.jam ? '<div class="jam" title="Jammed: it can\'t move this turn">⚡</div>' : '');
     const T = R.TANKS[u.k];
     if (T.big) return tankSVG(u.k) + `<div class="hp boss${angry(u) ? ' low' : ''}"><b style="width:${u.hp / T.hp * 100}%"></b></div>` + (u.cd ? `<div class="reload" title="Recharging its breath">⟳${u.cd}</div>` : '');
     const pips = Array.from({ length: T.hp }, (_, k) => `<i${k >= u.hp ? ' class="gone"' : ''}></i>`).join('');
-    return tankSVG(u.k) + `<div class="hp${u.hp <= 1 && T.hp > 1 ? ' low' : ''}">${pips}</div>` + (u.cd ? `<div class="reload" title="Reloading">⟳${u.cd}</div>` : '');
+    return tankSVG(u.k) + `<div class="hp${u.hp <= 1 && T.hp > 1 ? ' low' : ''}">${pips}</div>` + (u.cd ? `<div class="reload" title="Reloading">⟳${u.cd}</div>` : '') + (u.cargo ? `<div class="cargo" title="${u.cargo} aboard">${T.special.unit === 'swd' ? '🛸' : '🪂'}${u.cargo}</div>` : '');
   }
   function drawUnits() {
     const seen = new Set();
@@ -301,7 +321,8 @@
       if (!el) { el = document.createElement('div'); el.className = 'unit ' + (u.s === 'c' ? 'chess' : 'tank' + (R.TANKS[u.k].fly ? ' air' : '') + (u.big ? ' big' : '')); units.appendChild(el); unitEls.set(u.id, el); }
       const spot = screenSpot(u, i);
       el.style.setProperty('--x', spot.x); el.style.setProperty('--y', spot.y);
-      const key = u.s === 'c' ? u.t : u.k + u.hp + '/' + u.cd;
+      const key = u.s === 'c' ? u.t + (u.jam ? 'j' : '') : u.k + u.hp + '/' + u.cd + '/' + (u.cargo || '');
+      el.classList.toggle('jammed', !!u.jam);
       if (el.dataset.key !== key) { el.innerHTML = unitHTML(u); el.dataset.key = key; }
       el.dataset.sq = i;
       if (u.big) { el.classList.toggle('charged', !u.cd); el.classList.toggle('angry', angry(u)); }
@@ -356,7 +377,7 @@
     [...clicks.children].forEach(b => {
       const i = +b.dataset.i;
       const here = acts.filter(x => (x.to === i && !x.marks) || (x.hits && x.hits.includes(i)) || (x.marks && x.marks.includes(i))), a = here.find(x => x.kind === 'fire') || here[0];
-      b.className = (!a ? '' : a.kind === 'lay' ? 'dot lay' : a.kind === 'move' || dark(i) ? 'dot' + (a.side === 'c' && ground(i) === 'smine' ? ' boom' : '') : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
+      b.className = (!a ? '' : a.kind === 'lay' || a.kind === 'drop' ? 'dot lay' + (a.kind === 'drop' ? ' drop' : '') : a.kind === 'jam' ? 'hit jam' : a.kind === 'move' || dark(i) ? 'dot' + (a.side === 'c' && ground(i) === 'smine' ? ' boom' : '') : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
       const u = dark(i) ? null : st.cells[i], { col, row } = toScreen(i);
       b.setAttribute('aria-label', `Row ${N - row}, column ${col + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : 'attack') + ')' : ''}`);
     });
@@ -371,7 +392,10 @@
     if (AT().boss) {
       const T = R.TANKS[A.rows[0]], b = R.unitsOf(st.cells, 't')[0], hp = b ? b[1].hp : 0;
       $('tank-army').innerHTML = `<span class="bossbar${b && angry(b[1]) ? ' low' : ''}" title="${T.name}: ${hp} of ${T.hp} health"><i style="width:${hp / T.hp * 100}%"></i></span><b class="bossnum">${b && angry(b[1]) ? '😡 ' : ''}${hp}/${T.hp}</b>`;
-    } else $('tank-army').innerHTML = A.rows.map(k => `<span class="${tanks.has(k) ? '' : 'lost'}" title="${R.TANKS[k].name}">${tankSVG(k)}</span>`).join('');
+    } else {
+      const count = {}; R.unitsOf(st.cells, 't').forEach(([, u]) => { count[u.k] = (count[u.k] || 0) + 1; });
+      $('tank-army').innerHTML = A.rows.map(k => `<span class="${count[k] ? '' : 'lost'}" title="${R.TANKS[k].name}">${tankSVG(k)}${count[k] > 1 ? `<b class="cnt">×${count[k]}</b>` : ''}</span>`).join('');
+    }
     const have = {}; st.cells.forEach(u => { if (u && u.s === 'c') have[u.t] = (have[u.t] || 0) + 1; });
     const full = { k: 1, q: 1, r: 2, b: 2, n: 2, p: 8 };
     let html = '';
@@ -389,7 +413,9 @@
     document.title = at.title + ' · Modified Chess';
     let txt, sub = '';
     // the slow Kaiju: the chess army moves twice for each of its moves
-    const slow = st.turn !== 'c' ? '' : st.again ? ' The Kaiju is still catching its breath.' : st.rest ? ' The Kaiju is slow: you get 2 moves in a row.' : '';
+    const jammed = st.turn === 'c' ? st.cells.filter(u => u && u.s === 'c' && u.jam).map(u => R.PIECE[u.t].toLowerCase()) : [];
+    const slow = st.turn !== 'c' ? '' : (st.again ? ' The Kaiju is still catching its breath.' : st.rest ? ' The Kaiju is slow: you get 2 moves in a row.' : '') +
+      (jammed.length ? ` ⚡ Jammed this turn: ${jammed.join(', ')}.` : '');
     if (tut) { txt = '🎓 Tutorial'; sub = `Lesson ${tut.i + 1} of ${TUT.length}: ${TUT[tut.i].title}`; }
     else if (st.over) {
       txt = st.over.winner === 'draw' ? '🤝 Ceasefire' : st.over.winner === 'c' ? '♟ The chess army wins' : `${at.icon} ${cap(at.the)} ${at.win}`;
@@ -430,7 +456,7 @@
       return;
     }
     if (u.s === 'c') {
-      $('info').innerHTML = `<div class="pic">${pieceSVG(u.t)}</div><div><h3>${R.PIECE[u.t]}</h3><p>Moves like a chess ${R.PIECE[u.t].toLowerCase()}${u.t === 'p' ? ' (up the board)' : ''}. Hits ${AT().a} for ${R.HIT[u.t]}.${ground(sel) === 'trench' ? ' In a trench: safe from straight shots.' : ''}</p>
+      $('info').innerHTML = `<div class="pic">${pieceSVG(u.t)}</div><div><h3>${R.PIECE[u.t]}</h3><p>Moves like a chess ${R.PIECE[u.t].toLowerCase()}${u.t === 'p' ? ' (up the board)' : ''}. Hits ${AT().a} for ${R.HIT[u.t]}.${ground(sel) === 'trench' ? ' In a trench: safe from straight shots.' : ''}${u.jam ? ' ⚡ Jammed: it can\'t move this turn.' : ''}</p>
         <div class="stats"><span>💥 ${R.HIT[u.t]} damage</span></div></div>`;
       return;
     }
@@ -444,6 +470,9 @@
       if (T.spot) stats.push(`📻 spots ${T.spot} squares around it`);
       if (T.gun && T.gun.spotted) stats.push('🎯 fires at whatever the observers see');
       if (T.gun && T.gun.splash) stats.push('🧨 the blast hits pieces next to the target');
+      if (T.special && T.special.kind === 'jam') stats.push('📡 jams a piece 3 squares away');
+      if (T.special && T.special.kind === 'dive' && T.special.splash) stats.push('💥 the blast hits pieces next to the target');
+      if (u.cargo !== undefined) stats.push(`${T.special.unit === 'swd' ? '🛸' : '🪂'} ${u.cargo} aboard`);
       if (T.crush) stats.push('⛓ runs over pawns');
       if (T.special && T.special.kind === 'run') stats.push('💣 bombing run');
       if (T.special && T.special.kind === 'dive') stats.push('💥 kamikaze');
@@ -571,7 +600,27 @@
     await wait(320);
     if (el) el.style.visibility = 'hidden';
     explode(a.to, true, true); sound('boom');
+    for (const h of (a.hits || []).slice(1)) explode(h, false, true);
     await wait(200);
+  }
+  // the jammer: radio waves fly to a chess piece, and its radio goes dead
+  async function jamFx(a) {
+    const A = center(a.from), B = center(a.to), s = A.s;
+    sound('jam');
+    for (let k = 0; k < 3; k++) setTimeout(() => {
+      const w = fxEl('wave', A.x, A.y - s * .3, s * .5), t0 = w.style.transform;
+      gone(w, w.animate([{ transform: t0 + ' scale(.4)', opacity: .95 }, { transform: `translate(${B.x - s * .25}px, ${B.y - s * .25}px) scale(1.3)`, opacity: .25 }], { duration: 520, easing: 'ease-in' }));
+    }, k * 130);
+    await wait(680);
+    ping(a.to);
+  }
+  // a paratrooper floats down under a parachute (or a drone shoots off the launcher truck)
+  async function dropFx(a, kind) {
+    const B = center(a.to), s = B.s;
+    if (kind === 'swd') { const A = center(a.from); flash(A.x, A.y - s * .3, s * .7); sound('rocket'); await wait(250); return; }
+    sound('whoosh');
+    const c = fxEl('chute', B.x, B.y - s * 1.1, s * .9), t0 = c.style.transform;
+    await new Promise(r => { c.animate([{ transform: t0, opacity: 0 }, { transform: t0, opacity: 1, offset: .15 }, { transform: t0 + ` translateY(${s * 1.0}px)`, opacity: 1, offset: .9 }, { transform: t0 + ` translateY(${s * 1.05}px)`, opacity: 0 }], { duration: calm() ? 60 : 760, easing: 'ease-out' }).onfinish = () => { c.remove(); r(); }; });
   }
   // the Stuka dips, and its bomb falls on the target
   async function diveBomb(from, to) {
@@ -764,6 +813,7 @@
       if (kind === 'whistle') tone(1400, 0, 0.3, 0.07, 'sine', 380);
       if (kind === 'whoosh') noise(0.18, 900, 0.18, 1.2, 'bandpass', 2600);
       if (kind === 'crunch') { noise(0.3, 1400, 0.45, 2); tone(140, 0, 0.18, 0.3, 'square', 60); }
+      if (kind === 'jam') { tone(180, 0, 0.5, 0.05, 'square', 900); noise(0.5, 1500, 0.12, 0.8, 'bandpass', 400); }
       if (kind === 'clink') { tone(1500, 0, 0.05, 0.08, 'square', 900); tone(700, 0.06, 0.08, 0.1, 'triangle'); }
       if (kind === 'snip') { noise(0.05, 4000, 0.3, 2, 'highpass'); tone(2400, 0, 0.04, 0.08, 'square'); }
       if (kind === 'flame') { noise(0.6, 300, 0.4, 0.6, 'bandpass', 1400); noise(0.4, 1200, 0.15, 1, 'highpass'); }
@@ -801,7 +851,7 @@
     if (T.big) return a.kind === 'stomp' ? `🦶 The Kaiju stomped on ${names}!` : a.kind === 'breath' ? `🔥 Atomic breath burned ${names}!` : a.kind === 'swipe' ? `🌀 Tail swipe! It hit ${names}` : null;
     if (a.kind === 'fire' && T.verb) return `${{ drop: '💥', snipe: '🎯', burst: '🔫', blast: '🧨', bite: '🐕' }[T.fx] || '💥'} ${T.name} ${T.verb} ${names}${victims.length > 1 ? '!' : ''}`;
     if (a.kind === 'run') return `💣 ${T.name} bombing run hit ${names}!`;
-    if (a.kind === 'dive') return `💥 ${T.name} dived into ${names}. Both are gone!`;
+    if (a.kind === 'dive') return `💥 ${T.name} dived into ${names}. ${victims.length > 1 ? 'Boom!' : 'Both are gone!'}`;
     if (a.kind === 'fire' && T.fly) return `${{ fighter: '🔫', heli: '🚀', stuka: '💣', gunship: '💥' }[u.k] || '💥'} ${T.name} ${{ stuka: 'bombed', heli: 'rockets hit' }[u.k] || 'shot'} ${names}`;
     if (a.kind === 'fire') return `${u.k === 'kat' ? '🚀' : '💥'} ${T.name} ${u.k === 'kat' ? 'rockets hit' : 'shot'} ${victims.map(v => you('c') + R.PIECE[v.t].toLowerCase()).join(' and ')}${victims.length > 1 ? ' with one shell!' : ''}`;
     return null;
@@ -835,7 +885,10 @@
       else if (F === 'flame') await flame(a.from, a.hits);
       else if (R.TANKS[u.k].gun.splash) { await shoot(a.from, [a.hits[0]]); a.hits.slice(1).forEach(h => explode(h, false, true)); shakeBoard(); }
       else await shoot(a.from, a.hits);
-    } else if (a.kind === 'lay') {   // an engineer kneels and buries a mine
+    } else if (a.kind === 'jam') await jamFx(a);
+    else if (a.kind === 'drop') await dropFx(a, R.TANKS[u.k].special.unit);
+    else if (a.kind === 'pass') await wait(300);
+    else if (a.kind === 'lay') {   // an engineer kneels and buries a mine
       await lunge(a.from, a.to, async () => { sound('clink'); await wait(120); });
     } else if (a.kind === 'fire') {
       if (u.k === 'kat' || u.k === 'heli') await rockets(a.from, a.to, u.k === 'heli');
@@ -865,6 +918,9 @@
     if (ev.spotted) addLog(`🔍 ${cap(yours)}${R.PIECE[u.t] ? R.PIECE[u.t].toLowerCase() : 'army'} spotted ${ev.spotted.length > 1 ? ev.spotted.length + ' mines' : 'a mine'}!`, 'c');
     if (ev.cut) addLog(`✂️ ${cap(yours)}pawn cut through the barbed wire`, 'c');
     if (ev.cleared) addLog(ev.cleared === 'mine' ? `🚜 The ${R.TANKS[u.k].name.toLowerCase()} cleared a mine` : `🧷 The ${R.TANKS[u.k].name.toLowerCase()} crushed the barbed wire`, 't');
+    if (a.kind === 'jam') addLog(`📡 The jammer jammed ${S.side === 'c' ? 'your' : 'the'} ${R.PIECE[st.cells[a.to].t].toLowerCase()}: it can't move next turn!`, 't');
+    if (a.kind === 'drop') addLog(R.TANKS[u.k].special.unit === 'swd' ? '🛸 The launcher sent out another drone!' : `🪂 ${R.TANKS[u.k].name} dropped a paratrooper!`, 't');
+    if (a.kind === 'pass') addLog('⚡ Every piece that could move was jammed, so the chess army skipped a turn.', 'c');
     if (a.kind === 'lay') addLog(`🧰 ${R.TANKS[u.k].name} laid a mine${showHidden() ? '' : ' somewhere next to it'}!`, 't');
     render();
     save();
@@ -877,6 +933,10 @@
     next_();
   }
   function next_() {
+    if (!tut && !st.over && human(st.turn)) {   // every piece is jammed: skip the turn
+      const list = R.actions(st);
+      if (list.length === 1 && list[0].kind === 'pass') { const my = run; setTimeout(() => { if (my === run && !busy) perform(list[0]); }, 900); }
+    }
     if (tut || st.over || human(st.turn)) { render(); return; }
     busy = true; render();
     const my = run;
@@ -893,7 +953,7 @@
     const left = st.cells.filter(u => u && u.s === 'c').length, tanks = R.unitsOf(st.cells, 't'), boss = AT().boss;
     const at = AT(), title = o.winner === 'draw' ? '🤝 Ceasefire' : won ? '🎉 Victory!' : lost ? '💥 Defeat' : o.winner === 'c' ? '♟ The chess army wins!' : `${at.icon} ${cap(at.the)} ${at.win}!`;
     $('card').innerHTML = `<h2>${title}</h2><p>${o.why}</p>
-      <div class="end-stats"><div><b>${Math.ceil(st.ply / 2)}</b>turns</div><div><b>${16 - left}</b>chess pieces lost</div>${boss ? `<div><b>${R.TANKS[R.ARMIES[st.army].rows[0]].hp - (tanks[0] ? tanks[0][1].hp : 0)}</b>damage to the Kaiju</div>` : `<div><b>${at.count - tanks.length}</b>${at.many} ${at.gone}</div>`}</div>
+      <div class="end-stats"><div><b>${Math.ceil(st.ply / 2)}</b>turns</div><div><b>${16 - left}</b>chess pieces lost</div>${boss ? `<div><b>${R.TANKS[R.ARMIES[st.army].rows[0]].hp - (tanks[0] ? tanks[0][1].hp : 0)}</b>damage to the Kaiju</div>` : `<div><b>${R.unitsOf(R.start(st.army).cells, 't').reduce((n, [, u]) => n + 1 + (u.cargo || 0), 0) - tanks.reduce((n, [, u]) => n + 1 + (u.cargo || 0), 0)}</b>${at.many} ${at.gone}</div>`}</div>
       <div class="row"><button class="btn primary" id="again">Play again</button>${S.side !== '2p' ? '<button class="btn" id="swap">Switch sides</button>' : ''}<button class="btn" id="look">Look at the board</button></div>`;
     $('overlay').classList.add('show');
     $('again').onclick = () => newGame();
@@ -1145,7 +1205,53 @@
     { title: 'You\'re ready!', setup: 'start', wait: 'done',
       text: 'Keep your pieces in your trench while the machine guns are loaded, take out the mortar, cut the wire with pawns and storm the enemy trench. Good luck!' },
   ];
-  const TUTS = { tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT, engineers: TUT_ENG, trenches: TUT_TRENCH };
+  const TUT_DRONES = [
+    { title: 'Chess vs Drones', setup: 'start', wait: 'next',
+      text: 'A drone swarm is coming: kamikaze drones, grenade drones, a jammer truck and a launcher truck full of spare drones. Bring them all down to win. They win if they get your king.' },
+    { title: 'Kamikaze swarm', setup: { c: [[0, 6, 'k'], [3, 3, 'p'], [3, 4, 'n'], [2, 3, 'b']], t: [[5, 3, 'swd'], [7, 0, 'jammer']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(5, 3) && a.kind === 'dive',
+      text: 'A swarm drone dives into a piece up to 2 squares away and explodes, hitting every piece next to it too (the king only if he\'s the target). Watch…',
+      after: 'Three pieces in one blast, and the drone is gone too. Don\'t bunch up!' },
+    { title: 'Grenade drones', setup: { c: [[0, 6, 'k'], [3, 2, 'r']], t: [[4, 3, 'quad1'], [7, 0, 'jammer']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(4, 3) && a.kind === 'fire',
+      text: 'Grenade drones hover over everything and drop a grenade on a piece right next to them. Watch…',
+      after: 'Keep your pieces away from them, or hit them first: they only have 1 health.' },
+    { title: 'Jammed!', setup: { c: [[0, 6, 'k'], [2, 3, 'q'], [0, 1, 'n']], t: [[5, 3, 'jammer'], [7, 7, 'swd']], turn: 't' },
+      wait: 'auto', auto: a => a.kind === 'jam' && a.to === P(2, 3),
+      text: 'The jammer truck jams the radio of a piece up to 3 squares away. Watch your queen…',
+      after: 'Your queen is jammed (⚡): she can\'t move on your next turn.' },
+    { title: 'Move something else', setup: 'keep', turn: 'c', wait: 'act', glow: [[0, 1], [2, 2]], allow: a => a.from === P(0, 1) && a.to === P(2, 2),
+      text: 'It\'s your turn, but the jammed queen can\'t move. Move the knight instead.',
+      after: 'Next turn the queen is free again. Knock out the jammer to stop it for good!' },
+    { title: 'Stop the launcher', setup: { c: [[0, 4, 'k'], [2, 3, 'r']], t: [[6, 3, 'launcher'], [7, 7, 'jammer']] },
+      wait: 'act', glow: [[2, 3], [6, 3]], allow: a => a.from === P(2, 3) && a.to === P(6, 3),
+      text: 'The launcher truck carries 4 more drones and sends one out every turn. Knock it out with your rook (it hits for 3)!',
+      after: 'No more drones from that truck!' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Spread out against the blasts, knock out the launcher and the jammer, and bring down every drone. Good luck!' },
+  ];
+  const TUT_PARA = [
+    { title: 'Chess vs Paratroopers', setup: 'start', wait: 'next',
+      text: 'Two transport planes are bringing paratroopers. Each carries 3 and drops them right next to itself, anywhere on the board. Catch every unit, and shoot down the planes, to win.' },
+    { title: 'Airborne!', setup: { c: [[0, 4, 'k'], [2, 3, 'n'], [1, 6, 'p']], t: [[3, 4, 'plane1'], [7, 7, 'jeep']], turn: 't' },
+      wait: 'auto', auto: a => a.kind === 'drop' && a.to === P(4, 4),
+      text: 'A transport plane drops a paratrooper onto an empty square right next to it. Watch…',
+      after: 'A paratrooper landed! On its next turn it can shoot 2 squares, so get it now.' },
+    { title: 'Catch it', setup: 'keep', turn: 'c', wait: 'act', glow: [[2, 3], [4, 4]], allow: a => a.from === P(2, 3) && a.to === P(4, 4),
+      text: 'Get it before it shoots! Tap the knight, then the paratrooper.',
+      after: 'Caught it! Paratroopers only have 1 health.' },
+    { title: 'Shoot down the plane', setup: { c: [[0, 4, 'k'], [1, 2, 'r']], t: [[5, 2, 'plane1'], [7, 7, 'jeep']] },
+      wait: 'act', glow: [[1, 2], [5, 2]], allow: a => a.from === P(1, 2) && a.to === P(5, 2),
+      text: 'This plane still has 3 paratroopers aboard (🪂3). Shoot it down with your rook, which hits for 3!',
+      after: 'Shot down, with all 3 paratroopers still aboard!' },
+    { title: 'The pack howitzer', setup: { c: [[0, 6, 'k'], [2, 3, 'b']], t: [[6, 3, 'packhow'], [7, 7, 'jeep']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(6, 3) && a.kind === 'fire',
+      text: 'The pack howitzer lobs shells over everything, 2 to 4 squares away in a straight line. Watch…',
+      after: 'It can\'t hit pieces right next to it, so rush it!' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Shoot down the planes before they drop everyone, keep guards near your king, and catch every paratrooper. Good luck!' },
+  ];
+  const TUTS = { drones: TUT_DRONES, para: TUT_PARA, tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT, engineers: TUT_ENG, trenches: TUT_TRENCH };
   let TUT = TUT_TANKS;
   let tut = null;   // { i, ok, msg } while the tutorial runs
   function makePos(spec) {
@@ -1163,6 +1269,7 @@
     for (const [x, y, t] of spec.c) s.cells[P(x, y)] = { s: 'c', t, id: id++ };
     for (const [x, y, k, hp, cd] of spec.t) {
       const u = { s: 't', k, hp: hp || R.TANKS[k].hp, cd: cd || 0, id: id++ }, big = R.TANKS[k].big;
+      if (R.TANKS[k].special && R.TANKS[k].special.cargo) u.cargo = R.TANKS[k].special.cargo;
       if (big) { u.big = big; u.at = P(x, y); }
       for (const c of R.foot(P(x, y), big)) s.cells[c] = u;
     }
@@ -1275,7 +1382,7 @@
     const { x, y, s } = center(i), box = document.createElement('div');
     box.className = 'choice';
     box.style.left = Math.min(Math.max(x, 90), s * N - 90) + 'px'; box.style.top = Math.max(y - s * .35, 50) + 'px';
-    const label = a => ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp', lay: '💣 Lay a mine' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : R.TANKS[st.cells[a.from].k].foot ? '🥾 Move here' : '🛞 Drive here');
+    const label = a => ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp', lay: '💣 Lay a mine', jam: '📡 Jam it', dive: '💥 Dive in', drop: a.kind === 'drop' && R.TANKS[st.cells[a.from].k].special.unit === 'swd' ? '🛸 Launch a drone' : '🪂 Drop a paratrooper' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : R.TANKS[st.cells[a.from].k].foot ? '🥾 Move here' : '🛞 Drive here');
     box.innerHTML = options.map((a, k) => `<button data-k="${k}">${label(a)}</button>`).join('');
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; closeChoice(); perform(options[+b.dataset.k]); });
     $('board').appendChild(box);
@@ -1299,7 +1406,7 @@
     S[g.dataset.set] = b.dataset.v; saveS();
     newGame();
   }));
-  document.querySelector('[data-set="army"]').innerHTML = Object.entries(ARMY_TEXT).map(([k, m]) => `<button data-v="${k}">${m.icon} ${m.title}</button>`).join('');
+  document.querySelector('[data-set="army"]').innerHTML = Object.entries(ARMY_TEXT).map(([k, m]) => `<button data-v="${k}" title="${m.title}">${m.icon} ${m.title.replace('Chess vs ', '')}</button>`).join('');
   $('danger').onchange = () => { S.danger = $('danger').checked; saveS(); render(); };
   addEventListener('resize', () => { fx.innerHTML = ''; });
 

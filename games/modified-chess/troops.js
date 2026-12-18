@@ -1,7 +1,7 @@
 // Modified Chess: the drawings of the soldiers, their gear and vehicles (for the artillery, the night raiders, the
-// engineers and the trenches, and more modes to come). Side view, facing right (the page flips them to face the chess
-// army), on a 100×100 square. Colors come from each unit's look in game.js: --tb uniform or paint, --ts darker cloth,
-// --tt dark gear, boots and tracks, --tw lenses and windows, --tw2 road wheels.
+// engineers, the trenches, the drones and the paratroopers, and more modes to come). Side view, facing right (the page
+// flips them to face the chess army), on a 100×100 square. Colors come from each unit's look in game.js: --tb uniform
+// or paint, --ts darker cloth, --tt dark gear, boots and tires, --tw lenses and windows, --tw2 wheel hubs.
 (function (root) {
   'use strict';
   const SK = '#e2b48c';
@@ -97,6 +97,38 @@
     landship: `<path class="tt" d="M6 64 L20 32 H80 L95 64 L82 90 H18 Z"/><path d="M12 64 L24 38 H76 L89 64 L78 84 H22 Z"/>` + [24, 36, 48, 60, 72].map(x => `<circle class="tw2" cx="${x}" cy="80" r="3.4"/>`).join('') +
       `<path class="ts" d="M38 52 H62 L66 68 H34 Z"/><rect class="tt" x="62" y="56" width="20" height="5" rx="1.5"/><rect class="tw" x="42" y="56" width="5" height="4"/><rect class="tw" x="52" y="56" width="5" height="4"/>
        <path class="tl" d="M24 38 L12 64 M76 38 L89 64"/><rect class="ts" x="44" y="26" width="14" height="8" rx="1.5"/>`,
+  });
+  const TIRE = (x, y, r) => `<circle class="tt" cx="${x}" cy="${y}" r="${r}"/><circle class="tw2" cx="${x}" cy="${y}" r="${(r * .5).toFixed(1)}"/><circle class="th" cx="${x}" cy="${y}" r="${(r * .18).toFixed(1)}"/>`;
+  const howitzer = SVG.howitzer;
+  Object.assign(SVG, {
+    // a grenade drone: a quadcopter with a grenade hanging underneath
+    gdrone: `<rect class="tt" x="19" y="33" width="4" height="8"/><rect class="tt" x="77" y="33" width="4" height="8"/>
+      <path class="rot" d="M7 33 H35" style="stroke-width:2.2"/><path class="rot" d="M65 33 H93" style="stroke-width:2.2"/>
+      <rect class="tt" x="18" y="39.5" width="64" height="3.6" rx="1.5"/><rect x="34" y="36" width="32" height="14" rx="6"/>
+      <circle class="tw" cx="62" cy="43" r="3.2"/><path class="tl" d="M50 50 V58"/>
+      <ellipse class="ts" cx="50" cy="64" rx="6" ry="7.5"/><path class="tl" d="M45 61 H55 M45 66 H55"/><rect class="tt" x="47" y="55" width="6" height="3.5" rx="1"/>`,
+    // a drone launcher truck: a rack of drones on rails on its back
+    launcher: `${TIRE(24, 80, 9)}${TIRE(50, 80, 9)}${TIRE(76, 80, 9)}<path d="M10 76 V58 H70 V76 Z"/><path d="M70 76 V50 Q70 46 74 46 H84 L92 60 V76 Z"/><path class="tw" d="M76 50 H83 L89 60 H76 Z"/>
+      <path class="ts" d="M12 58 L22 36 H62 L66 58 Z"/><path class="tl" d="M18 50 H64 M22 42 H62"/>
+      <g class="tt"><rect x="24" y="30" width="14" height="5" rx="2"/><rect x="42" y="30" width="14" height="5" rx="2"/><rect x="26" y="40" width="14" height="5" rx="2"/><rect x="44" y="40" width="14" height="5" rx="2"/></g>`,
+    // an electronic warfare truck: a big dish, a mast and a box full of radios
+    jammer: `${TIRE(24, 80, 9)}${TIRE(50, 80, 9)}${TIRE(76, 80, 9)}<path d="M10 76 V54 H66 V76 Z"/><path d="M66 76 V48 Q66 44 70 44 H82 L92 58 V76 Z"/><path class="tw" d="M72 48 H81 L88 58 H72 Z"/>
+      <rect class="ts" x="14" y="58" width="48" height="12" rx="2"/><path class="tl" d="M30 58 V70 M46 58 V70"/>
+      <path class="tl" d="M24 54 V18" style="stroke-width:2.4"/><path class="tl" d="M18 26 H30 M20 20 H28" /><circle class="tw" cx="24" cy="16" r="2.4"/>
+      <path class="tl" d="M48 54 V42"/><path class="ts" d="M34 30 Q48 46 64 34 Q56 24 44 22 Z"/><path class="tl" d="M49 33 L58 26"/><circle class="th" cx="58" cy="26" r="1.8"/>`,
+    // a twin-engine transport plane with its side door open
+    transport: `<path d="M8 44 L12 26 Q14 22 18 24 L28 40 Z"/><path class="ts" d="M4 46 L24 45 L24 49 L6 50 Z"/>
+      <path d="M10 44 Q30 37 62 37 L82 38 Q94 41 94 48 Q92 55 80 56 L28 56 Q14 55 10 50 Z"/><path class="tw" d="M84 40 Q92 43 92 47 L84 46 Z"/>
+      <g class="tw">${[34, 42, 50, 58, 66].map(x => `<rect x="${x}" y="42" width="4.5" height="4" rx="1.2"/>`).join('')}</g><rect class="tt" x="22" y="43" width="7" height="11" rx="1"/>
+      <path class="ts" d="M44 50 L70 50 L66 60 L46 60 Z"/><rect class="tt" x="56" y="45" width="16" height="9" rx="4"/><circle class="prop" cx="74" cy="49.5" r="9"/>`,
+    // a paratrooper: a parachute pack on his back and a reserve chute on his chest
+    para: soldier({ gear: 'helmet', weapon: 'rifle', back: 'pack' }) + `<rect class="tt" x="40" y="54" width="14" height="7" rx="2"/><path class="tl" d="M40 36 L60 62 M60 36 L40 62" style="stroke-width:1.6;opacity:.7"/>`,
+    // a small gun that is dropped in pieces
+    packhow: `<g transform="translate(14 22) scale(.78)">${howitzer}</g>`,
+    // a jeep with a machine gun on a post
+    jeep: `${TIRE(26, 80, 10)}${TIRE(72, 80, 10)}<path d="M8 74 V62 Q8 58 12 58 H60 L66 48 H70 L72 58 H88 Q94 58 94 64 V74 Z"/><path class="tl" d="M64 58 L70 40"/>
+      <path class="ts" d="M14 62 H56 V70 H14 Z"/><path class="tt" d="M34 58 V38 M34 40 H60 V43.5 H40 L38 47 H34 Z"/><rect class="tt" x="40" y="36" width="8" height="5"/>
+      <circle cx="28" cy="46" r="6" style="fill:${SK}"/><path class="tb" d="M21 47 Q20 37 28 37 Q36 37 36 46 L37 47.5 H20 Z"/>`,
   });
   root.CVT_TROOPS = { SVG, soldier, prone };
 })(typeof window !== 'undefined' ? window : globalThis);
