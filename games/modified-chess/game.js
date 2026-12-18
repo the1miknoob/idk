@@ -225,6 +225,22 @@
     haz2: { draw: 'hazmat', tb: '#e3c83a', ts: '#b39a22', tt: '#2b2b26', tw: '#9fe3ff', mark: [50, 58.5, 8] },
     haz3: { draw: 'hazmat', tb: '#e3c83a', ts: '#b39a22', tt: '#2b2b26', tw: '#9fe3ff', mark: [50, 58.5, 8] },
     cbrnv: { draw: 'cbrnv', tb: '#6b7a5a', ts: '#4f5a40', tt: '#22261a', tw: '#a6d64a', tw2: '#7b8270' },
+    // the navy (battleship grey)
+    battleship: { draw: 'battleship', tb: '#8b939b', ts: '#6b737b', tt: '#2b2f33', tw: '#bcd7e6' },
+    destroyer1: { draw: 'destroyer', tb: '#8b939b', ts: '#6b737b', tt: '#2b2f33', tw: '#bcd7e6', mark: [30, 66, 8] },
+    destroyer2: { draw: 'destroyer', tb: '#8b939b', ts: '#6b737b', tt: '#2b2f33', tw: '#bcd7e6', mark: [30, 66, 8] },
+    sub1: { draw: 'sub', tb: '#4a5058', ts: '#3a3f45', tt: '#24282d', tw: '#bcd7e6', mark: [49, 54, 8] },
+    sub2: { draw: 'sub', tb: '#4a5058', ts: '#3a3f45', tt: '#24282d', tw: '#bcd7e6', mark: [49, 54, 8] },
+    carrier: { draw: 'carrier', tb: '#7d858d', ts: '#5d656d', tt: '#2b2f33', tw: '#bcd7e6' },
+    jet: { draw: 'afighter', tb: '#5d6f86', ts: '#45546a', tt: '#1f2530', tw: '#bcd7e6' },
+    gunboat: { draw: 'gunboat', tb: '#6f7a66', ts: '#566050', tt: '#22261e', tw: '#bcd7e6' },
+    // the beach landing
+    lcvp1: { draw: 'lcvp', tb: '#6d7a5a', ts: '#4f5a40', tt: '#22261a', tw: '#bcd7e6', mark: [50, 64, 8] },
+    lcvp2: { draw: 'lcvp', tb: '#6d7a5a', ts: '#4f5a40', tt: '#22261a', tw: '#bcd7e6', mark: [50, 64, 8] },
+    marine: { draw: 'marine', tb: '#5f6b48', ts: '#465036', tt: '#22261a', tw: '#bcd7e6' },
+    amtrac1: { draw: 'amtrac', tb: '#5f6b48', ts: '#465036', tt: '#22261a', tw: '#bcd7e6', tw2: '#7b8270', mark: [50, 64, 8] },
+    amtrac2: { draw: 'amtrac', tb: '#5f6b48', ts: '#465036', tt: '#22261a', tw: '#bcd7e6', tw2: '#7b8270', mark: [50, 64, 8] },
+    support: { draw: 'destroyer', tb: '#7d858d', ts: '#5d656d', tt: '#2b2f33', tw: '#bcd7e6' },
     // the trenches (old-fashioned khaki)
     nest1: { draw: 'nest', tb: '#7b6a4a', ts: '#b99868', tt: '#2b241a', tw: '#d9cfa0', mark: [24, 86, 8] },
     nest2: { draw: 'nest', tb: '#7b6a4a', ts: '#b99868', tt: '#2b241a', tw: '#d9cfa0', mark: [24, 86, 8] },
@@ -276,6 +292,14 @@
       army: 'Chemical troops', your: 'Your chemical troops', comp: 'Computer chemical troops', pick: 'Pick one unit: move, fire, or fire a gas shell.', gone: 'knocked out', move: 'moves',
       blurb: 'Gas mortars fire clouds that stop your pieces from moving for 2 turns, and nobody can walk into a cloud, except the hazmat teams in gas masks, who walk right through them.', goal: 'Knock out every chemical unit!',
       chessSub: '16 pieces against gas clouds and hazmat teams.', enemySub: 'Gas them and close in. Get the king!', tutKey: 'tutGasDone' },
+    navy: { title: 'Chess vs Navy', icon: '⚓', one: 'ship', a: 'a ship', the: 'the navy', many: 'ships', Many: 'Ships', are: 'is', win: 'wins', turn: 'The navy\'s turn', count: 9, hpWord: 'armor',
+      army: 'The fleet', your: 'Your fleet', comp: 'Computer fleet', pick: 'Pick one ship: sail it, or fire.', gone: 'sunk', move: 'sails',
+      blurb: 'The top half of the board is the sea. A battleship, destroyers, submarines, a gunboat and an aircraft carrier bombard the shore. Your pieces can\'t go into the water, but they can hit ships across it (submarines only from right next to them).', goal: 'Sink the whole fleet!',
+      chessSub: '16 pieces on the shore against 7 warships.', enemySub: 'Bombard the shore. Get the king!', tutKey: 'tutNavyDone' },
+    beach: { title: 'Chess vs Beach Landing', icon: '🏖️', one: 'unit', a: 'a unit', the: 'the landing force', many: 'units', Many: 'Units', are: 'is', win: 'wins', turn: 'The landing force\'s turn', count: 11, hpWord: 'health',
+      army: 'Landing force', your: 'Your landing force', comp: 'Computer landing force', pick: 'Pick one: sail, land marines, drive or fire.', gone: 'beaten back', move: 'moves',
+      blurb: 'Landing craft full of marines and amphibious tanks are coming ashore, with a destroyer firing from the sea. Stop them on the beach!', goal: 'Beat back the landing!',
+      chessSub: '16 pieces defending the beach.', enemySub: 'Storm the beach. Get the king!', tutKey: 'tutBeachDone' },
     night: { title: 'Chess vs Night Raid', icon: '🌙', one: 'raider', a: 'a raider', the: 'the raiders', many: 'raiders', Many: 'Raiders', are: 'are', win: 'win', turn: 'Raiders\' turn', count: 7, hpWord: 'health',
       army: 'Night raiders', your: 'Your raiders', comp: 'Computer raiders', pick: 'Pick one raider: sneak, or attack.', gone: 'caught', move: 'sneaks',
       blurb: 'A battle at night: special forces with night-vision goggles sneak through the dark. You can only see 2 squares around your own pieces, so watch for shots from the shadows.', goal: 'Catch every raider!',
@@ -338,14 +362,14 @@
     const T = R.TANKS[u.k];
     if (T.big) return tankSVG(u.k) + `<div class="hp boss${angry(u) ? ' low' : ''}"><b style="width:${u.hp / T.hp * 100}%"></b></div>` + (u.cd ? `<div class="reload" title="Recharging its breath">⟳${u.cd}</div>` : '');
     const pips = Array.from({ length: T.hp }, (_, k) => `<i${k >= u.hp ? ' class="gone"' : ''}></i>`).join('');
-    return tankSVG(u.k) + `<div class="hp${u.hp <= 1 && T.hp > 1 ? ' low' : ''}">${pips}</div>` + (u.cd ? `<div class="reload" title="Reloading">⟳${u.cd}</div>` : '') + (u.cargo ? `<div class="cargo" title="${u.cargo} aboard">${T.special.unit === 'swd' ? '🛸' : '🪂'}${u.cargo}</div>` : '');
+    return tankSVG(u.k) + `<div class="hp${u.hp <= 1 && T.hp > 1 ? ' low' : ''}">${pips}</div>` + (u.cd ? `<div class="reload" title="Reloading">⟳${u.cd}</div>` : '') + (u.cargo ? `<div class="cargo" title="${u.cargo} aboard">${{ swd: '🛸', jet: '✈️', marine: '🪖' }[T.special.unit] || '🪂'}${u.cargo}</div>` : '');
   }
   function drawUnits() {
     const seen = new Set();
     R.unitsOf(st.cells).forEach(([i, u]) => {
       seen.add(u.id);
       let el = unitEls.get(u.id);
-      if (!el) { el = document.createElement('div'); el.className = 'unit ' + (u.s === 'c' ? 'chess' : 'tank' + (R.TANKS[u.k].fly ? ' air' : '') + (u.big ? ' big' : '')); units.appendChild(el); unitEls.set(u.id, el); }
+      if (!el) { el = document.createElement('div'); el.className = 'unit ' + (u.s === 'c' ? 'chess' : 'tank' + (R.TANKS[u.k].fly ? ' air' : '') + (u.big ? ' big' : '') + (R.TANKS[u.k].naval ? ' ship' : '') + (R.TANKS[u.k].sub ? ' sub' : '')); units.appendChild(el); unitEls.set(u.id, el); }
       const spot = screenSpot(u, i);
       el.style.setProperty('--x', spot.x); el.style.setProperty('--y', spot.y);
       const key = u.s === 'c' ? u.t + (u.jam ? 'j' : '') : u.k + u.hp + '/' + u.cd + '/' + (u.cargo || '');
@@ -400,6 +424,8 @@
       sq.classList.toggle('g-wire', g === 'wire');
       sq.classList.toggle('g-trench', g === 'trench');
       sq.classList.toggle('g-rock', g === 'rock');
+      sq.classList.toggle('g-water', g === 'water');
+      sq.classList.toggle('g-sand', g === 'sand');
       const cl = cloudEls[i];
       cl.classList.toggle('gas', R.isGas(g)); cl.classList.toggle('thin', g === 'gas1');
     });
@@ -468,6 +494,8 @@
     smine: ['💣 Mine', 'A piece that stops here is blown up, and the mine with it. Moving over it is fine. Enemy units can\'t step here (except the bulldozer, which clears it).'],
     mine: ['💣 Hidden mine', 'The chess army can\'t see this mine until one of its pieces is right next to it. A piece that stops here is blown up.'],
     wire: ['🧷 Barbed wire', 'Chess pieces can\'t cross it. A pawn marching straight into it cuts it, and knights can jump over it. Tanks and the bulldozer crush it.'],
+    water: ['🌊 Sea', 'Chess pieces can\'t go into the water, but they can hit a ship across it and stay on the shore. A submarine can only be hit from right next to it.'],
+    sand: ['🏖️ Beach', 'Sand: anyone can walk here. Marines land here from the landing craft.'],
     rock: ['⛰️ Rocks', 'Chess pieces can\'t climb onto rocks or move through them, and rocks block straight shots. Alpine troops climb right up: you can still hit a unit up there from next to the rock (for 1 less), but your piece stays where it is.'],
     gas2: ['☣️ Gas cloud', 'Pieces in the cloud can\'t move until it clears (in 2 turns), and nobody can walk in, except the gas-proof units. You can still hit a unit inside, but your piece will be stuck in the gas too.'],
     gas1: ['☣️ Gas cloud', 'Pieces in the cloud can\'t move until it clears (next turn), and nobody can walk in, except the gas-proof units. You can still hit a unit inside, but your piece will be stuck in the gas too.'],
@@ -499,17 +527,19 @@
       stats.push(u.cd ? `⟳ recharging: ${u.cd} turn${u.cd > 1 ? 's' : ''}` : '✅ breath and tail ready');
       stats.push(angry(u) ? '😡 angry: no more resting' : '😮‍💨 slow: you move twice');
     } else {
-      stats.push(T.foot ? `❤️ ${u.hp}/${T.hp} health` : `🛡️ ${u.hp}/${T.hp} armor`, T.fly ? `✈️ flies ${T.move}, over everything` : T.foot ? `🥾 moves ${T.move}` : `🛞 drives ${T.move}`);
+      stats.push(T.foot ? `❤️ ${u.hp}/${T.hp} health` : `🛡️ ${u.hp}/${T.hp} armor`, T.fly ? `✈️ flies ${T.move}, over everything` : T.naval ? `⚓ sails ${T.move}` : T.foot ? `🥾 moves ${T.move}` : `🛞 drives ${T.move}`);
       if (T.spot) stats.push(`📻 spots ${T.spot} squares around it`);
       if (T.gun && T.gun.spotted) stats.push('🎯 fires at whatever the observers see');
       if (T.gun && T.gun.splash) stats.push('🧨 the blast hits pieces next to the target');
       if (T.special && T.special.kind === 'jam') stats.push('📡 jams a piece 3 squares away');
       if (T.climb) stats.push('🧗 climbs rocks');
+      if (T.naval) stats.push(T.sub ? '🫧 underwater: hit it from right next to it' : '🌊 stays at sea');
+      if (T.amphib) stats.push('🌊 swims and drives');
       if (T.gasproof) stats.push('😷 walks through gas');
       if (T.gun && T.gun.gas) stats.push('☣️ fires gas clouds');
       if (u.charges !== undefined) stats.push(u.charges ? '🏔️ avalanche ready (from up on a rock)' : '🏔️ avalanche used');
       if (T.special && T.special.kind === 'dive' && T.special.splash) stats.push('💥 the blast hits pieces next to the target');
-      if (u.cargo !== undefined) stats.push(`${T.special.unit === 'swd' ? '🛸' : '🪂'} ${u.cargo} aboard`);
+      if (u.cargo !== undefined) stats.push(`${{ swd: '🛸', jet: '✈️', marine: '🪖' }[T.special.unit] || '🪂'} ${u.cargo} aboard`);
       if (T.crush) stats.push('⛓ runs over pawns');
       if (T.special && T.special.kind === 'run') stats.push('💣 bombing run');
       if (T.special && T.special.kind === 'dive') stats.push('💥 kamikaze');
@@ -677,10 +707,28 @@
     shakeBoard();
     await wait(220);
   }
+  // a torpedo: a dark shape with a white wake, racing through the water
+  async function torpedo(from, to) {
+    const A = center(from), B = center(to), s = A.s, ang = Math.atan2(B.y - A.y, B.x - A.x), len = Math.hypot(B.x - A.x, B.y - A.y);
+    sound('whoosh');
+    const t = fxEl('torp', 0, 0, s * .45, 6), at = (x, y) => `translate(${x}px, ${y - 3}px) rotate(${ang}rad) translateX(${-s * .22}px)`;
+    const ms = Math.min(700, 160 + len / s * 110);
+    gone(t, t.animate([{ transform: at(A.x, A.y + s * .15) }, { transform: at(B.x, B.y) }], { duration: ms, easing: 'linear' }));
+    await wait(ms);
+    explode(to, true, true); sound('boom');
+  }
+  // a splash in the water (a marine jumping off a landing craft)
+  function splash(i) {
+    const { x, y, s } = center(i), r = fxEl('ping', x, y + s * .25, s * .8), t0 = r.style.transform;
+    r.style.borderColor = '#e8f4ff';
+    gone(r, r.animate([{ transform: t0 + ' scaleY(.4) scale(.3)', opacity: 1 }, { transform: t0 + ' scaleY(.4) scale(1.3)', opacity: 0 }], { duration: 520, easing: 'ease-out' }));
+  }
   // a paratrooper floats down under a parachute (or a drone shoots off the launcher truck)
   async function dropFx(a, kind) {
     const B = center(a.to), s = B.s;
     if (kind === 'swd') { const A = center(a.from); flash(A.x, A.y - s * .3, s * .7); sound('rocket'); await wait(250); return; }
+    if (kind === 'jet') { const A = center(a.from); flash(A.x, A.y - s * .2, s * .6); sound('plane'); await wait(300); return; }
+    if (kind === 'marine') { splash(a.from); sound('whoosh'); await wait(250); splash(a.to); await wait(150); return; }
     sound('whoosh');
     const c = fxEl('chute', B.x, B.y - s * 1.1, s * .9), t0 = c.style.transform;
     await new Promise(r => { c.animate([{ transform: t0, opacity: 0 }, { transform: t0, opacity: 1, offset: .15 }, { transform: t0 + ` translateY(${s * 1.0}px)`, opacity: 1, offset: .9 }, { transform: t0 + ` translateY(${s * 1.05}px)`, opacity: 0 }], { duration: calm() ? 60 : 760, easing: 'ease-out' }).onfinish = () => { c.remove(); r(); }; });
@@ -949,6 +997,7 @@
       else if (F === 'blast') await lunge(a.from, a.to, async () => { sound('boom'); a.hits.forEach((h, k) => explode(h, k === 0, true)); shakeBoard(); await wait(120); });
       else if (F === 'bite') await lunge(a.from, a.to, async () => { sound('bark'); explode(a.to, false, true); await wait(80); });
       else if (F === 'flame') await flame(a.from, a.hits);
+      else if (F === 'torpedo') await torpedo(a.from, a.to);
       else if (R.TANKS[u.k].gun.splash) { await shoot(a.from, [a.hits[0]]); a.hits.slice(1).forEach(h => explode(h, false, true)); shakeBoard(); }
       else await shoot(a.from, a.hits);
     } else if (a.kind === 'jam') await jamFx(a);
@@ -988,7 +1037,7 @@
     if (ev.cleared) addLog(ev.cleared === 'mine' ? `🚜 The ${R.TANKS[u.k].name.toLowerCase()} cleared a mine` : `🧷 The ${R.TANKS[u.k].name.toLowerCase()} crushed the barbed wire`, 't');
     if (a.kind === 'gas') { const stuck = a.choke.map(i => R.PIECE[before.cells[i].t].toLowerCase()); addLog(`☣️ ${R.TANKS[u.k].name} fired a gas shell!${stuck.length ? ` ${cap(S.side === 'c' ? 'your ' : 'the ')}${stuck.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${stuck.length > 1 ? 'are' : 'is'} stuck in the cloud.` : ''}`, 't'); }
     if (a.kind === 'jam') addLog(`📡 The jammer jammed ${S.side === 'c' ? 'your' : 'the'} ${R.PIECE[st.cells[a.to].t].toLowerCase()}: it can't move next turn!`, 't');
-    if (a.kind === 'drop') addLog(R.TANKS[u.k].special.unit === 'swd' ? '🛸 The launcher sent out another drone!' : `🪂 ${R.TANKS[u.k].name} dropped a paratrooper!`, 't');
+    if (a.kind === 'drop') addLog({ swd: '🛸 The launcher sent out another drone!', jet: '✈️ The carrier launched a jet!', marine: `🏖️ ${R.TANKS[u.k].name} landed marines on the beach!` }[R.TANKS[u.k].special.unit] || `🪂 ${R.TANKS[u.k].name} dropped a paratrooper!`, 't');
     if (a.kind === 'pass') addLog('⚡ Every piece that could move was jammed, so the chess army skipped a turn.', 'c');
     if (a.kind === 'lay') addLog(`🧰 ${R.TANKS[u.k].name} laid a mine${showHidden() ? '' : ' somewhere next to it'}!`, 't');
     render();
@@ -1035,7 +1084,7 @@
   }
   function newGame() {
     endTutorial();
-    run++; busy = false; sel = -1; acts = []; lastMove = null; hist = []; log = [];
+    run++; busy = false; sel = -1; acts = []; lastMove = null; hist = []; log = []; groundSq = -1;
     st = R.start(S.army);
     unitEls.forEach(el => el.remove()); unitEls.clear();
     $('overlay').classList.remove('show');
@@ -1358,7 +1407,46 @@
     { title: 'You\'re ready!', setup: 'start', wait: 'done',
       text: 'Spread out so one gas shell can\'t stop several pieces, knock out the gas mortars, and catch the hazmat teams. Good luck!' },
   ];
-  const TUTS = { mountain: TUT_MTN, gas: TUT_GAS, drones: TUT_DRONES, para: TUT_PARA, tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT, engineers: TUT_ENG, trenches: TUT_TRENCH };
+  const TUT_NAVY = [
+    { title: 'Chess vs Navy', setup: 'start', wait: 'next',
+      text: 'The top half of the board is the sea, full of warships. Sink the whole fleet to win. They win if they get your king.' },
+    { title: 'Hit them across the water', setup: { c: [[0, 4, 'k'], [2, 1, 'r']], t: [[5, 1, 'destroyer1'], [7, 6, 'carrier']], g: 'army' },
+      wait: 'act', glow: [[2, 1], [5, 1]], allow: a => a.from === P(2, 1) && a.to === P(5, 1),
+      text: 'Your pieces can\'t go into the water, but they can hit a ship across it. Tap the rook, then the destroyer.',
+      after: 'Sunk! Your rook hit for 3 and stayed on the shore.' },
+    { title: 'Submarines', setup: { c: [[0, 4, 'k'], [1, 3, 'r'], [3, 2, 'p']], t: [[4, 3, 'sub1'], [7, 6, 'carrier']], g: 'army' },
+      wait: 'act', glow: [[3, 2], [4, 3]], allow: a => a.from === P(3, 2) && a.to === P(4, 3),
+      text: 'Submarines hide underwater: you can only hit one from right next to it. The rook can\'t reach it, but the pawn can! Tap the pawn, then the submarine.',
+      after: 'Sunk! Your pawn stays on the shore.' },
+    { title: 'Torpedo!', setup: { c: [[0, 6, 'k'], [1, 3, 'n']], t: [[5, 3, 'sub2'], [7, 6, 'carrier']], g: 'army', turn: 't' },
+      wait: 'auto', auto: a => a.from === P(5, 3) && a.kind === 'fire',
+      text: 'A submarine fires torpedoes straight down the board, up to 4 squares, even onto the land. Watch…',
+      after: 'Keep your pieces out of the red lines below the submarines.' },
+    { title: 'The carrier', setup: { c: [[0, 6, 'k'], [1, 1, 'p']], t: [[5, 4, 'carrier'], [7, 0, 'gunboat']], g: 'army', turn: 't' },
+      wait: 'auto', auto: a => a.from === P(5, 4) && a.kind === 'drop',
+      text: 'The aircraft carrier launches its 2 jets, and jets fly over the land too. Watch…',
+      after: 'A jet! It has 1 health, and the carrier has no guns of its own.' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Hit ships from the shore with your rooks, bishops and queen, use pawns against submarines, and sink the whole fleet. Good luck!' },
+  ];
+  const TUT_BEACH = [
+    { title: 'Chess vs Beach Landing', setup: 'start', wait: 'next',
+      text: 'A landing force is coming from the sea, at the top of the board. Beat it back: knock out every unit to win. They win if they get your king.' },
+    { title: 'Landing!', setup: { c: [[0, 4, 'k'], [3, 2, 'n']], t: [[6, 3, 'lcvp1'], [7, 7, 'support']], g: 'army', turn: 't' },
+      wait: 'auto', auto: a => a.kind === 'drop' && a.to === P(5, 3),
+      text: 'A landing craft lets marines off onto the beach right next to it. Watch…',
+      after: 'Marines on the beach! They can shoot 2 squares on their next turn.' },
+    { title: 'Hold the beach', setup: 'keep', turn: 'c', wait: 'act', glow: [[3, 2], [5, 3]], allow: a => a.from === P(3, 2) && a.to === P(5, 3),
+      text: 'Get them before they shoot! Tap the knight, then the marines.',
+      after: 'Pushed back! Marines only have 1 health.' },
+    { title: 'Sink the landing craft', setup: { c: [[0, 4, 'k'], [2, 1, 'r']], t: [[6, 1, 'lcvp1'], [7, 7, 'support']], g: 'army' },
+      wait: 'act', glow: [[2, 1], [6, 1]], allow: a => a.from === P(2, 1) && a.to === P(6, 1),
+      text: 'This landing craft still has 3 marines aboard. Sink it before it reaches the beach: tap the rook, then the landing craft.',
+      after: 'Sunk, with all 3 marines still aboard!' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Sink the landing craft before they unload, catch the marines on the beach, and watch out for the amphibious tanks and the destroyer\'s shells. Good luck!' },
+  ];
+  const TUTS = { navy: TUT_NAVY, beach: TUT_BEACH, mountain: TUT_MTN, gas: TUT_GAS, drones: TUT_DRONES, para: TUT_PARA, tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT, engineers: TUT_ENG, trenches: TUT_TRENCH };
   let TUT = TUT_TANKS;
   let tut = null;   // { i, ok, msg } while the tutorial runs
   function makePos(spec) {
@@ -1490,7 +1578,7 @@
     const { x, y, s } = center(i), box = document.createElement('div');
     box.className = 'choice';
     box.style.left = Math.min(Math.max(x, 90), s * N - 90) + 'px'; box.style.top = Math.max(y - s * .35, 50) + 'px';
-    const label = a => ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp', lay: '💣 Lay a mine', jam: '📡 Jam it', dive: '💥 Dive in', gas: '☣️ Gas shell', avalanche: '🏔️ Avalanche', drop: a.kind === 'drop' && R.TANKS[st.cells[a.from].k].special.unit === 'swd' ? '🛸 Launch a drone' : '🪂 Drop a paratrooper' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : R.TANKS[st.cells[a.from].k].foot ? '🥾 Move here' : '🛞 Drive here');
+    const label = a => ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp', lay: '💣 Lay a mine', jam: '📡 Jam it', dive: '💥 Dive in', gas: '☣️ Gas shell', avalanche: '🏔️ Avalanche', drop: a.kind === 'drop' ? ({ swd: '🛸 Launch a drone', jet: '✈️ Launch a jet', marine: '🏖️ Land marines' }[R.TANKS[st.cells[a.from].k].special.unit] || '🪂 Drop a paratrooper') : '' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : R.TANKS[st.cells[a.from].k].foot ? '🥾 Move here' : '🛞 Drive here');
     box.innerHTML = options.map((a, k) => `<button data-k="${k}">${label(a)}</button>`).join('');
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; closeChoice(); perform(options[+b.dataset.k]); });
     $('board').appendChild(box);
