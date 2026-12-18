@@ -131,6 +131,32 @@
       about: 'Lobs bombs over everything, 2 to 4 squares away in a straight line: the only thing that can hit pieces in a trench. Reloads for 2 turns.' },
     landship: { name: 'Landship', what: 'The first kind of tank', hp: 4, move: 1, crush: true, gun: { dirs: 'vert', range: 3 }, reload: 1, mark: '', fx: 'shell', verb: 'shot',
       about: 'Slow but very tough (4 armor). Crushes pawns and barbed wire. Its guns stick out of its sides, so it shoots left and right across the board, 3 squares.' },
+
+    // ✏️ EDIT: the drone swarm (Chess vs Drones). special jam: jams the radio of a chess piece up to `range` squares away
+    //   (through anything), and that piece can't move on the chess army's next turn.
+    swd: { name: 'Swarm drone', what: 'Kamikaze drone', hp: 1, move: 3, fly: true, special: { kind: 'dive', dirs: 'all', range: 2, splash: 'noking' }, reload: 0, mark: '',
+      about: 'Flies 3 squares over everything. Dives into a chess piece up to 2 squares away in a straight line and explodes: the target and every piece next to it are hit (except the king, who is only hit if he\'s the target), and the drone is gone too.' },
+    launcher: { name: 'Drone launcher', what: 'Launcher truck', hp: 3, move: 1, special: { kind: 'drop', cargo: 4, unit: 'swd' }, reload: 0, mark: '',
+      about: 'Carries 4 more swarm drones and launches one onto an empty square right next to it each turn. Knock it out to stop the swarm!' },
+    quad1: { name: 'Grenade drone 1', what: 'Quadcopter', hp: 1, move: 2, fly: true, gun: { dirs: 'all', range: 1, indirect: true }, reload: 1, mark: '1', fx: 'drop', verb: 'dropped a grenade on',
+      about: 'Hovers over everything and drops a grenade on a piece right next to it. Reloads for 1 turn.' },
+    quad2: { name: 'Grenade drone 2', what: 'Quadcopter', hp: 1, move: 2, fly: true, gun: { dirs: 'all', range: 1, indirect: true }, reload: 1, mark: '2', fx: 'drop', verb: 'dropped a grenade on',
+      about: 'Hovers over everything and drops a grenade on a piece right next to it. Reloads for 1 turn.' },
+    jammer: { name: 'Jammer', what: 'Electronic warfare truck', hp: 2, move: 1, special: { kind: 'jam', range: 3 }, reload: 2, mark: '',
+      about: 'Jams the radio of a chess piece up to 3 squares away (through anything): that piece can\'t move on your next turn. Needs 2 turns to recharge.' },
+
+    // ✏️ EDIT: the airborne army (Chess vs Paratroopers). special drop: drops a new unit onto an empty square right next to
+    //   it, until its cargo is used up.
+    plane1: { name: 'Transport 1', what: 'Transport plane', hp: 3, move: 2, fly: true, special: { kind: 'drop', cargo: 3, unit: 'para' }, reload: 0, mark: '1',
+      about: 'Carries 3 paratroopers. Flies 2 squares over everything and drops one onto an empty square right next to it. Shoot it down and the ones still aboard are lost too!' },
+    plane2: { name: 'Transport 2', what: 'Transport plane', hp: 3, move: 2, fly: true, special: { kind: 'drop', cargo: 3, unit: 'para' }, reload: 0, mark: '2',
+      about: 'Carries 3 paratroopers. Flies 2 squares over everything and drops one onto an empty square right next to it. Shoot it down and the ones still aboard are lost too!' },
+    para: { name: 'Paratrooper', what: 'Airborne soldier', foot: true, hp: 1, move: 1, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '', fx: 'snipe', verb: 'shot',
+      about: 'Jumps out of a transport plane and lands right next to it, then shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    packhow: { name: 'Pack howitzer', what: 'Airborne gun', foot: true, hp: 1, move: 1, gun: { dirs: 'all', min: 2, range: 4, indirect: true }, reload: 2, mark: '', fx: 'drop', verb: 'shelled',
+      about: 'A small gun dropped in pieces. Lobs shells over everything, 2 to 4 squares away in a straight line. Reloads for 2 turns.' },
+    jeep: { name: 'Airborne jeep', what: 'Gun jeep', hp: 2, move: 3, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'shot',
+      about: 'Fast: drives 3 squares. Its machine gun shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
   };
   const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
   // ✏️ EDIT: the enemy armies you can fight (their units, top to bottom along the right edge)
@@ -147,6 +173,10 @@
     trenches: { rows: ['nest1', 'rifle1', 'tmortar', 'officer', 'rifle2', 'nest2', 'landship'], name: 'the trench army', one: 'unit', army: 'The trench army', allGone: 'The enemy trench is taken',
       place: [['nest1', 6, 1], ['rifle1', 6, 3], ['rifle2', 6, 4], ['nest2', 6, 6], ['tmortar', 7, 3], ['officer', 7, 4], ['landship', 7, 7]],
       terrain: [0, 1, 2, 3, 4, 5, 6, 7].map(y => [6, y, 'trench']).concat([0, 1, 2, 3, 4, 5, 6, 7].map(y => [2, y, 'trench']), [0, 1, 3, 4, 6, 7].map(y => [5, y, 'wire'])) },
+    drones: { rows: ['quad1', 'swd', 'launcher', 'jammer', 'quad2'], name: 'the drones', one: 'drone', army: 'The drone swarm', allGone: 'The whole swarm is down',
+      place: [['quad1', 7, 1], ['launcher', 7, 3], ['jammer', 7, 4], ['quad2', 7, 6], ['swd', 6, 1], ['swd', 6, 4], ['swd', 6, 6]] },
+    para: { rows: ['plane1', 'para', 'packhow', 'jeep', 'plane2'], name: 'the paratroopers', one: 'unit', army: 'The airborne army', allGone: 'The whole airborne army is caught',
+      place: [['plane1', 7, 0], ['plane2', 7, 7], ['packhow', 7, 3], ['jeep', 7, 4], ['para', 6, 2], ['para', 6, 5]] },
     night: { rows: ['lead', 'op1', 'op2', 'op3', 'nsniper', 'breacher', 'k9'], night: true, name: 'the raiders', one: 'raider', army: 'The night raiders', allGone: 'Every raider is caught',
       place: [['nsniper', 7, 0], ['op1', 7, 2], ['lead', 7, 3], ['op2', 7, 4], ['op3', 7, 6], ['breacher', 6, 1], ['k9', 6, 5]] },
   };
@@ -178,10 +208,11 @@
     if (ARMIES[army].place) {
       for (const [k, x, y] of ARMIES[army].place) {
         const T = TANKS[k], u = { s: 't', k, hp: T.hp, cd: T.startCd || 0, id: id++ };
+        if (T.special && T.special.cargo) u.cargo = T.special.cargo;
         if (T.big) { u.big = T.big; u.at = at(x, y); }
         for (const c of foot(at(x, y), T.big)) cells[c] = u;
       }
-    } else ARMIES[army].rows.forEach((k, y) => { cells[at(7, y)] = { s: 't', k, hp: TANKS[k].hp, cd: 0, id: id++ }; });
+    } else ARMIES[army].rows.forEach((k, y) => { cells[at(7, y)] = { s: 't', k, hp: TANKS[k].hp, cd: 0, id: id++ }; if (TANKS[k].special && TANKS[k].special.cargo) cells[at(7, y)].cargo = TANKS[k].special.cargo; });
     const st = { cells, turn: 'c', ply: 0, quiet: 0, over: null, army };
     if (ARMIES[army].terrain) { st.terrain = new Array(N * N).fill(''); for (const [x, y, g] of ARMIES[army].terrain) st.terrain[at(x, y)] = g; }
     return st;
@@ -197,6 +228,7 @@
   // a mine until one of its pieces is right next to it.
   function chessActions(st, from) {
     const out = [], c = st.cells, u = c[from], [x, y] = xy(from);
+    if (u.jam) return out;   // jammed: it can't move this turn
     const add = (tx, ty) => {
       if (!inside(tx, ty)) return false;
       const t = c[at(tx, ty)], g = ground(st, at(tx, ty));
@@ -239,9 +271,9 @@
     return seen;
   }
   // a blast hits its target and every chess piece right next to it
-  function withSplash(cells, sq) {
+  function withSplash(cells, sq, spareKing) {
     const [x, y] = xy(sq), out = [sq];
-    for (const [dx, dy] of DIRS.all) { const tx = x + dx, ty = y + dy; if (inside(tx, ty) && cells[at(tx, ty)] && cells[at(tx, ty)].s === 'c') out.push(at(tx, ty)); }
+    for (const [dx, dy] of DIRS.all) { const tx = x + dx, ty = y + dy, t = inside(tx, ty) && cells[at(tx, ty)]; if (t && t.s === 'c' && !(spareKing && t.t === 'k')) out.push(at(tx, ty)); }
     return out;
   }
   // The squares a tank's gun hits from where it stands: [[first hit, second hit…], …] (only squares with chess pieces)
@@ -290,7 +322,7 @@
           const tx = x + dx * d, ty = y + dy * d;
           if (!inside(tx, ty)) break;
           const t = cells[at(tx, ty)];
-          if (t && t.s === 'c') out.push({ kind: 'dive', to: at(tx, ty), hits: [at(tx, ty)] });
+          if (t && t.s === 'c') out.push({ kind: 'dive', to: at(tx, ty), hits: sp.splash ? withSplash(cells, at(tx, ty), sp.splash === 'noking') : [at(tx, ty)] });
         }
       } else if (sp.kind === 'run') {   // a bombing run: to an empty square min-max squares away, bombing the chess pieces below the way
         const under = [];
@@ -359,6 +391,18 @@
       }
     }
     for (const sk of strikes(c, from, u, st.terrain)) out.push({ side: 't', from, ...sk });
+    // a transport plane drops a paratrooper onto an empty square right next to it
+    if (T.special && T.special.kind === 'drop' && u.cargo > 0) for (const [dx, dy] of DIRS.all) {
+      const tx = x + dx, ty = y + dy;
+      if (inside(tx, ty) && !c[at(tx, ty)] && !ground(st, at(tx, ty))) out.push({ side: 't', kind: 'drop', from, to: at(tx, ty) });
+    }
+    // a jammer jams a chess piece up to `range` squares away
+    if (T.special && T.special.kind === 'jam' && !u.cd) for (let i = 0; i < N * N; i++) {
+      const t = c[i];
+      if (!t || t.s !== 'c' || t.jam) continue;
+      const [tx, ty] = xy(i);
+      if (Math.max(Math.abs(tx - x), Math.abs(ty - y)) <= T.special.range) out.push({ side: 't', kind: 'jam', from, to: i });
+    }
     // an engineer lays a mine on an empty square right next to it
     if (T.special && T.special.kind === 'lay' && !u.cd) for (const [dx, dy] of DIRS.all) {
       const tx = x + dx, ty = y + dy;
@@ -376,6 +420,8 @@
     if (st.over) return [];
     const out = [];
     for (const [i] of unitsOf(st.cells, st.turn)) out.push(...actionsFrom(st, i));
+    // every piece that could move is jammed: the chess army has to skip its turn
+    if (!out.length && st.turn === 'c' && st.cells.some(u => u && u.s === 'c' && u.jam)) out.push({ side: 'c', kind: 'pass', from: -1, to: -1 });
     return out;
   }
 
@@ -383,10 +429,11 @@
   // Returns the new state and what happened: { destroyed: [{sq, unit}], damaged: [{sq, unit, dmg}], promoted }
   function apply(st, a) {
     const cells = st.cells.slice(), ev = { destroyed: [], damaged: [], promoted: false };
-    const mover = { ...cells[a.from] };
+    const mover = a.from >= 0 ? { ...cells[a.from] } : null;
     let terrain = st.terrain;
     const dig = (i, g) => { if (terrain === st.terrain) terrain = terrain ? terrain.slice() : new Array(N * N).fill(''); terrain[i] = g; };   // (the ground changes)
     if (a.side === 'c') {
+      if (a.kind === 'pass') { /* every piece is jammed */ } else
       if (a.kind === 'attack') {
         const orig = cells[a.to], tank = { ...orig }, all = footOf(orig, a.to);
         const dmg = terrain && terrain[a.to] === 'trench' ? Math.max(1, HIT[mover.t] - 1) : HIT[mover.t];   // a unit in a trench takes 1 less
@@ -408,7 +455,9 @@
         if (g === 'wire') { ev.cut = true; dig(a.to, ''); }   // a pawn cuts the wire
       }
       const [tx] = xy(a.to);
-      if (mover.t === 'p' && cells[a.to] === mover && tx === N - 1) { mover.t = 'q'; ev.promoted = true; }
+      if (a.kind !== 'pass' && mover.t === 'p' && cells[a.to] === mover && tx === N - 1) { mover.t = 'q'; ev.promoted = true; }
+      // jammed pieces get their radios back after sitting out a turn
+      for (let i = 0; i < N * N; i++) if (cells[i] && cells[i].s === 'c' && cells[i].jam) cells[i] = { ...cells[i], jam: cells[i].jam - 1 };
     } else {
       if (a.kind === 'fire') {
         for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
@@ -420,9 +469,17 @@
         for (const h of a.hits || []) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
         if (a.anchor !== undefined) { for (const c of foot(mover.at, mover.big)) cells[c] = null; mover.at = a.anchor; }
         for (const c of foot(mover.at, mover.big)) cells[c] = mover;
-      } else if (a.kind === 'dive') {   // the drone and its target are both gone
-        ev.destroyed.push({ sq: a.to, unit: cells[a.to] }); cells[a.to] = null;
+      } else if (a.kind === 'dive') {   // the drone and its target (and with a big blast, the pieces next to it) are all gone
+        for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
         ev.lost = [{ sq: a.from, unit: cells[a.from] }]; cells[a.from] = null;
+      } else if (a.kind === 'drop') {   // a paratrooper jumps out and lands next to the plane
+        const sp = TANKS[mover.k].special;
+        mover.cargo--; cells[a.from] = mover;
+        let id = 0; for (const v of cells) if (v && v.id >= id) id = v.id + 1;
+        cells[a.to] = { s: 't', k: sp.unit, hp: TANKS[sp.unit].hp, cd: 1, id };
+        ev.dropped = a.to;
+      } else if (a.kind === 'jam') {   // the jammer jams a chess piece's radio
+        cells[a.from] = mover; cells[a.to] = { ...cells[a.to], jam: 1 }; ev.jammed = a.to;
       } else if (a.kind === 'lay') {   // an engineer lays a mine
         dig(a.to, 'mine'); cells[a.from] = mover; mover.cd = TANKS[mover.k].special.reload;
       } else {
@@ -432,7 +489,7 @@
         if (isMine(g) || g === 'wire') { ev.cleared = g === 'wire' ? 'wire' : 'mine'; dig(a.to, ''); }   // the bulldozer clears a mine, a tank crushes the wire
       }
       // reloading: the tank that fired starts its wait; every other tank gets one turn closer to firing again
-      const fired = a.kind === 'fire' || a.kind === 'run' || a.kind === 'breath' || a.kind === 'swipe', copies = new Map();
+      const fired = a.kind === 'fire' || a.kind === 'run' || a.kind === 'breath' || a.kind === 'swipe' || a.kind === 'jam', copies = new Map();
       for (let i = 0; i < N * N; i++) {
         const u = cells[i];
         if (!u || u.s !== 't') continue;
@@ -453,7 +510,7 @@
     const hit = ev.destroyed.length || ev.damaged.length || ev.mine;
     let turn = st.turn === 'c' ? 't' : 'c', bonus = false, rest = false;
     if (a.side === 't' && !st.bonus) {
-      const m = unitsOf(cells, 't').find(([, u]) => u.id === mover.id), T = TANKS[mover.k];
+      const m = unitsOf(cells, 't').find(([, u]) => u.id === mover.id), T = TANKS[mover.k];   // (the enemy always has a mover)
       const angry = m && T.rage && m[1].hp <= T.hp * T.rage;
       if (angry && T.rageTwice) { turn = 't'; bonus = true; }   // enraged: it acts again right away
       else if (m && T.slow && !angry) rest = true;               // a slow giant: it rests while the chess army moves twice
@@ -471,8 +528,9 @@
   function strength(st) {
     let c = 0, t = 0, tMax = 0;
     const PTS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-    for (const k of armyOf(st).rows) tMax += TANKS[k].hp;
-    for (const [, u] of unitsOf(st.cells)) { if (u.s === 'c') c += PTS[u.t]; else t += u.hp; }
+    const A = armyOf(st), cargoHp = k => TANKS[k].special && TANKS[k].special.cargo ? TANKS[k].special.cargo * TANKS[TANKS[k].special.unit].hp : 0;
+    for (const [k] of A.place || A.rows.map(k => [k])) tMax += TANKS[k].hp + cargoHp(k);
+    for (const [, u] of unitsOf(st.cells)) { if (u.s === 'c') c += PTS[u.t]; else t += u.hp + (u.cargo ? u.cargo * TANKS[TANKS[u.k].special.unit].hp : 0); }
     return { c: Math.min(100, Math.round(c / START_C * 100)), t: Math.round(t / tMax * 100) };
   }
   function result(st) {
@@ -547,7 +605,7 @@
         if (u.t === 'k') kingSq = i; else army++;
       } else {
         tanks.push(i);
-        s -= tankValue(u);
+        s -= tankValue(u) + (u.cargo || 0) * 300;   // (paratroopers still aboard a plane)
         if (u.cd) s += 25 * u.cd;   // a reloading tank is less of a danger
       }
     }
@@ -599,7 +657,7 @@
   function order(st, list) {
     const c = st.cells;
     const score = a => {
-      if (a.side === 't') { if (a.kind === 'lay') return 5; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
+      if (a.side === 't') { if (a.kind === 'lay' || a.kind === 'jam') return 5; if (a.kind === 'drop') return 40; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
       if (a.kind === 'attack') return 1000 + HIT[c[a.from].t] * 100 - VALUE[c[a.from].t] / 10;
       return 0;
     };
