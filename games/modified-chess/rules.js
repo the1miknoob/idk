@@ -222,6 +222,35 @@
       about: 'Swims through the water and drives up the beach. Runs over pawns. Shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
     support: { name: 'Support destroyer', what: 'Warship', naval: true, hp: 3, move: 1, gun: { dirs: 'all', min: 2, range: 5, indirect: true }, reload: 2, mark: '', fx: 'drop', verb: 'shelled',
       about: 'Stays out at sea and lobs shells over everything, 2 to 5 squares away in a straight line. Reloads for 2 turns.' },
+
+    // ✏️ EDIT: the air defense (Chess vs Air Defense). The missiles hit whatever the radar can see (2 squares around it).
+    radar: { name: 'Radar', what: 'Radar truck', hp: 2, move: 1, spot: 2, mark: '',
+      about: 'No gun, but its spinning radar sees everything up to 2 squares around it, and the missile launchers can hit anything it sees.' },
+    sam1: { name: 'Missile launcher 1', what: 'Guided missiles', hp: 2, move: 1, gun: { spotted: true }, reload: 2, mark: '1', fx: 'missile', verb: 'hit',
+      about: 'Fires a guided missile anywhere on the board, at any piece the radar can see (2 squares around it). Reloads for 2 turns. Knock out the radar and it\'s blind!' },
+    sam2: { name: 'Missile launcher 2', what: 'Guided missiles', hp: 2, move: 1, gun: { spotted: true }, reload: 2, mark: '2', fx: 'missile', verb: 'hit',
+      about: 'Fires a guided missile anywhere on the board, at any piece the radar can see (2 squares around it). Reloads for 2 turns. Knock out the radar and it\'s blind!' },
+    apache1: { name: 'Attack helicopter 1', what: 'Gunship helicopter', hp: 2, move: 2, fly: true, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '1', fx: 'hrockets', verb: 'rocketed',
+      about: 'Flies 2 squares over everything and fires rockets 2 squares in any straight line. Reloads for 1 turn.' },
+    apache2: { name: 'Attack helicopter 2', what: 'Gunship helicopter', hp: 2, move: 2, fly: true, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '2', fx: 'hrockets', verb: 'rocketed',
+      about: 'Flies 2 squares over everything and fires rockets 2 squares in any straight line. Reloads for 1 turn.' },
+    flak: { name: 'Flak gun', what: 'Anti-aircraft gun', hp: 2, move: 1, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'shot',
+      about: 'Its twin barrels fire shells 2 squares in any straight line. Reloads for 1 turn.' },
+    shorad: { name: 'AA vehicle', what: 'Mobile air defense', hp: 2, move: 2, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'shot',
+      about: 'Drives 2 squares. Shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+
+    // ✏️ EDIT: the guerrillas (Chess vs Guerrillas). Units in the jungle are hidden from the chess army until one of its
+    //   pieces is right next to them. tunnel: from a tunnel entrance, it can move to any other empty one.
+    guer1: { name: 'Guerrilla 1', what: 'Jungle fighters', foot: true, tunnel: true, hp: 1, move: 1, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '1', fx: 'snipe', verb: 'ambushed',
+      about: 'Hides in the jungle, where you can\'t see it until one of your pieces is right next to it. From a tunnel entrance it can pop out of any other one. Shoots 2 squares. Reloads for 1 turn.' },
+    guer2: { name: 'Guerrilla 2', what: 'Jungle fighters', foot: true, tunnel: true, hp: 1, move: 1, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '2', fx: 'snipe', verb: 'ambushed',
+      about: 'Hides in the jungle, where you can\'t see it until one of your pieces is right next to it. From a tunnel entrance it can pop out of any other one. Shoots 2 squares. Reloads for 1 turn.' },
+    guer3: { name: 'Guerrilla 3', what: 'Jungle fighters', foot: true, tunnel: true, hp: 1, move: 1, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '3', fx: 'snipe', verb: 'ambushed',
+      about: 'Hides in the jungle, where you can\'t see it until one of your pieces is right next to it. From a tunnel entrance it can pop out of any other one. Shoots 2 squares. Reloads for 1 turn.' },
+    rpg: { name: 'Rocket team', what: 'Bazooka fighters', foot: true, tunnel: true, hp: 1, move: 1, gun: { dirs: 'all', range: 3 }, reload: 3, mark: '', fx: 'hrockets', verb: 'blasted',
+      about: 'Fires a rocket 3 squares in any straight line. Hides in the jungle and uses the tunnels. Reloads for 3 turns.' },
+    technical: { name: 'Gun truck', what: 'Pickup with a machine gun', hp: 2, move: 2, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'shot',
+      about: 'Drives 2 squares. Its machine gun shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
   };
   const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
   // ✏️ EDIT: the enemy armies you can fight (their units, top to bottom along the right edge)
@@ -252,6 +281,12 @@
     beach: { rows: ['lcvp1', 'amtrac1', 'support', 'amtrac2', 'lcvp2', 'marine'], name: 'the landing force', one: 'unit', army: 'The landing force', allGone: 'The landing is beaten back',
       place: [['lcvp1', 6, 1], ['amtrac1', 6, 3], ['amtrac2', 6, 5], ['lcvp2', 6, 6], ['support', 7, 4]],
       terrain: [6, 7].flatMap(x => [0, 1, 2, 3, 4, 5, 6, 7].map(y => [x, y, 'water'])).concat([0, 1, 2, 3, 4, 5, 6, 7].map(y => [5, y, 'sand'])) },
+    airdef: { rows: ['sam1', 'flak', 'radar', 'apache1', 'apache2', 'shorad', 'sam2'], name: 'the air defense', one: 'unit', army: 'The air defense', allGone: 'The air defense is knocked out',
+      place: [['sam1', 7, 1], ['radar', 7, 4], ['sam2', 7, 6], ['flak', 6, 3], ['shorad', 6, 5], ['apache1', 5, 1], ['apache2', 5, 6]] },
+    guerrilla: { rows: ['guer1', 'guer2', 'rpg', 'technical', 'mortar', 'guer3', 'sniper'], name: 'the guerrillas', one: 'fighter', army: 'The guerrillas', allGone: 'Every guerrilla is caught',
+      place: [['guer1', 5, 1], ['guer2', 4, 4], ['guer3', 5, 6], ['rpg', 6, 3], ['technical', 7, 4], ['mortar', 7, 1], ['sniper', 7, 6]],
+      terrain: [[3, 1], [3, 2], [4, 0], [4, 1], [4, 2], [4, 4], [4, 5], [5, 1], [5, 2], [5, 3], [5, 5], [5, 6], [5, 7], [6, 2], [6, 3], [6, 5], [6, 6], [3, 5], [3, 6], [4, 6], [7, 6]].map(([x, y]) => [x, y, 'jungle'])
+        .concat([[3, 0], [3, 7], [6, 1], [6, 7]].map(([x, y]) => [x, y, 'tunnel'])) },
     night: { rows: ['lead', 'op1', 'op2', 'op3', 'nsniper', 'breacher', 'k9'], night: true, name: 'the raiders', one: 'raider', army: 'The night raiders', allGone: 'Every raider is caught',
       place: [['nsniper', 7, 0], ['op1', 7, 2], ['lead', 7, 3], ['op2', 7, 4], ['op3', 7, 6], ['breacher', 6, 1], ['k9', 6, 5]] },
   };
@@ -488,6 +523,8 @@
         break;
       }
     }
+    // through the tunnels: from one entrance to any other empty one
+    if (T.tunnel && ground(st, from) === 'tunnel') for (let i = 0; i < N * N; i++) if (i !== from && !c[i] && ground(st, i) === 'tunnel') out.push({ side: 't', kind: 'move', from, to: i, tunnel: true });
     for (const sk of strikes(c, from, u, st.terrain)) out.push({ side: 't', from, ...sk });
     // a transport plane drops a paratrooper onto an empty square right next to it
     if (T.special && T.special.kind === 'drop' && u.cargo > 0) for (const [dx, dy] of DIRS.all) {

@@ -1,8 +1,8 @@
-// Modified Chess: the drawings of the soldiers, their gear, vehicles and ships (for the artillery, the night raiders,
-// the engineers, the trenches, the drones, the paratroopers, the mountain troops, the chemical troops, the navy and the
-// beach landing). Side view, facing right (the page flips them to face the chess army), on a 100×100 square. Colors
-// come from each unit's look in game.js: --tb uniform or paint, --ts darker cloth, --tt dark gear, boots and tires,
-// --tw lenses and windows, --tw2 wheel hubs.
+// Modified Chess: the drawings of the soldiers, their gear, vehicles and ships (for every mode with soldiers: the
+// artillery, the night raiders, the engineers, the trenches, the drones, the paratroopers, the mountain troops, the
+// chemical troops, the navy, the beach landing, the air defense and the guerrillas). Side view, facing right (the page
+// flips them to face the chess army), on a 100×100 square. Colors come from each unit's look in game.js: --tb uniform
+// or paint, --ts darker cloth, --tt dark gear, boots and tires, --tw lenses and windows, --tw2 wheel hubs.
 (function (root) {
   'use strict';
   const SK = '#e2b48c';
@@ -20,6 +20,7 @@
       if (gear === 'cap') h += `<path class="tt" d="M42 20 Q42 13 51 13 Q59 13 60 19 L66 21 Q60 23 42 22 Z"/><rect class="ts" x="43" y="18" width="16" height="3"/>`;
       if (gear === 'wool') h += `<path class="ts" d="M42 22 Q41 12 51 12 Q60 12 60 22 Z"/><circle class="tw" cx="51" cy="11" r="3"/><path class="tl" d="M42 20 H60"/>`;
       if (gear === 'gasmask') h += `<path class="ts" d="M41 26 Q40 13 51 13 Q61 13 62 25 L63 26 H40 Z"/><path class="tt" d="M47 22 Q52 19 60 21 L61 31 Q56 35 49 32 Z"/><circle class="tw" cx="57" cy="24" r="2.4"/><rect class="tt" x="56" y="30" width="8" height="7" rx="2"/>`;
+      if (gear === 'bandana') h += `<path class="tb" d="M42 22 Q42 13 51 13 Q60 13 60 21 L60 23 H42 Z"/><path class="tb" d="M42 20 L35 26 L38 28 L43 23 Z"/>`;
       if (gear === 'hood') h += `<path class="tb" d="M42 30 Q38 14 51 12 Q63 13 61 24 L58 22 Q50 19 45 24 Z"/>`;
       return h;
     },
@@ -186,6 +187,35 @@
     // an amphibious tank: a boat-shaped hull on tracks, with a small turret
     amtrac: `<rect class="tt" x="10" y="70" width="80" height="18" rx="9"/>${[20, 32, 44, 56, 68, 80].map(x => `<circle class="tw2" cx="${x}" cy="79" r="5"/>`).join('')}
       <path d="M6 70 L12 52 H76 L96 62 L92 70 Z"/><path class="ts" d="M12 58 H80"/><path d="M34 52 L37 42 H58 L61 52 Z"/><rect class="ts" x="58" y="44.5" width="26" height="3.6" rx="1.5"/>`,
+  });
+  const TIRE3 = (x, y, r) => `<circle class="tt" cx="${x}" cy="${y}" r="${r}"/><circle class="tw2" cx="${x}" cy="${y}" r="${(r * .5).toFixed(1)}"/><circle class="th" cx="${x}" cy="${y}" r="${(r * .18).toFixed(1)}"/>`;
+  Object.assign(SVG, {
+    // a radar truck: a big curved radar dish on a mast
+    radar: `${TIRE3(24, 80, 9)}${TIRE3(50, 80, 9)}${TIRE3(76, 80, 9)}<path d="M10 76 V56 H66 V76 Z"/><path d="M66 76 V50 Q66 46 70 46 H82 L92 60 V76 Z"/><path class="tw" d="M72 50 H81 L88 60 H72 Z"/>
+      <rect class="ts" x="14" y="60" width="48" height="10" rx="2"/><path class="tl" d="M38 56 V34" style="stroke-width:3"/><path class="ts" d="M18 18 Q38 34 58 18 L56 14 Q38 28 20 14 Z"/><path class="tl" d="M38 26 V34 M28 22 L38 30 M48 22 L38 30"/>`,
+    // a missile launcher: a truck with a rack of missile tubes pointing up
+    sam: `${TIRE3(24, 80, 9)}${TIRE3(50, 80, 9)}${TIRE3(76, 80, 9)}<path d="M10 76 V58 H66 V76 Z"/><path d="M66 76 V50 Q66 46 70 46 H82 L92 60 V76 Z"/><path class="tw" d="M72 50 H81 L88 60 H72 Z"/>
+      <g transform="rotate(-32 30 56)"><rect class="ts" x="14" y="40" width="44" height="16" rx="2"/><path class="tl" d="M14 45.5 H58 M14 50.5 H58"/><circle class="tt" cx="58" cy="43" r="2"/><circle class="tt" cx="58" cy="48" r="2"/><circle class="tt" cx="58" cy="53" r="2"/></g>`,
+    // a slim attack helicopter: tandem cockpit, stub wings with rocket pods, a gun under the nose
+    apache: `<rect class="tt" x="50" y="19" width="3" height="8"/><path class="rot" d="M8 19.5 H94" style="stroke-width:2.6"/>
+      <path d="M30 40 L6 37 L6 41 L30 45 Z"/><path d="M6 37 L3 28 L7.5 28 L11 37 Z"/><circle class="prop" cx="5" cy="30" r="5"/>
+      <path d="M30 38 Q34 30 52 29 L70 31 Q84 34 88 42 Q87 48 78 49 L36 49 Q30 47 30 42 Z"/><path class="tw" d="M58 31 L70 32 L76 38 L58 38 Z"/><path class="tw" d="M70 33 Q80 35 84 41 L74 40 Z"/>
+      <rect class="ts" x="42" y="47" width="26" height="4" rx="1.5"/><rect class="tt" x="44" y="51" width="10" height="6" rx="3"/><rect class="tt" x="56" y="51" width="10" height="6" rx="3"/>
+      <path class="tt" d="M80 49 L86 55 L84 57 L78 51 Z"/><path class="tl" d="M40 49 L36 58 H62 M66 49 L70 58"/>`,
+    // a flak gun: twin barrels pointing up on a platform with a shield
+    flak: `<path class="ts" d="M10 88 H90 L84 78 H16 Z"/><path d="M30 78 L34 60 H66 L70 78 Z"/><path class="tt" d="M48 62 L86 28 L89 31 L52 66 Z"/><path class="tt" d="M44 64 L80 22 L83 25 L48 68 Z"/>
+      <path d="M36 70 L40 50 Q42 46 48 46 H54 L56 70 Z"/><circle class="tt" cx="50" cy="64" r="5"/>`,
+    // a mobile air defense vehicle: tracks, a turret with a radar and two short cannons
+    shorad: `<rect class="tt" x="10" y="70" width="80" height="18" rx="9"/>${[20, 32, 44, 56, 68, 80].map(x => `<circle class="tw2" cx="${x}" cy="79" r="5"/>`).join('')}
+      <path d="M6 70 L12 56 H80 L94 64 L92 70 Z"/><path d="M32 56 L36 42 H62 L66 56 Z"/><rect class="tt" x="60" y="44" width="24" height="3" rx="1"/><rect class="tt" x="60" y="50" width="24" height="3" rx="1"/>
+      <path class="tl" d="M44 42 V30"/><path class="ts" d="M36 30 H52 L50 24 H38 Z"/>`,
+    // a guerrilla fighter: a headscarf and a rifle
+    guer: soldier({ gear: 'bandana', weapon: 'rifle', back: '' }) + `<path class="tl" d="M40 36 L60 60" style="stroke:#3a2a1a;stroke-width:2.4"/>`,
+    // a rocket team: a launcher tube on the shoulder
+    rpg: soldier({ gear: 'bandana', weapon: '' }) + `<path class="tt" d="M24 34 L88 26 L89 30 L25 38 Z"/><path class="ts" d="M84 23 L96 21 L96 33 L85 32 Z"/><path d="M44 37 Q40 46 47 50 L58 44 L56 39 L49 42 Q49 39 48 37 Z"/><circle cx="57" cy="40" r="3" style="fill:${SK}"/>`,
+    // a gun truck: a pickup with a machine gun in the back
+    technical: `${TIRE3(26, 80, 10)}${TIRE3(74, 80, 10)}<path d="M8 74 V58 H52 V50 Q52 44 58 44 H70 L80 56 H90 Q94 56 94 62 V74 Z"/><path class="tw" d="M58 48 H68 L76 56 H58 Z"/>
+      <path class="ts" d="M12 62 H50 V70 H12 Z"/><path class="tt" d="M26 58 V36 M26 38 H50 V41.5 H32 L30 45 H26 Z"/><rect class="tt" x="30" y="34" width="8" height="5"/>`,
   });
   root.CVT_TROOPS = { SVG, soldier, prone };
 })(typeof window !== 'undefined' ? window : globalThis);
