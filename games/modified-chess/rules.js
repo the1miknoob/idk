@@ -423,7 +423,8 @@
       case 'p': {   // pawns march to the right; they attack diagonally forward
         const wall = g => g === 'rock' || isGas(g) || g === 'water';
         if (inside(x + 1, y) && !c[at(x + 1, y)] && !wall(ground(st, at(x + 1, y)))) {
-          out.push({ side: 'c', kind: 'move', from, to: at(x + 1, y) });
+          if (x + 1 === N - 1) for (const promo of ['q', 'r', 'b', 'n']) out.push({ side: 'c', kind: 'move', from, to: at(x + 1, y), promo });   // promotion: pick what it becomes
+          else out.push({ side: 'c', kind: 'move', from, to: at(x + 1, y) });
           if (x === 1 && !c[at(x + 2, y)] && ground(st, at(x + 1, y)) !== 'wire' && ground(st, at(x + 2, y)) !== 'wire' && !wall(ground(st, at(x + 2, y)))) out.push({ side: 'c', kind: 'move', from, to: at(x + 2, y) });
         }
         for (const dy of [-1, 1]) {
@@ -431,13 +432,39 @@
           const t = c[at(x + 1, y + dy)];
           if (t && t.s === 't') out.push({ side: 'c', kind: 'attack', from, to: at(x + 1, y + dy) });
         }
+        // en passant: an enemy unit just moved 2 or more squares straight down the board and stopped right beside this
+        // pawn, so it went through the square diagonally in front of it. The pawn steps into that square and hits it.
+        if (st.ep && st.turn === 'c') {
+          const [ex, ey] = xy(st.ep.target), t = c[st.ep.target];
+          if (ex === x && Math.abs(ey - y) === 1 && t && t.s === 't' && !c[st.ep.sq] && !wall(ground(st, st.ep.sq)) && ground(st, st.ep.sq) !== 'wire')
+            out.push({ side: 'c', kind: 'enpassant', from, to: st.ep.sq, hits: [st.ep.target] });
+        }
         break;
       }
       case 'n': [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(([dx, dy]) => add(x + dx, y + dy)); break;
       case 'b': slide(DIRS.diag); break;
       case 'r': slide(DIRS.orth); break;
       case 'q': slide(DIRS.all); break;
-      case 'k': DIRS.all.forEach(([dx, dy]) => add(x + dx, y + dy)); break;
+      case 'k': {
+        DIRS.all.forEach(([dx, dy]) => add(x + dx, y + dy));
+        // castling: the king and a rook that have never moved, nothing (and no mines, wire…) in between, and the king
+        // doesn't start on, pass over or land on a square the enemy can hit (that's this game's "check")
+        if (!u.moved && x === 0 && st.turn === 'c') {
+          let d = null;
+          for (const [ry, dir] of [[0, -1], [N - 1, 1]]) {
+            const r = c[at(0, ry)];
+            if (!r || r.s !== 'c' || r.t !== 'r' || r.moved) continue;
+            let clear = true;
+            for (let yy = y + dir; yy !== ry; yy += dir) if (c[at(0, yy)] || ground(st, at(0, yy))) clear = false;
+            const ky = y + 2 * dir;
+            if (!clear || ky < 0 || ky >= N) continue;
+            d = d || danger(st);
+            if ([y, y + dir, ky].some(yy => d.has(at(0, yy)))) continue;
+            out.push({ side: 'c', kind: 'castle', from, to: at(0, ky), rookFrom: at(0, ry), rookTo: at(0, y + dir) });
+          }
+        }
+        break;
+      }
     }
     return out;
   }
@@ -670,7 +697,19 @@
     let terrain = st.terrain;
     const dig = (i, g) => { if (terrain === st.terrain) terrain = terrain ? terrain.slice() : new Array(N * N).fill(''); terrain[i] = g; };   // (the ground changes)
     if (a.side === 'c') {
+      if (mover && (a.kind === 'move' || a.kind === 'castle' || a.kind === 'enpassant')) mover.moved = true;   // (for castling)
       if (a.kind === 'pass') { /* every piece is jammed */ } else
+      if (a.kind === 'castle') {   // the king moves 2 squares toward the rook, and the rook jumps over to the king's other side
+        cells[a.to] = mover; cells[a.from] = null;
+        cells[a.rookTo] = { ...cells[a.rookFrom], moved: true }; cells[a.rookFrom] = null;
+        ev.castled = true;
+      } else if (a.kind === 'enpassant') {   // the pawn steps into the square the unit went through, and hits it
+        const sq = a.hits[0], orig = cells[sq], tank = { ...orig };
+        tank.hp -= HIT.p;
+        if (tank.hp <= 0) { ev.destroyed.push({ sq, unit: orig }); for (const i of footOf(orig, sq)) cells[i] = null; }
+        else { ev.damaged.push({ sq, unit: tank, dmg: HIT.p }); for (const i of footOf(orig, sq)) cells[i] = tank; }
+        cells[a.to] = mover; cells[a.from] = null; ev.enpassant = true;
+      } else
       if (a.kind === 'attack') {
         const orig = cells[a.to], tank = { ...orig }, all = footOf(orig, a.to);
         const dmg = terrain && (terrain[a.to] === 'trench' || terrain[a.to] === 'rock') ? Math.max(1, HIT[mover.t] - 1) : HIT[mover.t];   // a unit in a trench or up on a rock takes 1 less
@@ -679,7 +718,7 @@
           ev.destroyed.push({ sq: a.to, unit: orig });
           for (const c of all) cells[c] = null;
           if (terrain && (terrain[a.to] === 'rock' || terrain[a.to] === 'water')) cells[a.from] = mover;   // (it can't climb up the rock or go into the water, so it stays where it was)
-          else { cells[a.to] = mover; cells[a.from] = null; }
+          else { mover.moved = true; cells[a.to] = mover; cells[a.from] = null; }
         } else {
           ev.damaged.push({ sq: a.to, unit: tank, dmg });
           for (const c of all) cells[c] = tank;
@@ -693,7 +732,7 @@
         if (g === 'wire') { ev.cut = true; dig(a.to, ''); }   // a pawn cuts the wire
       }
       const [tx] = xy(a.to);
-      if (a.kind !== 'pass' && mover.t === 'p' && cells[a.to] === mover && tx === N - 1) { mover.t = 'q'; ev.promoted = true; }
+      if (a.kind !== 'pass' && mover.t === 'p' && cells[a.to] === mover && tx === N - 1) { mover.t = a.promo || 'q'; ev.promoted = mover.t; }
       // gas clouds thin out
       if (terrain && terrain.some(isGas)) for (let i = 0; i < N * N; i++) if (isGas(terrain[i])) dig(i, terrain[i] === 'gas2' ? 'gas1' : '');
       // jammed pieces get their radios back after sitting out a turn
@@ -779,7 +818,13 @@
       const k = unitsOf(cells, 't').find(([, u]) => TANKS[u.k].slow);
       if (k && !(TANKS[k[1].k].rage && k[1].hp <= TANKS[k[1].k].hp * TANKS[k[1].k].rage)) { turn = 'c'; ev.again = true; }
     }
-    const next = { cells, turn, bonus, rest: rest || undefined, again: ev.again || undefined, terrain, ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null, army: st.army || 'tanks' };
+    // en passant: an enemy unit that just moved 2 or more squares straight down the board (toward the chess army)
+    let ep;
+    if (a.side === 't' && a.kind === 'move' && !a.tunnel && !mover.big) {
+      const [fx, fy] = xy(a.from), [tx, ty] = xy(a.to);
+      if (fy === ty && fx - tx >= 2 && tx + 1 < N) ep = { sq: at(tx + 1, ty), target: a.to };
+    }
+    const next = { cells, turn, bonus, rest: rest || undefined, again: ev.again || undefined, ep, terrain, ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null, army: st.army || 'tanks' };
     next.over = result(next);
     return { st: next, ev };
   }
@@ -929,6 +974,9 @@
     const score = a => {
       if (a.side === 't') { if (a.kind === 'repair') return 20; if (a.kind === 'turn') return 200 + VALUE[c[a.to].t]; if (a.kind === 'lay' || a.kind === 'jam' || a.kind === 'gas') return 5; if (a.kind === 'drop') return 40; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
       if (a.kind === 'attack') return 1000 + HIT[c[a.from].t] * 100 - VALUE[c[a.from].t] / 10;
+      if (a.kind === 'enpassant') return 1000 + HIT.p * 100;
+      if (a.promo) return a.promo === 'q' ? 900 : 50;
+      if (a.kind === 'castle') return 60;
       return 0;
     };
     return list.map(a => [score(a), a]).sort((p, q) => q[0] - p[0]).map(p => p[1]);
