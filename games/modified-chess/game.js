@@ -241,6 +241,20 @@
     amtrac1: { draw: 'amtrac', tb: '#5f6b48', ts: '#465036', tt: '#22261a', tw: '#bcd7e6', tw2: '#7b8270', mark: [50, 64, 8] },
     amtrac2: { draw: 'amtrac', tb: '#5f6b48', ts: '#465036', tt: '#22261a', tw: '#bcd7e6', tw2: '#7b8270', mark: [50, 64, 8] },
     support: { draw: 'destroyer', tb: '#7d858d', ts: '#5d656d', tt: '#2b2f33', tw: '#bcd7e6' },
+    // the air defense
+    radar: { draw: 'radar', tb: '#6b7a5a', ts: '#4f5a40', tt: '#22261a', tw: '#bcd7e6', tw2: '#7b8270' },
+    sam1: { draw: 'sam', tb: '#6b7a5a', ts: '#4f5a40', tt: '#22261a', tw: '#bcd7e6', tw2: '#7b8270', mark: [50, 72, 8] },
+    sam2: { draw: 'sam', tb: '#6b7a5a', ts: '#4f5a40', tt: '#22261a', tw: '#bcd7e6', tw2: '#7b8270', mark: [50, 72, 8] },
+    apache1: { draw: 'apache', tb: '#55604a', ts: '#424b3a', tt: '#1f241a', tw: '#a9cbe0', mark: [48, 42, 8] },
+    apache2: { draw: 'apache', tb: '#55604a', ts: '#424b3a', tt: '#1f241a', tw: '#a9cbe0', mark: [48, 42, 8] },
+    flak: { draw: 'flak', tb: '#6b7a5a', ts: '#4f5a40', tt: '#22261a', tw: '#bcd7e6' },
+    shorad: { draw: 'shorad', tb: '#6b7a5a', ts: '#4f5a40', tt: '#22261a', tw: '#bcd7e6', tw2: '#7b8270' },
+    // the guerrillas
+    guer1: { draw: 'guer', tb: '#6a5a3a', ts: '#4a4030', tt: '#22201a', tw: '#bcd7e6', mark: [50, 58.5, 8] },
+    guer2: { draw: 'guer', tb: '#6a5a3a', ts: '#4a4030', tt: '#22201a', tw: '#bcd7e6', mark: [50, 58.5, 8] },
+    guer3: { draw: 'guer', tb: '#6a5a3a', ts: '#4a4030', tt: '#22201a', tw: '#bcd7e6', mark: [50, 58.5, 8] },
+    rpg: { draw: 'rpg', tb: '#7a6a48', ts: '#4a4030', tt: '#22201a', tw: '#bcd7e6' },
+    technical: { draw: 'technical', tb: '#c9c3b0', ts: '#9a9484', tt: '#22201a', tw: '#bcd7e6', tw2: '#8a8676' },
     // the trenches (old-fashioned khaki)
     nest1: { draw: 'nest', tb: '#7b6a4a', ts: '#b99868', tt: '#2b241a', tw: '#d9cfa0', mark: [24, 86, 8] },
     nest2: { draw: 'nest', tb: '#7b6a4a', ts: '#b99868', tt: '#2b241a', tw: '#d9cfa0', mark: [24, 86, 8] },
@@ -300,6 +314,14 @@
       army: 'Landing force', your: 'Your landing force', comp: 'Computer landing force', pick: 'Pick one: sail, land marines, drive or fire.', gone: 'beaten back', move: 'moves',
       blurb: 'Landing craft full of marines and amphibious tanks are coming ashore, with a destroyer firing from the sea. Stop them on the beach!', goal: 'Beat back the landing!',
       chessSub: '16 pieces defending the beach.', enemySub: 'Storm the beach. Get the king!', tutKey: 'tutBeachDone' },
+    airdef: { title: 'Chess vs Air Defense', icon: '📡', one: 'unit', a: 'a unit', the: 'the air defense', many: 'units', Many: 'Units', are: 'is', win: 'wins', turn: 'The air defense\'s turn', count: 7, hpWord: 'armor',
+      army: 'Air defense', your: 'Your air defense', comp: 'Computer air defense', pick: 'Pick one unit: move it, or fire.', gone: 'knocked out', move: 'moves',
+      blurb: 'An air defense base: a radar, two guided-missile launchers that hit anything the radar can see, a flak gun, an AA vehicle and a squadron of attack helicopters.', goal: 'Knock out the air defense!',
+      chessSub: '16 pieces against missiles, radar and helicopters.', enemySub: 'Spot, lock on and fire. Get the king!', tutKey: 'tutAirDefDone' },
+    guerrilla: { title: 'Chess vs Guerrillas', icon: '🌴', one: 'fighter', a: 'a fighter', the: 'the guerrillas', many: 'fighters', Many: 'Fighters', are: 'are', win: 'win', turn: 'Guerrillas\' turn', count: 7, hpWord: 'health',
+      army: 'Guerrillas', your: 'Your guerrillas', comp: 'Computer guerrillas', pick: 'Pick one fighter: sneak, use a tunnel, or ambush.', gone: 'caught', move: 'sneaks',
+      blurb: 'Guerrilla fighters hide in the jungle, where you can\'t see them until one of your pieces is right next to them, and they pop out of tunnels to ambush you.', goal: 'Catch every guerrilla!',
+      chessSub: '16 pieces against fighters hiding in the jungle.', enemySub: 'Hide, tunnel and ambush. Get the king!', tutKey: 'tutGuerDone' },
     night: { title: 'Chess vs Night Raid', icon: '🌙', one: 'raider', a: 'a raider', the: 'the raiders', many: 'raiders', Many: 'Raiders', are: 'are', win: 'win', turn: 'Raiders\' turn', count: 7, hpWord: 'health',
       army: 'Night raiders', your: 'Your raiders', comp: 'Computer raiders', pick: 'Pick one raider: sneak, or attack.', gone: 'caught', move: 'sneaks',
       blurb: 'A battle at night: special forces with night-vision goggles sneak through the dark. You can only see 2 squares around your own pieces, so watch for shots from the shadows.', goal: 'Catch every raider!',
@@ -381,7 +403,7 @@
     for (const [id, el] of unitEls) if (!seen.has(id)) { el.remove(); unitEls.delete(id); }
   }
   // the squares a loaded tank or aircraft can hit right now (empty squares too), for the red danger zones
-  const dangerSquares = () => R.danger(st);
+  const dangerSquares = () => R.danger(st.terrain && st.terrain.includes('jungle') ? { ...st, cells: st.cells.map((u, i) => u && u.s === 't' && jungleHidden(i) ? null : u) } : st);   // (hidden guerrillas don't give themselves away)
   // Chess vs Night Raid: the chess army only sees 2 squares around its own pieces (the raiders see everything).
   // (Only on the page, for the person commanding the chess army: the rules and the computer don't change.)
   function seenSquares() {
@@ -396,6 +418,18 @@
   }
   let seen = null;
   const dark = i => !!seen && !seen.has(i);
+  // Chess vs Guerrillas: a unit in the jungle is hidden from the chess army until one of its pieces is right next to it
+  function jungleHidden(i) {
+    if (!st.terrain || st.terrain[i] !== 'jungle' || st.over || (!tut && S.side === 't')) return false;
+    const [x, y] = R.xy(i);
+    for (let tx = x - 1; tx <= x + 1; tx++) for (let ty = y - 1; ty <= y + 1; ty++) {
+      if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+      const v = st.cells[R.at(tx, ty)];
+      if (v && v.s === 'c') return false;
+    }
+    return true;
+  }
+  const veiled = i => dark(i) || (!!st.cells[i] && st.cells[i].s === 't' && jungleHidden(i));   // an enemy you can't see
   // the ground (mines, barbed wire, trenches). Hidden mines only show for the person commanding the engineers (faded).
   const ground = i => R.ground(st, i);
   const showHidden = () => tut ? !!TUT[tut.i].showMines : S.side === 't';
@@ -403,7 +437,7 @@
     drawUnits();
     seen = seenSquares();
     $('board').classList.toggle('night', !!R.ARMIES[st.army || 'tanks'].night);
-    for (const [, el] of unitEls) el.classList.toggle('hidden', el.classList.contains('tank') && dark(+el.dataset.sq));
+    for (const [, el] of unitEls) el.classList.toggle('hidden', el.classList.contains('tank') && veiled(+el.dataset.sq));
     const danger = new Set([...((tut ? TUT[tut.i].danger !== false : S.danger && S.side !== 't') && !st.over ? dangerSquares() : [])].filter(i => !dark(i)));
     const glow = new Set(tut && TUT[tut.i].glow && (!tut.ok || TUT[tut.i].wait === 'next') ? TUT[tut.i].glow.map(([x, y]) => P(x, y)) : []);
     // chess pieces that can hit a tank right now (shown to the tank commander)
@@ -425,16 +459,18 @@
       sq.classList.toggle('g-trench', g === 'trench');
       sq.classList.toggle('g-rock', g === 'rock');
       sq.classList.toggle('g-water', g === 'water');
+      sq.classList.toggle('g-jungle', g === 'jungle');
+      sq.classList.toggle('g-tunnel', g === 'tunnel');
       sq.classList.toggle('g-sand', g === 'sand');
       const cl = cloudEls[i];
       cl.classList.toggle('gas', R.isGas(g)); cl.classList.toggle('thin', g === 'gas1');
     });
-    for (const [, el] of unitEls) el.classList.toggle('threat', threatened.has(+el.dataset.sq) || (st.cells[+el.dataset.sq] && st.cells[+el.dataset.sq].big && R.footOf(st.cells[+el.dataset.sq]).some(c => threatened.has(c))));
+    for (const [, el] of unitEls) el.classList.toggle('threat', !!(threatened.has(+el.dataset.sq) || (st.cells[+el.dataset.sq] && st.cells[+el.dataset.sq].big && R.footOf(st.cells[+el.dataset.sq]).some(c => threatened.has(c)))));   // (!! so it's never left undefined, which would flip it)
     [...clicks.children].forEach(b => {
       const i = +b.dataset.i;
       const here = acts.filter(x => (x.to === i && !x.marks) || (x.hits && x.hits.includes(i)) || (x.marks && x.marks.includes(i))), a = here.find(x => x.kind === 'fire') || here[0];
-      b.className = (!a ? '' : a.kind === 'lay' || a.kind === 'drop' ? 'dot lay' + (a.kind === 'drop' ? ' drop' : '') : a.kind === 'jam' ? 'hit jam' : a.kind === 'move' || dark(i) ? 'dot' + (a.side === 'c' && ground(i) === 'smine' ? ' boom' : '') : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
-      const u = dark(i) ? null : st.cells[i], { col, row } = toScreen(i);
+      b.className = (!a ? '' : a.kind === 'lay' || a.kind === 'drop' ? 'dot lay' + (a.kind === 'drop' ? ' drop' : '') : a.kind === 'jam' ? 'hit jam' : a.kind === 'move' || veiled(i) ? 'dot' + (a.side === 'c' && ground(i) === 'smine' ? ' boom' : '') : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
+      const u = veiled(i) ? null : st.cells[i], { col, row } = toScreen(i);
       b.setAttribute('aria-label', `Row ${N - row}, column ${col + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : 'attack') + ')' : ''}`);
     });
     drawArmies();
@@ -494,6 +530,8 @@
     smine: ['💣 Mine', 'A piece that stops here is blown up, and the mine with it. Moving over it is fine. Enemy units can\'t step here (except the bulldozer, which clears it).'],
     mine: ['💣 Hidden mine', 'The chess army can\'t see this mine until one of its pieces is right next to it. A piece that stops here is blown up.'],
     wire: ['🧷 Barbed wire', 'Chess pieces can\'t cross it. A pawn marching straight into it cuts it, and knights can jump over it. Tanks and the bulldozer crush it.'],
+    jungle: ['🌴 Jungle', 'Guerrillas hiding in the jungle are invisible until one of your pieces is right next to them. Your pieces can move through it.'],
+    tunnel: ['🕳️ Tunnel entrance', 'A guerrilla standing here can pop out of any other tunnel entrance in one move. Stand a piece on an entrance to block it.'],
     water: ['🌊 Sea', 'Chess pieces can\'t go into the water, but they can hit a ship across it and stay on the shore. A submarine can only be hit from right next to it.'],
     sand: ['🏖️ Beach', 'Sand: anyone can walk here. Marines land here from the landing craft.'],
     rock: ['⛰️ Rocks', 'Chess pieces can\'t climb onto rocks or move through them, and rocks block straight shots. Alpine troops climb right up: you can still hit a unit up there from next to the rock (for 1 less), but your piece stays where it is.'],
@@ -504,7 +542,7 @@
   let groundSq = -1;   // an empty square with something on the ground, that was tapped
   function drawInfo() {
     const u = sel >= 0 ? st.cells[sel] : null;
-    const g = groundSq >= 0 && !st.cells[groundSq] ? ground(groundSq) : '';
+    const g = groundSq >= 0 && (!st.cells[groundSq] || veiled(groundSq)) ? ground(groundSq) : '';
     if (!u && g && GROUND[g] && (g !== 'mine' || showHidden())) {
       $('info').innerHTML = `<div class="pic"><div class="gpic g-${g === 'smine' ? 'mine' : R.isGas(g) ? 'gas' : g}"></div></div><div><h3>${GROUND[g][0]}</h3><p>${GROUND[g][1]}</p></div>`;
       return;
@@ -528,11 +566,14 @@
       stats.push(angry(u) ? '😡 angry: no more resting' : '😮‍💨 slow: you move twice');
     } else {
       stats.push(T.foot ? `❤️ ${u.hp}/${T.hp} health` : `🛡️ ${u.hp}/${T.hp} armor`, T.fly ? `✈️ flies ${T.move}, over everything` : T.naval ? `⚓ sails ${T.move}` : T.foot ? `🥾 moves ${T.move}` : `🛞 drives ${T.move}`);
-      if (T.spot) stats.push(`📻 spots ${T.spot} squares around it`);
+      if (T.spot && T.gun) stats.push(`📻 spots ${T.spot} squares around it`);
+      if (T.spot && !T.gun && T.foot) stats.push(`📻 spots ${T.spot} squares around it`);
       if (T.gun && T.gun.spotted) stats.push('🎯 fires at whatever the observers see');
       if (T.gun && T.gun.splash) stats.push('🧨 the blast hits pieces next to the target');
       if (T.special && T.special.kind === 'jam') stats.push('📡 jams a piece 3 squares away');
       if (T.climb) stats.push('🧗 climbs rocks');
+      if (T.tunnel) stats.push('🕳️ uses the tunnels');
+      if (T.spot && !T.gun && !T.foot) stats.push(`📡 sees ${T.spot} squares around it`);
       if (T.naval) stats.push(T.sub ? '🫧 underwater: hit it from right next to it' : '🌊 stays at sea');
       if (T.amphib) stats.push('🌊 swims and drives');
       if (T.gasproof) stats.push('😷 walks through gas');
@@ -800,6 +841,7 @@
       if (fo) { ping(fo[0]); setTimeout(() => ping(fo[0]), 180); sound('radio'); await wait(420); }
     }
     const c = center(a.from);
+    if (T.fx === 'missile') { await rockets(a.from, a.to, false); return; }   // a guided missile
     flash(c.x - c.s * .3, c.y - c.s * .25, c.s * .8); sound(T.gun.spotted ? 'cannon' : 'thump');
     await wait(240);
     await bombFall(a.to);
@@ -991,7 +1033,8 @@
       else sound('tank');   // (it lands, and stomps, once it has moved: see below)
     } else if (a.kind === 'fire' && R.TANKS[u.k].fx) {   // soldiers and their guns
       const F = R.TANKS[u.k].fx;
-      if (F === 'drop') await artillery(a, u);
+      if (F === 'drop' || F === 'missile') await artillery(a, u);
+      else if (F === 'hrockets') await rockets(a.from, a.to, true);
       else if (F === 'snipe') await snipe(a.from, a.to);
       else if (F === 'burst') { await burst(a.from, a.hits[a.hits.length - 1]); for (const h of a.hits.slice(0, -1)) explode(h, false, true); }
       else if (F === 'blast') await lunge(a.from, a.to, async () => { sound('boom'); a.hits.forEach((h, k) => explode(h, k === 0, true)); shakeBoard(); await wait(120); });
@@ -1023,6 +1066,7 @@
     if (a.kind === 'crush') { setTimeout(() => { explode(a.to, false, true); sound('crunch'); }, 260); }
     if (u.big && (a.kind === 'stomp' || a.kind === 'move')) setTimeout(() => stompLanding(a, ev), 380);
     if (ev.mine) setTimeout(() => { explode(ev.mine.sq, true, false); sound('boom'); }, 200);
+    if (a.tunnel) { const el = unitEls.get(u.id); if (el) { el.style.opacity = 0; setTimeout(() => { el.style.opacity = ''; dust(a.to); }, 450); } dust(a.from); sound('whoosh'); addLog(`🕳️ ${R.TANKS[u.k].name} went into a tunnel and popped out somewhere else!`, 't'); }
     if (ev.cut) sound('snip');
     if (ev.cleared === 'mine') setTimeout(() => { explodeSmall(a.to); sound('boom'); }, 300);
     if (ev.spotted) setTimeout(() => { ev.spotted.forEach(ping); sound('radio'); }, 250);
@@ -1446,7 +1490,43 @@
     { title: 'You\'re ready!', setup: 'start', wait: 'done',
       text: 'Sink the landing craft before they unload, catch the marines on the beach, and watch out for the amphibious tanks and the destroyer\'s shells. Good luck!' },
   ];
-  const TUTS = { navy: TUT_NAVY, beach: TUT_BEACH, mountain: TUT_MTN, gas: TUT_GAS, drones: TUT_DRONES, para: TUT_PARA, tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT, engineers: TUT_ENG, trenches: TUT_TRENCH };
+  const TUT_AIRDEF = [
+    { title: 'Chess vs Air Defense', setup: 'start', wait: 'next',
+      text: 'An air defense base: a radar, missile launchers, a flak gun, an AA vehicle and attack helicopters. Knock them all out to win. They win if they get your king.' },
+    { title: 'Radar lock', setup: { c: [[0, 6, 'k'], [5, 2, 'n'], [1, 1, 'p']], t: [[7, 3, 'radar'], [7, 7, 'sam1']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(7, 7) && a.kind === 'fire',
+      text: 'The radar sees everything 2 squares around it (the red squares), and a missile launcher can hit anything the radar sees, anywhere on the board. Watch…',
+      after: 'Locked on and hit! A missile launcher needs 2 turns to reload.' },
+    { title: 'Blind the missiles', setup: { c: [[0, 4, 'k'], [3, 0, 'b']], t: [[6, 3, 'radar'], [7, 7, 'sam1'], [7, 0, 'sam2', 2, 1]] },
+      wait: 'act', glow: [[3, 0], [6, 3]], allow: a => a.from === P(3, 0) && a.to === P(6, 3),
+      text: 'Knock out the radar and the missiles can\'t see anything! Tap the bishop, then the radar.',
+      after: 'Radar down! The red squares are gone: the missiles are blind.' },
+    { title: 'Attack helicopters', setup: { c: [[0, 6, 'k'], [2, 3, 'r']], t: [[4, 3, 'apache1'], [7, 0, 'radar']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(4, 3) && a.kind === 'fire',
+      text: 'Attack helicopters fly over everything and fire rockets 2 squares in any straight line. Watch…',
+      after: 'Helicopters have 2 armor: a rook or the queen can bring one down in one hit.' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Stay away from the radar\'s red squares, knock out the radar to blind the missiles, and bring down the helicopters. Good luck!' },
+  ];
+  const TUT_GUER = [
+    { title: 'Chess vs Guerrillas', setup: 'start', wait: 'next',
+      text: 'Guerrillas hide in the jungle. You can\'t see one until one of your pieces is right next to it. Catch them all to win. They win if they get your king.' },
+    { title: 'Ambush!', setup: { c: [[0, 6, 'k'], [2, 3, 'n'], [1, 1, 'p']], t: [[4, 3, 'guer1'], [7, 7, 'technical']], g: [[4, 3, 'jungle'], [4, 4, 'jungle'], [5, 3, 'jungle']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(4, 3) && a.kind === 'fire',
+      text: 'Something is hiding in the jungle… Watch your knight.',
+      after: 'An ambush! A guerrilla was hiding right there.' },
+    { title: 'Search the jungle', setup: { c: [[0, 4, 'k'], [2, 1, 'p'], [1, 6, 'p']], t: [[4, 1, 'guer2'], [7, 7, 'technical']], g: [[4, 1, 'jungle'], [4, 2, 'jungle'], [5, 1, 'jungle']] },
+      wait: 'act', glow: [[2, 1], [3, 1]], allow: a => a.from === P(2, 1) && a.to === P(3, 1),
+      text: 'Move your pawn up, right next to the jungle, to see what\'s hiding there.',
+      after: 'Found one!' },
+    { title: 'Tunnels', setup: { c: [[0, 4, 'k'], [1, 1, 'p']], t: [[6, 1, 'guer3'], [7, 7, 'technical']], g: [[6, 1, 'tunnel'], [3, 6, 'tunnel']], turn: 't' },
+      wait: 'auto', auto: a => a.from === P(6, 1) && a.tunnel,
+      text: 'A guerrilla standing on a tunnel entrance can pop out of any other one. Watch…',
+      after: 'It popped out right near your pieces! Stand a piece on a tunnel entrance to block it.' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Move carefully through the jungle, check it with pawns first, block the tunnels and catch every guerrilla. Good luck!' },
+  ];
+  const TUTS = { airdef: TUT_AIRDEF, guerrilla: TUT_GUER, navy: TUT_NAVY, beach: TUT_BEACH, mountain: TUT_MTN, gas: TUT_GAS, drones: TUT_DRONES, para: TUT_PARA, tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU, artillery: TUT_ART, night: TUT_NIGHT, engineers: TUT_ENG, trenches: TUT_TRENCH };
   let TUT = TUT_TANKS;
   let tut = null;   // { i, ok, msg } while the tutorial runs
   function makePos(spec) {
@@ -1563,7 +1643,7 @@
     const options = acts.filter(a => (a.to === i && !a.marks) || (a.hits && a.hits.includes(i)) || (a.marks && a.marks.includes(i))).sort((p, q) => (q.kind === 'fire') - (p.kind === 'fire'));
     if (sel >= 0 && options.length > 1) { askChoice(options, i); return; }
     if (sel >= 0 && options.length) { perform(options[0]); return; }
-    const u = dark(i) ? null : st.cells[i];   // (you can't see what's in the dark)
+    const u = veiled(i) ? null : st.cells[i];   // (you can't see what's in the dark, or hiding in the jungle)
     if (u && u.s === st.turn && i !== sel) { sel = i; acts = R.actionsFrom(st, i); if (tut) acts = acts.filter(TUT[tut.i].allow || (() => false)); GS.sfx('click'); }
     else if (u && u.s !== st.turn) { sel = i; acts = []; }   // look at an enemy unit
     else { sel = -1; acts = []; }
