@@ -1,8 +1,7 @@
-// Modified Chess: the drawings of the soldiers, their gear, vehicles and ships (for every mode with soldiers: the
-// artillery, the night raiders, the engineers, the trenches, the drones, the paratroopers, the mountain troops, the
-// chemical troops, the navy, the beach landing, the air defense and the guerrillas). Side view, facing right (the page
-// flips them to face the chess army), on a 100×100 square. Colors come from each unit's look in game.js: --tb uniform
-// or paint, --ts darker cloth, --tt dark gear, boots and tires, --tw lenses and windows, --tw2 wheel hubs.
+// Modified Chess: the drawings of the soldiers, their gear, vehicles, ships, spies and bugs (for every mode except
+// tanks, aircraft and the Kaiju, which are in game.js). Side view, facing right (the page flips them to face the chess
+// army), on a 100×100 square. Colors come from each unit's look in game.js: --tb uniform or paint, --ts darker cloth,
+// --tt dark gear, boots and tires, --tw lenses, windows and glowing bits, --tw2 wheel hubs.
 (function (root) {
   'use strict';
   const SK = '#e2b48c';
@@ -21,6 +20,7 @@
       if (gear === 'wool') h += `<path class="ts" d="M42 22 Q41 12 51 12 Q60 12 60 22 Z"/><circle class="tw" cx="51" cy="11" r="3"/><path class="tl" d="M42 20 H60"/>`;
       if (gear === 'gasmask') h += `<path class="ts" d="M41 26 Q40 13 51 13 Q61 13 62 25 L63 26 H40 Z"/><path class="tt" d="M47 22 Q52 19 60 21 L61 31 Q56 35 49 32 Z"/><circle class="tw" cx="57" cy="24" r="2.4"/><rect class="tt" x="56" y="30" width="8" height="7" rx="2"/>`;
       if (gear === 'bandana') h += `<path class="tb" d="M42 22 Q42 13 51 13 Q60 13 60 21 L60 23 H42 Z"/><path class="tb" d="M42 20 L35 26 L38 28 L43 23 Z"/>`;
+      if (gear === 'fedora') h += `<path class="tt" d="M38 22 Q51 25 64 22 L62 20 H58 Q58 12 51 12 Q44 12 44 20 H40 Z"/><rect class="ts" x="44" y="17.5" width="14" height="2.5"/><path class="tt" d="M50 24 H60 V27 H50 Z"/>`;
       if (gear === 'hood') h += `<path class="tb" d="M42 30 Q38 14 51 12 Q63 13 61 24 L58 22 Q50 19 45 24 Z"/>`;
       return h;
     },
@@ -216,6 +216,35 @@
     // a gun truck: a pickup with a machine gun in the back
     technical: `${TIRE3(26, 80, 10)}${TIRE3(74, 80, 10)}<path d="M8 74 V58 H52 V50 Q52 44 58 44 H70 L80 56 H90 Q94 56 94 62 V74 Z"/><path class="tw" d="M58 48 H68 L76 56 H58 Z"/>
       <path class="ts" d="M12 62 H50 V70 H12 Z"/><path class="tt" d="M26 58 V36 M26 38 H50 V41.5 H32 L30 45 H26 Z"/><rect class="tt" x="30" y="34" width="8" height="5"/>`,
+  });
+  const TIRE4 = (x, y, r) => `<circle class="tt" cx="${x}" cy="${y}" r="${r}"/><circle class="tw2" cx="${x}" cy="${y}" r="${(r * .5).toFixed(1)}"/><circle class="th" cx="${x}" cy="${y}" r="${(r * .18).toFixed(1)}"/>`;
+  Object.assign(SVG, {
+    // a spy: a fedora, dark glasses and a long coat with the collar up
+    spy: `<path class="ts" d="M36 40 L32 86 H68 L64 40 Z"/><path class="tt" d="M36 86 H48 V90 H36 Z M52 86 H64 V90 H52 Z"/>` + `<path d="M37 41 Q38 34 46 33 H55 Q62 34 63 41 L66 84 H34 Z"/><path class="tl" d="M50 34 V84 M43 34 L50 46 L57 34"/><path class="ts" d="M40 36 L44 30 L50 40 Z M60 36 L56 30 L50 40 Z"/>` +
+      `<circle cx="51" cy="25" r="8" style="fill:${SK}"/><path class="tt" d="M38 22 Q51 25 64 22 L62 20 H58 Q58 12 51 12 Q44 12 44 20 H40 Z"/><rect class="ts" x="44" y="17.5" width="14" height="2.5"/><path class="tt" d="M50 24 H60 V27 H50 Z"/>
+      <path d="M60 48 Q68 52 70 60 L66 62 Q62 56 58 54 Z"/><rect class="tt" x="64" y="58" width="9" height="5" rx="1"/>`,
+    // the spymaster: a suit, a tie, a briefcase
+    spymaster: `<path class="tt" d="M38 62 L36 86 H48 L50 70 L52 86 H64 L62 62 Z"/><path class="tt" d="M35 86 H48 V91 H35 Z M52 86 H65 V91 H52 Z"/>` +
+      `<path d="M37 41 Q38 34 46 33 H55 Q62 34 63 41 L62 64 H38 Z"/><path style="fill:#f1efe4" d="M46 33 L50 44 L54 33 Z"/><path style="fill:#c9372c" d="M49 35 H51 L52 46 L50 49 L48 46 Z"/>` +
+      `<circle cx="51" cy="25" r="8" style="fill:${SK}"/><path class="tt" d="M43 22 Q42 15 51 15 Q59 15 60 22 Q56 19 51 19 Q46 19 43 22 Z"/><rect class="ts" x="62" y="58" width="16" height="12" rx="2"/><path class="tl" d="M66 58 V55 H74 V58"/>`,
+    // a spy car: a long, low sports car
+    spycar: `${TIRE4(24, 78, 9)}${TIRE4(76, 78, 9)}<path d="M4 74 Q4 64 14 62 L34 60 Q42 48 56 48 Q68 48 76 58 L92 62 Q98 64 98 72 V74 Z"/><path class="tw" d="M40 60 Q46 52 56 52 Q64 52 70 58 Z"/>
+      <path class="ts" d="M8 68 H94"/><rect class="tw" x="92" y="64" width="5" height="4" rx="1"/><rect class="tt" x="86" y="70" width="10" height="2" rx="1"/>`,
+    // the brood mother: a huge bug with a fat egg sac
+    brood: `<path class="ts" d="M6 62 Q4 40 26 38 Q44 36 50 50 Q52 66 34 74 Q14 80 6 62 Z"/><path class="tl" d="M14 48 Q24 46 30 54 M12 60 Q24 58 32 66"/>
+      <g class="tl" style="stroke-width:3"><path d="M44 66 L36 86 M52 68 L50 90 M62 68 L66 90 M70 64 L80 84"/></g>
+      <path d="M40 50 Q46 34 66 34 Q86 36 90 52 Q90 66 70 70 L52 70 Q40 64 40 50 Z"/><circle class="tw" cx="80" cy="46" r="4"/><circle class="tw" cx="72" cy="42" r="3"/>
+      <path class="tt" d="M88 54 L98 52 L96 58 Z M86 60 L96 64 L90 66 Z"/>`,
+    // a crawler: a fast, low bug with pincers
+    crawler: `<g class="tl" style="stroke-width:2.6"><path d="M30 66 L18 84 M40 68 L34 88 M56 68 L60 88 M66 66 L76 84"/></g>
+      <path d="M14 62 Q14 48 34 46 L60 46 Q80 48 82 60 Q80 72 60 72 L34 72 Q14 72 14 62 Z"/><path class="ts" d="M30 48 Q40 56 30 70 M46 46 Q56 58 46 72"/>
+      <circle class="tw" cx="74" cy="54" r="3.4"/><path class="tt" d="M80 58 Q92 52 96 58 Q90 58 86 62 Z M80 64 Q92 68 96 64 Q90 62 86 60 Z"/>`,
+    // a spitter: a bug with a swollen acid sac and a long neck
+    spitter: `<g class="tl" style="stroke-width:2.6"><path d="M32 70 L24 88 M44 72 L42 90 M56 72 L60 90"/></g><ellipse class="tw" cx="34" cy="56" rx="20" ry="16"/>
+      <path d="M44 60 Q50 50 60 46 L70 40 Q80 36 84 44 Q84 52 76 54 L62 62 Q52 70 44 66 Z"/><circle class="tt" cx="76" cy="44" r="3"/><path class="tt" d="M84 46 L94 44 L92 50 Z"/>
+      <path class="tl" d="M24 50 Q30 46 36 50 M26 60 Q34 56 42 60" style="stroke:#3a6a14"/>`,
+    // a grub: a fat, curled larva
+    grub: `<path d="M20 74 Q12 60 24 52 Q38 44 56 48 Q76 52 80 66 Q82 80 66 82 L32 82 Q22 82 20 74 Z"/><path class="tl" d="M34 50 Q38 66 34 80 M48 48 Q52 66 48 82 M62 52 Q66 68 62 82"/><circle class="tt" cx="74" cy="62" r="3"/>`,
   });
   root.CVT_TROOPS = { SVG, soldier, prone };
 })(typeof window !== 'undefined' ? window : globalThis);
