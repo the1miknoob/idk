@@ -188,6 +188,40 @@
       about: 'Gas masks and suits: walks right through gas clouds. Shoots 2 squares in any straight line. Reloads for 1 turn.' },
     cbrnv: { name: 'CBRN vehicle', what: 'Sealed armored car', gasproof: true, hp: 3, move: 2, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'shot',
       about: 'Sealed against gas: drives right through the clouds. Its machine gun shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+
+    // ✏️ EDIT: the navy (Chess vs Navy). The top half of the board is sea. naval: moves only on water; sub: hides
+    //   underwater, so it can only be hit from right next to it. Chess pieces can't go into the water, but they can hit a
+    //   ship across it (and stay on the shore).
+    battleship: { name: 'Battleship', what: 'Big gun warship', naval: true, hp: 4, move: 1, gun: { dirs: 'orth', range: 4 }, reload: 3, mark: '', fx: 'shell', verb: 'shelled',
+      about: 'Huge guns: shoots 4 squares along rows and columns (the first piece in the way). 4 armor. Reloads for 3 turns.' },
+    destroyer1: { name: 'Destroyer 1', what: 'Fast warship', naval: true, hp: 2, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '1', fx: 'shell', verb: 'shot',
+      about: 'Sails 2 squares. Shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    destroyer2: { name: 'Destroyer 2', what: 'Fast warship', naval: true, hp: 2, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '2', fx: 'shell', verb: 'shot',
+      about: 'Sails 2 squares. Shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    sub1: { name: 'Submarine 1', what: 'Submarine', naval: true, sub: true, hp: 1, move: 2, gun: { dirs: 'fwd', range: 4, pierce: 1 }, reload: 3, mark: '1', fx: 'torpedo', verb: 'torpedoed',
+      about: 'Hides underwater: you can only hit it from right next to it. Fires a torpedo straight ahead (down the board), up to 4 squares. Reloads for 3 turns.' },
+    sub2: { name: 'Submarine 2', what: 'Submarine', naval: true, sub: true, hp: 1, move: 2, gun: { dirs: 'fwd', range: 4, pierce: 1 }, reload: 3, mark: '2', fx: 'torpedo', verb: 'torpedoed',
+      about: 'Hides underwater: you can only hit it from right next to it. Fires a torpedo straight ahead (down the board), up to 4 squares. Reloads for 3 turns.' },
+    carrier: { name: 'Aircraft carrier', what: 'Carrier', naval: true, hp: 4, move: 1, special: { kind: 'drop', cargo: 2, unit: 'jet' }, reload: 0, mark: '',
+      about: 'Carries 2 jets and launches one onto an empty square right next to it. 4 armor, but no guns of its own.' },
+    jet: { name: 'Navy jet', what: 'Jet fighter', hp: 1, move: 3, fly: true, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'strafed',
+      about: 'Launched from the carrier. Flies 3 squares over everything, and its guns shoot 2 squares in any straight line. Reloads for 1 turn.' },
+    gunboat: { name: 'Gunboat', what: 'Fast patrol boat', naval: true, hp: 1, move: 3, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'shot',
+      about: 'The fastest boat: sails 3 squares. Shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+
+    // ✏️ EDIT: the beach landing (Chess vs Beach Landing). amphib: goes on water and land.
+    lcvp1: { name: 'Landing craft 1', what: 'Landing boat', naval: true, hp: 2, move: 2, special: { kind: 'drop', cargo: 3, unit: 'marine' }, reload: 0, mark: '1',
+      about: 'Carries 3 marines. Sails 2 squares and lets one off onto the land right next to it. Sink it and the marines still aboard are lost.' },
+    lcvp2: { name: 'Landing craft 2', what: 'Landing boat', naval: true, hp: 2, move: 2, special: { kind: 'drop', cargo: 3, unit: 'marine' }, reload: 0, mark: '2',
+      about: 'Carries 3 marines. Sails 2 squares and lets one off onto the land right next to it. Sink it and the marines still aboard are lost.' },
+    marine: { name: 'Marines', what: 'Marine squad', foot: true, hp: 1, move: 1, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '', fx: 'snipe', verb: 'shot',
+      about: 'Storms the beach from a landing craft and shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    amtrac1: { name: 'Amphibious tank 1', what: 'Swimming tank', amphib: true, hp: 3, move: 1, crush: true, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '1', fx: 'shell', verb: 'shot',
+      about: 'Swims through the water and drives up the beach. Runs over pawns. Shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+    amtrac2: { name: 'Amphibious tank 2', what: 'Swimming tank', amphib: true, hp: 3, move: 1, crush: true, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '2', fx: 'shell', verb: 'shot',
+      about: 'Swims through the water and drives up the beach. Runs over pawns. Shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+    support: { name: 'Support destroyer', what: 'Warship', naval: true, hp: 3, move: 1, gun: { dirs: 'all', min: 2, range: 5, indirect: true }, reload: 2, mark: '', fx: 'drop', verb: 'shelled',
+      about: 'Stays out at sea and lobs shells over everything, 2 to 5 squares away in a straight line. Reloads for 2 turns.' },
   };
   const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
   // ✏️ EDIT: the enemy armies you can fight (their units, top to bottom along the right edge)
@@ -212,6 +246,12 @@
       place: [['alp1', 6, 2], ['alp2', 5, 0], ['alp3', 5, 7], ['msniper', 5, 3], ['sapper', 6, 5], ['mgun', 7, 3], ['skier', 7, 4]],
       terrain: [[6, 2], [5, 0], [5, 7], [5, 3], [6, 5], [5, 4], [4, 1], [4, 6], [6, 7], [7, 0]].map(([x, y]) => [x, y, 'rock']) },
     gas: { rows: ['cm1', 'haz1', 'cbrnv', 'mg', 'haz2', 'haz3', 'cm2'], name: 'the chemical troops', one: 'unit', army: 'The chemical troops', allGone: 'Every chemical unit is knocked out' },
+    navy: { rows: ['destroyer1', 'sub1', 'battleship', 'carrier', 'sub2', 'gunboat', 'destroyer2', 'jet'], name: 'the navy', one: 'ship', army: 'The navy', allGone: 'The whole fleet is sunk',
+      place: [['destroyer1', 4, 1], ['gunboat', 4, 6], ['sub1', 5, 3], ['sub2', 5, 5], ['battleship', 6, 4], ['carrier', 7, 2], ['destroyer2', 6, 0]],
+      terrain: [4, 5, 6, 7].flatMap(x => [0, 1, 2, 3, 4, 5, 6, 7].map(y => [x, y, 'water'])) },
+    beach: { rows: ['lcvp1', 'amtrac1', 'support', 'amtrac2', 'lcvp2', 'marine'], name: 'the landing force', one: 'unit', army: 'The landing force', allGone: 'The landing is beaten back',
+      place: [['lcvp1', 6, 1], ['amtrac1', 6, 3], ['amtrac2', 6, 5], ['lcvp2', 6, 6], ['support', 7, 4]],
+      terrain: [6, 7].flatMap(x => [0, 1, 2, 3, 4, 5, 6, 7].map(y => [x, y, 'water'])).concat([0, 1, 2, 3, 4, 5, 6, 7].map(y => [5, y, 'sand'])) },
     night: { rows: ['lead', 'op1', 'op2', 'op3', 'nsniper', 'breacher', 'k9'], night: true, name: 'the raiders', one: 'raider', army: 'The night raiders', allGone: 'Every raider is caught',
       place: [['nsniper', 7, 0], ['op1', 7, 2], ['lead', 7, 3], ['op2', 7, 4], ['op3', 7, 6], ['breacher', 6, 1], ['k9', 6, 5]] },
   };
@@ -271,6 +311,10 @@
       const t = c[at(tx, ty)], g = ground(st, at(tx, ty));
       if (g === 'wire') return false;
       if (g === 'rock' || isGas(g)) { if (t && t.s === 't') out.push({ side: 'c', kind: 'attack', from, to: at(tx, ty) }); return false; }   // rocks and gas block the way (a unit in them can still be hit)
+      if (g === 'water') {   // pieces can't go into the water, but they can hit a ship across it (a submarine only from right next to it)
+        if (t && t.s === 't' && (!TANKS[t.k].sub || Math.max(Math.abs(tx - x), Math.abs(ty - y)) <= 1)) out.push({ side: 'c', kind: 'attack', from, to: at(tx, ty) });
+        return !t;
+      }
       if (!t) { out.push({ side: 'c', kind: 'move', from, to: at(tx, ty) }); return true; }
       if (t.s === 't') out.push({ side: 'c', kind: 'attack', from, to: at(tx, ty) });
       return false;
@@ -278,7 +322,7 @@
     const slide = dirs => dirs.forEach(([dx, dy]) => { for (let k = 1; k < N && add(x + dx * k, y + dy * k); k++); });
     switch (u.t) {
       case 'p': {   // pawns march to the right; they attack diagonally forward
-        const wall = g => g === 'rock' || isGas(g);
+        const wall = g => g === 'rock' || isGas(g) || g === 'water';
         if (inside(x + 1, y) && !c[at(x + 1, y)] && !wall(ground(st, at(x + 1, y)))) {
           out.push({ side: 'c', kind: 'move', from, to: at(x + 1, y) });
           if (x === 1 && !c[at(x + 2, y)] && ground(st, at(x + 1, y)) !== 'wire' && ground(st, at(x + 2, y)) !== 'wire' && !wall(ground(st, at(x + 2, y)))) out.push({ side: 'c', kind: 'move', from, to: at(x + 2, y) });
@@ -437,6 +481,7 @@
         if (!inside(tx, ty)) break;
         const t = c[at(tx, ty)], g = T.fly ? '' : ground(st, at(tx, ty));
         if ((isMine(g) && !T.clear) || (g === 'wire' && !T.crush && !T.clear) || (g === 'rock' && !T.climb) || (isGas(g) && !T.gasproof)) break;   // mines, wire, rocks and gas block the way
+        if (!T.fly && ((T.naval && g !== 'water') || (!T.naval && !T.amphib && g === 'water'))) break;   // ships stay at sea; soldiers can't swim
         if (!t) { out.push({ side: 't', kind: 'move', from, to: at(tx, ty) }); if (isMine(g) || g === 'wire') break; continue; }
         if (T.fly) continue;   // aircraft fly over whatever is in the way
         if (T.crush && t.s === 'c' && t.t === 'p') out.push({ side: 't', kind: 'crush', from, to: at(tx, ty), hits: [at(tx, ty)] });
@@ -447,7 +492,8 @@
     // a transport plane drops a paratrooper onto an empty square right next to it
     if (T.special && T.special.kind === 'drop' && u.cargo > 0) for (const [dx, dy] of DIRS.all) {
       const tx = x + dx, ty = y + dy;
-      if (inside(tx, ty) && !c[at(tx, ty)] && !ground(st, at(tx, ty))) out.push({ side: 't', kind: 'drop', from, to: at(tx, ty) });
+      const gg = ground(st, at(tx, ty)), lands = TANKS[T.special.unit].fly ? !gg || gg === 'water' || gg === 'sand' : !gg || gg === 'sand';
+      if (inside(tx, ty) && !c[at(tx, ty)] && lands) out.push({ side: 't', kind: 'drop', from, to: at(tx, ty) });
     }
     // a jammer jams a chess piece up to `range` squares away
     if (T.special && T.special.kind === 'jam' && !u.cd) for (let i = 0; i < N * N; i++) {
@@ -494,7 +540,7 @@
         if (tank.hp <= 0) {
           ev.destroyed.push({ sq: a.to, unit: orig });
           for (const c of all) cells[c] = null;
-          if (terrain && terrain[a.to] === 'rock') cells[a.from] = mover;   // (it can't climb up the rock, so it stays where it was)
+          if (terrain && (terrain[a.to] === 'rock' || terrain[a.to] === 'water')) cells[a.from] = mover;   // (it can't climb up the rock or go into the water, so it stays where it was)
           else { cells[a.to] = mover; cells[a.from] = null; }
         } else {
           ev.damaged.push({ sq: a.to, unit: tank, dmg });

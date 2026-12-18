@@ -1,8 +1,8 @@
-// Modified Chess: the drawings of the soldiers, their gear and vehicles (for the artillery, the night raiders, the
-// engineers, the trenches, the drones, the paratroopers, the mountain troops and the chemical troops). Side view,
-// facing right (the page flips them to face the chess army), on a 100×100 square. Colors come from each unit's look in
-// game.js: --tb uniform or paint, --ts darker cloth, --tt dark gear, boots and tires, --tw lenses and windows,
-// --tw2 wheel hubs.
+// Modified Chess: the drawings of the soldiers, their gear, vehicles and ships (for the artillery, the night raiders,
+// the engineers, the trenches, the drones, the paratroopers, the mountain troops, the chemical troops, the navy and the
+// beach landing). Side view, facing right (the page flips them to face the chess army), on a 100×100 square. Colors
+// come from each unit's look in game.js: --tb uniform or paint, --ts darker cloth, --tt dark gear, boots and tires,
+// --tw lenses and windows, --tw2 wheel hubs.
 (function (root) {
   'use strict';
   const SK = '#e2b48c';
@@ -154,6 +154,38 @@
     cbrnv: `${TIRE2(22, 80, 10)}${TIRE2(48, 80, 10)}${TIRE2(76, 80, 10)}<path d="M8 74 V56 L18 44 H68 L80 52 H90 Q94 52 94 58 V74 Z"/><path class="tw" d="M70 48 L78 53 H70 Z"/>
       <path class="ts" d="M14 58 H84 V66 H14 Z"/><path class="tl" d="M30 58 V66 M52 58 V66"/><rect class="tt" x="40" y="38" width="16" height="7" rx="2"/><rect class="tt" x="54" y="40" width="18" height="4" rx="1.5"/>
       <path class="tl" d="M24 44 V26"/><path class="ts" d="M20 26 H28 V22 H20 Z"/><circle class="tw" cx="24" cy="20" r="2.2"/>`,
+  });
+  const WAKE = `<path d="M2 74 Q14 70 26 74 T50 74 T74 74 T98 74" fill="none" stroke="#e8f4ff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>`;
+  Object.assign(SVG, {
+    // a battleship: a long grey hull, two big gun turrets, a tower and a funnel
+    battleship: `<path d="M2 58 L98 58 L90 72 L10 72 Z"/><path class="ts" d="M6 64 H94"/><path class="ts" d="M10 66 L90 66 L88 70 L12 70 Z"/>
+      <path d="M30 58 V46 H40 V38 H50 V30 H56 V38 H60 V58 Z"/><rect class="tw" x="50" y="33" width="5" height="3"/><path class="ts" d="M62 58 V44 H70 V58 Z"/><rect class="tt" x="62" y="40" width="8" height="5"/>
+      <path d="M72 58 V52 Q72 48 76 48 H84 Q88 48 88 52 V58 Z"/><rect class="tt" x="86" y="50" width="12" height="2.6" rx="1"/><rect class="tt" x="86" y="54" width="12" height="2.6" rx="1"/>
+      <path d="M12 58 V52 Q12 48 16 48 H24 Q28 48 28 52 V58 Z"/><rect class="tt" x="2" y="50" width="12" height="2.6" rx="1"/><rect class="tt" x="2" y="54" width="12" height="2.6" rx="1"/>${WAKE}`,
+    // a destroyer: a slimmer hull, one turret at the front, a funnel
+    destroyer: `<path d="M4 60 L96 60 L86 72 L12 72 Z"/><path class="ts" d="M12 66 L88 66 L86 70 L14 70 Z"/>
+      <path d="M38 60 V48 H52 V42 H58 V60 Z"/><rect class="tw" x="52" y="44.5" width="5" height="3"/><path class="ts" d="M28 60 V50 H35 V60 Z"/><rect class="tt" x="28" y="46" width="7" height="5"/>
+      <path d="M66 60 V54 Q66 51 70 51 H76 Q80 51 80 54 V60 Z"/><rect class="tt" x="78" y="53" width="14" height="2.6" rx="1"/>${WAKE}`,
+    // a submarine, low in the water: just the top of the hull and the conning tower
+    sub: `<path class="tt" d="M8 66 Q8 60 20 60 H80 Q94 60 96 66 Z"/><path d="M8 66 Q8 61 20 61 H80 Q93 61 95 66" fill="none"/><path d="M40 61 V48 Q40 44 44 44 H58 Q62 44 62 48 V61 Z"/>
+      <rect class="tt" x="50" y="34" width="2.4" height="10"/><rect class="tt" x="45" y="38" width="2" height="6"/><rect class="tw" x="53" y="47" width="5" height="3"/>
+      <path d="M0 68 Q12 64 24 68 T48 68 T72 68 T100 68" fill="none" stroke="#e8f4ff" stroke-width="2.6" stroke-linecap="round"/>`,
+    // an aircraft carrier: a flat deck with a jet on it and the island on the side
+    carrier: `<path d="M2 56 H98 L92 72 L8 72 Z"/><path class="ts" d="M2 56 H98 V60 H2 Z"/><path class="tl" d="M10 58 H26 M34 58 H50 M58 58 H74" style="stroke:#f1efe4;stroke-width:1.2"/>
+      <path d="M66 56 V40 H80 V56 Z"/><rect class="tw" x="68" y="43" width="10" height="4"/><rect class="tt" x="72" y="32" width="2.4" height="8"/>
+      <path class="tt" d="M20 54 L44 52 L46 54 L22 56 Z"/><path class="tt" d="M24 54 L28 48 L31 48 L30 54 Z"/>${WAKE}`,
+    // a fast gunboat with a machine gun on the front
+    gunboat: `<path d="M10 62 L94 58 L84 72 L16 72 Z"/><path class="ts" d="M16 66 L88 64 L84 70 L18 70 Z"/><path d="M30 62 V52 H52 L56 60 Z"/><path class="tw" d="M44 54 H51 L54 59 H44 Z"/>
+      <rect class="tt" x="62" y="54" width="20" height="3" rx="1"/><rect class="tt" x="64" y="56" width="4" height="4"/>${WAKE}`,
+    // a landing craft: a boxy boat with a ramp at the front and helmets peeking over the side
+    lcvp: `<path d="M8 56 H78 L94 50 L92 72 H14 Z"/><path class="ts" d="M78 56 L94 50 L92 72 H82 Z"/>
+      <g>${[26, 38, 50, 62].map(x => `<path class="ts" d="M${x - 5} 56 Q${x - 5} 48 ${x} 48 Q${x + 5} 48 ${x + 5} 56 Z"/>`).join('')}</g>
+      <rect class="tt" x="10" y="48" width="10" height="8"/>${WAKE}`,
+    // a marine: helmet with a cover, rifle, pack
+    marine: soldier({ gear: 'helmet', weapon: 'rifle', back: 'pack' }) + `<path class="ts" d="M41 25 Q40 15 51 14 Q61 14 62 24 Z" style="opacity:.55"/>`,
+    // an amphibious tank: a boat-shaped hull on tracks, with a small turret
+    amtrac: `<rect class="tt" x="10" y="70" width="80" height="18" rx="9"/>${[20, 32, 44, 56, 68, 80].map(x => `<circle class="tw2" cx="${x}" cy="79" r="5"/>`).join('')}
+      <path d="M6 70 L12 52 H76 L96 62 L92 70 Z"/><path class="ts" d="M12 58 H80"/><path d="M34 52 L37 42 H58 L61 52 Z"/><rect class="ts" x="58" y="44.5" width="26" height="3.6" rx="1.5"/>`,
   });
   root.CVT_TROOPS = { SVG, soldier, prone };
 })(typeof window !== 'undefined' ? window : globalThis);
