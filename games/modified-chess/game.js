@@ -137,6 +137,25 @@
       <path class="tt" d="M42 50 L58 50 L56 56 Q50 59 44 56 Z"/>`,
   };
   Object.assign(TANK_SVG, AIR_SVG);
+  // the Kaiju: a giant monster, seen from the front (its back spikes glow when its breath is ready, and its eyes go red when it's angry)
+  TANK_SVG.kaiju = `<path class="ts" d="M60 78 Q84 86 92 72 Q97 60 88 50 Q86 47 84 50 Q90 60 84 68 Q76 76 60 70 Z"/>
+      <g class="kd"><path d="M30 40 L17 31 L26 30 L16 20 L28 22 L22 9 L34 18 L36 6 L43 22 Z"/><path d="M70 40 L83 31 L74 30 L84 20 L72 22 L78 9 L66 18 L64 6 L57 22 Z"/></g>
+      <path d="M29 66 Q22 80 23 90 Q24 93 28 93 H43 Q46 92 45 88 Q45 80 47 72 Z"/>
+      <path d="M71 66 Q78 80 77 90 Q76 93 72 93 H57 Q54 92 55 88 Q55 80 53 72 Z"/>
+      <path class="kt" d="M24 93 l2 -4 l2 4 Z M30 93 l2 -4 l2 4 Z M36 93 l2 -4 l2 4 Z M60 93 l2 -4 l2 4 Z M66 93 l2 -4 l2 4 Z M72 93 l2 -4 l2 4 Z"/>
+      <path d="M50 24 Q73 25 77 47 Q81 70 64 80 Q50 86 36 80 Q19 70 23 47 Q27 25 50 24 Z"/>
+      <path class="ts" d="M23 50 Q22 68 34 78 Q24 72 23 50 Z M77 50 Q78 68 66 78 Q76 72 77 50 Z"/>
+      <path class="kb" d="M50 38 Q63 40 64 56 Q64 72 50 78 Q36 72 36 56 Q37 40 50 38 Z"/>
+      <path class="tl" d="M40 48 Q50 51 60 48 M38 56 Q50 59 62 56 M39 64 Q50 67 61 64 M42 71 Q50 74 58 71"/>
+      <path d="M27 44 Q15 49 14 59 Q15 63 19 62 Q20 56 31 53 Z"/>
+      <path d="M73 44 Q85 49 86 59 Q85 63 81 62 Q80 56 69 53 Z"/>
+      <path class="kt" d="M14 59 l-1 5 l3 -2 Z M17 61 l0 5 l2 -3 Z M86 59 l1 5 l-3 -2 Z M83 61 l0 5 l-2 -3 Z"/>
+      <path d="M50 4 Q67 4 69 18 Q70 29 61 34 Q56 37 50 37 Q44 37 39 34 Q30 29 31 18 Q33 4 50 4 Z"/>
+      <path class="ts" d="M33 13 Q38 9 45 12 L44 16 Q38 14 33 17 Z M67 13 Q62 9 55 12 L56 16 Q62 14 67 17 Z"/>
+      <path class="tt" d="M38 25 Q50 31 62 25 Q60 34 50 35 Q40 34 38 25 Z"/>
+      <path class="kt" d="M40 26 l2 3 l2 -2 Z M45 28 l1.5 3 l1.5 -2.5 Z M52 28 l1.5 2.5 l1.5 -3 Z M57 27 l1.5 2 l2 -3 Z M44 34 l1.5 -2.5 l1.5 2.5 Z M53 34 l1.5 -2.5 l1.5 2.5 Z"/>
+      <path class="ke" d="M36 17 L45 19.5 L44 23 L37 20.5 Z"/><path class="ke" d="M64 17 L55 19.5 L56 23 L63 20.5 Z"/>
+      <circle class="th" cx="47" cy="11" r="1"/><circle class="th" cx="53" cy="11" r="1"/>`;
   // ✏️ EDIT: how each vehicle looks (which drawing, its colors, where its number is painted), like the toys in the photo
   const LOOK = {
     kat: { draw: 'b', tb: '#6b7564', ts: '#4d5548', tt: '#22251f', tw: '#7b8473', mark: [48, 62.5, 9] },
@@ -154,15 +173,27 @@
     stuka: { draw: 'astuka', tb: '#7b8063', ts: '#5e6249', tt: '#252720', tw: '#bcd7e6' },
     drone: { draw: 'adrone', tb: '#4c4f55', ts: '#36383d', tt: '#1b1c1f', tw: '#9fc6dd', mark: [50, 43, 8] },
     drone2: { draw: 'adrone', tb: '#9c8f6c', ts: '#7b7054', tt: '#2a2720', tw: '#9fc6dd', mark: [50, 43, 8] },
+    // the Kaiju (tw is its back spikes, when they're not glowing)
+    kaiju: { draw: 'kaiju', tb: '#4f6b4a', ts: '#3a5236', tt: '#1d2a1b', tw: '#5d7f7a' },
   };
   // ✏️ EDIT: how each enemy army is named on the page
   const ARMY_TEXT = {
-    tanks: { title: 'Chess vs Tanks', icon: '🪖', one: 'tank', a: 'a tank', many: 'tanks', Many: 'Tanks', army: 'Tank army', your: 'Your tanks', comp: 'Computer tanks',
-      pick: 'Pick one tank: drive it, or fire at a target.', gone: 'destroyed', move: 'drives' },
-    air: { title: 'Chess vs Aircraft', icon: '✈️', one: 'aircraft', a: 'an aircraft', many: 'aircraft', Many: 'Aircraft', army: 'Air force', your: 'Your air force', comp: 'Computer air force',
-      pick: 'Pick one aircraft: fly it, or attack a target.', gone: 'shot down', move: 'flies' },
+    tanks: { title: 'Chess vs Tanks', icon: '🪖', one: 'tank', a: 'a tank', the: 'the tanks', many: 'tanks', Many: 'Tanks', are: 'are', win: 'win', turn: 'Tanks\' turn', count: 7, hpWord: 'armor',
+      army: 'Tank army', your: 'Your tanks', comp: 'Computer tanks', pick: 'Pick one tank: drive it, or fire at a target.', gone: 'destroyed', move: 'drives',
+      blurb: 'A wooden chess army against a row of tanks that drive, shoot and run over pawns.', goal: 'Destroy every tank!',
+      chessSub: '16 pieces against 7 tanks. Swarm them!', enemySub: 'Drive, aim and fire. Get the king!', tutKey: 'tutDone' },
+    air: { title: 'Chess vs Aircraft', icon: '✈️', one: 'aircraft', a: 'an aircraft', the: 'the aircraft', many: 'aircraft', Many: 'Aircraft', are: 'are', win: 'win', turn: 'Aircraft\'s turn', count: 7, hpWord: 'armor',
+      army: 'Air force', your: 'Your air force', comp: 'Computer air force', pick: 'Pick one aircraft: fly it, or attack a target.', gone: 'shot down', move: 'flies',
+      blurb: 'A wooden chess army against an air force that flies over everything: bombers, a gunship, a helicopter, a fighter and kamikaze drones.', goal: 'Shoot down every aircraft!',
+      chessSub: '16 pieces against 7 aircraft. Shoot them down!', enemySub: 'Fly, bomb and dive. Get the king!', tutKey: 'tutAirDone' },
+    kaiju: { title: 'Chess vs Kaiju', icon: '🦖', one: 'Kaiju', a: 'the Kaiju', the: 'the Kaiju', many: 'Kaiju', Many: 'Kaiju', are: 'is', win: 'wins', turn: 'The Kaiju\'s turn', count: 1, hpWord: 'health', boss: true,
+      army: 'The Kaiju', your: 'Your Kaiju', comp: 'Computer Kaiju', pick: 'Tap the Kaiju: stomp, breathe fire or swipe your tail.', gone: 'defeated', move: 'stomps',
+      blurb: 'A wooden chess army against one giant monster. It stomps pawns flat, breathes a burning beam and swipes its tail. It\'s slow, so you get two moves for each of its moves, until it gets angry.', goal: 'Bring down the Kaiju!',
+      chessSub: '16 pieces against one giant monster. Bring it down!', enemySub: 'Stomp, burn and smash. Get the king!', tutKey: 'tutKaijuDone' },
   };
   const AT = () => ARMY_TEXT[(st && st.army) || S.army] || ARMY_TEXT.tanks;
+  const cap = t => t[0].toUpperCase() + t.slice(1);
+  const angry = u => { const T = R.TANKS[u.k]; return !!T.rage && u.hp <= T.hp * T.rage; };
   document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dfb2"/><stop offset=".55" stop-color="#ddb377"/><stop offset="1" stop-color="#c0904f"/></linearGradient>
     ${Object.entries(PIECE_SVG).map(([t, d]) => `<symbol id="p-${t}" viewBox="0 0 100 100">${d}</symbol>`).join('')}
@@ -207,9 +238,11 @@
     return { x: Math.min(...cells.map(c => c.col)) / u.big, y: Math.min(...cells.map(c => c.row)) / u.big };
   }
   const unitEls = new Map();   // unit id → its element
+  const elOn = i => { const u = st.cells[i]; return u ? unitEls.get(u.id) : null; };   // the picture of whatever stands on square i
   function unitHTML(u) {
     if (u.s === 'c') return pieceSVG(u.t);
     const T = R.TANKS[u.k];
+    if (T.big) return tankSVG(u.k) + `<div class="hp boss${angry(u) ? ' low' : ''}"><b style="width:${u.hp / T.hp * 100}%"></b></div>` + (u.cd ? `<div class="reload" title="Recharging its breath">⟳${u.cd}</div>` : '');
     const pips = Array.from({ length: T.hp }, (_, k) => `<i${k >= u.hp ? ' class="gone"' : ''}></i>`).join('');
     return tankSVG(u.k) + `<div class="hp${u.hp <= 1 && T.hp > 1 ? ' low' : ''}">${pips}</div>` + (u.cd ? `<div class="reload" title="Reloading">⟳${u.cd}</div>` : '');
   }
@@ -224,6 +257,7 @@
       const key = u.s === 'c' ? u.t : u.k + u.hp + '/' + u.cd;
       if (el.dataset.key !== key) { el.innerHTML = unitHTML(u); el.dataset.key = key; }
       el.dataset.sq = i;
+      if (u.big) { el.classList.toggle('charged', !u.cd); el.classList.toggle('angry', angry(u)); }
     });
     for (const [id, el] of unitEls) if (!seen.has(id)) { el.remove(); unitEls.delete(id); }
   }
@@ -260,7 +294,11 @@
   }
   function drawArmies() {
     const tanks = new Map(st.cells.filter(u => u && u.s === 't').map(u => [u.k, u]));
-    $('tank-army').innerHTML = R.ARMIES[st.army || 'tanks'].rows.map(k => `<span class="${tanks.has(k) ? '' : 'lost'}" title="${R.TANKS[k].name}">${tankSVG(k)}</span>`).join('');
+    const A = R.ARMIES[st.army || 'tanks'];
+    if (AT().boss) {
+      const T = R.TANKS[A.rows[0]], b = R.unitsOf(st.cells, 't')[0], hp = b ? b[1].hp : 0;
+      $('tank-army').innerHTML = `<span class="bossbar${b && angry(b[1]) ? ' low' : ''}" title="${T.name}: ${hp} of ${T.hp} health"><i style="width:${hp / T.hp * 100}%"></i></span><b class="bossnum">${b && angry(b[1]) ? '😡 ' : ''}${hp}/${T.hp}</b>`;
+    } else $('tank-army').innerHTML = A.rows.map(k => `<span class="${tanks.has(k) ? '' : 'lost'}" title="${R.TANKS[k].name}">${tankSVG(k)}</span>`).join('');
     const have = {}; st.cells.forEach(u => { if (u && u.s === 'c') have[u.t] = (have[u.t] || 0) + 1; });
     const full = { k: 1, q: 1, r: 2, b: 2, n: 2, p: 8 };
     let html = '';
@@ -277,13 +315,15 @@
     $('mode-pill').textContent = at.icon + ' ' + at.title;
     document.title = at.title + ' · Modified Chess';
     let txt, sub = '';
+    // the slow Kaiju: the chess army moves twice for each of its moves
+    const slow = st.turn !== 'c' ? '' : st.again ? ' The Kaiju is still catching its breath.' : st.rest ? ' The Kaiju is slow: you get 2 moves in a row.' : '';
     if (tut) { txt = '🎓 Tutorial'; sub = `Lesson ${tut.i + 1} of ${TUT.length}: ${TUT[tut.i].title}`; }
     else if (st.over) {
-      txt = st.over.winner === 'draw' ? '🤝 Ceasefire' : st.over.winner === 'c' ? '♟ The chess army wins' : `${at.icon} The ${at.many} win`;
+      txt = st.over.winner === 'draw' ? '🤝 Ceasefire' : st.over.winner === 'c' ? '♟ The chess army wins' : `${at.icon} ${cap(at.the)} ${at.win}`;
       sub = st.over.why;
-    } else if (busy && !human(st.turn)) { txt = st.turn === 'c' ? 'The chess army is thinking…' : `The ${at.many} are thinking…`; }
-    else if (S.side === '2p') { txt = st.turn === 'c' ? '♟ Chess army\'s turn' : `${at.icon} ${at.Many}' turn`; sub = st.turn === 'c' ? `Move a chess piece, or move onto ${at.a} to hit it.` : at.pick; }
-    else if (human(st.turn)) { txt = 'Your move'; sub = st.turn === 'c' ? `Move a chess piece, or move onto ${at.a} to hit it.` : at.pick; }
+    } else if (busy && !human(st.turn)) { txt = st.turn === 'c' ? 'The chess army is thinking…' : `${cap(at.the)} ${at.are} thinking…`; }
+    else if (S.side === '2p') { txt = st.turn === 'c' ? (st.again ? '♟ Chess army: move again!' : '♟ Chess army\'s turn') : `${at.icon} ${at.turn}`; sub = st.turn === 'c' ? `Move a chess piece, or move onto ${at.a} to hit it.` + slow : at.pick; }
+    else if (human(st.turn)) { txt = st.again ? 'Move again!' : 'Your move'; sub = st.turn === 'c' ? `Move a chess piece, or move onto ${at.a} to hit it.` + slow : at.pick; }
     else txt = 'The ' + side + '…';
     $('status-text').textContent = txt;
     $('status-sub').textContent = sub;
@@ -296,9 +336,9 @@
   function drawInfo() {
     const u = sel >= 0 ? st.cells[sel] : null;
     if (!u) {
-      const at = AT(), pic = R.ARMIES[st.army || 'tanks'].rows[2];
+      const at = AT(), rows = R.ARMIES[st.army || 'tanks'].rows, pic = rows[Math.min(2, rows.length - 1)];
       $('info').innerHTML = `<div class="pic">${tankSVG(pic)}</div><div><h3>Pick ${st.turn === 'c' ? 'a chess piece' : at.a}</h3><p>${st.turn === 'c'
-        ? `Tap one of your pieces to see where it can go. Red circles are ${at.many} you can hit.`
+        ? `Tap one of your pieces to see where it can go. ${at.boss ? 'A red ring means you can hit the Kaiju.' : `Red circles are ${at.many} you can hit.`}`
         : `Tap ${at.a} to see where it can go and what it can hit.`}</p></div>`;
       return;
     }
@@ -307,9 +347,20 @@
         <div class="stats"><span>💥 ${R.HIT[u.t]} damage</span></div></div>`;
       return;
     }
-    const T = R.TANKS[u.k];
+    const T = R.TANKS[u.k], stats = [];
+    if (T.big) {
+      stats.push(`❤️ ${u.hp}/${T.hp} health`, '🦶 stomps 1, crushing pawns', '🔥 breath: 4 squares', '🌀 tail swipe');
+      stats.push(u.cd ? `⟳ recharging: ${u.cd} turn${u.cd > 1 ? 's' : ''}` : '✅ breath and tail ready');
+      stats.push(angry(u) ? '😡 angry: no more resting' : '😮‍💨 slow: you move twice');
+    } else {
+      stats.push(`🛡️ ${u.hp}/${T.hp} armor`, T.fly ? `✈️ flies ${T.move}, over everything` : `🛞 drives ${T.move}`);
+      if (T.crush) stats.push('⛓ runs over pawns');
+      if (T.special && T.special.kind === 'run') stats.push('💣 bombing run');
+      if (T.special && T.special.kind === 'dive') stats.push('💥 kamikaze');
+      stats.push(u.cd ? `⟳ reloading: ${u.cd} turn${u.cd > 1 ? 's' : ''}` : '✅ loaded');
+    }
     $('info').innerHTML = `<div class="pic">${tankSVG(u.k)}</div><div><h3>${T.name} <span class="muted" style="font-weight:400;font-size:13px">${T.what}</span></h3><p>${T.about}</p>
-      <div class="stats"><span>🛡️ ${u.hp}/${T.hp} armor</span>${T.fly ? `<span>✈️ flies ${T.move}, over everything</span>` : `<span>🛞 drives ${T.move}</span>`}${T.crush ? '<span>⛓ runs over pawns</span>' : ''}${T.special && T.special.kind === 'run' ? '<span>💣 bombing run</span>' : ''}${T.special && T.special.kind === 'dive' ? '<span>💥 kamikaze</span>' : ''}${u.cd ? `<span>⟳ reloading: ${u.cd} turn${u.cd > 1 ? 's' : ''}</span>` : '<span>✅ loaded</span>'}</div></div>`;
+      <div class="stats">${stats.map(t => `<span>${t}</span>`).join('')}</div></div>`;
   }
   function addLog(text, side) {
     log.unshift({ text, side });
@@ -327,6 +378,8 @@
     return el;
   }
   const gone = (el, a) => { a.onfinish = () => el.remove(); return a; };
+  // play a one-off CSS animation on a unit (and take the class off afterwards, so its other animations carry on)
+  const pulse = (el, cls, ms) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); clearTimeout(el['t' + cls]); el['t' + cls] = setTimeout(() => el.classList.remove(cls), ms); };
   function flash(x, y, size) {
     const f = fxEl('flash', x, y, size);
     gone(f, f.animate([{ transform: f.style.transform + ' scale(.3)', opacity: 1 }, { transform: f.style.transform + ' scale(1.3)', opacity: 0 }], { duration: 240, easing: 'ease-out' }));
@@ -466,8 +519,60 @@
     }
     sound(kills ? 'boom' : 'clank');
     if (kills) explode(to, true, false);
-    else { const t = [...unitEls.values()].find(e => +e.dataset.sq === to); if (t) { t.classList.remove('hurt'); void t.offsetWidth; t.classList.add('hurt'); } explodeSmall(to); }
+    else { pulse(elOn(to), 'hurt', 400); explodeSmall(to); }
     if (el && !kills) el.animate([{ transform: `${getComputedStyle(el).transform} translate(${dx / el.clientWidth * 100}%, ${dy / el.clientHeight * 100}%)` }, { transform: getComputedStyle(el).transform }], { duration: 200, easing: 'ease-out' });
+  }
+  // ---------- the Kaiju ----------
+  function shakeBoard() { const b = $('board'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+  function bigCenter(anchor, big) {
+    const cs = R.foot(anchor, big).map(center);
+    return { x: cs.reduce((t, c) => t + c.x, 0) / cs.length, y: cs.reduce((t, c) => t + c.y, 0) / cs.length, s: cs[0].s };
+  }
+  // stomp: the ground shakes where it lands, and the pawns under its feet are crushed (after it has stepped)
+  function stompLanding(a, ev) {
+    shakeBoard(); sound('stomp');
+    for (const m of a.marks) dust(m);
+    for (const d of ev.destroyed) explode(d.sq, false, true);
+    if (ev.destroyed.length) setTimeout(() => sound('crunch'), 60);
+  }
+  // atomic breath: a glowing beam from the side of the Kaiju to the piece it hits
+  async function breathFx(a) {
+    const [sx, sy] = a.ray, first = center(R.at(sx, sy)), end = center(a.to), s = first.s;
+    const [dx, dy] = [a.ray[2], a.ray[3]];   // (in the rules' squares; on screen a column is y, and up is +x)
+    const x0 = first.x - dy * s * .5, y0 = first.y + dx * s * .5;
+    const len = Math.hypot(end.x - x0, end.y - y0) + s * .2, ang = Math.atan2(end.y - y0, end.x - x0), h = s * .34;
+    pulse(unitAt(a.from), 'roar', 650);
+    sound('roar');
+    await wait(260);
+    const beam = document.createElement('div');
+    beam.className = 'beam'; beam.style.width = len + 'px'; beam.style.height = h + 'px';
+    beam.style.transform = `translate(${x0}px, ${y0 - h / 2}px) rotate(${ang}rad)`;
+    fx.appendChild(beam);
+    sound('breath');
+    gone(beam, beam.animate([{ clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .35 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .75 }, { clipPath: 'inset(0 0 0 0)', opacity: 0 }], { duration: 760, easing: 'ease-out' }));
+    flash(x0, y0, s * .9);
+    await wait(280);
+    explode(a.to, true, true); sound('boom');
+    await wait(360);
+  }
+  // tail swipe: a shock ring around the Kaiju, and every piece next to it is hit
+  async function swipeFx(a) {
+    const u = st.cells[a.from], c = bigCenter(u.at, u.big);
+    pulse(unitAt(a.from), 'swipe', 550);
+    sound('swipe');
+    await wait(180);
+    const r = fxEl('ring', c.x, c.y, c.s * 2.4), t0 = r.style.transform;
+    gone(r, r.animate([{ transform: t0 + ' scale(.55)', opacity: .95 }, { transform: t0 + ' scale(1.6)', opacity: 0 }], { duration: 480, easing: 'ease-out' }));
+    shakeBoard();
+    await wait(140);
+    for (const h of a.hits) explode(h, false, true);
+    sound('crunch');
+    await wait(380);
+  }
+  // the Kaiju falls: explosions all over it
+  function kaijuFalls(sq, unit) {
+    sound('roar');
+    R.foot(unit.at, unit.big).forEach((c, k) => setTimeout(() => { explode(c, true, false); sound('boom'); }, 120 + k * 150));
   }
   function explodeSmall(i) {
     const { x, y, s } = center(i);
@@ -511,6 +616,10 @@
       if (kind === 'whistle') tone(1400, 0, 0.3, 0.07, 'sine', 380);
       if (kind === 'whoosh') noise(0.18, 900, 0.18, 1.2, 'bandpass', 2600);
       if (kind === 'crunch') { noise(0.3, 1400, 0.45, 2); tone(140, 0, 0.18, 0.3, 'square', 60); }
+      if (kind === 'stomp') { tone(52, 0, 0.55, 0.6, 'sine', 30); noise(0.5, 260, 0.5, 2.2); }
+      if (kind === 'roar') { tone(120, 0, 0.9, 0.2, 'sawtooth', 70); tone(178, 0.04, 0.8, 0.12, 'sawtooth', 95); noise(0.9, 900, 0.22, 1.1, 'bandpass', 320); }
+      if (kind === 'breath') { noise(0.75, 500, 0.35, 0.7, 'bandpass', 3200); tone(260, 0, 0.6, 0.08, 'sawtooth', 700); }
+      if (kind === 'swipe') noise(0.32, 400, 0.45, 1, 'bandpass', 1900);
       if (kind === 'win') [523, 659, 784, 1047, 1319].forEach((f, k) => tone(f, k * 0.09, 0.18, 0.16, 'sine'));
       if (kind === 'lose') [392, 330, 262, 196].forEach((f, k) => tone(f, k * 0.13, 0.2, 0.18));
     } catch (e) {}
@@ -523,12 +632,17 @@
     if (a.side === 'c') {
       if (a.kind !== 'attack') return null;
       const T = R.TANKS[(victims[0] || ev.damaged[0].unit).k];
+      if (T.big) {
+        if (victims.length) return `🏆 ${R.PIECE[u.t]} brought down ${you('t')}Kaiju!`;
+        return `🔨 ${R.PIECE[u.t]} hit ${you('t')}Kaiju for ${R.HIT[u.t]} (${ev.damaged[0].unit.hp} health left)`;
+      }
       if (victims.length) return `💥 ${R.PIECE[u.t]} ${T.fly ? 'shot down' : 'destroyed'} ${you('t')}${T.name}!`;
       return `🔨 ${R.PIECE[u.t]} hit ${you('t')}${T.name} for ${R.HIT[u.t]} (${ev.damaged[0].unit.hp} armor left)`;
     }
     const T = R.TANKS[u.k];
     if (a.kind === 'crush') return `⛓ ${T.name} ran over ${you('c')}pawn`;
-    const names = victims.map(v => you('c') + R.PIECE[v.t].toLowerCase()).join(' and ');
+    const names = victims.map(v => you('c') + R.PIECE[v.t].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    if (T.big) return a.kind === 'stomp' ? `🦶 The Kaiju stomped on ${names}!` : a.kind === 'breath' ? `🔥 Atomic breath burned ${names}!` : a.kind === 'swipe' ? `🌀 Tail swipe! It hit ${names}` : null;
     if (a.kind === 'run') return `💣 ${T.name} bombing run hit ${names}!`;
     if (a.kind === 'dive') return `💥 ${T.name} dived into ${names}. Both are gone!`;
     if (a.kind === 'fire' && T.fly) return `${{ fighter: '🔫', heli: '🚀', stuka: '💣', gunship: '💥' }[u.k] || '💥'} ${T.name} ${{ stuka: 'bombed', heli: 'rockets hit' }[u.k] || 'shot'} ${names}`;
@@ -544,9 +658,16 @@
     // the animation first, then the new position
     if (a.side === 'c') {
       if (a.kind === 'attack') {
-        await charge(a.from, a.to, ev.destroyed.length > 0);
-        if (!ev.destroyed.length) floatText(a.to, '−' + R.HIT[u.t]); else await wait(160);
+        const big = before.cells[a.to].big;
+        await charge(a.from, a.to, ev.destroyed.length > 0 && !big);
+        if (big && ev.destroyed.length) { kaijuFalls(a.to, ev.destroyed[0].unit); await wait(900); }
+        else if (!ev.destroyed.length) floatText(a.to, '−' + R.HIT[u.t]); else await wait(160);
+        if (ev.rage) { pulse(elOn(a.to), 'roar', 650); sound('roar'); shakeBoard(); await wait(500); }
       } else sound('move');
+    } else if (u.big) {
+      if (a.kind === 'breath') await breathFx(a);
+      else if (a.kind === 'swipe') await swipeFx(a);
+      else sound('tank');   // (it lands, and stomps, once it has moved: see below)
     } else if (a.kind === 'fire') {
       if (u.k === 'kat' || u.k === 'heli') await rockets(a.from, a.to, u.k === 'heli');
       else if (u.k === 'stuka') await diveBomb(a.from, a.to);
@@ -560,12 +681,14 @@
     if (my !== run) return;
     st = next; lastMove = { from: a.from, to: a.to };
     if (a.kind === 'crush') { setTimeout(() => { explode(a.to, false, true); sound('crunch'); }, 260); }
+    if (u.big && (a.kind === 'stomp' || a.kind === 'move')) setTimeout(() => stompLanding(a, ev), 380);
     const text = describe(a, u, ev);
     if (text) addLog(text, a.side);
+    if (ev.rage) { addLog('😡 The Kaiju is angry! It stops resting: one move each from now on.', 't'); GS.toast('😡 The Kaiju is angry! No more double moves.'); }
     if (ev.promoted) { addLog('👑 A pawn reached the far side and became a queen!', 'c'); GS.toast('👑 Your pawn became a queen!'); }
     render();
     save();
-    await wait(a.side === 't' || a.kind === 'attack' ? 380 : 260);
+    await wait(u.big ? 620 : a.side === 't' || a.kind === 'attack' ? 380 : 260);
     if (my !== run) return;
     busy = false;
     if (tut) return tutDone();
@@ -587,10 +710,10 @@
   function gameOver() {
     render();
     const o = st.over, won = S.side !== '2p' && o.winner === S.side, lost = S.side !== '2p' && o.winner !== 'draw' && o.winner !== S.side;
-    const left = st.cells.filter(u => u && u.s === 'c').length, tanks = st.cells.filter(u => u && u.s === 't').length;
-    const at = AT(), title = o.winner === 'draw' ? '🤝 Ceasefire' : won ? '🎉 Victory!' : lost ? '💥 Defeat' : o.winner === 'c' ? '♟ The chess army wins!' : `${at.icon} The ${at.many} win!`;
+    const left = st.cells.filter(u => u && u.s === 'c').length, tanks = R.unitsOf(st.cells, 't'), boss = AT().boss;
+    const at = AT(), title = o.winner === 'draw' ? '🤝 Ceasefire' : won ? '🎉 Victory!' : lost ? '💥 Defeat' : o.winner === 'c' ? '♟ The chess army wins!' : `${at.icon} ${cap(at.the)} ${at.win}!`;
     $('card').innerHTML = `<h2>${title}</h2><p>${o.why}</p>
-      <div class="end-stats"><div><b>${Math.ceil(st.ply / 2)}</b>turns</div><div><b>${16 - left}</b>chess pieces lost</div><div><b>${7 - tanks}</b>${at.many} ${at.gone}</div></div>
+      <div class="end-stats"><div><b>${Math.ceil(st.ply / 2)}</b>turns</div><div><b>${16 - left}</b>chess pieces lost</div>${boss ? `<div><b>${R.TANKS[R.ARMIES[st.army].rows[0]].hp - (tanks[0] ? tanks[0][1].hp : 0)}</b>damage to the Kaiju</div>` : `<div><b>${at.count - tanks.length}</b>${at.many} ${at.gone}</div>`}</div>
       <div class="row"><button class="btn primary" id="again">Play again</button>${S.side !== '2p' ? '<button class="btn" id="swap">Switch sides</button>' : ''}<button class="btn" id="look">Look at the board</button></div>`;
     $('overlay').classList.add('show');
     $('again').onclick = () => newGame();
@@ -609,19 +732,19 @@
     $('overlay').classList.remove('show');
     fx.innerHTML = '';
     const at = AT();
-    addLog(S.side === 't' ? `${at.icon} You command the ${at.many}. Get the chess king!` : S.side === 'c' ? `♟ You command the chess army. ${S.army === 'air' ? 'Shoot down every aircraft!' : 'Destroy every tank!'}` : '👥 Two players: the chess army moves first.', S.side === 't' ? 't' : 'c');
+    addLog(S.side === 't' ? `${at.icon} You command ${at.the}. Get the chess king!` : S.side === 'c' ? `♟ You command the chess army. ${at.goal}` : '👥 Two players: the chess army moves first.', S.side === 't' ? 't' : 'c');
     render(); save();
     next_();
   }
   function intro() {
-    const air = S.army === 'air', at = ARMY_TEXT[S.army] || ARMY_TEXT.tanks;
+    const at = ARMY_TEXT[S.army] || ARMY_TEXT.tanks, lessons = (TUTS[S.army] || TUT_TANKS).length;
     $('card').innerHTML = `<h2>⚔️ Modified Chess</h2><p style="margin-bottom:4px">Pick a game mode:</p>
       <div class="modes">${Object.entries(ARMY_TEXT).map(([k, m]) => `<button data-army="${k}" class="${S.army === k ? 'on' : ''}"><span class="emo">${m.icon}</span><b>${m.title}</b></button>`).join('')}</div>
-      <p>${air ? 'A wooden chess army against an air force that flies over everything: bombers, a gunship, a helicopter, a fighter and kamikaze drones.' : 'A wooden chess army against a row of tanks that drive, shoot and run over pawns.'} Which side do you command?</p>
+      <p>${at.blurb} Which side do you command?</p>
       <div class="sides">
-        <button data-side="tut" class="${(air ? S.tutAirDone : S.tutDone) ? '' : 'first'}"><span class="emo">🎓</span><span><b>Learn to play</b><small>${air ? 'A quick tutorial: 7 short lessons about the aircraft.' : 'A quick tutorial: 16 short lessons, about 3 minutes.'}</small></span></button>
-        <button data-side="c"><span class="emo">♟</span><span><b>The chess army</b><small>16 pieces against 7 ${at.many}. ${air ? 'Shoot them down!' : 'Swarm them!'}</small></span></button>
-        <button data-side="t"><span class="emo">${at.icon}</span><span><b>The ${at.many}</b><small>${air ? 'Fly, bomb and dive. Get the king!' : 'Drive, aim and fire. Get the king!'}</small></span></button>
+        <button data-side="tut" class="${S[at.tutKey] ? '' : 'first'}"><span class="emo">🎓</span><span><b>Learn to play</b><small>A quick tutorial: ${lessons} short lessons${lessons > 10 ? ', about 3 minutes' : ''}.</small></span></button>
+        <button data-side="c"><span class="emo">♟</span><span><b>The chess army</b><small>${at.chessSub}</small></span></button>
+        <button data-side="t"><span class="emo">${at.icon}</span><span><b>${cap(at.the)}</b><small>${at.enemySub}</small></span></button>
         <button data-side="2p"><span class="emo">👥</span><span><b>Two players</b><small>Take turns on this device.</small></span></button>
       </div>`;
     $('overlay').classList.add('show');
@@ -632,7 +755,8 @@
 
   // ---------- the tutorial ----------
   // Short lessons, each on its own small battlefield. Some wait for you to do something (the glowing squares show
-  // what), some show a tank in action. x is the column (0 = left), y the row (0 = top).
+  // what), some show a tank in action. Squares are [x, y]: x counts up the board from the chess army's back row
+  // (0 = bottom), y is the column (0 = left).
   const P = (x, y) => R.at(x, y);
   // ✏️ EDIT: the lessons
   const TUT_TANKS = [
@@ -717,24 +841,62 @@
     { title: 'You\'re ready!', setup: 'start', wait: 'done',
       text: 'Watch the red squares, spread your pieces out against bombs, and shoot down drones before they dive. Good luck, commander!' },
   ];
+  const TUT_KAIJU = [
+    { title: 'Chess vs Kaiju', setup: 'start', wait: 'next',
+      text: 'A giant monster stands at the top of the board. It covers 4 squares and has 20 health. Keep hitting it until it falls. It wins if it gets your king.' },
+    { title: 'Hit it anywhere', setup: { c: [[0, 4, 'k'], [2, 1, 'r'], [1, 6, 'p']], t: [[5, 1, 'kaiju', 20, 2]] },
+      wait: 'act', glow: [[2, 1], [5, 1]], allow: a => a.from === P(2, 1) && a.to === P(5, 1),
+      text: 'Move onto any of its 4 squares to hit it (your piece stays where it is). Tap your rook, then the Kaiju.',
+      after: 'Hit for 3! Pawn 1, knight 2, bishop 2, king 2, rook 3, queen 4. Its health bar shows how much is left.' },
+    { title: 'Stomp', setup: { c: [[0, 6, 'k'], [4, 2, 'p'], [4, 3, 'p'], [4, 4, 'b']], t: [[5, 2, 'kaiju', 20, 2]], turn: 't' },
+      wait: 'auto', auto: a => a.kind === 'stomp' && a.anchor === P(4, 2),
+      text: 'The Kaiju stomps 1 square in any direction and crushes the pawns under its feet. Watch…',
+      after: 'Squashed! But it can\'t step on bigger pieces: knights, bishops, rooks, the queen and the king stand their ground and block it.' },
+    { title: 'Atomic breath', setup: { c: [[0, 6, 'k'], [2, 3, 'n'], [1, 3, 'b']], t: [[5, 3, 'kaiju', 20, 0]], turn: 't' },
+      wait: 'auto', auto: a => a.kind === 'breath' && a.to === P(2, 3),
+      text: 'When its back spikes glow blue, it can breathe a beam up to 4 squares long, straight out from its sides. It burns the first piece in the way. Watch…',
+      after: 'Only the knight was hit: the bishop behind it was safe. Now its spikes are dark while it recharges for 2 turns. The red squares show where the beam can reach.' },
+    { title: 'Tail swipe', setup: { c: [[0, 0, 'k'], [3, 2, 'p'], [6, 5, 'p'], [4, 2, 'n']], t: [[4, 3, 'kaiju', 20, 0]], turn: 't' },
+      wait: 'auto', auto: a => a.kind === 'swipe',
+      text: 'Its tail hits every piece right next to it, all at once (it uses the same recharge as the breath). Watch…',
+      after: 'Everything next to it was hit! Don\'t crowd around it: attack from far away with rooks, bishops and the queen.' },
+    { title: 'It\'s slow', setup: { c: [[0, 6, 'k'], [1, 0, 'r']], t: [[5, 3, 'kaiju', 20, 2]], rest: true },
+      wait: 'act', glow: [[1, 0], [1, 3]], allow: a => a.from === P(1, 0) && a.to === P(1, 3),
+      text: 'After each move the Kaiju makes, you get TWO moves in a row. First, slide your rook under it to line up a shot.',
+      after: 'And it\'s still your turn!' },
+    { title: 'Move again', setup: 'keep', wait: 'act', glow: [[1, 3], [5, 3]], allow: a => a.from === P(1, 3) && a.to === P(5, 3),
+      text: 'The Kaiju is still catching its breath, so you move again. Hit it with the rook!',
+      after: 'Two moves for each of its moves: that\'s how a small army beats a giant.' },
+    { title: 'It gets angry', setup: { c: [[0, 4, 'k'], [1, 4, 'q'], [1, 1, 'p']], t: [[5, 4, 'kaiju', 11, 1]] },
+      wait: 'act', glow: [[1, 4], [5, 4]], allow: a => a.from === P(1, 4) && a.to === P(5, 4),
+      text: 'At half health (10) the Kaiju gets angry: its eyes turn red and it stops resting, so you only get one move at a time. It has 11 health left. Hit it with your queen!',
+      after: 'It\'s angry now! Finish it off before it reaches your king.' },
+    { title: 'You\'re ready!', setup: 'start', wait: 'done',
+      text: 'Stay out of the red squares, keep big pieces in front of your pawns to block its stomps, attack from far away, and use your double moves. Good luck, monster hunter!' },
+  ];
+  const TUTS = { tanks: TUT_TANKS, air: TUT_AIR, kaiju: TUT_KAIJU };
   let TUT = TUT_TANKS;
   let tut = null;   // { i, ok, msg } while the tutorial runs
   function makePos(spec) {
-    const army = TUT === TUT_AIR ? 'air' : 'tanks';
+    const army = Object.keys(TUTS).find(k => TUTS[k] === TUT) || 'tanks';
     if (spec === 'start' || (spec && spec.c === 'start')) {
       const s = R.start(army);
       for (const [fx, fy, tx, ty] of (spec.move || [])) { s.cells[P(tx, ty)] = s.cells[P(fx, fy)]; s.cells[P(fx, fy)] = null; }
       if (spec.turn) s.turn = spec.turn;
       return s;
     }
-    const s = { cells: new Array(N * N).fill(null), turn: spec.turn || 'c', ply: 0, quiet: 0, over: null, army };
+    const s = { cells: new Array(N * N).fill(null), turn: spec.turn || 'c', ply: 0, quiet: 0, over: null, army, rest: spec.rest };
     let id = 900;
     for (const [x, y, t] of spec.c) s.cells[P(x, y)] = { s: 'c', t, id: id++ };
-    for (const [x, y, k, hp, cd] of spec.t) s.cells[P(x, y)] = { s: 't', k, hp: hp || R.TANKS[k].hp, cd: cd || 0, id: id++ };
+    for (const [x, y, k, hp, cd] of spec.t) {
+      const u = { s: 't', k, hp: hp || R.TANKS[k].hp, cd: cd || 0, id: id++ }, big = R.TANKS[k].big;
+      if (big) { u.big = big; u.at = P(x, y); }
+      for (const c of R.foot(P(x, y), big)) s.cells[c] = u;
+    }
     return s;
   }
   function startTutorial() {
-    TUT = S.army === 'air' ? TUT_AIR : TUT_TANKS;
+    TUT = TUTS[S.army] || TUT_TANKS;
     run++; busy = false; closeChoice(); fx.innerHTML = '';
     $('overlay').classList.remove('show');
     tut = { i: 0, ok: false, msg: '' };
@@ -783,7 +945,7 @@
     msg.classList.remove('nudge');
     placeCoach();
     if (step.wait === 'done') {
-      $('coach-btns').innerHTML = `<button class="btn" id="coach-back">‹ Back</button><button class="btn primary" data-go="c">♟ Battle as the chess army</button><button class="btn primary" data-go="t">${AT().icon} Battle as the ${AT().many}</button>`;
+      $('coach-btns').innerHTML = `<button class="btn" id="coach-back">‹ Back</button><button class="btn primary" data-go="c">♟ Battle as the chess army</button><button class="btn primary" data-go="t">${AT().icon} Battle as ${AT().the}</button>`;
     } else {
       $('coach-btns').innerHTML = `${tut.i ? '<button class="btn" id="coach-back">‹ Back</button>' : ''}<button class="btn primary" id="coach-next"${tut.ok ? '' : ' disabled'}>${tut.ok ? 'Next ›' : step.wait === 'auto' ? 'Watch…' : 'Your turn…'}</button>`;
     }
@@ -812,7 +974,7 @@
       showStep(Math.max(0, k));
       return;
     }
-    if (b.dataset.go) { S.side = b.dataset.go; if (TUT === TUT_AIR) S.tutAirDone = true; else S.tutDone = true; saveS(); endTutorial(); newGame(); }
+    if (b.dataset.go) { S.side = b.dataset.go; S[AT().tutKey] = true; saveS(); endTutorial(); newGame(); }
   });
 
   // ---------- input ----------
@@ -839,7 +1001,7 @@
     const { x, y, s } = center(i), box = document.createElement('div');
     box.className = 'choice';
     box.style.left = Math.min(Math.max(x, 90), s * N - 90) + 'px'; box.style.top = Math.max(y - s * .35, 50) + 'px';
-    const label = a => a.kind === 'fire' ? '🎯 Fire' : a.kind === 'crush' ? '⛓ Run it over' : '🛞 Drive here';
+    const label = a => ({ fire: '🎯 Fire', crush: '⛓ Run it over', breath: '🔥 Atomic breath', swipe: '🌀 Tail swipe', stomp: '🦶 Stomp' })[a.kind] || (st.cells[a.from].big ? '🦶 Step here' : '🛞 Drive here');
     box.innerHTML = options.map((a, k) => `<button data-k="${k}">${label(a)}</button>`).join('');
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; closeChoice(); perform(options[+b.dataset.k]); });
     $('board').appendChild(box);
@@ -863,6 +1025,7 @@
     S[g.dataset.set] = b.dataset.v; saveS();
     newGame();
   }));
+  document.querySelector('[data-set="army"]').innerHTML = Object.entries(ARMY_TEXT).map(([k, m]) => `<button data-v="${k}">${m.icon} ${m.title}</button>`).join('');
   $('danger').onchange = () => { S.danger = $('danger').checked; saveS(); render(); };
   addEventListener('resize', () => { fx.innerHTML = ''; });
 

@@ -59,12 +59,13 @@
       about: 'Flies 3 squares. Dives into a chess piece up to 3 squares away in a straight line: both are destroyed.' },
 
     // ✏️ EDIT: the Kaiju (Chess vs Kaiju): one giant monster, 2×2 squares big.
-    //   Stomp: steps 1 square any way and crushes every piece where it steps. Atomic breath: a beam along one of its rows or
-    //   columns that destroys the first 2 pieces in the way. Tail swipe: hits every piece right next to it.
-    //   When it's down to half its health it's enraged and acts twice a turn.
-    kaiju: { name: 'Kaiju', what: 'Giant monster', hp: 24, move: 1, big: 2, rage: 0.5, mark: '',
-      boss: { breath: { pierce: 2, reload: 2 }, swipe: { reload: 2 } },
-      about: 'Stomps 1 square and crushes whatever it steps on. Atomic breath: a beam that destroys the first 2 pieces in its way (then 2 turns to recharge). Tail swipe: hits everything right next to it. At half health it gets angry and acts twice a turn!' },
+    //   Stomp: steps 1 square any way, crushing the pawns where it steps (bigger pieces stand their ground and block it).
+    //   Atomic breath: a beam up to 4 squares long along one of its rows or columns that destroys the first piece in the way.
+    //   Tail swipe: hits every piece right next to it. Breath and swipe share one recharge (2 turns); it starts the battle charging.
+    //   It's slow: after it acts, the chess army gets two moves in a row. At half health it gets angry and stops resting.
+    kaiju: { name: 'Kaiju', what: 'Giant monster', hp: 20, move: 1, big: 2, slow: true, rage: 0.5, stompOnly: 'p', startCd: 2, mark: '',
+      boss: { breath: { pierce: 1, range: 4, reload: 2 }, swipe: { reload: 2 } },
+      about: 'Stomps 1 square, crushing pawns underfoot (bigger pieces block it). Atomic breath: a 4-square beam that destroys the first piece it hits. Tail swipe: hits every piece right next to it. Breath and swipe need 2 turns to recharge. It\'s slow, so you move twice for each of its moves, until it gets angry at half health.' },
   };
   const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
   // ✏️ EDIT: the enemy armies you can fight (their units, top to bottom along the right edge)
@@ -100,7 +101,7 @@
     }
     if (ARMIES[army].place) {
       for (const [k, x, y] of ARMIES[army].place) {
-        const T = TANKS[k], u = { s: 't', k, hp: T.hp, cd: 0, id: id++ };
+        const T = TANKS[k], u = { s: 't', k, hp: T.hp, cd: T.startCd || 0, id: id++ };
         if (T.big) { u.big = T.big; u.at = at(x, y); }
         for (const c of foot(at(x, y), T.big)) cells[c] = u;
       }
@@ -201,11 +202,11 @@
   function bossStrikes(cells, u) {
     const T = TANKS[u.k], B = T.boss, big = u.big, [x, y] = xy(u.at), mine = foot(u.at, big), out = [];
     // stomp: 1 square any way; the pieces where it steps are crushed (marks: the squares it steps onto)
-    for (const [dx, dy] of DIRS.all) {
+    for (const [dx, dy] of DIRS[T.stompDirs || 'all']) {
       const nx = x + dx, ny = y + dy;
       if (nx < 0 || ny < 0 || nx + big > N || ny + big > N) continue;
       const entered = foot(at(nx, ny), big).filter(c => !mine.includes(c));
-      if (entered.some(c => cells[c] && cells[c].s === 't')) continue;
+      if (entered.some(c => cells[c] && (cells[c].s === 't' || (T.stompOnly && !T.stompOnly.includes(cells[c].t))))) continue;
       const crushed = entered.filter(c => cells[c] && cells[c].s === 'c');
       out.push({ kind: crushed.length ? 'stomp' : 'move', to: entered[0], anchor: at(nx, ny), marks: entered, hits: crushed.length ? crushed : undefined });
     }
@@ -217,7 +218,7 @@
     }
     for (const [sx, sy, dx, dy] of rays) {
       const hits = [];
-      for (let tx = sx, ty = sy; inside(tx, ty); tx += dx, ty += dy) {
+      for (let tx = sx, ty = sy, d = 0; inside(tx, ty) && d < B.breath.range; tx += dx, ty += dy, d++) {
         const t = cells[at(tx, ty)];
         if (t && t.s === 'c') { hits.push(at(tx, ty)); if (hits.length >= B.breath.pierce) break; }
       }
@@ -316,12 +317,18 @@
       }
     }
     const hit = ev.destroyed.length || ev.damaged.length;
-    let turn = st.turn === 'c' ? 't' : 'c', bonus = false;
+    let turn = st.turn === 'c' ? 't' : 'c', bonus = false, rest = false;
     if (a.side === 't' && !st.bonus) {
       const m = unitsOf(cells, 't').find(([, u]) => u.id === mover.id), T = TANKS[mover.k];
-      if (m && T.rage && m[1].hp <= T.hp * T.rage) { turn = 't'; bonus = true; }
+      const angry = m && T.rage && m[1].hp <= T.hp * T.rage;
+      if (angry && T.rageTwice) { turn = 't'; bonus = true; }   // enraged: it acts again right away
+      else if (m && T.slow && !angry) rest = true;               // a slow giant: it rests while the chess army moves twice
     }
-    const next = { cells, turn, bonus, ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null, army: st.army || 'tanks' };
+    if (a.side === 'c' && st.rest) {   // the Kaiju was resting, so the chess army moves again
+      const k = unitsOf(cells, 't').find(([, u]) => TANKS[u.k].slow);
+      if (k && !(TANKS[k[1].k].rage && k[1].hp <= TANKS[k[1].k].hp * TANKS[k[1].k].rage)) { turn = 'c'; ev.again = true; }
+    }
+    const next = { cells, turn, bonus, rest: rest || undefined, again: ev.again || undefined, ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null, army: st.army || 'tanks' };
     next.over = result(next);
     return { st: next, ev };
   }
@@ -361,8 +368,9 @@
     for (const [, u] of unitsOf(c, 't')) if (u.big && !u.cd) {
       const [x, y] = xy(u.at);
       for (let k = 0; k < u.big; k++) for (const [sx, sy, dx, dy] of [[x - 1, y + k, -1, 0], [x + u.big, y + k, 1, 0], [x + k, y - 1, 0, -1], [x + k, y + u.big, 0, 1]]) {
+        const B = TANKS[u.k].boss.breath;
         let n = 0;
-        for (let tx = sx, ty = sy; inside(tx, ty) && n < TANKS[u.k].boss.breath.pierce; tx += dx, ty += dy) { out.add(at(tx, ty)); if (c[at(tx, ty)]) n++; }
+        for (let tx = sx, ty = sy, d = 0; inside(tx, ty) && n < B.pierce && d < B.range; tx += dx, ty += dy, d++) { out.add(at(tx, ty)); if (c[at(tx, ty)]) n++; }
       }
     }
     c.forEach((u, i) => {
