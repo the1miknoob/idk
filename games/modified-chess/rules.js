@@ -251,6 +251,30 @@
       about: 'Fires a rocket 3 squares in any straight line. Hides in the jungle and uses the tunnels. Reloads for 3 turns.' },
     technical: { name: 'Gun truck', what: 'Pickup with a machine gun', hp: 2, move: 2, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'shot',
       about: 'Drives 2 squares. Its machine gun shoots ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+
+    // ✏️ EDIT: the spies (Chess vs Spies). special turn: turns a chess piece up to `range` squares away into a double agent, an
+    //   enemy unit that moves and captures just like that chess piece (pawns march down the board).
+    spy1: { name: 'Spy 1', what: 'Secret agent', foot: true, hp: 1, move: 2, special: { kind: 'turn', range: 3, reload: 5 }, reload: 0, mark: '1',
+      about: 'No gun. It turns a chess piece up to 3 squares away (not the king) into a double agent: the piece switches sides! Needs 5 turns before it can turn another one.' },
+    spy2: { name: 'Spy 2', what: 'Secret agent', foot: true, hp: 1, move: 2, special: { kind: 'turn', range: 3, reload: 5 }, reload: 0, mark: '2',
+      about: 'No gun. It turns a chess piece up to 3 squares away (not the king) into a double agent: the piece switches sides! Needs 5 turns before it can turn another one.' },
+    agent: { name: 'Double agent', what: 'A turned chess piece', agent: true, hp: 1, move: 0, reload: 0, mark: '',
+      about: 'One of your pieces, turned by a spy! It moves and captures just like a chess piece of its kind (a pawn marches down the board). One hit catches it.' },
+    spymaster: { name: 'Spymaster', what: 'Spy boss', foot: true, hp: 2, move: 1, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '', fx: 'snipe', verb: 'shot',
+      about: 'Runs the spy ring. Its silenced pistol shoots 2 squares in any straight line. Reloads for 1 turn.' },
+    spycar: { name: 'Spy car', what: 'Gadget car', hp: 2, move: 3, gun: { dirs: 'arc', range: 2 }, reload: 1, mark: '', fx: 'burst', verb: 'shot',
+      about: 'Fast: drives 3 squares. Hidden guns in the headlights shoot ahead and diagonally ahead, 2 squares. Reloads for 1 turn.' },
+
+    // ✏️ EDIT: the swarm (Chess vs The Swarm). infect: a chess piece it destroys turns into a new unit of this kind.
+    //   hole: from a hole, it can come out of any other hole.
+    brood: { name: 'Brood mother', what: 'Giant bug', hp: 4, move: 1, special: { kind: 'drop', cargo: 3, unit: 'crawler' }, reload: 0, mark: '',
+      about: 'Lays 3 more crawlers, one at a time, right next to it. 4 health. Destroy her to stop the swarm growing!' },
+    crawler: { name: 'Crawler', what: 'Alien bug', hp: 1, move: 3, hole: true, gun: { dirs: 'all', range: 1 }, infect: 'grub', reload: 1, mark: '', fx: 'bite', verb: 'infected',
+      about: 'Scuttles 3 squares and bites a piece right next to it. A piece it destroys turns into a grub! It can dive into one hole and come out of another.' },
+    spitter: { name: 'Spitter', what: 'Acid bug', hp: 1, move: 1, hole: true, gun: { dirs: 'all', range: 3 }, reload: 2, mark: '', fx: 'acid', verb: 'melted',
+      about: 'Spits acid 3 squares in any straight line. Reloads for 2 turns. Uses the holes too.' },
+    grub: { name: 'Grub', what: 'Infected piece', hp: 1, move: 1, gun: { dirs: 'all', range: 1 }, reload: 1, mark: '', fx: 'bite', verb: 'bit',
+      about: 'A chess piece that was infected by a crawler. It crawls 1 square and bites a piece right next to it. Reloads for 1 turn.' },
   };
   const TANK_ROWS = ['kat', 'kv', 't35', 'is', 'bmp', 't34a', 't34b'];   // rows 0-6 of the right edge; row 7 is empty
   // ✏️ EDIT: the enemy armies you can fight (their units, top to bottom along the right edge)
@@ -287,6 +311,11 @@
       place: [['guer1', 5, 1], ['guer2', 4, 4], ['guer3', 5, 6], ['rpg', 6, 3], ['technical', 7, 4], ['mortar', 7, 1], ['sniper', 7, 6]],
       terrain: [[3, 1], [3, 2], [4, 0], [4, 1], [4, 2], [4, 4], [4, 5], [5, 1], [5, 2], [5, 3], [5, 5], [5, 6], [5, 7], [6, 2], [6, 3], [6, 5], [6, 6], [3, 5], [3, 6], [4, 6], [7, 6]].map(([x, y]) => [x, y, 'jungle'])
         .concat([[3, 0], [3, 7], [6, 1], [6, 7]].map(([x, y]) => [x, y, 'tunnel'])) },
+    spies: { rows: ['spy1', 'spymaster', 'jammer', 'spycar', 'sniper', 'spy2', 'agent'], name: 'the spies', one: 'agent', army: 'The spy ring', allGone: 'The whole spy ring is caught',
+      place: [['spy1', 6, 1], ['spy2', 6, 6], ['spymaster', 7, 3], ['jammer', 7, 4], ['spycar', 7, 1], ['sniper', 7, 6]] },
+    swarm: { rows: ['brood', 'crawler', 'spitter', 'grub'], name: 'the swarm', one: 'bug', army: 'The swarm', allGone: 'The swarm is wiped out',
+      place: [['brood', 7, 3], ['crawler', 6, 1], ['crawler', 6, 4], ['crawler', 6, 6], ['spitter', 7, 1], ['spitter', 7, 6]],
+      terrain: [[5, 0], [5, 7], [3, 3], [7, 4]].map(([x, y]) => [x, y, 'hole']) },
     night: { rows: ['lead', 'op1', 'op2', 'op3', 'nsniper', 'breacher', 'k9'], night: true, name: 'the raiders', one: 'raider', army: 'The night raiders', allGone: 'Every raider is caught',
       place: [['nsniper', 7, 0], ['op1', 7, 2], ['lead', 7, 3], ['op2', 7, 4], ['op3', 7, 6], ['breacher', 6, 1], ['k9', 6, 5]] },
   };
@@ -431,6 +460,7 @@
   function strikes(cells, from, u, terrain) {
     const T = TANKS[u.k];
     if (T.big) return bossStrikes(cells, u);
+    if (T.agent) return agentSteps(cells, from, u, terrain).caps.map(h => ({ kind: 'capture', to: h, hits: [h] }));
     if (u.cd) return [];
     const out = [], [x, y] = xy(from);
     if (T.gun) for (const hits of gunTargets(cells, from, u.k, terrain)) {
@@ -505,10 +535,35 @@
     if (ring.length) out.push({ kind: 'swipe', to: ring[0], hits: ring });
     return out;
   }
+  // A double agent moves like its chess piece (a pawn marches down the board): its moves, and its captures
+  function agentSteps(cells, from, u, terrain) {
+    const [x, y] = xy(from), moves = [], caps = [];
+    const blocked = i => terrain && ['water', 'rock', 'wire'].includes(terrain[i]);
+    const add = (tx, ty) => {
+      if (!inside(tx, ty) || blocked(at(tx, ty))) return false;
+      const t = cells[at(tx, ty)];
+      if (!t) { moves.push(at(tx, ty)); return true; }
+      if (t.s === 'c') caps.push(at(tx, ty));
+      return false;
+    };
+    const slide = dirs => dirs.forEach(([dx, dy]) => { for (let k = 1; k < N && add(x + dx * k, y + dy * k); k++); });
+    switch (u.as) {
+      case 'p':
+        if (inside(x - 1, y) && !cells[at(x - 1, y)] && !blocked(at(x - 1, y))) moves.push(at(x - 1, y));
+        for (const dy of [-1, 1]) if (inside(x - 1, y + dy) && cells[at(x - 1, y + dy)] && cells[at(x - 1, y + dy)].s === 'c') caps.push(at(x - 1, y + dy));
+        break;
+      case 'n': [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(([dx, dy]) => add(x + dx, y + dy)); break;
+      case 'b': slide(DIRS.diag); break;
+      case 'r': slide(DIRS.orth); break;
+      default: slide(DIRS.all);   // the queen
+    }
+    return { moves, caps };
+  }
   // tank or aircraft: { side:'t', kind:'move'|'crush'|'fire'|'run'|'dive', from, to, hits:[squares] }
   function tankActions(st, from) {
     const c = st.cells, u = c[from], T = TANKS[u.k];
     if (T.big) return bossStrikes(c, u).map(sk => ({ side: 't', from: u.at, ...sk }));
+    if (T.agent) return agentSteps(c, from, u, st.terrain).moves.map(to => ({ side: 't', kind: 'move', from, to })).concat(strikes(c, from, u, st.terrain).map(sk => ({ side: 't', from, ...sk })));
     const out = [], [x, y] = xy(from);
     for (const [dx, dy] of DIRS.all) {
       for (let d = 1; d <= T.move; d++) {
@@ -525,6 +580,12 @@
     }
     // through the tunnels: from one entrance to any other empty one
     if (T.tunnel && ground(st, from) === 'tunnel') for (let i = 0; i < N * N; i++) if (i !== from && !c[i] && ground(st, i) === 'tunnel') out.push({ side: 't', kind: 'move', from, to: i, tunnel: true });
+    if (T.hole && ground(st, from) === 'hole') for (let i = 0; i < N * N; i++) if (i !== from && !c[i] && ground(st, i) === 'hole') out.push({ side: 't', kind: 'move', from, to: i, tunnel: true });
+    // a spy turns a chess piece right next to it (not the king) into a double agent
+    if (T.special && T.special.kind === 'turn' && !u.cd) { const r = T.special.range || 1; for (let tx = x - r; tx <= x + r; tx++) for (let ty = y - r; ty <= y + r; ty++) {
+      const t = inside(tx, ty) && c[at(tx, ty)];
+      if (t && t.s === 'c' && t.t !== 'k') out.push({ side: 't', kind: 'turn', from, to: at(tx, ty), hits: [at(tx, ty)] });
+    } }
     for (const sk of strikes(c, from, u, st.terrain)) out.push({ side: 't', from, ...sk });
     // a transport plane drops a paratrooper onto an empty square right next to it
     if (T.special && T.special.kind === 'drop' && u.cargo > 0) for (const [dx, dy] of DIRS.all) {
@@ -599,7 +660,15 @@
       for (let i = 0; i < N * N; i++) if (cells[i] && cells[i].s === 'c' && cells[i].jam) cells[i] = { ...cells[i], jam: cells[i].jam - 1 };
     } else {
       if (a.kind === 'fire') {
-        for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
+        const infect = TANKS[mover.k].infect;
+        for (const h of a.hits) {
+          ev.destroyed.push({ sq: h, unit: cells[h] });
+          const was = cells[h]; cells[h] = null;
+          if (infect && was.t !== 'k') {   // the piece turns into a grub
+            let id = 0; for (const v of cells) if (v && v.id >= id) id = v.id + 1;
+            cells[h] = { s: 't', k: infect, hp: TANKS[infect].hp, cd: 1, id }; (ev.infected = ev.infected || []).push(h);
+          }
+        }
         cells[a.from] = mover;   // (its own copy, which starts reloading below)
       } else if (a.kind === 'run') {   // the bomber flies on, and the pieces it passed over are bombed
         for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
@@ -622,22 +691,27 @@
       } else if (a.kind === 'avalanche') {   // the snow sweeps the pieces away
         for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
         mover.charges--; cells[a.from] = mover;
+      } else if (a.kind === 'turn') {   // the spy turns a chess piece: it's a double agent now
+        const was = cells[a.to];
+        let id = 0; for (const v of cells) if (v && v.id >= id) id = v.id + 1;
+        cells[a.from] = mover; cells[a.to] = { s: 't', k: 'agent', as: was.t, hp: 1, cd: 1, id };
+        ev.turned = { sq: a.to, unit: was };
       } else if (a.kind === 'jam') {   // the jammer jams a chess piece's radio
         cells[a.from] = mover; cells[a.to] = { ...cells[a.to], jam: 1 }; ev.jammed = a.to;
       } else if (a.kind === 'lay') {   // an engineer lays a mine
         dig(a.to, 'mine'); cells[a.from] = mover; mover.cd = TANKS[mover.k].special.reload;
       } else {
-        if (a.kind === 'crush') ev.destroyed.push({ sq: a.to, unit: cells[a.to] });
+        if (a.kind === 'crush' || a.kind === 'capture') ev.destroyed.push({ sq: a.to, unit: cells[a.to] });
         cells[a.to] = mover; cells[a.from] = null;
         const g = terrain && !TANKS[mover.k].fly ? terrain[a.to] : '';
         if (isMine(g) || g === 'wire') { ev.cleared = g === 'wire' ? 'wire' : 'mine'; dig(a.to, ''); }   // the bulldozer clears a mine, a tank crushes the wire
       }
       // reloading: the tank that fired starts its wait; every other tank gets one turn closer to firing again
-      const fired = a.kind === 'fire' || a.kind === 'run' || a.kind === 'breath' || a.kind === 'swipe' || a.kind === 'jam' || a.kind === 'gas' || a.kind === 'avalanche', copies = new Map();
+      const fired = a.kind === 'fire' || a.kind === 'run' || a.kind === 'breath' || a.kind === 'swipe' || a.kind === 'jam' || a.kind === 'gas' || a.kind === 'avalanche' || a.kind === 'turn', copies = new Map();
       for (let i = 0; i < N * N; i++) {
         const u = cells[i];
         if (!u || u.s !== 't') continue;
-        if (u === mover && fired) { const B = TANKS[u.k].boss; mover.cd = B ? B[a.kind].reload : TANKS[u.k].reload; continue; }
+        if (u === mover && fired) { const B = TANKS[u.k].boss; mover.cd = B ? B[a.kind].reload : a.kind === 'turn' ? TANKS[u.k].special.reload : TANKS[u.k].reload; continue; }
         if (u === mover && a.kind === 'lay') continue;
         if (u.cd) { if (!copies.has(u)) copies.set(u, { ...u, cd: u.cd - 1 }); cells[i] = copies.get(u); }
       }
@@ -675,7 +749,7 @@
     const A = armyOf(st), cargoHp = k => TANKS[k].special && TANKS[k].special.cargo ? TANKS[k].special.cargo * TANKS[TANKS[k].special.unit].hp : 0;
     for (const [k] of A.place || A.rows.map(k => [k])) tMax += TANKS[k].hp + cargoHp(k);
     for (const [, u] of unitsOf(st.cells)) { if (u.s === 'c') c += PTS[u.t]; else t += u.hp + (u.cargo ? u.cargo * TANKS[TANKS[u.k].special.unit].hp : 0); }
-    return { c: Math.min(100, Math.round(c / START_C * 100)), t: Math.round(t / tMax * 100) };
+    return { c: Math.min(100, Math.round(c / START_C * 100)), t: Math.min(100, Math.round(t / tMax * 100)) };
   }
   function result(st) {
     let king = false, tanks = 0, army = 0;
@@ -709,8 +783,12 @@
         for (let tx = sx, ty = sy, d = 0; inside(tx, ty) && n < B.pierce && d < B.range; tx += dx, ty += dy, d++) { out.add(at(tx, ty)); if (c[at(tx, ty)]) n++; }
       }
     }
+    for (const [i, u] of unitsOf(c, 't')) {
+      if (TANKS[u.k].agent) for (const sk of strikes(c, i, u, st.terrain)) out.add(sk.to);
+      if (TANKS[u.k].special && TANKS[u.k].special.kind === 'turn' && !u.cd) { const [x, y] = xy(i), r = TANKS[u.k].special.range || 1; for (let tx = x - r; tx <= x + r; tx++) for (let ty = y - r; ty <= y + r; ty++) if (inside(tx, ty) && (tx !== x || ty !== y)) out.add(at(tx, ty)); }
+    }
     c.forEach((u, i) => {
-      if (!u || u.s !== 't' || u.cd || u.big) return;
+      if (!u || u.s !== 't' || u.cd || u.big || TANKS[u.k].agent) return;
       const T = TANKS[u.k], [x, y] = xy(i);
       if (T.gun && T.gun.spotted) { for (const sq of spotted(c)) out.add(sq); return; }
       if (T.gun) for (const [dx, dy] of DIRS[T.gun.dirs]) {
@@ -751,7 +829,7 @@
         if (u.t === 'k') kingSq = i; else army++;
       } else {
         tanks.push(i);
-        s -= tankValue(u) + (u.cargo || 0) * 300;   // (paratroopers still aboard a plane)
+        s -= u.k === 'agent' ? 120 + VALUE[u.as] : tankValue(u) + (u.cargo || 0) * 300;   // (paratroopers still aboard a plane; a double agent is worth its piece)
         if (u.cd) s += 25 * u.cd;   // a reloading tank is less of a danger
       }
     }
@@ -806,7 +884,7 @@
   function order(st, list) {
     const c = st.cells;
     const score = a => {
-      if (a.side === 't') { if (a.kind === 'lay' || a.kind === 'jam' || a.kind === 'gas') return 5; if (a.kind === 'drop') return 40; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
+      if (a.side === 't') { if (a.kind === 'turn') return 200 + VALUE[c[a.to].t]; if (a.kind === 'lay' || a.kind === 'jam' || a.kind === 'gas') return 5; if (a.kind === 'drop') return 40; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
       if (a.kind === 'attack') return 1000 + HIT[c[a.from].t] * 100 - VALUE[c[a.from].t] / 10;
       return 0;
     };
