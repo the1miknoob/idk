@@ -185,15 +185,26 @@
   function save() { if (tut) return; store.set('cvt-game', { side: S.side, level: S.level, st, hist: hist.slice(-80), log: log.slice(0, 30), lastMove }); }
 
   // ---------- the board ----------
+  // The board is shown upright, like a chess board: the chess army at the bottom marching up, the enemy at the top.
+  // (The rules count squares sideways: column 0 is the chess army's back row. These turn one into the other.)
+  const toScreen = i => { const [x, y] = R.xy(i); return { col: y, row: N - 1 - x }; };
+  const fromScreen = (col, row) => R.at(N - 1 - row, col);
   const squares = $('squares'), clicks = $('clicks'), units = $('units'), fx = $('fx');
-  for (let i = 0; i < N * N; i++) {
-    const [x, y] = R.xy(i);
+  for (let row = 0; row < N; row++) for (let col = 0; col < N; col++) {
+    const i = fromScreen(col, row);
     const sq = document.createElement('div');
-    if ((x + y) % 2) sq.className = 'dk';
+    if ((col + row) % 2) sq.className = 'dk';
+    sq.dataset.i = i;
     squares.appendChild(sq);
     const b = document.createElement('button');
     b.dataset.i = i;
     clicks.appendChild(b);
+  }
+  // where a unit's picture goes (a big unit, like the Kaiju, from the top-left of all its squares)
+  function screenSpot(u, i) {
+    if (!u.big) { const { col, row } = toScreen(i); return { x: col, y: row }; }
+    const cells = R.foot(u.at, u.big).map(toScreen);
+    return { x: Math.min(...cells.map(c => c.col)) / u.big, y: Math.min(...cells.map(c => c.row)) / u.big };
   }
   const unitEls = new Map();   // unit id → its element
   function unitHTML(u) {
@@ -204,13 +215,12 @@
   }
   function drawUnits() {
     const seen = new Set();
-    st.cells.forEach((u, i) => {
-      if (!u) return;
+    R.unitsOf(st.cells).forEach(([i, u]) => {
       seen.add(u.id);
       let el = unitEls.get(u.id);
-      if (!el) { el = document.createElement('div'); el.className = 'unit ' + (u.s === 'c' ? 'chess' : 'tank' + (R.TANKS[u.k].fly ? ' air' : '')); units.appendChild(el); unitEls.set(u.id, el); }
-      const [x, y] = R.xy(i);
-      el.style.setProperty('--x', x); el.style.setProperty('--y', y);
+      if (!el) { el = document.createElement('div'); el.className = 'unit ' + (u.s === 'c' ? 'chess' : 'tank' + (R.TANKS[u.k].fly ? ' air' : '') + (u.big ? ' big' : '')); units.appendChild(el); unitEls.set(u.id, el); }
+      const spot = screenSpot(u, i);
+      el.style.setProperty('--x', spot.x); el.style.setProperty('--y', spot.y);
       const key = u.s === 'c' ? u.t : u.k + u.hp + '/' + u.cd;
       if (el.dataset.key !== key) { el.innerHTML = unitHTML(u); el.dataset.key = key; }
       el.dataset.sq = i;
@@ -228,18 +238,20 @@
     if (human('t') && st.turn === 't' && !st.over) {
       st.cells.forEach((u, i) => { if (u && u.s === 'c') for (const a of R.actionsFrom({ ...st, turn: 'c' }, i)) if (a.kind === 'attack') threatened.add(a.to); });
     }
-    [...squares.children].forEach((sq, i) => {
+    [...squares.children].forEach(sq => {
+      const i = +sq.dataset.i;
       sq.classList.toggle('danger', danger.has(i));
       sq.classList.toggle('sel', i === sel);
       sq.classList.toggle('from', !!lastMove && lastMove.from === i && i !== sel);
       sq.classList.toggle('to', !!lastMove && lastMove.to === i && i !== sel);
     });
-    for (const [, el] of unitEls) el.classList.toggle('threat', threatened.has(+el.dataset.sq));
-    [...clicks.children].forEach((b, i) => {
-      const here = acts.filter(x => x.to === i || (x.hits && x.hits.includes(i))), a = here.find(x => x.kind === 'fire') || here[0];
-      b.className = (!a ? '' : a.kind === 'move' ? 'dot' : a.kind === 'crush' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
-      const u = st.cells[i], [x, y] = R.xy(i);
-      b.setAttribute('aria-label', `Row ${y + 1}, column ${x + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : 'attack') + ')' : ''}`);
+    for (const [, el] of unitEls) el.classList.toggle('threat', threatened.has(+el.dataset.sq) || (st.cells[+el.dataset.sq] && st.cells[+el.dataset.sq].big && R.footOf(st.cells[+el.dataset.sq]).some(c => threatened.has(c))));
+    [...clicks.children].forEach(b => {
+      const i = +b.dataset.i;
+      const here = acts.filter(x => (x.to === i && !x.marks) || (x.hits && x.hits.includes(i)) || (x.marks && x.marks.includes(i))), a = here.find(x => x.kind === 'fire') || here[0];
+      b.className = (!a ? '' : a.kind === 'move' ? 'dot' : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
+      const u = st.cells[i], { col, row } = toScreen(i);
+      b.setAttribute('aria-label', `Row ${N - row}, column ${col + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : 'attack') + ')' : ''}`);
     });
     drawArmies();
     drawStatus();
@@ -291,7 +303,7 @@
       return;
     }
     if (u.s === 'c') {
-      $('info').innerHTML = `<div class="pic">${pieceSVG(u.t)}</div><div><h3>${R.PIECE[u.t]}</h3><p>Moves like a chess ${R.PIECE[u.t].toLowerCase()}${u.t === 'p' ? ' (to the right)' : ''}. Hits ${AT().a} for ${R.HIT[u.t]}.</p>
+      $('info').innerHTML = `<div class="pic">${pieceSVG(u.t)}</div><div><h3>${R.PIECE[u.t]}</h3><p>Moves like a chess ${R.PIECE[u.t].toLowerCase()}${u.t === 'p' ? ' (up the board)' : ''}. Hits ${AT().a} for ${R.HIT[u.t]}.</p>
         <div class="stats"><span>💥 ${R.HIT[u.t]} damage</span></div></div>`;
       return;
     }
@@ -306,7 +318,7 @@
   }
 
   // ---------- effects ----------
-  function center(i) { const [x, y] = R.xy(i), s = $('board').clientWidth / N; return { x: (x + .5) * s, y: (y + .5) * s, s }; }
+  function center(i) { const { col, row } = toScreen(i), s = $('board').clientWidth / N; return { x: (col + .5) * s, y: (row + .5) * s, s }; }
   function fxEl(cls, x, y, w, h) {
     const el = document.createElement('div');
     el.className = cls; el.style.width = w + 'px'; el.style.height = (h || w) + 'px';
@@ -400,8 +412,8 @@
   }
   // the B-17 flies its run, and bombs drop on the pieces below
   async function bombingRun(a) {
-    const el = unitAt(a.from), [tx, ty] = R.xy(a.to), [fx0, fy0] = R.xy(a.from);
-    const len = Math.max(Math.abs(tx - fx0), Math.abs(ty - fy0)), ms = 260 * len;
+    const el = unitAt(a.from), [tx0, ty0] = R.xy(a.to), [fx0, fy0] = R.xy(a.from), dest = toScreen(a.to), tx = dest.col, ty = dest.row;
+    const len = Math.max(Math.abs(tx0 - fx0), Math.abs(ty0 - fy0)), ms = 260 * len;
     sound('plane');
     if (el) { el.style.transition = `transform ${ms}ms linear`; el.style.setProperty('--x', tx); el.style.setProperty('--y', ty); el.style.zIndex = 3; }
     for (const h of a.hits) { const [hx, hy] = R.xy(h), d = Math.max(Math.abs(hx - fx0), Math.abs(hy - fy0)); setTimeout(() => bombFall(h), ms * (d - .6) / len); }
@@ -410,7 +422,7 @@
   }
   // a drone dives into its target, and both blow up
   async function kamikaze(a) {
-    const el = unitAt(a.from), [tx, ty] = R.xy(a.to);
+    const el = unitAt(a.from), { col: tx, row: ty } = toScreen(a.to);
     sound('whoosh');
     if (el) { el.style.transition = 'transform .32s ease-in'; el.style.setProperty('--x', tx); el.style.setProperty('--y', ty); el.style.zIndex = 3; }
     await wait(320);
@@ -625,9 +637,9 @@
   // ✏️ EDIT: the lessons
   const TUT_TANKS = [
     { title: 'Welcome to the battlefield', setup: 'start', wait: 'next',
-      text: 'Your wooden chess army is on the left. Seven tanks wait on the right, aiming at you. Destroy every tank to win. The tanks win if they destroy your king.' },
+      text: 'Your wooden chess army is at the bottom. Seven tanks wait at the top, aiming at you. Destroy every tank to win. The tanks win if they destroy your king.' },
     { title: 'Move like in chess', setup: 'start', wait: 'act', glow: [[1, 6], [3, 6]], allow: a => a.from === P(1, 6) && a.to === P(3, 6),
-      text: 'Your pieces move like chess pieces, and pawns march to the right, toward the tanks. Tap the glowing pawn, then the glowing square.',
+      text: 'Your pieces move like chess pieces, and pawns march up the board, toward the tanks. Tap the glowing pawn, then the glowing square.',
       after: 'Nice! Pawns can move two squares on their first move, just like in chess.' },
     { title: 'Red squares are danger', setup: { c: 'start', move: [[1, 3, 3, 3]], turn: 't' }, wait: 'auto', auto: a => a.from === P(7, 3) && a.kind === 'fire',
       text: 'The red squares show where a loaded tank can shoot. This pawn just stepped onto a red square, in front of the IS-2. Watch…',
@@ -648,7 +660,7 @@
       after: 'Destroyed! Teamwork: several pieces hitting the same big tank.' },
     { title: 'Sneak behind them', setup: { c: [[0, 4, 'k'], [7, 6, 'r'], [1, 3, 'p'], [1, 5, 'p'], [0, 1, 'n']], t: [[5, 3, 'is'], [7, 0, 'kat'], [6, 7, 't34a']] },
       wait: 'act', glow: [[7, 6], [7, 3]], allow: a => a.from === P(7, 6) && a.to === P(7, 3),
-      text: 'Most tanks only shoot forward, to the left. See how the IS-2\'s red squares are all in front of it? Move your rook behind it, to the glowing square.',
+      text: 'Most tanks only shoot forward, down the board at you. See how the IS-2\'s red squares are all in front of it? Move your rook behind it, to the glowing square.',
       after: 'Safe! Behind most tanks, nothing can hit you.' },
     { title: 'Hit it from behind', setup: 'keep', turn: 'c', wait: 'act', glow: [[7, 3], [5, 3]], allow: a => a.from === P(7, 3) && a.to === P(5, 3),
       text: 'Now attack the IS-2 from behind. Your rook hits for 3.',
@@ -681,7 +693,7 @@
   // ✏️ EDIT: the lessons for Chess vs Aircraft
   const TUT_AIR = [
     { title: 'Chess vs Aircraft', setup: 'start', wait: 'next',
-      text: 'Seven aircraft wait on the right. Your pieces hit them just like tanks, by moving onto them. Shoot them all down to win. They win if they get your king.' },
+      text: 'Seven aircraft wait at the top. Your pieces hit them just like tanks, by moving onto them. Shoot them all down to win. They win if they get your king.' },
     { title: 'They fly over everything', setup: { c: [[0, 4, 'k'], [4, 2, 'p'], [4, 3, 'p'], [4, 4, 'p'], [0, 6, 'r']], t: [[6, 3, 'fighter'], [7, 6, 'heli'], [7, 0, 'b17']], turn: 't' },
       wait: 'auto', auto: a => a.from === P(6, 3) && a.to === P(2, 3) && a.kind === 'move',
       text: 'A wall of pawns can\'t stop an aircraft. Watch the fighter fly right over them…',
@@ -700,7 +712,7 @@
       after: 'Shot down! Your pieces hit aircraft just like tanks: pawn 1, knight 2, bishop 2, king 2, rook 3, queen 4.' },
     { title: 'The gunship shoots sideways', setup: { c: [[0, 4, 'k'], [3, 2, 'b'], [1, 6, 'p']], t: [[5, 4, 'gunship'], [7, 0, 'fighter'], [7, 7, 'drone']] },
       wait: 'act', glow: [[3, 2], [5, 4]], allow: a => a.from === P(3, 2) && a.to === P(5, 4),
-      text: 'The AC-130\'s guns stick out of its side, so it only shoots up and down the board (see its red squares). Attack it diagonally with your bishop!',
+      text: 'The AC-130\'s guns stick out of its side, so it only shoots left and right across the board (see its red squares). Attack it diagonally with your bishop!',
       after: 'Hit! It has 1 armor left, and it can\'t shoot your bishop where it stands. Every aircraft has a blind side: tap them to find out.' },
     { title: 'You\'re ready!', setup: 'start', wait: 'done',
       text: 'Watch the red squares, spread your pieces out against bombs, and shoot down drones before they dive. Good luck, commander!' },
@@ -810,7 +822,7 @@
     if (busy || st.over || !human(st.turn)) return;
     if (tut && tut.ok && TUT[tut.i].wait !== 'selectTank') return;   // (this lesson is done: on to the next one)
     closeChoice();
-    const options = acts.filter(a => a.to === i || (a.hits && a.hits.includes(i))).sort((p, q) => (q.kind === 'fire') - (p.kind === 'fire'));
+    const options = acts.filter(a => (a.to === i && !a.marks) || (a.hits && a.hits.includes(i)) || (a.marks && a.marks.includes(i))).sort((p, q) => (q.kind === 'fire') - (p.kind === 'fire'));
     if (sel >= 0 && options.length > 1) { askChoice(options, i); return; }
     if (sel >= 0 && options.length) { perform(options[0]); return; }
     const u = st.cells[i];
