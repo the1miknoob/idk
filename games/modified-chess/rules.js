@@ -1,6 +1,6 @@
 // Chess vs Tanks (and Chess vs Aircraft): the rules and the computer player.
 // (The rules count squares sideways: the chess army starts in columns 0-1 and the enemy in column 7. The page shows the
-// board upright, with the chess army at the bottom.) The wooden chess army starts on the left and a row of tanks waits on the right
+// board upright, with the chess army at the bottom.) The chess army starts on the left and a row of tanks waits on the right
 // edge, facing it, like in the photo. Chess pieces move like in chess and attack a tank by moving onto it; a tank
 // takes several hits. Each turn the tank army picks ONE vehicle, which either drives or fires. Tanks win by
 // destroying the chess king; the chess army wins by destroying every tank.

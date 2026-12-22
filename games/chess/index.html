@@ -38,7 +38,7 @@
     .player-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 2px; min-height: 40px; }
     .player-bar .who { font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .player-bar .dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--muted); }
-    .caps { color: var(--muted); font-size: 18px; letter-spacing: -2px; display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+    .caps { color: var(--muted); font-size: 18px; letter-spacing: -2px; display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; padding-right: 6px; }
     .caps .adv { font-size: 13px; letter-spacing: 0; font-weight: 700; color: var(--text); }
     .board {
       display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); aspect-ratio: 1; border-radius: 10px; overflow: hidden;
@@ -58,6 +58,7 @@
     .sq .coord { color: var(--dark); }
     .sq.dark .coord { color: var(--light); }
     .hide-coords .coord { display: none; }
+    @media (max-width: 560px) { .coord { font-size: 8px; } .coord.file { right: 2px; bottom: 0; } .coord.rank { left: 2px; top: 0; } }
 
     .pc {
       position: relative; z-index: 3; font-size: min(9.4vw, 60px); line-height: 1; pointer-events: none;
@@ -74,23 +75,22 @@
     .letters .pc.b { background: #1c1c22; color: #fbfbfb; box-shadow: 0 2px 4px rgba(0,0,0,.4), inset 0 0 0 2px #fbfbfb; }
     .sq.sel .pc { transform: scale(1.08); }
 
-    /* Drawn (SVG) pieces */
+    /* Drawn (SVG) pieces: the shapes are in ../pieces.js. --pf body, --ps outline, --pd details, --sh shadow, --hi light */
     svg.pc {
-      width: 88%; height: 88%; overflow: visible; fill: var(--pf); stroke: var(--ps); stroke-width: 3.2;
+      width: 95%; height: 95%; overflow: visible; fill: var(--pf); stroke: var(--ps); stroke-width: 2.1;
       stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35));
     }
-    svg.pc .d { fill: none; stroke: var(--pd); stroke-width: 2.4; }
-    svg.pc .f { fill: var(--pd); stroke: none; }
-    .pset-classic svg.pc.w { --pf: url(#gw); --ps: #23232b; --pd: #23232b; }
-    .pset-classic svg.pc.b { --pf: url(#gb); --ps: #0b0b0e; --pd: #cfcfd6; }
+    .pset-classic svg.pc.w { --pf: url(#gw); --ps: #565a68; --pd: #565a68; --sh: rgba(40,46,70,.16); --hi: rgba(255,255,255,.7); }
+    .pset-classic svg.pc.b { --pf: url(#gb); --ps: #1d1f27; --pd: #d9dbe4; --sh: rgba(0,0,0,.28); --hi: rgba(255,255,255,.2); }
     .pset-flat svg.pc.w { --pf: #f6f6f4; --ps: #2b2b33; --pd: #2b2b33; }
     .pset-flat svg.pc.b { --pf: #33333d; --ps: #111115; --pd: #ececf0; }
-    .pset-flat svg.pc { filter: none; }
+    .pset-flat svg.pc { filter: none; --sh: transparent; --hi: transparent; }
+    .pset-neon svg.pc { --sh: transparent; --hi: transparent; }
     .pset-wood svg.pc.w { --pf: url(#gww); --ps: #5a3a1c; --pd: #5a3a1c; }
-    .pset-wood svg.pc.b { --pf: url(#gwb); --ps: #24140a; --pd: #e9cf9f; }
+    .pset-wood svg.pc.b { --pf: url(#gwb); --ps: #24140a; --pd: #e9cf9f; --sh: rgba(0,0,0,.25); --hi: rgba(255,220,170,.22); }
     .pset-neon svg.pc.w { --pf: rgba(255,255,255,.14); --ps: #ffffff; --pd: #ffffff; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px rgba(255,255,255,.6)); }
     .pset-neon svg.pc.b { --pf: rgba(0,245,212,.14); --ps: #00f5d4; --pd: #00f5d4; filter: drop-shadow(0 0 3px #00f5d4) drop-shadow(0 0 6px rgba(0,245,212,.6)); }
-    .caps svg.pc { width: 18px; height: 18px; margin-right: -5px; filter: none; stroke-width: 4; }
+    .caps svg.pc { width: 18px; height: 18px; margin-right: -5px; filter: none; stroke-width: 3.6; }
 
     /* Tank army (the 🪖 Tank army panel): drawn vehicles instead of pieces, with the piece's symbol painted on */
     svg.pc.tk { width: 96%; height: 96%; fill: var(--tb); stroke: var(--to); stroke-width: 1.7; filter: drop-shadow(0 2px 1.5px rgba(0,0,0,.45)); }
@@ -337,6 +337,7 @@
     </div>
   </div>
 
+  <script src="../pieces.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const root = document.documentElement;
@@ -609,8 +610,7 @@
     let analysisRun = 0;          // bumps to cancel a running analysis
     const evalCache = new Map();  // position key -> { score (white's view), best }
 
-    // Original piece drawings (viewBox 0 0 100 100): body uses --pf, outline --ps, details --pd
-    const PIECE_SVG = {"p": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M50 14a13 13 0 0 1 8.2 23.1C63 40 64 43 62.5 46H37.5C36 43 37 40 41.8 37.1A13 13 0 0 1 50 14Z\"/><path d=\"M39 49h22c0 9 6 17 11 28H28c5-11 11-19 11-28Z\"/>", "n": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M69 77H31c0-11 5-17 12-23-5-1-10 1-15 4-4 2-8-1-7-5 3-9 10-16 15-22l-1-11 7 5 4-8 4 9c13 3 22 16 21 32-.5 8-2 13-2 19Z\"/><circle cx=\"42\" cy=\"33\" r=\"2.6\" class=\"f\"/><path d=\"M52 30c7 3 11 10 11 19\" class=\"d\"/>", "b": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><circle cx=\"50\" cy=\"11\" r=\"5\"/><path d=\"M50 17c11 9 17 19 15 30-1 4-3 6-5 7H40c-2-1-4-3-5-7-2-11 4-21 15-30Z\"/><path d=\"M55 28 45 42\" class=\"d\"/><path d=\"M40 57h20c0 8 5 13 10 20H30c5-7 10-12 10-20Z\"/>", "r": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M27 16h10v7h7v-7h12v7h7v-7h10v17l-6 6H33l-6-6Z\"/><path d=\"M34 42h32l-3 35H37Z\"/><path d=\"M31 39h38\" class=\"d\"/>", "q": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><circle cx=\"23\" cy=\"27\" r=\"4.5\"/><circle cx=\"38\" cy=\"19\" r=\"4.5\"/><circle cx=\"50\" cy=\"15\" r=\"4.5\"/><circle cx=\"62\" cy=\"19\" r=\"4.5\"/><circle cx=\"77\" cy=\"27\" r=\"4.5\"/><path d=\"M24 31l11 25 3-32 12 29 12-29 3 32 11-25-6 34H30Z\"/><path d=\"M30 65h40l-3 12H33Z\"/><path d=\"M31 71h38\" class=\"d\"/>", "k": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M46.5 7h7v7h6v6h-6v9h-7v-9h-6v-6h6Z\"/><path d=\"M50 33c4-7 11-10 17-8 9 3 10 14 5 22-3 5-6 9-7 17H35c-1-8-4-12-7-17-5-8-4-19 5-22 6-2 13 1 17 8Z\"/><path d=\"M50 33v31\" class=\"d\"/><path d=\"M33 64h34l-2 13H35Z\"/><path d=\"M34 70h32\" class=\"d\"/>"};
+    // The piece drawings are in ../pieces.js (shared with Modified Chess)
     // Tank army drawings (viewBox 0 0 100 100, side view, facing right; black's are mirrored to face left).
     // Classes: tt tracks, tw wheels, ts shade, tl lines, th hubs, tf flag; the body uses the svg's fill.
     const WHEELS = (xs, y, r) => xs.map(x => `<circle class="tw" cx="${x}" cy="${y}" r="${r}"/><circle class="th" cx="${x}" cy="${y}" r="${(r * .28).toFixed(1)}"/>`).join('');
@@ -673,11 +673,11 @@
     const TANK_MARK = { p: [49.5, 48, 14], n: [31, 63.5, 11.5], b: [52, 62.5, 10.5], r: [48.5, 38.5, 23], q: [49.5, 44, 13.5], k: [49.5, 48.5, 15] };
 
     document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-      <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4d4da"/></linearGradient>
-      <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a55"/><stop offset="1" stop-color="#15151a"/></linearGradient>
+      <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9eaef"/></linearGradient>
+      <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#646877"/><stop offset="1" stop-color="#3b3e4a"/></linearGradient>
       <linearGradient id="gww" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9c6"/><stop offset="1" stop-color="#d9b27a"/></linearGradient>
       <linearGradient id="gwb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a30"/><stop offset="1" stop-color="#4a2a12"/></linearGradient>
-      ${Object.entries(PIECE_SVG).map(([t, d]) => `<symbol id="p-${t}" viewBox="0 0 100 100">${d}</symbol>`).join('')}
+      ${CHESS_PIECES.symbols()}
       ${Object.entries(TANK_SVG).map(([t, d]) => `<symbol id="t-${t}" viewBox="0 0 100 100">${d}</symbol>`).join('')}
     </defs></svg>`);
 
