@@ -42,6 +42,7 @@
     start: '',               // the app that opens when you launch the installed app ('' = the home screen)
     homeBtn: 'auto', corner: 'bl',   // the 🏠 button on other pages: 'auto' (only in the app), 'always' or 'never', and which corner
     calm: false,             // turn off animations on every page
+    xmas: 'auto',            // the Christmas theme: 'auto' (on in December), 'on' or 'off'
   };
   function settings() {
     let s = null; try { s = JSON.parse(localStorage.getItem('app-settings')); } catch (e) {}
@@ -92,6 +93,17 @@
     if (on && !st) { st = document.createElement('style'); st.id = 'site-calm'; st.textContent = '*, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }'; document.head.appendChild(st); }
     if (!on && st) st.remove();
   }
+  // The Christmas theme (xmas.js and xmas.css, only loaded while it's on). Pages about war stay as they are, and so does the Browser.
+  const XMAS_FULL = ['', 'games/'], XMAS_NEVER = ['nuke-sim/', 'world-watch/', 'armor-sim/', 'browser/'];
+  function christmas(s = settings()) {
+    const p = here(), on = (s.xmas === 'on' || (s.xmas !== 'off' && new Date().getMonth() === 11)) && !(p && XMAS_NEVER.includes(p[2]));   // (month 11 is December)
+    const d = document.documentElement;
+    if (on) d.dataset.xmas = p && XMAS_FULL.includes(p[2]) ? 'full' : 'lights'; else delete d.dataset.xmas;
+    if (window.Xmas) { Xmas.update(); return; }
+    if (!on || document.getElementById('xmas-js')) return;
+    if (!document.querySelector('link[href$="xmas.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'xmas.css'; document.head.appendChild(l); }
+    const j = document.createElement('script'); j.id = 'xmas-js'; j.src = ROOT + 'xmas.js'; document.head.appendChild(j);
+  }
   let toastEl = null, toastT = 0;
   function toast(msg, ms = 3200) {
     if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'site-toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl); }
@@ -116,7 +128,7 @@
   (function shell() {
     const s = settings();
     applyCalm(s.calm);
-    const go = () => homeButton(s);
+    const go = () => { homeButton(s); christmas(s); };
     if (document.body) go(); else addEventListener('DOMContentLoaded', go);
     if (inApp()) {
       addEventListener('offline', () => toast('📴 You\'re offline. Saved pages and games still work.'));
@@ -171,5 +183,5 @@
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); box && box.classList.contains('open') ? close() : open(); }
     else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && document.body.dataset.noSlash === undefined) { e.preventDefault(); open(); }
   });
-  window.SiteJump = { open, close, pages: PAGES, root: ROOT, settings, saveSettings, DEFAULTS, inApp, standalone, recent, toast, applyCalm, homeButton };
+  window.SiteJump = { open, close, pages: PAGES, root: ROOT, settings, saveSettings, DEFAULTS, inApp, standalone, recent, toast, applyCalm, homeButton, christmas };
 })();

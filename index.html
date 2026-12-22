@@ -20,6 +20,7 @@
       try { inApp = inApp || sessionStorage.getItem('in-app') === '1'; } catch (e) {}
       inApp = inApp || navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)').matches;
       if (launched && typeof s.start === 'string' && /^[a-z0-9-]+\/([a-z0-9-]+\/)?$/.test(s.start)) { try { sessionStorage.setItem('in-app', '1'); } catch (e) {} location.replace(s.start); return; }
+      if (s.xmas === 'on' || (s.xmas !== 'off' && new Date().getMonth() === 11)) r.dataset.xmas = 'full';   // the Christmas theme (site.js, xmas.js)
       var v = s.view || 'auto';
       r.dataset.view = v === 'app' || (v === 'auto' && inApp) ? 'app' : 'site';
       if (/^#[0-9a-f]{6}$/i.test(s.accent || '')) { r.style.setProperty('--accent', s.accent); r.style.setProperty('--accent-soft', 'color-mix(in srgb, ' + s.accent + ' 16%, var(--surface))'); }
@@ -199,6 +200,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="xmas.css">
   <script src="site.js" defer></script>
   <script src="home.js" defer></script>
 </head>
