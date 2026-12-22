@@ -215,7 +215,7 @@
     const c = $('#a-clock'), html = esc(t) + (h12 ? `<small>${ap}</small>` : '');
     if (c.innerHTML !== html) c.innerHTML = html;
     const hr = d.getHours(), hi = hr < 5 ? 'Good night' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : hr < 22 ? 'Good evening' : 'Good night';
-    const g = `${hi}${set.name ? ', ' + set.name.trim().slice(0, 30) : ''} 👋`;
+    const g = `${root.dataset.xmas === 'snow' ? 'Happy holidays' : hi}${set.name ? ', ' + set.name.trim().slice(0, 30) : ''} 👋`;
     if ($('#a-greet').textContent !== g) $('#a-greet').textContent = g;
     const day = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     if ($('#a-date').textContent !== day) $('#a-date').textContent = day;
@@ -522,6 +522,7 @@
   if (toApp) toApp.addEventListener('click', () => change('view', 'app'));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themeNow() === 'auto') setTheme('auto'); });
   addEventListener('storage', e => { if (e.key === 'app-settings') { set = S.settings(); applyLook(); if (built) drawHome(); } });
+  addEventListener('site-settings', () => { set = S.settings(); applyLook(); if (built) drawHome(); });   // (the ❄ button)
   addEventListener('pageshow', e => { if (e.persisted && built) drawHome(); });   // (coming back from an app: fresh "Jump back in" and recents)
   applyLook(); chooseView(); showInstall();
   window.AppHome = { get settings() { return set; }, get layout() { return L; }, openSettings, setEditing, openTile };
