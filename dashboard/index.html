@@ -528,7 +528,7 @@
       $('clock').innerHTML = `${hh}:${m}${S.seconds ? `<span class="sec">${s}</span>` : ''}${ampm ? `<span class="ampm">${ampm}</span>` : ''}`;
       $('date').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
       const hr = now.getHours();
-      const part = hr < 5 ? 'Up late' : hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : hr < 22 ? 'Good evening' : 'Good night';
+      const part = root.dataset.xmas === 'snow' ? 'Happy holidays' : hr < 5 ? 'Up late' : hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : hr < 22 ? 'Good evening' : 'Good night';
       const emoji = hr < 5 ? '🌙' : hr < 12 ? '☀️' : hr < 17 ? '🌤️' : hr < 22 ? '🌆' : '🌙';
       const g = $('greeting');
       g.textContent = `${part}${S.name ? ', ' : ''}`;

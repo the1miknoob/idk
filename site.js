@@ -94,15 +94,18 @@
     if (!on && st) st.remove();
   }
   // The Christmas theme (xmas.js and xmas.css, only loaded while it's on). Pages about war stay as they are, and so does the Browser.
-  const XMAS_FULL = ['', 'games/'], XMAS_NEVER = ['nuke-sim/', 'world-watch/', 'armor-sim/', 'browser/'];
+  const XMAS_SNOW = ['', 'games/', 'dashboard/', 'music-player/', 'study/', 'tier-list/', 'spin-wheel/'], XMAS_NEVER = ['nuke-sim/', 'world-watch/', 'armor-sim/', 'browser/'];
   function christmas(s = settings()) {
-    const p = here(), on = (s.xmas === 'on' || (s.xmas !== 'off' && new Date().getMonth() === 11)) && !(p && XMAS_NEVER.includes(p[2]));   // (month 11 is December)
-    const d = document.documentElement;
-    if (on) d.dataset.xmas = p && XMAS_FULL.includes(p[2]) ? 'full' : 'lights'; else delete d.dataset.xmas;
+    const d = document.documentElement, p = here(), page = !p ? 'snow' : XMAS_NEVER.includes(p[2]) ? '' : XMAS_SNOW.includes(p[2]) ? 'snow' : 'still';   // still: snow lies on the boxes, but nothing moves
+    const season = s.xmas === 'on' || new Date().getMonth() === 11;   // (month 11 is December)
+    const mode = !page ? '' : season && s.xmas !== 'off' ? page : page === 'snow' && (season || d.dataset.xmas) ? 'off' : '';   // off: only the ❄ button, to turn it back on
+    if (mode) d.dataset.xmas = mode; else delete d.dataset.xmas;
     if (window.Xmas) { Xmas.update(); return; }
-    if (!on || document.getElementById('xmas-js')) return;
-    if (!document.querySelector('link[href$="xmas.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'xmas.css'; document.head.appendChild(l); }
-    const j = document.createElement('script'); j.id = 'xmas-js'; j.src = ROOT + 'xmas.js'; document.head.appendChild(j);
+    if (!mode || document.getElementById('xmas-js')) return;
+    const j = document.createElement('script'); j.id = 'xmas-js'; j.src = ROOT + 'xmas.js';
+    if (document.querySelector('link[href$="xmas.css"]')) { document.head.appendChild(j); return; }
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'xmas.css'; l.onload = () => document.head.appendChild(j);   // (the look first, then the snow)
+    document.head.appendChild(l);
   }
   let toastEl = null, toastT = 0;
   function toast(msg, ms = 3200) {
