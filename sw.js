@@ -1,10 +1,10 @@
 // Offline support: keeps a copy of the site so pages and games still open without internet.
 // Live data (news, weather, maps…) is never stored here; it always comes fresh from the internet.
-const VERSION = 'v28';
+const VERSION = 'v29';
 const CACHE = 'mikaeel-site-' + VERSION;
 const PAGES = ['', '404.html', 'site.js', 'home.js', 'home.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'music-player/', 'dashboard/', 'world-watch/', 'armor-sim/', 'armor-sim/engine.js', 'armor-sim/ballistics.js', 'armor-sim/vehicles.js', 'armor-sim/sandbox.js', 'typing-test/', 'tier-list/', 'spin-wheel/',
-  'games/', 'games/shared.css', 'games/shared.js', 'games/block-pop/', 'games/merge-drop/', 'games/word-hunt/', 'games/word-hunt/words.js',
+  'games/', 'games/shared.css', 'games/shared.js', 'games/pieces.js', 'games/block-pop/', 'games/merge-drop/', 'games/word-hunt/', 'games/word-hunt/words.js',
   'games/night-swarm/', 'games/sky-hop/', 'games/snake/', 'games/2048/', 'games/reaction-lab/', 'games/chess/', 'games/modified-chess/', 'games/modified-chess/rules.js', 'games/modified-chess/troops.js', 'games/modified-chess/game.js',
   'study/', 'study/brain.js', 'study/practice.js', 'study/study.js', 'browser/', 'browser/browser.js', 'search/', 'search/engine.js', 'search/seek.js',
   'nuke-sim/', 'nuke-sim/data/cities.js', 'nuke-sim/data/targets.js', 'nuke-sim/content.js', 'nuke-sim/effects.js', 'nuke-sim/scenarios.js',

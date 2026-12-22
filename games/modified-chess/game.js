@@ -7,8 +7,7 @@
   const wait = ms => new Promise(r => setTimeout(r, calm() ? Math.min(ms, 60) : ms));
 
   // ---------- drawings ----------
-  // Wooden chess pieces (the same drawings as the Chess game)
-  const PIECE_SVG = {"p": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M50 14a13 13 0 0 1 8.2 23.1C63 40 64 43 62.5 46H37.5C36 43 37 40 41.8 37.1A13 13 0 0 1 50 14Z\"/><path d=\"M39 49h22c0 9 6 17 11 28H28c5-11 11-19 11-28Z\"/>", "n": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M69 77H31c0-11 5-17 12-23-5-1-10 1-15 4-4 2-8-1-7-5 3-9 10-16 15-22l-1-11 7 5 4-8 4 9c13 3 22 16 21 32-.5 8-2 13-2 19Z\"/><circle cx=\"42\" cy=\"33\" r=\"2.6\" class=\"f\"/><path d=\"M52 30c7 3 11 10 11 19\" class=\"d\"/>", "b": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><circle cx=\"50\" cy=\"11\" r=\"5\"/><path d=\"M50 17c11 9 17 19 15 30-1 4-3 6-5 7H40c-2-1-4-3-5-7-2-11 4-21 15-30Z\"/><path d=\"M55 28 45 42\" class=\"d\"/><path d=\"M40 57h20c0 8 5 13 10 20H30c5-7 10-12 10-20Z\"/>", "r": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M27 16h10v7h7v-7h12v7h7v-7h10v17l-6 6H33l-6-6Z\"/><path d=\"M34 42h32l-3 35H37Z\"/><path d=\"M31 39h38\" class=\"d\"/>", "q": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><circle cx=\"23\" cy=\"27\" r=\"4.5\"/><circle cx=\"38\" cy=\"19\" r=\"4.5\"/><circle cx=\"50\" cy=\"15\" r=\"4.5\"/><circle cx=\"62\" cy=\"19\" r=\"4.5\"/><circle cx=\"77\" cy=\"27\" r=\"4.5\"/><path d=\"M24 31l11 25 3-32 12 29 12-29 3 32 11-25-6 34H30Z\"/><path d=\"M30 65h40l-3 12H33Z\"/><path d=\"M31 71h38\" class=\"d\"/>", "k": "<path d=\"M24 88h52a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v3a4 4 0 0 0 4 4Z\"/><path d=\"M46.5 7h7v7h6v6h-6v9h-7v-9h-6v-6h6Z\"/><path d=\"M50 33c4-7 11-10 17-8 9 3 10 14 5 22-3 5-6 9-7 17H35c-1-8-4-12-7-17-5-8-4-19 5-22 6-2 13 1 17 8Z\"/><path d=\"M50 33v31\" class=\"d\"/><path d=\"M33 64h34l-2 13H35Z\"/><path d=\"M34 70h32\" class=\"d\"/>"};
+  // The chess pieces are in ../pieces.js (the same drawings as the Chess game)
   // Vehicles, side view, facing right (they're flipped to face the chess army on the left)
   const WHEELS = (xs, y, r) => xs.map(x => `<circle class="tw" cx="${x}" cy="${y}" r="${r}"/><circle class="th" cx="${x}" cy="${y}" r="${(r * .28).toFixed(1)}"/>`).join('');
   const TANK_SVG = {
@@ -293,19 +292,19 @@
   const ARMY_TEXT = {
     tanks: { title: 'Chess vs Tanks', icon: '🪖', one: 'tank', a: 'a tank', the: 'the tanks', many: 'tanks', Many: 'Tanks', are: 'are', win: 'win', turn: 'Tanks\' turn', count: 7, hpWord: 'armor',
       army: 'Tank army', your: 'Your tanks', comp: 'Computer tanks', pick: 'Pick one tank: drive it, or fire at a target.', gone: 'destroyed', move: 'drives',
-      blurb: 'A wooden chess army against a row of tanks that drive, shoot and run over pawns.', goal: 'Destroy every tank!',
+      blurb: 'A chess army against a row of tanks that drive, shoot and run over pawns.', goal: 'Destroy every tank!',
       chessSub: '16 pieces against 7 tanks. Swarm them!', enemySub: 'Drive, aim and fire. Get the king!', tutKey: 'tutDone' },
     air: { title: 'Chess vs Aircraft', icon: '✈️', one: 'aircraft', a: 'an aircraft', the: 'the aircraft', many: 'aircraft', Many: 'Aircraft', are: 'are', win: 'win', turn: 'Aircraft\'s turn', count: 7, hpWord: 'armor',
       army: 'Air force', your: 'Your air force', comp: 'Computer air force', pick: 'Pick one aircraft: fly it, or attack a target.', gone: 'shot down', move: 'flies',
-      blurb: 'A wooden chess army against an air force that flies over everything: bombers, a gunship, a helicopter, a fighter and kamikaze drones.', goal: 'Shoot down every aircraft!',
+      blurb: 'A chess army against an air force that flies over everything: bombers, a gunship, a helicopter, a fighter and kamikaze drones.', goal: 'Shoot down every aircraft!',
       chessSub: '16 pieces against 7 aircraft. Shoot them down!', enemySub: 'Fly, bomb and dive. Get the king!', tutKey: 'tutAirDone' },
     kaiju: { title: 'Chess vs Kaiju', icon: '🦖', one: 'Kaiju', a: 'the Kaiju', the: 'the Kaiju', many: 'Kaiju', Many: 'Kaiju', are: 'is', win: 'wins', turn: 'The Kaiju\'s turn', count: 1, hpWord: 'health', boss: true,
       army: 'The Kaiju', your: 'Your Kaiju', comp: 'Computer Kaiju', pick: 'Tap the Kaiju: stomp, breathe fire or swipe your tail.', gone: 'defeated', move: 'stomps',
-      blurb: 'A wooden chess army against one giant monster. It stomps pawns flat, breathes a burning beam and swipes its tail. It\'s slow, so you get two moves for each of its moves, until it gets angry.', goal: 'Bring down the Kaiju!',
+      blurb: 'A chess army against one giant monster. It stomps pawns flat, breathes a burning beam and swipes its tail. It\'s slow, so you get two moves for each of its moves, until it gets angry.', goal: 'Bring down the Kaiju!',
       chessSub: '16 pieces against one giant monster. Bring it down!', enemySub: 'Stomp, burn and smash. Get the king!', tutKey: 'tutKaijuDone' },
     artillery: { title: 'Chess vs Artillery', icon: '🎯', one: 'unit', a: 'a unit', the: 'the artillery', many: 'units', Many: 'Units', are: 'is', win: 'wins', turn: 'The artillery\'s turn', count: 7, hpWord: 'health',
       army: 'Artillery battery', your: 'Your artillery', comp: 'Computer artillery', pick: 'Pick one unit: move it, or fire at a target.', gone: 'knocked out', move: 'moves',
-      blurb: 'A wooden chess army against an artillery battery: two howitzers that can hit anything their forward observers can see, a mortar, a sniper and a machine gun team.', goal: 'Knock out the whole battery!',
+      blurb: 'A chess army against an artillery battery: two howitzers that can hit anything their forward observers can see, a mortar, a sniper and a machine gun team.', goal: 'Knock out the whole battery!',
       chessSub: '16 pieces against 7 units. Take out the observers first!', enemySub: 'Spot, aim and fire. Get the king!', tutKey: 'tutArtDone' },
     engineers: { title: 'Chess vs Engineers', icon: '💣', one: 'unit', a: 'a unit', the: 'the engineers', many: 'units', Many: 'Units', are: 'are', win: 'win', turn: 'Engineers\' turn', count: 7, hpWord: 'health',
       army: 'Combat engineers', your: 'Your engineers', comp: 'Computer engineers', pick: 'Pick one unit: move it, fire, or lay a mine.', gone: 'knocked out', move: 'moves',
@@ -372,9 +371,9 @@
   const cap = t => t[0].toUpperCase() + t.slice(1);
   const angry = u => { const T = R.TANKS[u.k]; return !!T.rage && u.hp <= T.hp * T.rage; };
   document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-    <linearGradient id="ebony" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b5a4e"/><stop offset=".55" stop-color="#3a2e26"/><stop offset="1" stop-color="#231b16"/></linearGradient>
-    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dfb2"/><stop offset=".55" stop-color="#ddb377"/><stop offset="1" stop-color="#c0904f"/></linearGradient>
-    ${Object.entries(PIECE_SVG).map(([t, d]) => `<symbol id="p-${t}" viewBox="0 0 100 100">${d}</symbol>`).join('')}
+    <linearGradient id="charcoal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#646877"/><stop offset="1" stop-color="#3b3e4a"/></linearGradient>
+    <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9eaef"/></linearGradient>
+    ${CHESS_PIECES.symbols()}
     ${Object.entries(TANK_SVG).map(([t, d]) => `<symbol id="t-${t}" viewBox="0 0 100 100">${d}</symbol>`).join('')}
   </defs></svg>`);
   function tankSVG(k, as) {
@@ -1277,7 +1276,7 @@
   // ✏️ EDIT: the lessons
   const TUT_TANKS = [
     { title: 'Welcome to the battlefield', setup: 'start', wait: 'next',
-      text: 'Your wooden chess army is at the bottom. Seven tanks wait at the top, aiming at you. Destroy every tank to win. The tanks win if they destroy your king.' },
+      text: 'Your chess army is at the bottom. Seven tanks wait at the top, aiming at you. Destroy every tank to win. The tanks win if they destroy your king.' },
     { title: 'Move like in chess', setup: 'start', wait: 'act', glow: [[1, 6], [3, 6]], allow: a => a.from === P(1, 6) && a.to === P(3, 6),
       text: 'Your pieces move like chess pieces, and pawns march up the board, toward the tanks. Tap the glowing pawn, then the glowing square.',
       after: 'Nice! Pawns can move two squares on their first move, just like in chess.' },

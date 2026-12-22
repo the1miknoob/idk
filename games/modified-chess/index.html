@@ -73,8 +73,8 @@
     .fx .beam.laser { border-radius: 8px; background: linear-gradient(180deg, rgba(255,60,60,0), #ff4a4a 25%, #fff 50%, #ff4a4a 75%, rgba(255,60,60,0)); box-shadow: 0 0 10px 3px rgba(255,60,60,.7); }
     .fx .beam.ray { border-radius: 8px; background: linear-gradient(180deg, rgba(120,255,150,0), #7cff9a 25%, #f0fff4 50%, #7cff9a 75%, rgba(120,255,150,0)); box-shadow: 0 0 12px 4px rgba(120,255,150,.6); }
     .clicks button.dot.fix::after { background: #ffd23f; box-shadow: 0 0 0 2px #2a3038; }
-    /* double agents (dark wood and sunglasses), bug holes, acid */
-    svg.pc.agent { fill: url(#ebony); stroke: #120c08; }
+    /* double agents (dark pieces with sunglasses), bug holes, acid */
+    svg.pc.agent { --pd: #d9dbe4; --sh: rgba(0,0,0,.28); --hi: rgba(255,255,255,.2); fill: url(#charcoal); stroke: #1d1f27; }
     .unit.tank svg.pc { width: 90%; height: 90%; }
     .unit .shades { position: absolute; right: 4%; top: 2%; font-size: 15px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
     .bar .army svg.pc.agent { width: 22px; height: 22px; }
@@ -121,10 +121,9 @@
     .unit { transition: transform .28s ease-in-out, opacity .35s; }
     .unit.hidden { opacity: 0; }
     .fx .ring { border-radius: 50%; border: 5px solid rgba(255,236,190,.9); box-shadow: 0 0 12px rgba(255,200,120,.8), inset 0 0 10px rgba(255,200,120,.6); }
-    /* wooden chess pieces */
-    svg.pc { fill: url(#wood); stroke: #4a2c12; stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; overflow: visible; }
-    svg.pc .d { fill: none; stroke: #4a2c12; stroke-width: 2.4; }
-    svg.pc .f { fill: #4a2c12; stroke: none; }
+    /* chess pieces (the shapes are in ../pieces.js; --pd details, --sh shadow, --hi light) */
+    svg.pc { --pd: #565a68; --sh: rgba(40,46,70,.16); --hi: rgba(255,255,255,.7); fill: url(#ivory); stroke: #565a68; stroke-width: 2.1; stroke-linejoin: round; stroke-linecap: round; overflow: visible; }
+    .unit.chess svg.pc { width: 98%; height: 98%; }
     /* tanks (each vehicle sets its own colors) */
     svg.tk { fill: var(--tb); stroke: var(--to, #15170f); stroke-width: 1.7; stroke-linejoin: round; overflow: visible; }
     svg.tk .tt { fill: var(--tt); } svg.tk .tw { fill: var(--tw); } svg.tk .ts { fill: var(--ts); }
@@ -322,7 +321,7 @@
           <details>
             <summary>📖 How to play</summary>
             <ul>
-              <li><b>Chess army</b> (wooden, at the bottom): moves like in chess. Pawns march up the board. Move onto a tank to hit it.</li>
+              <li><b>Chess army</b> (white, at the bottom): moves like in chess. Pawns march up the board. Move onto a tank to hit it.</li>
               <li><b>Hits:</b> pawn 1, knight 2, bishop 2, rook 3, king 2, queen 4. A hit that doesn't finish the tank leaves your piece where it was.</li>
               <li><b>Tanks</b> (at the top): each turn, ONE tank either drives or fires. Each has its own gun, range and armor (the green bars), and must reload after firing.</li>
               <li>Tanks face the chess army: most can't shoot backwards, so sneak around them. Heavy tanks run over pawns.</li>
@@ -355,6 +354,7 @@
   </div>
 
   <script src="../shared.js"></script>
+  <script src="../pieces.js"></script>
   <script src="rules.js"></script>
   <script src="troops.js"></script>
   <script src="game.js"></script>
