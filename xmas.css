@@ -1,0 +1,27 @@
+/* The Christmas theme (xmas.js). site.js switches it on in December, or whenever you pick it in ⚙️ Customize.
+   <html data-xmas="full">: the home page and the Games page get pine green, a little snow and lights.
+   <html data-xmas="lights">: the other pages only get the lights. */
+
+/* ✏️ EDIT: the Christmas accent color, for light and dark mode (your own accent color from ⚙️ Customize still wins) */
+:root[data-xmas="full"] { --accent: #2b7a57; --accent-soft: #e2f0e9; }
+@media (prefers-color-scheme: dark) { :root[data-xmas="full"]:not([data-theme="light"]) { --accent: #4fa57e; --accent-soft: #19302a; } }
+:root[data-xmas="full"][data-theme="dark"] { --accent: #4fa57e; --accent-soft: #19302a; }
+/* the app home screen's aurora: green and icy blue */
+:root[data-xmas="full"] .a-wall i:nth-child(2) { background: color-mix(in srgb, var(--accent) 30%, #8fcdf0); }
+
+/* a string of small lights along the top edge */
+.xm-lights { position: absolute; z-index: 11; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 16px; pointer-events: none; overflow: hidden; }
+:root[data-xmas="full"] .xm-lights { position: fixed; }
+.xm-lights i { position: absolute; inset: 0; background-repeat: repeat-x; background-position: 50% 0; }
+.xm-lights i + i { opacity: .6; animation: xm-twinkle 3.6s ease-in-out infinite alternate; }
+.xm-lights i + i + i { animation-delay: -3.6s; }
+@keyframes xm-twinkle { from { opacity: .15; } to { opacity: 1; } }
+
+/* snow, behind the page (color: the flakes) */
+.xm-snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; color: #a6cdf0; }
+html[data-view="app"] .xm-snow { z-index: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .xm-snow { color: #dfe8f2; } }
+:root[data-theme="dark"] .xm-snow { color: #dfe8f2; }
+
+@media (prefers-reduced-motion: reduce) { .xm-lights i + i { animation: none; } }
+@media print { .xm-lights, .xm-snow { display: none; } }

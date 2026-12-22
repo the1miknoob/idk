@@ -62,7 +62,7 @@
     else { root.style.removeProperty('--accent'); root.style.removeProperty('--accent-soft'); }
     if (FONTS[set.font] && set.font !== 'grotesk') root.style.setProperty('--font', FONTS[set.font][1]); else root.style.removeProperty('--font');
     if (set.font === 'rounded' && !$('#font-nunito')) { const l = document.createElement('link'); l.id = 'font-nunito'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap'; document.head.appendChild(l); }
-    S.applyCalm(set.calm);
+    S.applyCalm(set.calm); S.christmas(set);
     const v = $('#app-view'); if (!v) return;
     v.dataset.wall = set.wall === 'photo' && !wallpaper() ? 'aurora' : set.wall;
     v.dataset.icon = set.icon; v.dataset.shape = set.shape; v.dataset.labels = set.labels ? 'on' : 'off'; v.dataset.calm = calmNow() ? 'on' : 'off';
@@ -388,6 +388,7 @@
     return `
       <h3>🎨 Look</h3>
       <div class="a-label">Theme</div>${chips('theme', [['auto', '🌓 Auto'], ['light', '☀️ Light'], ['dark', '🌙 Dark']], themeNow())}
+      <div class="a-label">🎄 Christmas theme</div>${chips('xmas', [['auto', 'In December'], ['on', 'Always on'], ['off', 'Off']])}
       <div class="a-label">Accent color</div>
       <div class="a-swatches" data-key="accent"><button type="button" class="a-sw a-sw-def" data-c="" aria-label="The usual purple" aria-pressed="${!acc}">↺</button>${ACCENTS.slice(1).map(x => `<button type="button" class="a-sw" data-c="${x}" style="--c:${x}" aria-label="Color ${x}" aria-pressed="${acc === x}"></button>`).join('')}<label class="a-sw a-sw-pick" title="Any color" aria-label="Any color"><input type="color" id="s-accent" value="${acc || '#5b5bd6'}">🎨</label></div>
       <div class="a-label">Home screen background</div>${chips('wall', Object.entries(WALLS))}
