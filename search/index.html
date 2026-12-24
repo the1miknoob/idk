@@ -14,13 +14,13 @@
     :root {
       --accent: #2563eb;
       --bg: #ffffff; --panel: #ffffff; --soft: #f3f5f8; --field: #f1f3f6; --line: #e3e6eb; --hover: rgba(15, 23, 42, .05);
-      --text: #1b1f27; --muted: #5f6672; --faint: #8a919c; --link: var(--accent); --visited: #6d3fc0; --good: #15803d; --bad: #b91c1c;
+      --text: #1b1f27; --muted: #5f6672; --faint: #6b727d; --link: var(--accent); --visited: #6d3fc0; --good: #15803d; --bad: #b91c1c;
       --shadow: 0 6px 24px rgba(15, 23, 42, .08);
       color-scheme: light;
     }
     :root[data-theme="dark"] {
       --bg: #15171b; --panel: #1c1f25; --soft: #1f232a; --field: #23272f; --line: #2e333c; --hover: rgba(255, 255, 255, .06);
-      --text: #e7e9ed; --muted: #a2a9b4; --faint: #7d848f; --link: color-mix(in srgb, var(--accent) 62%, #fff); --visited: #b69cf0; --good: #4ade80; --bad: #f87171;
+      --text: #e7e9ed; --muted: #a2a9b4; --faint: #8e95a0; --link: color-mix(in srgb, var(--accent) 62%, #fff); --visited: #b69cf0; --good: #4ade80; --bad: #f87171;
       --shadow: 0 6px 24px rgba(0, 0, 0, .35);
       color-scheme: dark;
     }
@@ -156,6 +156,7 @@
     .seg button + button { border-left: 1px solid var(--line); }
     .seg button.on { background: var(--soft); color: var(--text); font-weight: 600; }
     .settings p { font-size: 12.5px; color: var(--faint); margin: 12px 0 0; line-height: 1.45; }
+    .back { position: absolute; top: 16px; left: 16px; padding: 6px 4px; font-size: 14px; color: var(--muted); } .back:hover { color: var(--text); } .back[hidden], body.searching .back { display: none; }
     .home-set { position: fixed; top: 14px; right: 16px; }
     body.searching .home-set { display: none; }
 
@@ -182,7 +183,8 @@
 </head>
 <body>
   <!-- Home -->
-  <section class="home" id="home">
+  <a class="back" id="back" href="../">← Back to Mikaeel's site</a>
+  <section class="home" id="home" role="main">
     <h1 class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="13.5" cy="13.5" r="8.5" fill="none" stroke="currentColor" stroke-width="3.6"/><path d="M20 20l7.5 7.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>Seek</h1>
     <form class="box" id="home-form" role="search" autocomplete="off">
       <svg class="mag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -193,7 +195,7 @@
     <div class="kinds" id="home-kinds">
       <button type="button" data-kind="images">Images</button><button type="button" data-kind="videos">Videos</button><button type="button" data-kind="news">News</button>
     </div>
-    <p class="tag">Mikaeel's own search engine. It asks DuckDuckGo, Bing and Mojeek at the same time through an encrypted proxy and ranks what they find in one list.</p>
+    <p class="tag">Mikaeel's own search engine. It asks DuckDuckGo, Bing and Mojeek at the same time through an encrypted proxy and ranks what they find in one list.<br><small>The proxy servers are free ones run by other people, and suggestions use them while you type. Don't search for anything private.</small></p>
   </section>
   <button class="icon-btn home-set" id="home-set" type="button" aria-label="Search settings" title="Search settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
 
@@ -230,11 +232,15 @@
     <h3>Search settings</h3>
     <label>Safe search</label>
     <div class="seg" data-pref="safe"><button type="button" data-v="strict">Strict</button><button type="button" data-v="moderate">Moderate</button><button type="button" data-v="off">Off</button></div>
+    <label>Suggestions while you type</label>
+    <div class="seg" data-pref="sugg"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div>
+    <p>Off means nothing is sent until you press Search.</p>
     <div id="open-set">
       <label>Open results</label>
       <div class="seg" data-pref="open"><button type="button" data-v="browser">In the Browser</button><button type="button" data-v="direct">Directly</button></div>
     </div>
     <p>"In the Browser" opens results through the Browser's proxy, so they open even where the website is blocked. Searches always go through the proxy, so the search engines see the proxy server instead of you.</p>
+    <p>The proxy servers are free ones run by other people. Don't type passwords or anything private into pages you open through them.</p>
   </div>
 
   <script src="../browser/baremux/index.js"></script>

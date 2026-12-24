@@ -16,13 +16,15 @@
   if (!inBrowser && window.top === window) { const s = document.createElement('script'); s.src = '../site.js'; s.defer = true; document.head.appendChild(s); }
 
   // ---------- settings and look ----------
-  const prefs = Object.assign({ safe: 'strict', open: 'browser' }, read('seek-prefs', {}));
+  const prefs = Object.assign({ safe: 'strict', open: 'browser', sugg: 'on' }, read('seek-prefs', {}));
   const look = read('browser-prefs', {}) || {};
-  const dark = look.theme === 'dark' || (look.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  // light or dark: what you picked for the site (or, inside the Browser, for the Browser)
+  const site = (() => { try { return localStorage.getItem('theme'); } catch (e) { return null; } })(), picked = [site, look.theme].filter(t => t === 'light' || t === 'dark');
+  const theme = inBrowser ? picked[picked.length - 1] : picked[0], dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   if (/^#[0-9a-f]{6}$/i.test(look.accent || '')) document.documentElement.style.setProperty('--accent', look.accent);
   const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = dark ? '#15171b' : '#ffffff';
-  if (inBrowser) $('#open-set').hidden = true;   // in the Browser, results always open in the Browser
+  if (inBrowser) $('#open-set').hidden = $('#back').hidden = true;   // in the Browser, results always open in the Browser
 
   // ---------- the proxy tunnel ----------
   // ✏️ EDIT: the same free proxy servers as the Browser (used only when Seek is opened on its own before the Browser ever was)
@@ -227,7 +229,7 @@
       let list = res.results, note = '';
       if (!list.length) {
         // nothing from any search engine: Wikipedia's own search (which also fixes spelling mistakes)
-        const why = res.sources.map(s => s.name + ': ' + (s.error || 'nothing found')).join('; ');
+        const why = res.sources.map(s => s.name + ': ' + String(s.error || 'nothing found').replace(/\.$/, '')).join('; ');
         // every engine answered, with nothing: Strict safe search hides whole searches when it thinks they may not be for kids
         const strict = prefs.safe === 'strict' && res.sources.every(s => s.ok);
         const hint = strict ? `<p>Safe search is on <b>Strict</b>, which can hide all the results for some searches. <button class="btn" type="button" data-act="moderate">Search with Moderate safe search</button></p>` : '';
@@ -335,7 +337,7 @@
     const input = form.querySelector('input'), v = input.value.trim();
     form.classList.toggle('has-text', !!input.value);
     clearTimeout(suggTimer);
-    if (!v) { hideSugg(); return; }
+    if (!v || prefs.sugg === 'off') { hideSugg(); return; }
     suggTimer = setTimeout(() => {
       suggFor = v;
       engine.suggest(v).then(list => { if (suggFor === v && input.value.trim() === v) showSugg(form, list.filter(s => s.toLowerCase() !== v.toLowerCase()).slice(0, 7)); }).catch(() => {});
@@ -356,7 +358,7 @@
   // ---------- wiring ----------
   [['#form', '#q'], ['#home-form', '#home-q']].forEach(([f, i]) => {
     const form = $(f), input = $(i);
-    form.addEventListener('submit', e => { e.preventDefault(); input.blur(); go(input.value, kind, true); });
+    form.addEventListener('submit', e => { e.preventDefault(); input.blur(); go(input.value, kind, true); if (q && matchMedia('(hover: hover)').matches) $('#tabs [aria-selected="true"]').focus({ preventScroll: true }); });   // (with a keyboard you carry on from the tabs)
     input.addEventListener('input', () => onType(form));
     input.addEventListener('keydown', e => onKey(e, form));
     input.addEventListener('blur', () => setTimeout(hideSugg, 120));
@@ -374,10 +376,11 @@
     if (e.target.closest('[data-act=retry]')) { ready = null; go(q, kind, false); }
     if (e.target.closest('[data-act=moderate]')) { prefs.safe = 'moderate'; write('seek-prefs', prefs); engine.opts.safe = 'moderate'; go(q, kind, false); }
     const set = $('#settings');
-    if (e.target.closest('#set-btn, #home-set')) { set.hidden = !set.hidden; paintSettings(); }
+    if (e.target.closest('#set-btn, #home-set')) { set.hidden = !set.hidden; paintSettings(); if (!set.hidden) { setBy = e.target.closest('button'); set.querySelector('button').focus({ preventScroll: true }); } }
     else if (!set.hidden && !e.target.closest('#settings')) set.hidden = true;
   });
-  function paintSettings() { document.querySelectorAll('.seg[data-pref]').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', prefs[s.dataset.pref] === b.dataset.v))); }
+  let setBy = null;   // the button that opened the settings
+  function paintSettings() { document.querySelectorAll('.seg[data-pref]').forEach(s => s.querySelectorAll('button').forEach(b => { const on = prefs[s.dataset.pref] === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); })); }
   $('#settings').addEventListener('click', e => {
     const b = e.target.closest('.seg[data-pref] button');
     if (!b) return;
@@ -389,12 +392,14 @@
   });
   addEventListener('keydown', e => {
     if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); (q ? $('#q') : $('#home-q')).focus(); }
-    if (e.key === 'Escape') $('#settings').hidden = true;
+    if (e.key === 'Escape' && !$('#settings').hidden) { const inside = $('#settings').contains(document.activeElement); $('#settings').hidden = true; if (inside && setBy) setBy.focus({ preventScroll: true }); }
   });
   addEventListener('popstate', () => { const s = readUrl(); go(s.q, s.kind, false); });
   const start = readUrl();
   kind = start.kind;
   go(start.q, start.kind, false);
-  tunnel().catch(() => {});   // get the tunnel ready while you type
+  // The proxy is only contacted once you start typing (it gets ready while you type)
+  let begun = false;
+  document.addEventListener('input', e => { if (!begun && e.target.matches('#q, #home-q')) { begun = true; tunnel().catch(() => {}); } });
   window.Seek = { get q() { return q; }, get kind() { return kind; }, go, engine, inBrowser, get, spareServer: () => spare && spare.wisp };   // for the automated tests
 })();

@@ -869,6 +869,11 @@
   }
   function renderLive() { $('sb-live').textContent = sim ? liveLine() : ''; }
   const estHTML = (P, est) => est ? `<p class="sb-est">📏 Classic formula: this ${esc(P.name)} beats about <b>${est.toLocaleString()} mm</b> of flat armor steel${P.kind === 'ke' ? ` at ${speedOf().toLocaleString()} m/s` : ''}. The sim is a 2D slice, so it won't match exactly.</p>` : '';
+  // The result's badge (THROUGH, STOPPED…) also shows on the picture itself, so you see it without looking away
+  new MutationObserver(() => {
+    const b = $('sb-result').querySelector('.badge'), show = !!b && !b.classList.contains('idle');
+    $('sb-chip').hidden = !show; $('sb-chip').innerHTML = show ? b.outerHTML : '';
+  }).observe($('sb-result'), { childList: true });
   function renderResult() {
     const box = $('sb-result'), P = projDef();
     if (ED) { box.innerHTML = '<span class="badge idle">BUILDING</span><div class="txt">You\'re building a vehicle. Press <b>Save &amp; try it</b> to shoot at it.</div>'; $('sb-live').textContent = ''; return; }

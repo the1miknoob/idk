@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trophies · Mikaeel</title>
+  <meta name="description" content="Your trophies, daily goals and best scores from the games on Mikaeel's site. Kept in your own browser.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏅</text></svg>">
+  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../fonts/fonts.css">
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    h2 { font-size: 22px; margin: 34px 0 14px; }
+    #today h2 { margin: 0; }
+    .total { display: flex; align-items: center; gap: 16px; margin: 0 0 28px; }
+    .total b { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .total b small { font-size: 20px; color: var(--muted); font-weight: 500; }
+    .bar { flex: 1; height: 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+    .shelf { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px; }
+    .shelf li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+    .shelf .cup { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: var(--surface-2); filter: grayscale(1); opacity: .55; }
+    .shelf .got .cup { background: linear-gradient(145deg, #ffe08a, #e0a021); filter: none; opacity: 1; box-shadow: 0 4px 12px rgba(190, 130, 10, .3); }
+    .shelf h3 { font-size: 16px; line-height: 1.25; }
+    .shelf p { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+    .shelf .bar { height: 6px; margin-top: 7px; border: 0; }
+    .shelf .when { color: var(--good); font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; border-spacing: 0; border-collapse: separate; }
+    th, td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--border); font-weight: 400; }
+    tr:last-child > * { border-bottom: 0; }
+    thead th { color: var(--muted); font-size: 13.5px; }
+    td { font-variant-numeric: tabular-nums; font-weight: 700; }
+    td.n { font-weight: 400; color: var(--muted); }
+    tbody th a { color: var(--text); font-weight: 600; } tbody th a:hover { color: var(--accent); }
+  </style>
+  <meta name="theme-color" content="#5b5bd6">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <script src="../../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a href="../">← All games</a>
+      <div class="right"><button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button></div>
+    </nav>
+    <div class="g-title"><h1>🏅 Trophies</h1></div>
+    <div class="total"><b id="have"></b><div class="bar" aria-hidden="true"><i id="bar"></i></div></div>
+    <section id="today" aria-label="Today's goals"></section>
+    <h2>Your collection</h2>
+    <ul class="shelf" id="shelf"></ul>
+    <h2>Your best scores</h2>
+    <table><thead><tr><th scope="col">Game</th><th scope="col">Best</th><th scope="col">Played</th></tr></thead><tbody id="scores"></tbody></table>
+    <p class="help">All of this is kept in this browser. To move it to another device, use ⚙️ Customize → Back up everything on the app home screen.</p>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script src="../goals.js"></script>
+  <script>
+    const $ = id => document.getElementById(id), num = k => GS.store.get('game-best-' + k, 0), time = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    // ✏️ EDIT: [page, name, best score to show, name in games-played]
+    const snake = Math.max(0, ...['chill', 'normal', 'fast'].flatMap(a => ['walls', 'wrap'].map(b => num(`snake-${a}-${b}`))));
+    const wins = Object.values(GS.store.get('chess-stats', {})).reduce((s, x) => s + (x && +x.w || 0), 0);
+    const n = (v, unit = '') => v ? v.toLocaleString('en') + unit : '';
+    const SCORES = [
+      ['../block-pop/', '🧩 Block Pop', n(num('blockpop')), 'blockpop'], ['../merge-drop/', '🪐 Merge Drop', n(num('mergedrop')), 'mergedrop'], ['../2048/', '🔢 2048', n(num('2048')), '2048'],
+      ['../snake/', '🐍 Snake', n(snake), 'snake'], ['../sky-hop/', '🎈 Sky Hop', n(num('skyhop')), 'skyhop'], ['../night-swarm/', '🌙 Night Swarm', num('nightswarm') ? time(num('nightswarm')) : '', 'nightswarm'],
+      ['../word-hunt/', '🔤 Word Hunt', n(num('wordhunt'), '-day streak'), 'wordhunt'], ['../reaction-lab/', '⚡ Reaction Lab', n(num('reaction'), ' ms'), 'reactionlab'],
+      ['../chess/', '♟️ Chess', wins ? `${wins} win${wins === 1 ? '' : 's'}` : '', 'chess'], ['../modified-chess/', '⚔️ Modified Chess', num('chessvstanks') ? `${num('chessvstanks')} win${num('chessvstanks') === 1 ? '' : 's'}` : '', 'chessvstanks'],
+      ['../../typing-test/', '⌨️ Typing Test', n(num('typing'), ' wpm'), 'typing'], ['../../armor-sim/', '🛡️ Tank Armor Sim', n(num('armor'), ' targets'), 'armor'],
+    ];
+    function draw() {
+      const all = Goals.trophies().sort((a, b) => !!b.since - !!a.since || b.have / b.need - a.have / a.need), got = all.filter(t => t.since).length;
+      $('have').innerHTML = `${got}<small> of ${all.length}</small>`; $('bar').style.width = got / all.length * 100 + '%';
+      $('shelf').innerHTML = all.map(t => `<li class="${t.since ? 'got' : ''}"><span class="cup" aria-hidden="true">${t.emoji}</span><div><h3>${t.name}</h3><p>${t.how}</p>${t.since ? `<p class="when">✓ ${new Date(t.since + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}</p>`
+        : t.need > 1 ? `<div class="bar"><i style="width:${t.have / t.need * 100}%"></i></div><p>${t.have.toLocaleString('en')} of ${t.need.toLocaleString('en')}</p>` : ''}</div></li>`).join('');
+    }
+    const plays = GS.store.get('games-played', {});
+    $('scores').innerHTML = SCORES.map(([href, name, best, id]) => `<tr><th scope="row"><a href="${href}">${name}</a></th><td>${best || '–'}</td><td class="n">${Number.isFinite(plays[id]) ? plays[id] + '×' : 'Not yet'}</td></tr>`).join('');
+    Goals.check(true); draw(); Goals.render($('today'));
+    document.addEventListener('goalschange', draw);
+  </script>
+</body>
+</html>

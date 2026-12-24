@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Mikaeel</title>
-  <meta name="description" content="Personal website of Mikaeel: projects, a music player and a personal dashboard.">
+  <meta name="description" content="Free games, study tools, handy apps and simulators made by Mikaeel. No account and nothing to install.">
   <meta name="theme-color" content="#5b5bd6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -30,13 +30,12 @@
   </script>
   <meta property="og:type" content="website">
   <meta property="og:title" content="Mikaeel">
-  <meta property="og:description" content="Hey, I'm Mikaeel 👋 Check out my projects: games, a customizable music player, a personal dashboard, a typing test and more.">
+  <meta property="og:description" content="Free games, study tools, handy apps and simulators made by Mikaeel. No account and nothing to install.">
   <meta property="og:url" content="https://the1miknoob.github.io/idk/">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👋</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/fonts.css">
   <style>
     :root {
       --bg: #fafaf7;
@@ -44,8 +43,9 @@
       --text: #16161a;
       --muted: #5c5c66;
       --border: #e4e4df;
-      --accent: #5b5bd6;
+      --accent: #5151cd;
       --accent-soft: #ececfb;
+      --on-accent: #ffffff;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
@@ -56,6 +56,7 @@
         --border: #2a2a31;
         --accent: #8b8bf5;
         --accent-soft: #23233a;
+        --on-accent: #111114;
       }
     }
     :root[data-theme="dark"] {
@@ -66,6 +67,7 @@
       --border: #2a2a31;
       --accent: #8b8bf5;
       --accent-soft: #23233a;
+      --on-accent: #111114;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -80,27 +82,35 @@
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
-    .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+    .skip { position: fixed; z-index: 100; left: 12px; top: -60px; padding: 10px 16px; border-radius: 10px; background: var(--text); color: var(--bg); }
+    .skip:focus { top: 8px; }
 
     /* Nav */
     nav {
       position: sticky; top: 0; z-index: 10;
       background: color-mix(in srgb, var(--bg) 85%, transparent);
-      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
     }
-    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
-    .logo { font-weight: 700; color: var(--text); }
-    .nav-links { display: flex; gap: 20px; align-items: center; }
-    .nav-links a { color: var(--muted); font-size: 15px; }
-    .nav-links a:hover { color: var(--text); text-decoration: none; }
-    #theme-toggle {
-      background: none; border: 1px solid var(--border); color: var(--text);
-      border-radius: 8px; width: 34px; height: 34px; cursor: pointer; font-size: 16px;
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; }
+    .logo { font-weight: 700; font-size: 18px; color: var(--text); }
+    .logo:hover { text-decoration: none; }
+    .nav-links { display: flex; gap: 4px; align-items: center; }
+    .nav-links a { color: var(--muted); font-size: 15px; font-weight: 500; padding: 8px 12px; border-radius: 10px; }
+    .nav-links a:hover { color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); text-decoration: none; }
+    .nav-tools { display: flex; gap: 8px; align-items: center; margin-left: 10px; }
+    .nav-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; min-width: 38px; padding: 0 10px;
+      border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; cursor: pointer;
     }
+    .nav-btn:hover { border-color: var(--accent); }
+    .nav-btn .lbl { color: var(--muted); font-size: 14px; }
+    .nav-btn kbd { font: 11px ui-monospace, monospace; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; }
 
     /* Hero */
-    header { padding: 88px 0 64px; }
+    header { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: 72px 0 72px; }
     .wave { display: inline-block; animation: wave 2.4s ease-in-out infinite; transform-origin: 70% 70%; }
     @keyframes wave {
       0%, 60%, 100% { transform: rotate(0); }
@@ -109,39 +119,66 @@
       40% { transform: rotate(-4deg); }
       50% { transform: rotate(10deg); }
     }
-    h1 { font-size: clamp(36px, 7vw, 56px); line-height: 1.1; margin-bottom: 16px; }
+    h1 { font-size: clamp(38px, 5.4vw, 60px); line-height: 1.08; letter-spacing: -.02em; margin-bottom: 18px; }
     h1 .me { color: var(--accent); }
-    .tagline { font-size: 19px; color: var(--muted); max-width: 560px; }
+    .tagline { font-size: 19px; color: var(--muted); max-width: 32em; }
+    .tagline b { color: var(--text); font-weight: 700; }
     .buttons { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
     .btn {
-      display: inline-block; padding: 10px 18px; border-radius: 10px; font-weight: 500;
-      border: 1px solid var(--border); color: var(--text); background: var(--surface);
+      display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font-weight: 600;
+      border: 1px solid var(--border); color: var(--text); background: var(--surface); transition: transform .15s, border-color .15s;
     }
-    button.btn { font: inherit; cursor: pointer; }
-    .nav-icon { background: none; border: none; font-size: 17px; cursor: pointer; padding: 4px; line-height: 1; }
-    .hint { color: var(--muted); font-size: 14px; margin-top: 18px; }
-    .hint kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--border, #8884); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; }
-    @media (hover: none) { .hint { display: none; } }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    button.btn { font: inherit; font-weight: 600; cursor: pointer; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); border-color: var(--accent); }
+
+    /* Hero pictures: a little stack of real screenshots */
+    .shots { position: relative; aspect-ratio: 1.12; }
+    .shots a { position: absolute; width: 66%; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 22px 50px rgba(10, 14, 30, .28); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
+    .shots img { display: block; width: 100%; height: auto; aspect-ratio: 1.6; object-fit: cover; border-radius: 15px 15px 0 0; }
+    .shots span { display: block; padding: 8px 14px; font-weight: 600; font-size: 14px; color: var(--text); }
+    .shots a:nth-child(1) { left: 0; top: 0; transform: rotate(-4deg); }
+    .shots a:nth-child(2) { right: 0; top: 23%; transform: rotate(3deg); z-index: 1; }
+    .shots a:nth-child(3) { left: 7%; bottom: 0; transform: rotate(-1.5deg); z-index: 2; }
+    .shots a:hover, .shots a:focus-visible { transform: rotate(0) scale(1.03); z-index: 3; text-decoration: none; }
 
     /* Sections */
-    section { padding: 48px 0; border-top: 1px solid var(--border); }
-    h2 { font-size: 26px; margin-bottom: 20px; }
+    section { padding: 0 0 72px; scroll-margin-top: 84px; }
+    h2 { font-size: 30px; line-height: 1.2; letter-spacing: -.01em; }
+    .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+    .sec-head p { color: var(--muted); }
+    .sec-head > div { max-width: 40em; }
+    .more { font-weight: 600; white-space: nowrap; padding: 6px 0; }
     p + p { margin-top: 12px; }
 
     .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
     .tag { background: var(--accent-soft); color: var(--accent); padding: 4px 12px; border-radius: 999px; font-size: 14px; }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    /* Cards with a picture of the real thing */
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 20px; transition: transform .15s, border-color .15s;
+      display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      color: var(--text); transition: transform .18s, border-color .18s, box-shadow .18s; min-width: 0;
     }
-    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
-    .card .emoji { font-size: 28px; }
-    .card h3 { margin: 8px 0 6px; font-size: 18px; }
-    .card p { color: var(--muted); font-size: 15px; }
+    .card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 14px 30px rgba(10, 14, 30, .13); text-decoration: none; }
+    .card img { display: block; width: 100%; height: auto; aspect-ratio: 1.6; object-fit: cover; border-radius: 15px 15px 0 0; background: var(--accent-soft); }
+    .card .txt { padding: 14px 16px 16px; }
+    .card h3 { font-size: 17px; line-height: 1.3; }
+    .card p { color: var(--muted); font-size: 14.5px; line-height: 1.45; margin-top: 4px; }
+    .card.wide { grid-column: span 2; }
+    .card.wide img { aspect-ratio: 2.25; }
+    .card.wide h3 { font-size: 21px; }
+    .card.all { align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 20px; border-style: dashed; background: transparent; font-weight: 600; }
+    .card.all .n { font-size: 40px; line-height: 1; font-weight: 700; color: var(--accent); }
+
+    /* What's new, about */
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+    .news { list-style: none; margin-top: 18px; }
+    .news li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); }
+    .news time { color: var(--muted); font-size: 14px; padding-top: 2px; }
+    .news a { font-weight: 600; }
+    #about p { margin-top: 18px; }
 
     /* Typing effect */
     .typing { color: var(--text); font-weight: 500; }
@@ -171,10 +208,6 @@
     .eq-bars i:nth-child(2) { animation-delay: -.3s; } .eq-bars i:nth-child(3) { animation-delay: -.6s; }
     @keyframes eqb { 0%, 100% { height: 30%; } 50% { height: 100%; } }
 
-    /* Scroll reveal */
-    .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
-    .reveal.in { opacity: 1; transform: none; }
-
     /* Back to top */
     #to-top {
       position: fixed; right: 18px; bottom: 18px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
@@ -183,18 +216,39 @@
     }
     #to-top.show { opacity: 1; pointer-events: auto; transform: none; }
 
-    @media (prefers-reduced-motion: reduce) {
-      .reveal { opacity: 1; transform: none; transition: none; }
-      .wave, .typing .caret, .eq-bars i { animation: none; }
-      html { scroll-behavior: auto; }
+    footer { padding: 36px 0 56px; color: var(--muted); font-size: 14.5px; border-top: 1px solid var(--border); }
+    footer .wrap { display: grid; gap: 10px; }
+    footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+    footer .links a { color: var(--text); }
+
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      header { gap: 32px; padding: 56px 0 56px; }
     }
-
-    footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--border); }
-
-    @media (max-width: 520px) {
-      .nav-links .hide-sm { display: none; }
-      .nav-links { gap: 14px; }
-      header { padding: 56px 0 40px; }
+    @media (max-width: 760px) {
+      header { grid-template-columns: minmax(0, 1fr); padding: 44px 0 48px; }
+      .shots { aspect-ratio: 1.3; max-width: 460px; width: 100%; margin: 4px auto 0; }
+      .shots a { width: 62%; }
+      .shots span { font-size: 13px; padding: 6px 12px; }
+      .grid, .grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .card .txt { padding: 10px 12px 14px; }
+      .card h3 { font-size: 16px; }
+      .card p { font-size: 14px; }
+      .card.wide img { aspect-ratio: 1.8; }
+      .grid.three .card:first-child { grid-column: span 2; }
+      .two { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+      .nav-links .hide-sm, .nav-btn .lbl, .nav-btn kbd { display: none; }
+      .nav-links a { padding: 8px 9px; }
+      .nav-tools { margin-left: 2px; }
+      h2 { font-size: 26px; }
+      .buttons { gap: 10px; } .buttons .btn { padding: 12px 14px; font-size: 15px; }
+      section { padding-bottom: 56px; }
+    }
+    @media (max-width: 380px) { .wrap { padding: 0 14px; } .nav-links a { padding: 8px 6px; font-size: 14px; } .nav-tools { gap: 5px; } }
+    @media (prefers-reduced-motion: reduce) {
+      .wave, .typing .caret, .eq-bars i { animation: none; }
+      .shots a, .card, .btn { transition: none; }
+      html { scroll-behavior: auto; }
     }
   </style>
   <link rel="manifest" href="manifest.webmanifest">
@@ -202,6 +256,8 @@
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="xmas.css">
   <script src="site.js" defer></script>
+  <script src="games/goals.js" defer></script>
+  <script src="data.js" defer></script>
   <script src="home.js" defer></script>
 </head>
 <body>
@@ -209,152 +265,147 @@
   <!-- The app home screen (home.js builds it): shown when the site runs as an installed app, or when you pick it -->
   <div id="app-view"></div>
 
-  <nav class="site-only">
+  <a class="skip site-only" href="#main">Skip to the page</a>
+  <nav class="site-only" aria-label="Main">
     <div class="wrap">
       <a href="#" class="logo">Mikaeel</a>
       <div class="nav-links">
+        <a href="games/">Games</a>
+        <a href="#apps">Apps</a>
+        <a href="#simulators" class="hide-sm">Simulators</a>
         <a href="#about" class="hide-sm">About</a>
-        <a href="#projects" class="hide-sm">Projects</a>
-        <a href="music-player/" title="Music Player">🎵<span class="hide-sm"> Music</span></a>
-        <a href="dashboard/" title="Dashboard">📊<span class="hide-sm"> Dashboard</span></a>
-        <a href="games/" title="Games">🎮<span class="hide-sm"> Games</span></a>
-        <a href="world-watch/" title="World Watch">🛰️<span class="hide-sm"> World</span></a>
-        <button id="jump-btn" class="nav-icon" aria-label="Jump to a page (Ctrl+K)" title="Jump to a page (Ctrl+K)">🔎</button>
-        <button id="app-btn" class="nav-icon" aria-label="Switch to the app home screen" title="App home screen: your apps like on a phone, and ⚙️ Customize">📱</button>
-        <button id="theme-toggle" aria-label="Toggle dark mode">🌙</button>
+        <div class="nav-tools">
+          <button id="jump-btn" class="nav-btn" aria-label="Search the site (Ctrl+K)" title="Search the site (Ctrl+K)">🔎<span class="lbl">Search</span><kbd>Ctrl K</kbd></button>
+          <button id="app-btn" class="nav-btn" aria-label="Switch to the app home screen" title="App home screen: your apps like on a phone, and ⚙️ Customize">📱</button>
+          <button id="theme-toggle" class="nav-btn" aria-label="Light or dark">🌙</button>
+        </div>
       </div>
     </div>
   </nav>
 
-  <main class="wrap site-only">
+  <main class="wrap site-only" id="main">
 
-    <!-- ✏️ EDIT: your name and a one-line intro -->
+    <!-- ✏️ EDIT: your name and a short intro -->
     <header>
-      <h1><span class="xm-not">Hey,</span><span class="xm-only">Happy holidays!<br></span> I'm <span class="me">Mikaeel</span> <span class="wave">👋</span></h1>
-      <p class="tagline">
-        I'm learning to code and building cool stuff on the internet.
-        This is my little corner of the web.
-      </p>
-      <p class="tagline typing" aria-live="off">I build <span class="word" id="typed">music players</span><span class="caret" aria-hidden="true"></span></p>
-      <div class="buttons">
-        <a href="#projects" class="btn primary">See my projects</a>
-        <a href="https://github.com/the1miknoob" class="btn" target="_blank" rel="noopener">GitHub</a>
-        <button id="install-btn" class="btn" hidden>📲 Install app</button>
+      <div>
+        <h1><span class="xm-not">Hey,</span><span class="xm-only">Happy holidays!<br></span> I'm <span class="me">Mikaeel</span> <span class="wave" aria-hidden="true">👋</span></h1>
+        <p class="tagline">I'm learning to code, and this is everything I've built so far: <b>games, study tools, handy apps and simulators</b>. It's all free, with nothing to install and no account.</p>
+        <p class="tagline typing" aria-hidden="true">I build <span class="word" id="typed">music players</span><span class="caret"></span></p>
+        <div class="buttons">
+          <a href="games/" class="btn primary" id="play-btn">🎮 Play something</a>
+          <a href="study/" class="btn">📚 Study something</a>
+          <button id="install-btn" class="btn" hidden>📲 Install app</button>
+        </div>
       </div>
-      <p class="hint">Tip: press <kbd>Ctrl</kbd> + <kbd>K</kbd> on any page to jump anywhere.</p>
+      <div class="shots">
+        <a href="dashboard/"><img src="previews/dashboard.webp" width="640" height="400" alt=""><span>📊 Dashboard</span></a>
+        <a href="armor-sim/"><img src="previews/armor-sim.webp" width="640" height="400" alt=""><span>🛡️ Tank Armor Sim</span></a>
+        <a href="games/merge-drop/"><img src="previews/merge-drop.webp" width="640" height="400" alt=""><span>🪐 Merge Drop</span></a>
+      </div>
     </header>
+
+    <!-- Three small goals a day, a streak and trophies (games/goals.js) -->
+    <section id="today" aria-label="Today's goals"></section>
 
     <!-- Shows what you were last doing in your apps (only in your own browser) -->
     <section id="continue" aria-label="Jump back in">
-      <h2>Jump back in</h2>
+      <div class="sec-head"><h2>Jump back in</h2></div>
       <div class="cont-grid" id="cont-grid"></div>
     </section>
 
-    <!-- ✏️ EDIT: tell people about yourself -->
-    <section id="about" class="reveal">
-      <h2>About me</h2>
-      <p>
-        I just started my coding journey and I'm using this site to track what I learn
-        and show off what I make.
-      </p>
-      <p>
-        When I'm not working, you'll probably find me playing games, listening to music,
-        or playing chess.
-      </p>
-      <div class="tags">
-        <span class="tag">HTML</span>
-        <span class="tag">CSS</span>
-        <span class="tag">JavaScript</span>
-        <span class="tag">Learning more every day</span>
-      </div>
-    </section>
-
-    <!-- ✏️ EDIT: add your projects (copy a card to add more) -->
-    <section id="projects" class="reveal">
-      <h2>Projects</h2>
+    <!-- ✏️ EDIT: your games, apps and simulators (copy a card to add more; the picture goes in previews/, 640 × 400) -->
+    <section id="games">
+      <div class="sec-head"><div><h2>🎮 Games</h2><p>They work on phones too, and remember your best scores.</p></div><a class="more" href="games/">All games →</a></div>
       <div class="grid">
-        <a class="card" href="https://github.com/the1miknoob/idk" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">
-          <div class="emoji">🌐</div>
-          <h3>This website</h3>
-          <p>My first site, built with HTML and CSS and hosted free on GitHub Pages.</p>
-        </a>
-        <a class="card" href="music-player/" style="color:inherit;text-decoration:none">
-          <div class="emoji">🎵</div>
-          <h3>Music Player</h3>
-          <p>Play songs from your own device and style it your way: skins, glowing covers, particles, stickers, visualizers and more.</p>
-        </a>
-        <a class="card" href="dashboard/" style="color:inherit;text-decoration:none">
-          <div class="emoji">📊</div>
-          <h3>Personal Dashboard</h3>
-          <p>Clock, weather, to-dos, notes, a focus timer, quick links and countdowns, all in one customizable page.</p>
-        </a>
-        <a class="card" href="games/" style="color:inherit;text-decoration:none">
-          <div class="emoji">🎮</div>
-          <h3>Games Arcade</h3>
-          <p>10 games I built: Block Pop, Merge Drop, Word Hunt, Night Swarm, Sky Hop, Snake, 2048, Reaction Lab, Chess and Modified Chess.</p>
-        </a>
-        <a class="card" href="world-watch/" style="color:inherit;text-decoration:none">
-          <div class="emoji">🛰️</div>
-          <h3>World Watch</h3>
-          <p>A live world map like a command center: breaking news, wars and conflict zones, earthquakes, storms, the space station, live news TV and more.</p>
-        </a>
-        <a class="card" href="armor-sim/" style="color:inherit;text-decoration:none">
-          <div class="emoji">🛡️</div>
-          <h3>Armor Pen Sim</h3>
-          <p>A particle physics sandbox: fire shells, rockets and missiles at armor or at whole tanks made of particles. Blow the turret off, and build your own tanks too.</p>
-        </a>
-        <a class="card" href="typing-test/" style="color:inherit;text-decoration:none">
-          <div class="emoji">⌨️</div>
-          <h3>Typing Test</h3>
-          <p>How fast can you type? Words per minute, accuracy, a speed graph and your personal bests.</p>
-        </a>
-        <a class="card" href="tier-list/" style="color:inherit;text-decoration:none">
-          <div class="emoji">🏆</div>
-          <h3>Tier List Maker</h3>
-          <p>Rank anything from S to F by dragging. Add text, emoji or pictures, then save it as an image.</p>
-        </a>
-        <a class="card" href="spin-wheel/" style="color:inherit;text-decoration:none">
-          <div class="emoji">🎡</div>
-          <h3>Spin the Wheel</h3>
-          <p>Can't decide? Type your choices and let the wheel pick. Quick lists, results history and confetti.</p>
-        </a>
-        <a class="card" href="study/" style="color:inherit;text-decoration:none">
-          <div class="emoji">📚</div>
-          <h3>Study Buddy</h3>
-          <p>Type any topic, from photosynthesis to the French Revolution, and it reads up on it and makes notes, flashcards, a quiz, a matching game and math practice.</p>
-        </a>
-        <a class="card" href="browser/" style="color:inherit;text-decoration:none">
-          <div class="emoji">🌐</div>
-          <h3>Browser</h3>
-          <p>A web browser inside the site. Pages load through a proxy, with tabs, bookmarks, history and a search bar.</p>
-        </a>
-        <a class="card" href="search/" style="color:inherit;text-decoration:none">
-          <div class="emoji">🔎</div>
-          <h3>Seek</h3>
-          <p>My own search engine. It asks DuckDuckGo, Bing and Mojeek at once and ranks what they find in one list, with images, videos, news, a calculator and Wikipedia answers.</p>
-        </a>
-        <a class="card" href="nuke-sim/" style="color:inherit;text-decoration:none">
-          <div class="emoji">☢️</div>
-          <h3>Nuke Sim</h3>
-          <p>A simulated nuclear war on a world map: missiles, blasts and an estimated death toll, plus a mode to see what one bomb does to any city.</p>
-        </a>
+        <a class="card wide" href="games/modified-chess/"><img src="previews/modified-chess.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>⚔️ Modified Chess</h3><p>Your chess army against tanks, aircraft, a giant Kaiju, robots and more. 19 battle modes, each with its own rules and tutorial.</p></div></a>
+        <a class="card" href="games/chess/"><img src="previews/chess.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>♟️ Chess</h3><p>Four computer levels or a friend, with hints and full game analysis.</p></div></a>
+        <a class="card" href="games/night-swarm/"><img src="previews/night-swarm.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🌙 Night Swarm</h3><p>Survive 10 minutes against an endless swarm. Level up and pick upgrades.</p></div></a>
+        <a class="card" href="games/word-hunt/"><img src="previews/word-hunt.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🔤 Word Hunt</h3><p>Guess the 5-letter word. A new one every day.</p></div></a>
+        <a class="card" href="games/merge-drop/"><img src="previews/merge-drop.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🪐 Merge Drop</h3><p>Drop planets and merge them into bigger ones.</p></div></a>
+        <a class="card" href="games/block-pop/"><img src="previews/block-pop.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🧩 Block Pop</h3><p>Fit the blocks, clear the lines, chain combos.</p></div></a>
+        <a class="card all" href="games/"><span class="n">10</span><span>See all the games →</span></a>
       </div>
     </section>
 
-    <section id="contact" class="reveal">
-      <h2>Say hi</h2>
-      <p>Want to chat or work on something together? Find me on GitHub.</p>
-      <div class="buttons">
-        <a href="https://github.com/the1miknoob" class="btn primary" target="_blank" rel="noopener">github.com/the1miknoob</a>
+    <section id="apps">
+      <div class="sec-head"><div><h2>🧰 Apps</h2><p>Small tools for school and every day.</p></div></div>
+      <div class="grid">
+        <a class="card" href="study/"><img src="previews/study.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>📚 Study Buddy</h3><p>Type any topic and get notes, flashcards and a quiz.</p></div></a>
+        <a class="card" href="dashboard/"><img src="previews/dashboard.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>📊 Dashboard</h3><p>Weather, to-dos, notes and a focus timer on one page.</p></div></a>
+        <a class="card" href="music-player/"><img src="previews/music-player.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🎵 Music Player</h3><p>Play your own songs, with skins and visualizers.</p></div></a>
+        <a class="card" href="typing-test/"><img src="previews/typing-test.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>⌨️ Typing Test</h3><p>How fast can you type? Track your best.</p></div></a>
+        <a class="card" href="tier-list/"><img src="previews/tier-list.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🏆 Tier List Maker</h3><p>Rank anything from S to F and save it as a picture.</p></div></a>
+        <a class="card" href="spin-wheel/"><img src="previews/spin-wheel.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🎡 Spin the Wheel</h3><p>Can't decide? Let the wheel pick.</p></div></a>
+        <a class="card" href="search/"><img src="previews/search.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🔎 Seek</h3><p>My own search engine: web, images, videos and news.</p></div></a>
+        <a class="card" href="browser/"><img src="previews/browser.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🌐 Browser</h3><p>A web browser inside the site, with tabs and bookmarks.</p></div></a>
       </div>
     </section>
+
+    <section id="simulators">
+      <div class="sec-head"><div><h2>🧪 Simulators</h2><p>Bigger projects to explore and learn from.</p></div></div>
+      <div class="grid three">
+        <a class="card" href="armor-sim/"><img src="previews/armor-sim.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🛡️ Tank Armor Sim</h3><p>Fire shells and missiles at armor made of thousands of particles, or at whole tanks. Then build your own.</p></div></a>
+        <a class="card" href="world-watch/"><img src="previews/world-watch.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>🛰️ World Watch</h3><p>A live world map: earthquakes, storms, the space station, news and live TV.</p></div></a>
+        <a class="card" href="nuke-sim/"><img src="previews/nuke-sim.webp" width="640" height="400" alt="" loading="lazy">
+          <div class="txt"><h3>☢️ Nuke Sim</h3><p>What a nuclear war would do, shown on a map, and why it must never happen.</p></div></a>
+      </div>
+    </section>
+
+    <div class="two">
+      <!-- ✏️ EDIT: what's new (newest first) -->
+      <section id="new">
+        <h2>✨ What's new</h2>
+        <ul class="news">
+          <li><time>Dec 2026</time><span><a href="games/trophies/">Trophies and daily goals</a>: three small goals every day, a streak to keep, and trophies to win.</span></li>
+          <li><time>Dec 2026</time><span><a href="your-data/">Your data</a>: see what's saved in your browser, back it up or delete it.</span></li>
+          <li><time>Dec 2026</time><span><a href="games/chess/">Chess</a> got 481 puzzles, hints, game analysis and drag and drop.</span></li>
+          <li><time>Dec 2026</time><span>Make your own cards in <a href="study/">Study Buddy</a>, and share your <a href="tier-list/">tier lists</a> and <a href="spin-wheel/">wheels</a> with a link.</span></li>
+          <li><time>Dec 2026</time><span><a href="games/modified-chess/">Modified Chess</a> now has 19 battle modes, plus castling, en passant and promotion.</span></li>
+          <li><time>Dec 2026</time><span><a href="games/chess/">New chess pieces</a> drawn from scratch, for both chess games.</span></li>
+        </ul>
+      </section>
+
+      <!-- ✏️ EDIT: tell people about yourself -->
+      <section id="about">
+        <h2>About me</h2>
+        <p>I just started my coding journey, and I use this site to track what I learn and show what I make.</p>
+        <p>When I'm not working, you'll probably find me playing games, listening to music, or playing chess.</p>
+        <div class="tags">
+          <span class="tag">HTML</span>
+          <span class="tag">CSS</span>
+          <span class="tag">JavaScript</span>
+          <span class="tag">Learning more every day</span>
+        </div>
+        <div class="buttons" id="contact"><a href="https://github.com/the1miknoob" class="btn" target="_blank" rel="noopener">Say hi on GitHub ↗</a></div>
+      </section>
+    </div>
 
   </main>
 
   <button id="to-top" class="site-only" aria-label="Back to top" title="Back to top">↑</button>
 
   <footer class="site-only">
-    <div class="wrap">© <span id="year"></span> Mikaeel · Made with HTML, CSS and a bit of JavaScript.</div>
+    <div class="wrap">
+      <p>🔒 No account, no ads, no tracking. Your scores, notes and settings stay in your own browser: <a href="your-data/" style="text-decoration:underline">see, back up or delete them</a>.</p>
+      <div class="links"><a href="games/">All games</a><a href="your-data/">Your data</a><a href="https://github.com/the1miknoob/idk" target="_blank" rel="noopener">How this site is made ↗</a></div>
+      <p>© <span id="year"></span> Mikaeel · Made with HTML, CSS and JavaScript.</p>
+    </div>
   </footer>
 
   <script>
@@ -399,16 +450,6 @@
     }
 
     // ("Jump back in", installing the app and the app home screen are in home.js)
-
-    // ---------- Reveal sections as you scroll ----------
-    if ('IntersectionObserver' in window && !reduceMotion) {
-      const io = new IntersectionObserver(entries => entries.forEach(e => {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      }), { threshold: 0.12 });
-      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-    } else {
-      document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
-    }
 
     // ---------- Quick jump ----------
     document.getElementById('jump-btn').addEventListener('click', () => window.SiteJump && SiteJump.open());

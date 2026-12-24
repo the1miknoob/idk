@@ -806,25 +806,26 @@
   let introClosed = false;
   let lastFocus = null;
   const isOpen = id => !$(id).hidden;
+  const behind = (el, off) => [...el.parentNode.children].forEach(x => { if (x !== el && !/^(SCRIPT|STYLE)$/.test(x.tagName) && !x.matches('.sj-back, .site-toast')) x.inert = off; });   // (the keyboard can't get behind an open box)
   function openOverlay(id) {
     lastFocus = document.activeElement;
-    $(id).hidden = false;
+    $(id).hidden = false; behind($(id), true);
     const btn = $(id).querySelector('button');
     if (btn) btn.focus({ preventScroll: true });
   }
   function closeOverlay(id) {
     const el = $(id);
     if (el.hidden) return;
-    el.hidden = true;
+    el.hidden = true; behind(el, false);
     if (lastFocus && lastFocus.focus && lastFocus !== body) safe('focus', () => lastFocus.focus({ preventScroll: true }));
   }
 
-  function startFromIntro() {
+  function startFromIntro(wait) {   // wait: true = just close it, and don't start the war yet
     save(STORE.intro, '1');
     closeOverlay('intro');
     introClosed = true;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    if (mode === 'scenario' && !running && t === 0) setTimeout(() => { if (!running && t === 0 && mode === 'scenario' && !isOpen('learn-panel')) play(); }, 700);
+    if (wait !== true && mode === 'scenario' && !running && t === 0) setTimeout(() => { if (!running && t === 0 && mode === 'scenario' && !isOpen('learn-panel')) play(); }, 700);
     updatePlayUi();
   }
 
@@ -909,7 +910,7 @@
       const tag = el && el.tagName;
       if (e.key === 'Escape') {
         if (isOpen('learn-panel')) closeOverlay('learn-panel');
-        else if (isOpen('intro')) startFromIntro();
+        else if (isOpen('intro')) startFromIntro(true);
         else closeMenu();
         return;
       }

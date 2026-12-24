@@ -2,13 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Night Swarm · Mikaeel</title>
   <meta name="description" content="Survive 10 minutes against an endless swarm. Level up and power up your weapons.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../fonts/fonts.css">
   <link rel="stylesheet" href="../shared.css">
   <style>
     .stage { border-radius: 16px; overflow: hidden; background: #0d1410; user-select: none; -webkit-user-select: none; }
@@ -23,7 +22,7 @@
     .icons small { font-size: 10px; font-weight: 700; margin-left: 2px; }
     .pause-btn { pointer-events: auto; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 8px; width: 34px; height: 30px; cursor: pointer; }
     .choices { display: grid; gap: 10px; margin-top: 12px; text-align: left; }
-    .choice { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; transition: transform .1s, border-color .1s; }
+    .choice { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; text-align: left; transition: transform .1s, border-color .1s; }
     .choice:hover, .choice:focus { border-color: var(--accent); transform: translateY(-2px); outline: none; }
     .choice .ic { font-size: 30px; width: 44px; text-align: center; }
     .choice b { display: block; }
@@ -52,7 +51,7 @@
   <script src="../../site.js" defer></script>
 </head>
 <body>
-  <div class="wrap wide">
+  <main class="wrap wide">
     <nav class="g-nav">
       <a href="../">← All games</a>
       <div class="right">
@@ -74,8 +73,8 @@
       </div>
       <div class="overlay show" id="overlay"><div class="card wide" id="card"></div></div>
     </div>
-    <p class="help">Move with <kbd>WASD</kbd> or arrow keys. On a phone, drag anywhere to move. Your weapons attack by themselves. Grab the gems to level up, and survive until 10:00!</p>
-  </div>
+    <p class="help"><span class="keys">Move with <kbd>WASD</kbd> or the arrow keys.</span><span class="touch">Drag anywhere to move.</span> Your weapons attack by themselves. Grab the gems to level up, and survive until 10:00!</p>
+  </main>
 
   <script src="../shared.js"></script>
   <script>
@@ -303,7 +302,7 @@
         const d = o.kind === 'weapon' ? WEAPONS[o.k] : PASSIVES[o.k];
         const text = o.kind === 'weapon' ? d.desc(o.next) : d.desc;
         return `<button class="choice" data-i="${i}"><span class="ic">${d.icon}</span><span><b>${d.name}${o.next === 1 ? '<span class="new">NEW</span>' : ` · Lv ${o.next}`}</b><small>${text}</small></span></button>`;
-      }).join('')}</div><p style="margin:10px 0 0;font-size:13px">Press 1, 2 or 3</p>`;
+      }).join('')}</div><p style="margin:10px 0 0;font-size:13px" class="keys">Press 1, 2 or 3</p>`;
       $('overlay').classList.add('show');
       const choose = i => {
         const o = picks[i]; if (!o) return;
@@ -597,14 +596,16 @@
     }
 
     // ---------- Game over / menus ----------
-    function gameOver(won) {
+    GS.shareText = () => state === 'over' ? `🌙 I survived ${fmtTime(Math.floor(Math.min(G.t, WIN_TIME)))} in Night Swarm and beat ${G.kills} monsters. Can you last longer?` : null;
+    GS.leaving(() => { if (['playing', 'levelup', 'paused'].includes(state)) GS.best('nightswarm', Math.floor(Math.min(G.t, WIN_TIME))); });   // (your time counts even if you leave halfway)
+    function gameOver(won, quit) {
       state = 'over';
       const secs = Math.floor(Math.min(G.t, WIN_TIME));
       const res = GS.best('nightswarm', secs);
       $('best').textContent = fmtTime(res.best);
-      if (won) { GS.sfx('win'); GS.confetti(150); } else GS.sfx('lose');
-      $('card').innerHTML = `<h2>${won ? '🌅 You survived the night!' : '💀 The swarm got you'}</h2>
-        <p>${won ? `${G.hero.name} made it to sunrise!` : `${G.hero.name} fell at ${fmtTime(G.t)}`}</p>
+      if (won) { GS.sfx('win'); GS.confetti(150); } else if (!quit) GS.sfx('lose');
+      $('card').innerHTML = `<h2>${won ? '🌅 You survived the night!' : quit ? '🌙 You left the night early' : '💀 The swarm got you'}</h2>
+        <p>${won ? `${G.hero.name} made it to sunrise!` : quit ? `${G.hero.name} got away after ${fmtTime(G.t)}` : `${G.hero.name} fell at ${fmtTime(G.t)}`}</p>
         <div class="stats-grid"><div><b>${fmtTime(secs)}</b><small>Time</small></div><div><b>${G.level}</b><small>Level</small></div><div><b>${G.kills}</b><small>Defeated</small></div></div>
         ${res.isNew ? '<div class="new-best">🏆 New best time!</div>' : `<p>Best: ${fmtTime(res.best || 0)}</p>`}
         <div class="row" style="margin-top:12px"><button class="btn primary" id="again">Play again</button><button class="btn" id="menu">Change hero</button></div>`;
@@ -626,7 +627,7 @@
         state = 'paused';
         $('card').innerHTML = `<h2>⏸ Paused</h2><p>${fmtTime(G.t)} · Level ${G.level} · ${G.kills} defeated</p><div class="row"><button class="btn primary" id="resume">Resume</button><button class="btn" id="quit">Quit</button></div>`;
         $('overlay').classList.add('show');
-        $('resume').onclick = togglePause; $('quit').onclick = () => gameOver(false);
+        $('resume').onclick = togglePause; $('quit').onclick = () => gameOver(false, true);
       } else if (state === 'paused') { state = 'playing'; $('overlay').classList.remove('show'); }
     }
 

@@ -216,6 +216,9 @@
     }
     return out;
   }
+  // Sentences that only make sense after the one before them, and names too well known to be worth asking about
+  const LOOSE = /^(These|This|Those|That|They|Such|It|Its|Their|He|She|His|Her|Both|Here|There|Another|Others?|Typical|Some of these|Many of these|Most of these|For example|However|Therefore|Thus|Instead|Similarly|In addition|Also)\b/;
+  const TOO_EASY = /^(Earth|Sun|Moon|World|English|American|Europe|European)$/i;
   function blanks(R, T, art, max = 40) {
     const termNames = T.map(t => t.term).sort((a, b) => b.length - a.length);
     const self = art.title.replace(/\s*\(.*\)$/, '');
@@ -226,13 +229,14 @@
       if (facts.length >= max) break;
       if ((perSec.get(s.si) || 0) >= 5) continue;
       const t = named(s.t, art.title), opts = [];
+      if (LOOSE.test(t)) continue;
       for (const n of termNames) {
         if (n.toLowerCase() === self.toLowerCase()) continue;
         const m = t.match(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(e?s)?\\b`, 'i'));
         if (m && m.index > 0) { opts.push({ type: 'term', answer: m[0], at: m.index, w: 3 }); break; }
       }
       const y = t.match(YEAR); if (y) opts.push({ type: 'year', answer: y[1], at: y.index + y[0].indexOf(y[1]), w: 2.6 });
-      const pn = properNouns(t).filter(p => { const q = p.toLowerCase(); return q !== self.toLowerCase() && !self.toLowerCase().includes(q) && !termNames.some(n => n.toLowerCase() !== q && n.toLowerCase().includes(q) && t.toLowerCase().includes(n.toLowerCase())); });
+      const pn = properNouns(t).map(p => p.replace(/['’]s$/, '')).filter(p => { const q = p.toLowerCase(); return !TOO_EASY.test(p) && q !== self.toLowerCase() && !self.toLowerCase().includes(q) && !termNames.some(n => n.toLowerCase() !== q && n.toLowerCase().includes(q) && t.toLowerCase().includes(n.toLowerCase())); });
       if (pn.length) { const p = pn.sort((a, b) => b.length - a.length)[0]; opts.push({ type: 'name', answer: p, at: t.indexOf(p), w: 2 }); }
       const nu = t.match(NUMBER); if (nu && !(y && nu[0].includes(y[1]))) opts.push({ type: 'number', answer: nu[0], at: nu.index, w: 1.6 });
       if (!opts.length) continue;
@@ -262,7 +266,7 @@
     // a timeline when the article is full of dates
     const seenY = new Set(), timeline = [];
     for (const s of R.all.slice().sort((a, b) => b.score - a.score)) {
-      const m = s.t.match(YEAR); if (!m || s.n > 40 || s.n < 6) continue;
+      const m = s.t.match(YEAR); if (!m || s.n > 40 || s.n < 6 || /\bas of\b/i.test(s.t)) continue;   // ("As of 2022…" isn't something that happened)
       const y = m[1], v = /BC/.test(y) ? -parseInt(y, 10) : parseInt(y, 10);
       if (seenY.has(v) || timeline.length >= 14) continue;
       seenY.add(v);
@@ -329,8 +333,13 @@
       for (const d of shuffle([3, 5, 8, 12, 15, 20, 25, 40, 50, 60, 100], r)) { if (out.length >= n) break; const w = v + (r() < 0.5 ? -d : d); if (w > 0 && w < 2100 && !bc) add(w); else if (bc && w < 0) add(`${-w} BC`); }
     } else if (f.type === 'term') {
       const me = set.terms.find(t => ans === t.term.toLowerCase() || ans.replace(/e?s$/, '') === t.term.toLowerCase()) || { term: f.answer, def: f.text };
-      const small = f.answer[0] !== f.answer[0].toUpperCase();
-      for (const t of similar(me, set.terms.filter(x => !x.main), r, 8)) if (out.length < n) add(small && t.lc ? t.term.charAt(0).toLowerCase() + t.term.slice(1) : t.term);
+      const small = f.answer[0] !== f.answer[0].toUpperCase(), first = !f.before.trim();
+      // a wrong answer has to look like it belongs: a small letter where the right one has one, and "an" only before a vowel
+      const fitsIn = w => !(/\ba $/i.test(f.before) && /^[aeiou]/i.test(w)) && !(/\ban $/i.test(f.before) && !/^[aeiou]/i.test(w));
+      for (const t of similar(me, set.terms.filter(x => !x.main), r, 16)) {
+        if (out.length >= n || (!first && small && !t.lc) || (!first && !small && t.lc)) continue;
+        const w = small && t.lc ? t.term.charAt(0).toLowerCase() + t.term.slice(1) : t.term; if (fitsIn(w)) add(w);
+      }
     } else if (f.type === 'name') {
       const names = new Map(), place = placeish(f.text, f.answer), words = f.answer.split(' ').length;
       for (const x of set.facts) for (const p of properNouns(x.text)) if (!names.has(p)) names.set(p, placeish(x.text, p));
@@ -390,7 +399,10 @@
   function lev(a, b) {
     const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
     for (let j = 1; j <= b.length; j++) d[0][j] = j;
-    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);   // two letters the wrong way round ("chein") is one small mistake
+    }
     return d[a.length][b.length];
   }
   function check(input, answer) {
@@ -407,5 +419,5 @@
       .concat(set.facts.slice().sort((a, b) => b.score - a.score).slice(0, 20).map(f => ({ id: f.id, front: `${f.before}_____${f.after}`, back: f.answer, more: f.text, kind: 'fact' })));
   }
 
-  return { research, search, suggest, article, links, definitions, sections, sentences, clean, latex, read, candidates, terms, blanks, notes, quiz, distractors, check, cards, rng, shuffle, HOST };
+  return { research, search, suggest, article, links, definitions, sections, sentences, clean, latex, read, candidates, terms, blanks, notes, mask, quiz, distractors, check, cards, rng, shuffle, HOST };
 });

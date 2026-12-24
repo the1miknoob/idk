@@ -6,9 +6,8 @@
   <title>Tier List Maker · Mikaeel</title>
   <meta name="description" content="Make your own tier list: drag things from S to F and save it as a picture.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <link rel="stylesheet" href="../games/shared.css">
   <style>
     :root { --tile: 72px; }
@@ -28,7 +27,8 @@
     .items.over { background: rgba(255,255,255,.07); }
     .item {
       width: var(--tile); height: var(--tile); border-radius: 8px; display: grid; place-items: center; text-align: center; overflow: hidden;
-      font-weight: 700; font-size: 12px; line-height: 1.1; padding: 3px; color: #1c1c22; cursor: grab; touch-action: none; user-select: none;
+      font-weight: 700; font-size: clamp(8.5px, (var(--tile) - 8px) / var(--long, 1), 12px); line-height: 1.1; padding: 3px; overflow-wrap: anywhere; color: #1c1c22;   /* (--long: how long its longest word is, so it fits) */
+      cursor: grab; touch-action: none; user-select: none;
       background-size: cover; background-position: center; box-shadow: 0 2px 4px rgba(0,0,0,.25); position: relative;
     }
     .item .emo { font-size: calc(var(--tile) * .45); line-height: 1; display: block; }
@@ -42,6 +42,14 @@
     .pool .empty { color: var(--muted); font-size: 14px; padding: 18px; width: 100%; text-align: center; }
     .add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     .add .field { flex: 1; min-width: 180px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); }
+    .item:focus-visible, .label:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
+    .move-to { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .move-to button { min-width: 48px; min-height: 44px; max-width: 100%; padding: 4px 12px; border: 2px solid transparent; border-radius: 10px; color: #1c1c22; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
+    .move-to button.pool-b { background: var(--surface-2) !important; color: var(--text); border-color: var(--border); font-weight: 500; }
+    .move-to button[aria-pressed="true"] { border-color: var(--text); }
+    .lists { display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+    .lists > div { display: flex; gap: 6px; } .lists .open { flex: 1; min-width: 0; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
+    .lists .open.on { border-color: var(--accent); } .lists small { display: block; color: var(--muted); } .lists b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .trash { display: grid; place-items: center; width: 64px; border-radius: 12px; border: 2px dashed var(--border); font-size: 24px; }
     .trash.over { border-color: var(--bad); background: #e5484d22; }
     dialog { margin: auto; width: min(360px, calc(100vw - 24px)); border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); padding: 18px; }
@@ -64,18 +72,21 @@
   <script src="../site.js" defer></script>
 </head>
 <body>
-  <div class="wrap wide" style="max-width:960px">
+  <main class="wrap wide" style="max-width:960px">
     <nav class="g-nav">
       <a href="../">← Back to Mikaeel's site</a>
       <div class="right"><button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button></div>
     </nav>
+    <h1 class="sr-only">Tier List Maker</h1>
     <input class="title-input" id="title" maxlength="60" aria-label="Tier list title">
     <div class="toolbar">
+      <button class="btn" id="lists">📂 My lists</button>
       <button class="btn" id="templates">✨ Templates</button>
       <button class="btn" id="add-tier">＋ Add tier</button>
       <button class="btn primary" id="download">⬇️ Save as picture</button>
+      <button class="btn" id="share">🔗 Share</button>
       <button class="btn" id="unrank">↩ Unrank all</button>
-      <button class="btn" id="clear">🗑️ New list</button>
+      <button class="btn" id="clear">📄 New list</button>
     </div>
 
     <div class="board" id="board"></div>
@@ -86,17 +97,17 @@
         <div class="trash" id="trash" data-zone="trash" title="Drag here to delete">🗑️</div>
       </div>
       <form class="add" id="add-form">
-        <input class="field" id="add-text" maxlength="40" placeholder="Add something to rank (you can use emoji 🍕)…" aria-label="New item">
+        <input class="field" id="add-text" maxlength="80" placeholder="Add something to rank (you can use emoji 🍕)…" aria-label="New item">
         <button class="btn primary" type="submit">＋ Add</button>
         <button class="btn" type="button" id="add-img">🖼️ Add pictures</button>
         <input type="file" id="img-file" accept="image/*" multiple hidden>
       </form>
-      <p class="help">Drag items into the tiers. Click a tier label to rename it, change its color or move it. Double-click a text item to edit it.</p>
+      <p class="help">Drag items into the tiers, or tap one to pick its tier, change it or delete it. Tap a tier's name to change it. <span class="keys">With the keyboard: <kbd>Tab</kbd> to an item, then <kbd>1</kbd> for the top tier, <kbd>2</kbd> for the next, <kbd>0</kbd> to unrank.</span> You can paste a whole list, one thing per line.</p>
     </div>
-  </div>
+  </main>
 
-  <dialog id="tier-dlg">
-    <h2>Edit tier</h2>
+  <dialog id="tier-dlg" aria-labelledby="tier-h">
+    <h2 id="tier-h">Edit tier</h2>
     <input class="field" id="tier-name" maxlength="20" aria-label="Tier name">
     <div class="swatches" id="tier-colors"></div>
     <div class="row">
@@ -105,8 +116,20 @@
       <button class="btn primary" id="tier-done" style="margin-left:auto">Done</button>
     </div>
   </dialog>
-  <dialog id="tpl-dlg">
-    <h2>Start from a template</h2>
+  <dialog id="item-dlg" aria-labelledby="item-h">
+    <h2 id="item-h">Where does it go?</h2>
+    <div class="move-to" id="move-to"></div>
+    <label class="muted" for="item-text" style="font-size:14px">Its name</label>
+    <input class="field" id="item-text" maxlength="80" autocomplete="off">
+    <div class="row"><button class="btn" id="item-del">🗑️ Delete</button><button class="btn primary" id="item-done" style="margin-left:auto">Done</button></div>
+  </dialog>
+  <dialog id="lists-dlg" aria-labelledby="lists-h">
+    <h2 id="lists-h">My lists</h2>
+    <div class="lists" id="lists-list"></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="lists-new">＋ New list</button><button class="btn primary" id="lists-done" style="margin-left:auto">Done</button></div>
+  </dialog>
+  <dialog id="tpl-dlg" aria-labelledby="tpl-h">
+    <h2 id="tpl-h">Start from a template</h2>
     <div class="tpl-list" id="tpl-list"></div>
     <div class="row" style="margin-top:10px"><button class="btn" onclick="this.closest('dialog').close()">Cancel</button></div>
   </dialog>
@@ -132,7 +155,27 @@
     function blank(title = 'My Tier List') {
       return { title, tiers: DEFAULT_TIERS.map(([label, color]) => ({ id: newId(), label, color, items: [] })), pool: [], items: {} };
     }
-    function save() { try { localStorage.setItem('tierlist', JSON.stringify(L)); } catch (e) { GS.toast('Too many pictures to save! Try smaller ones.'); } }
+    function save() { try { localStorage.setItem('tierlist', JSON.stringify(L)); } catch (e) { GS.toast('Too many pictures to save! Try smaller ones, or delete an old list.', 3000); } }
+
+    // ---------- Several lists ----------
+    // The open list is saved as "tierlist"; the ones put away are in "tierlists" (newest first)
+    const usable = l => l && typeof l === 'object' && Array.isArray(l.tiers) && l.tiers.length && l.tiers.every(t => t && Array.isArray(t.items)) && Array.isArray(l.pool) && l.items && typeof l.items === 'object';
+    const others = () => GS.store.get('tierlists', []).filter(usable);
+    const isEmpty = l => !Object.keys(l.items).length;
+    function openList(next) {   // puts the open list away (unless it's empty) and opens another one
+      const rest = others().filter(l => l !== next && (!next.id || l.id !== next.id));
+      if (!isEmpty(L)) { L.id ||= newId(); rest.unshift(L); }
+      if (GS.store.set('tierlists', rest) === false) { GS.toast('There\'s no room to keep another list. Delete an old one first.', 3200); return false; }
+      L = next; save(); render(); return true;
+    }
+    function drawLists() {
+      const row = (l, on) => { const d = document.createElement('div'), n = Object.keys(l.items).length, left = l.pool.length; d.innerHTML = `<button class="open${on ? ' on' : ''}"><b></b><small>${n} thing${n === 1 ? '' : 's'}${on ? ' · open now' : left ? ` · ${left} not ranked` : ''}</small></button>${on ? '' : '<button class="btn">🗑️</button>'}`;
+        d.querySelector('b').textContent = l.title || 'My Tier List';
+        d.querySelector('.open').onclick = () => { if (on || openList(l)) $('lists-dlg').close(); };
+        if (!on) { d.lastChild.setAttribute('aria-label', 'Delete ' + (l.title || 'this list')); d.lastChild.onclick = () => { const was = others(); GS.store.set('tierlists', was.filter(x => x.id !== l.id)); drawLists(); SiteJump.undo('List deleted', () => { GS.store.set('tierlists', was); drawLists(); }); }; }
+        return d; };
+      $('lists-list').replaceChildren(row(L, true), ...others().map(l => row(l, false)));
+    }
     function addItem(data) {
       const id = newId();
       L.items[id] = { bg: TILE_COLORS[Object.keys(L.items).length % TILE_COLORS.length], ...data };
@@ -145,25 +188,28 @@
       const it = L.items[id];
       const el = document.createElement('div');
       el.className = 'item' + (it.img ? ' img' : '');
-      el.dataset.id = id;
+      el.dataset.id = id; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', it.text || 'Picture');
       if (it.img) { el.style.backgroundImage = `url("${it.img}")`; el.title = it.text || ''; el.textContent = it.text || ''; }
       else {
         el.style.background = it.bg;
         const m = it.text.match(/^(\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*)\s*(.*)$/u);
         if (m) { el.innerHTML = `<span class="emo"></span><span></span>`; el.children[0].textContent = m[1]; el.children[1].textContent = m[2]; }
         else el.textContent = it.text;
+        el.style.setProperty('--long', (Math.max(...it.text.split(/\s+/).map(w => w.length)) * .62).toFixed(2));
       }
       return el;
     }
-    function render() {
+    function render(focusId) {
       $('title').value = L.title;
       const board = $('board');
       board.innerHTML = '';
       L.tiers.forEach(t => {
         const row = document.createElement('div');
         row.className = 'tier';
-        row.innerHTML = `<div class="label" data-tier="${t.id}" style="background:${t.color}" tabindex="0" role="button" aria-label="Edit tier ${t.label}"></div><div class="items" data-zone="${t.id}"></div>`;
-        row.firstChild.textContent = t.label;
+        row.innerHTML = '<div class="label" tabindex="0" role="button"></div><div class="items" role="group"></div>';
+        const label = row.firstChild; label.dataset.tier = row.lastChild.dataset.zone = t.id; label.style.background = t.color; label.textContent = t.label;
+        label.style.fontSize = Math.max(11, Math.min(22, 120 / Math.max(...t.label.split(/\s+/).map(w => w.length), 1))) + 'px';   // (smaller letters for long words)
+        label.setAttribute('aria-label', `Tier ${t.label}: change it`); row.lastChild.setAttribute('aria-label', `Tier ${t.label}`);
         t.items.forEach(id => row.lastChild.appendChild(itemEl(id)));
         board.appendChild(row);
       });
@@ -171,8 +217,54 @@
       pool.innerHTML = '';
       L.pool.forEach(id => pool.appendChild(itemEl(id)));
       if (!L.pool.length) pool.innerHTML = `<div class="empty">${Object.keys(L.items).length ? '🎉 Everything is ranked!' : 'Add things below, or pick a template ✨'}</div>`;
+      if (focusId) document.querySelector(`.item[data-id="${focusId}"]`)?.focus();
     }
     const listFor = zone => zone === 'pool' ? L.pool : L.tiers.find(t => t.id === zone)?.items;
+
+    // ---------- Moving things ----------
+    const allLists = () => [L.pool, ...L.tiers.map(t => t.items)];
+    const where = id => allLists().findIndex(l => l.includes(id));   // 0: not ranked, 1: the top tier, 2: the next…
+    function takeOut(id) { allLists().forEach(list => { const i = list.indexOf(id); if (i >= 0) list.splice(i, 1); }); }
+    function putIn(id, n) {   // n as above
+      const list = allLists()[n]; if (!list) return;
+      if (!list.includes(id)) { takeOut(id); list.push(id); GS.sfx('place'); }
+      save(); render(id); GS.say(`${L.items[id].text || 'Picture'}: ${n ? 'tier ' + L.tiers[n - 1].label : 'not ranked'}`);
+    }
+    function removeItem(id) {
+      const list = allLists()[where(id)], i = list.indexOf(id), it = L.items[id], mine = L;
+      list.splice(i, 1); delete L.items[id]; GS.sfx('pop'); save(); render();
+      SiteJump.undo(`Deleted ${it.text || 'the picture'}`, () => { if (L !== mine) return; L.items[id] = it; (allLists().includes(list) ? list : L.pool).splice(i, 0, id); save(); render(id); });
+    }
+
+    // Tap (or Enter): pick its tier, change its name, or delete it
+    let item = null;
+    function openItem(id) {
+      item = id; const n = where(id);
+      $('item-h').textContent = L.items[id].text ? `Where does “${L.items[id].text}” go?` : 'Where does it go?'; $('item-text').value = L.items[id].text || '';
+      $('move-to').replaceChildren(...[...L.tiers.map((t, i) => [t.label, t.color, i + 1]), ['Not ranked', '', 0]].map(([label, color, k]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.background = color; b.className = k ? '' : 'pool-b'; b.setAttribute('aria-pressed', k === n); b.onclick = () => { rename(); $('item-dlg').close(); putIn(id, k); }; return b;
+      }));
+      $('item-dlg').showModal();
+    }
+    function rename() { const v = $('item-text').value.trim(); if (item && L.items[item] && v && v !== L.items[item].text) { L.items[item].text = v; save(); return true; } return false; }
+    $('item-done').addEventListener('click', () => $('item-dlg').close());
+    $('item-text').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('item-dlg').close(); } });
+    $('item-del').addEventListener('click', () => { const id = item; item = null; $('item-dlg').close(); removeItem(id); });
+    $('item-dlg').addEventListener('close', () => { if (item && rename()) render(item); item = null; });
+    let dragged = 0;   // when the last drag ended (the click after a drag isn't a tap)
+    document.addEventListener('click', e => { const el = e.target.closest('.item'); if (el && Date.now() - dragged > 60) openItem(el.dataset.id); });
+    document.addEventListener('keydown', e => {
+      const el = e.target.closest && e.target.closest('.item'); if (!el || e.ctrlKey || e.metaKey || e.altKey) return;
+      const id = el.dataset.id, n = where(id), list = allLists()[n], i = list.indexOf(id);
+      if (e.key === 'Enter' || e.key === ' ') openItem(id);
+      else if (/^[0-9]$/.test(e.key)) putIn(id, +e.key);
+      else if (e.key === 'ArrowUp') { if (n !== 1) putIn(id, n ? n - 1 : L.tiers.length); }
+      else if (e.key === 'ArrowDown') putIn(id, n && n < L.tiers.length ? n + 1 : 0);
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const j = i + (e.key === 'ArrowLeft' ? -1 : 1); if (j >= 0 && j < list.length) { [list[i], list[j]] = [list[j], list[i]]; save(); render(id); } }
+      else if (e.key === 'Delete' || e.key === 'Backspace') removeItem(id);
+      else return;
+      e.preventDefault();
+    });
 
     // ---------- Drag & drop (mouse and touch) ----------
     let drag = null;
@@ -206,16 +298,16 @@
       zoneEl.querySelector('.empty')?.remove();
       if (before) zoneEl.insertBefore(drag.el, before); else zoneEl.appendChild(drag.el);
     });
+    document.addEventListener('pointercancel', () => { if (!drag) return; const d = drag; drag = null; if (d.started) { d.ghost.remove(); render(); } });   // (a call comes in, or the page scrolls: put it back)
     document.addEventListener('pointerup', () => {
       if (!drag) return;
       const d = drag; drag = null;
       document.querySelectorAll('.over').forEach(z => z.classList.remove('over'));
       if (!d.started) return;
-      d.ghost.remove();
-      // take it out of wherever it was
-      [L.pool, ...L.tiers.map(t => t.items)].forEach(list => { const i = list.indexOf(d.id); if (i >= 0) list.splice(i, 1); });
-      if (d.zone === 'trash') { delete L.items[d.id]; GS.sfx('pop'); }
-      else {
+      d.ghost.remove(); dragged = Date.now();
+      if (d.zone === 'trash') { removeItem(d.id); return; }
+      takeOut(d.id);
+      {
         const zoneEl = d.el.parentElement, list = listFor(zoneEl?.dataset.zone) || L.pool;
         const index = [...zoneEl.querySelectorAll('.item')].indexOf(d.el);
         list.splice(Math.max(0, index), 0, d.id);
@@ -229,6 +321,12 @@
       e.preventDefault();
       const v = $('add-text').value.trim(); if (!v) return;
       addItem({ text: v }); $('add-text').value = ''; save(); render();
+    });
+    $('add-text').addEventListener('paste', e => {   // a whole list: one thing per line
+      let lines = (e.clipboardData?.getData('text') || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 200); if (lines.length < 2) return;
+      const mark = /^(?:[-*•–]\s+|\d{1,3}[.)]\s+)(?=\S)/; if (lines.every(s => mark.test(s))) lines = lines.map(s => s.replace(mark, ''));   // ("1. Pizza" and "- Pizza" are just Pizza)
+      lines = lines.map(s => s.slice(0, 80));
+      e.preventDefault(); lines.forEach(text => addItem({ text })); save(); render(); GS.toast(`Added ${lines.length} things`);
     });
     $('add-img').addEventListener('click', () => $('img-file').click());
     $('img-file').addEventListener('change', async () => {
@@ -251,13 +349,6 @@
         img.src = URL.createObjectURL(file);
       });
     }
-    document.addEventListener('dblclick', e => {
-      const el = e.target.closest('.item'); if (!el) return;
-      const it = L.items[el.dataset.id];
-      const v = prompt('Edit item', it.text || ''); if (v === null) return;
-      it.text = v.trim() || it.text; save(); render();
-    });
-
     // ---------- Tiers ----------
     let editing = null;
     $('board').addEventListener('click', e => { const l = e.target.closest('.label'); if (l) openTier(l.dataset.tier); });
@@ -288,18 +379,44 @@
 
     // ---------- Toolbar ----------
     $('title').addEventListener('input', e => { L.title = e.target.value; save(); });
-    $('unrank').addEventListener('click', () => { L.tiers.forEach(t => { L.pool.push(...t.items); t.items = []; }); save(); render(); });
-    $('clear').addEventListener('click', () => { if (!Object.keys(L.items).length || confirm('Start a new, empty tier list?')) { L = blank(); save(); render(); } });
+    $('unrank').addEventListener('click', () => {
+      const mine = L, was = { pool: L.pool.slice(), tiers: L.tiers.map(t => t.items.slice()) }; if (!was.tiers.some(t => t.length)) return;
+      L.tiers.forEach(t => { L.pool.push(...t.items); t.items = []; }); save(); render();
+      SiteJump.undo('Everything is unranked', () => { if (L !== mine || L.tiers.length !== was.tiers.length) return; const added = L.pool.filter(id => !was.pool.includes(id) && !was.tiers.some(t => t.includes(id))); L.pool = was.pool.concat(added).filter(id => L.items[id]); L.tiers.forEach((t, i) => { t.items = was.tiers[i].filter(id => L.items[id]); }); save(); render(); });
+    });
+    const kept = () => GS.toast('Your other list is safe in 📂 My lists', 2600);
+    const fresh = () => { const had = !isEmpty(L); if (openList(blank()) && had) kept(); $('title').select(); };
+    $('clear').addEventListener('click', fresh);
+    $('lists').addEventListener('click', () => { drawLists(); $('lists-dlg').showModal(); });
+    $('lists-new').addEventListener('click', () => { $('lists-dlg').close(); fresh(); });
+    $('lists-done').addEventListener('click', () => $('lists-dlg').close());
+    // The share link carries the names, tiers and colors (not pictures: they're far too big for a link)
+    $('share').addEventListener('click', () => {
+      const words = ids => ids.filter(id => !L.items[id].img).map(id => L.items[id].text), pics = Object.values(L.items).filter(it => it.img).length;
+      const url = location.href.split(/[?#]/)[0] + '#list=' + GS.pack([L.title, L.tiers.map(t => [t.label, t.color, words(t.items)]), words(L.pool)]);
+      if (url.length > 12000) { GS.toast('This list is too long for a link. Save it as a picture instead.', 3200); return; }
+      GS.copyLink(url, pics ? `🔗 Link copied (without the ${pics === 1 ? 'picture' : pics + ' pictures'})` : undefined);
+    });
+    function takeShared() {   // a list that came with the link: opens as a new list, next to yours
+      const m = location.hash.match(/^#list=(.+)$/); if (!m) return;
+      history.replaceState(null, '', location.pathname);
+      const v = GS.unpack(m[1]), text = (s, n) => String(s ?? '').trim().slice(0, n);
+      if (!Array.isArray(v) || !Array.isArray(v[1]) || !v[1].length) { GS.toast('That link is broken, sorry', 2600); return; }
+      const mine = L, had = !isEmpty(L), next = blank(text(v[0], 60) || 'Shared tier list');
+      L = next; let n = 0; const add = list => (Array.isArray(list) ? list : []).map(s => text(s, 80)).filter(s => s && n++ < 300).map(s => { const id = addItem({ text: s }); L.pool.pop(); return id; });
+      next.tiers = v[1].slice(0, 20).filter(Array.isArray).map(([label, color, list]) => ({ id: newId(), label: text(label, 20) || ' ', color: /^#[0-9a-f]{6}$/i.test(color) ? color : '#cfcfcf', items: add(list) }));
+      next.pool = add(v[2]);
+      L = mine; if (openList(next)) GS.toast(had ? '👋 Here\'s the shared list. Yours is safe in 📂 My lists' : '👋 Here\'s the shared list', 3200);
+    }
     $('templates').addEventListener('click', () => {
       $('tpl-list').innerHTML = Object.keys(TEMPLATES).map(k => `<button data-t="${k}">${k}</button>`).join('');
       $('tpl-dlg').showModal();
     });
     $('tpl-list').addEventListener('click', e => {
       const b = e.target.closest('[data-t]'); if (!b) return;
-      if (Object.keys(L.items).length && !confirm('Replace your current list with this template?')) return;
-      L = blank(b.dataset.t.replace(/\s*\p{Extended_Pictographic}.*$/u, '') + ' tier list');
+      const had = !isEmpty(L); if (!openList(blank(b.dataset.t.replace(/\s*\p{Extended_Pictographic}.*$/u, '') + ' tier list'))) return;
       TEMPLATES[b.dataset.t].forEach(text => addItem({ text }));
-      $('tpl-dlg').close(); save(); render();
+      $('tpl-dlg').close(); save(); render(); if (had) kept();
     });
 
     // ---------- Save as picture ----------
@@ -320,7 +437,8 @@
         const h = rows[ti] * (T + PAD) + PAD;
         x.fillStyle = t.color; x.fillRect(0, y, LW, h);
         x.fillStyle = '#1c1c22'; x.font = '700 30px "Space Grotesk", sans-serif'; x.textAlign = 'center';
-        x.fillText(t.label.slice(0, 8), LW / 2, y + h / 2);
+        for (let px = 30; px > 13 && (x.font = `700 ${px}px "Space Grotesk", sans-serif`, t.label.split(' ').some(w => x.measureText(w).width > LW - 12)); px -= 2);   // (long names get smaller letters)
+        wrap(x, t.label, LW / 2, y + h / 2, LW - 12, parseInt(x.font.match(/(\d+)px/)[1], 10) * 1.1);
         x.fillStyle = '#26262e'; x.fillRect(LW, y, W - LW, h);
         t.items.forEach((id, i) => {
           const it = L.items[id], cx = LW + PAD + (i % perRow) * (T + PAD), cy = y + PAD + Math.floor(i / perRow) * (T + PAD);
@@ -329,7 +447,7 @@
             x.fillStyle = it.bg; x.fillRect(cx, cy, T, T);
             x.fillStyle = '#1c1c22'; x.textAlign = 'center';
             const m = (it.text || '').match(/^(\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*)\s*(.*)$/u);
-            if (m) { x.font = '38px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(m[1], cx + T / 2, cy + T * 0.4); x.font = '700 13px "Space Grotesk", sans-serif'; x.fillText(m[2].slice(0, 14), cx + T / 2, cy + T * 0.8); }
+            if (m) { x.font = '38px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(m[1], cx + T / 2, cy + T * 0.4); x.font = '700 13px "Space Grotesk", sans-serif'; wrap(x, m[2], cx + T / 2, cy + T * 0.78, T - 6, 13); }
             else { x.font = '700 14px "Space Grotesk", sans-serif'; wrap(x, it.text || '', cx + T / 2, cy + T / 2, T - 8); }
           }
         });
@@ -343,17 +461,17 @@
       a.href = c.toDataURL('image/png'); a.click();
       GS.toast('Saved! Check your downloads 📥');
     });
-    function wrap(x, text, cx, cy, maxW) {
+    function wrap(x, text, cx, cy, maxW, lh = 16) {
       const words = text.split(' '), lines = []; let line = '';
       for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
       lines.push(line);
-      lines.slice(0, 4).forEach((l, i) => x.fillText(l, cx, cy + (i - (Math.min(lines.length, 4) - 1) / 2) * 16));
+      lines.slice(0, 4).forEach((l, i) => x.fillText(l, cx, cy + (i - (Math.min(lines.length, 4) - 1) / 2) * lh, maxW));
     }
 
     // ---------- Start ----------
     try { L = JSON.parse(localStorage.getItem('tierlist')); } catch (e) {}
-    if (!L || !L.tiers) { L = blank(); TEMPLATES['Snacks 🍿'].forEach(text => addItem({ text })); L.title = 'Best snacks'; }
-    render();
+    if (!usable(L)) { L = blank(); TEMPLATES['Snacks 🍿'].forEach(text => addItem({ text })); L.title = 'Best snacks'; }
+    render(); takeShared(); addEventListener('hashchange', takeShared);
   </script>
 </body>
 </html>

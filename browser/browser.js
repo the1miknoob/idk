@@ -6,6 +6,14 @@
   const $ = s => document.querySelector(s);
   const BASE = location.pathname.replace(/[^/]*$/, '');   // this folder, e.g. /idk/browser/
   const CFG = self.__uv$config;
+  if (!CFG || !self.BareMux) {   // the proxy's files didn't load: no internet, or something blocked them
+    document.querySelector('.app').innerHTML = `<div style="margin:auto;max-width:420px;padding:24px;text-align:center;line-height:1.5">
+      <div style="font-size:44px">📡</div><h2 style="margin:8px 0">The Browser needs the internet</h2>
+      <p>Its proxy couldn't load. Check your connection and try again. The games, Dashboard and most other pages work offline.</p>
+      <p style="margin-top:18px"><button type="button" onclick="location.reload()" style="padding:10px 18px;border:0;border-radius:999px;background:#2563eb;color:#fff;font:inherit;cursor:pointer">↻ Try again</button>
+      <a href="../" style="display:inline-block;padding:10px 14px;color:inherit">🏠 Back to the site</a></p></div>`;
+    return;
+  }
   const PREFIX = CFG.prefix;                               // pages through the proxy live here: /idk/browser/go/…
   const SJ_PREFIX = PREFIX + 'sj/';                        // …and Scramjet's pages here: /idk/browser/go/sj/…
   // Two proxy engines: Scramjet (newer, handles big modern sites like YouTube) and Ultraviolet (older)
@@ -91,8 +99,8 @@
   if (!CORES[prefs.core]) prefs.core = 'sj';
   let bookmarks = load('bookmarks', []), visits = load('history', []);
   let quick = load('quick', null) || QUICK.map(([n, u]) => ({ n, u }));
-  if (!Array.isArray(bookmarks)) bookmarks = [];
-  if (!Array.isArray(visits)) visits = [];
+  const pages = l => (Array.isArray(l) ? l.filter(x => x && typeof x.u === 'string') : []);   // (skips anything damaged)
+  bookmarks = pages(bookmarks); visits = pages(visits); quick = pages(quick);
   if (!Array.isArray(quick)) quick = QUICK.map(([n, u]) => ({ n, u }));
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -118,7 +126,7 @@
     r.dataset.tabs = prefs.tabs; r.dataset.density = prefs.density; r.dataset.font = prefs.font;
     if (prefs.font === 'site' && !fontLink) {   // the site's own font, loaded only when it's picked
       fontLink = document.createElement('link'); fontLink.rel = 'stylesheet';
-      fontLink.href = 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&display=swap';
+      fontLink.href = '../fonts/fonts.css';
       document.head.appendChild(fontLink);
     }
     $('#home').hidden = !prefs.homeBtn;
@@ -291,7 +299,7 @@
     if (unsure) return { url: unsure, ok: true };
     return { url: alive[0], ok: false, why: 'no pages' };
   }
-  const SW_VERSION = 2;   // must match VERSION in sw.js
+  const SW_VERSION = 3;   // must match VERSION in sw.js
   function swVersion(reg) {
     const w = reg.active;
     if (!w) return Promise.resolve(0);
@@ -951,12 +959,15 @@
   function hideSugg() { $('#sugg').hidden = true; sugg = []; suggOn = -1; }
 
   // ---------- side sheet: bookmarks, history, settings ----------
-  let sheetTab = 'bookmarks', histFilter = '';
+  let sheetTab = 'bookmarks', histFilter = '', sheetBy = null;   // (sheetBy: what had the keyboard focus before the panel opened)
   function openSheet(which, focus) {
     sheetTab = which;
+    const first = $('#sheet').hidden;
+    if (first) { const a = document.activeElement; sheetBy = $('#menu').contains(a) ? $('#menu-btn') : a; }
     closeMenus();
     $('#sheet').hidden = false; $('#scrim').hidden = false;
-    document.querySelectorAll('[data-sheet]').forEach(b => b.classList.toggle('on', b.dataset.sheet === which));
+    document.querySelectorAll('[data-sheet]').forEach(b => { b.classList.toggle('on', b.dataset.sheet === which); b.setAttribute('aria-pressed', b.dataset.sheet === which); });
+    if (first) setTimeout(() => $('#sheet [data-sheet].on').focus({ preventScroll: true }), 0);
     const body = $('#sheet-body');
     if (which === 'bookmarks') {
       body.innerHTML = bookmarks.length ? `<div class="links" style="margin-top:10px">${bookmarks.map(b => linkRow(b, 'bm')).join('')}</div>` : '<p style="margin-top:16px">No bookmarks yet. Open a page and click the star in the address bar.</p>';
@@ -999,7 +1010,7 @@
         <h3>Search</h3>
         <div class="group"><div class="set"><label for="engine" class="lab">Search engine</label><select id="engine" style="width:auto;flex:none">${Object.entries(ENGINES).map(([k, v]) => `<option value="${k}" ${prefs.engine === k ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select></div></div>
 
-        <h3>Proxy</h3>
+        <h3 id="proxy">Proxy</h3>
         <p>Pages go through free Wisp proxy servers run by other people. Automatic tests them, uses one that works and switches by itself when one stops working.</p>
         <div class="now" id="now"></div>
         <div class="group">
@@ -1028,7 +1039,7 @@
         <h3>About</h3>
         <p>Every page is loaded through a proxy that runs in this tab (<a href="https://github.com/MercuryWorkshop/scramjet" target="_blank" rel="noopener">Scramjet</a> or <a href="https://github.com/titaniumnetwork-dev/Ultraviolet" target="_blank" rel="noopener">Ultraviolet</a>) and an encrypted tunnel to the proxy server. Websites see the proxy server instead of you, and https pages stay encrypted end to end. Some sites, especially ones you sign in to, may not work perfectly. Don't enter passwords for important accounts through a proxy you don't trust.</p>`;
       drawNow();
-      if (focus === 'look') setTimeout(() => $('#look').scrollIntoView({ block: 'start' }), 0);
+      if (focus) setTimeout(() => { const h = $('#' + focus); h.scrollIntoView({ block: 'start' }); h.tabIndex = -1; h.style.outline = 'none'; if (matchMedia('(hover: hover)').matches) h.focus({ preventScroll: true }); }, 0);   // 'look' or 'proxy'
     }
   }
   function result(r) {   // [text, kind] for a server test result
@@ -1056,7 +1067,11 @@
     }
     $('#h-list').innerHTML = html ? `<div class="links">${html}</div>` : `<p>${q ? 'Nothing matches that.' : 'No history yet.'}</p>`;
   }
-  function closeSheet() { $('#sheet').hidden = true; $('#scrim').hidden = true; }
+  function closeSheet() {
+    if ($('#sheet').hidden) return;
+    $('#sheet').hidden = true; $('#scrim').hidden = true;
+    if (sheetBy && sheetBy.isConnected) sheetBy.focus({ preventScroll: true });
+  }
   async function clearSites() {
     const site = k => k.startsWith('__uv$') || /^(localhost|[a-z0-9-]+(\.[a-z0-9-]+)+)(:\d+)?@/i.test(k);   // websites' saved data (both engines)
     try {
@@ -1143,8 +1158,8 @@
     $('#reload').onclick = () => reload();
     $('#star').onclick = toggleBookmark;
     $('#bm-btn').onclick = () => openSheet('bookmarks');
-    $('#status').onclick = () => openSheet('settings');
-    $('#shield').onclick = () => openSheet('settings');
+    $('#status').onclick = () => openSheet('settings', 'proxy');
+    $('#shield').onclick = () => openSheet('settings', 'proxy');
     $('#customize').onclick = () => openSheet('settings', 'look');
     $('#bmbar').addEventListener('click', e => {
       if (e.target.closest('[data-all]')) return openSheet('bookmarks');
@@ -1157,11 +1172,22 @@
       closeMenus();
       m.hidden = !open; $('#menu-btn').setAttribute('aria-expanded', String(open));
       m.querySelector('.fwd-sm').hidden = innerWidth > 640;
+      if (open && e.detail === 0) m.querySelector('[data-act]:not([hidden])').focus();   // (opened with the keyboard)
     };
+    $('#menu').addEventListener('keydown', e => {
+      const items = [...$('#menu').querySelectorAll('[data-act]')].filter(b => b.offsetParent), i = items.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+      if (to !== undefined && !e.altKey) { e.preventDefault(); items[(to + items.length) % items.length].focus(); }
+    });
+    // While the side panel is open, Tab goes round inside it
+    $('#sheet').addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      const all = [...$('#sheet').querySelectorAll('button, input, select, a[href], textarea')].filter(x => x.offsetParent && !x.disabled), a = document.activeElement;
+      if (e.shiftKey ? a === all[0] : a === all[all.length - 1]) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0]).focus(); }
+    });
     $('#menu').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act); });
     document.addEventListener('click', e => { if (!e.target.closest('#menu, #menu-btn')) $('#menu').hidden = true; if (!e.target.closest('.addr')) hideSugg(); });
     document.addEventListener('keydown', onKey, true);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); closeMenus(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { const inMenu = $('#menu').contains(document.activeElement); if (!$('#sheet').hidden) closeSheet(); closeMenus(); if (inMenu) $('#menu-btn').focus(); } });
 
     // tabs
     const tabsEl = $('#tabs');
@@ -1229,7 +1255,7 @@
 
     // error screen
     $('#err-retry').onclick = () => retry();
-    $('#err-settings').onclick = () => openSheet('settings');
+    $('#err-settings').onclick = () => openSheet('settings', 'proxy');
     $('#err-next').onclick = () => nextServer(active);
     $('#err-core').onclick = () => useCore(prefs.core === 'sj' ? 'uv' : 'sj');
     $('#err-direct').onclick = () => act('direct');
@@ -1387,7 +1413,7 @@
         if (s && typeof s.url === 'string' && /^https?:/i.test(s.url)) { t.pending = s.url; t.title = s.title || host(s.url); }
         tabs.push(t);
       });
-      active = tabs[Math.min(saved.active | 0, tabs.length - 1)];
+      active = tabs[Math.max(0, Math.min(saved.active | 0, tabs.length - 1))];
     }
     if (ask) { history.replaceState(null, '', location.pathname); newTab(ask); }
     else if (!tabs.length) newTab();

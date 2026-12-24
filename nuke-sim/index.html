@@ -6,10 +6,9 @@
   <title>Nuke Sim · Mikaeel</title>
   <meta name="description" content="A sober, educational simulation of a nuclear war on a world map: missile arcs, damage rings and a rough casualty estimate, plus a build-your-own mode for a single bomb.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☢️</text></svg>">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=Jost:wght@500;600&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../lib/leaflet.css">
+  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <style>
     /* ---------- Colors and sizes (the effect colors match render.js and custom.js) ---------- */
     :root {
@@ -168,6 +167,7 @@
     #scenario-blurb { color: #c5c7cb; font-size: 13px; line-height: 1.5; }
     #sec-custom, #sec-sandbox { display: none; }
     body.mode-custom #sec-custom, body.mode-sandbox #sec-sandbox { display: block; }
+    body.mode-custom #scenario, body.mode-sandbox #scenario { display: none; }   /* (scenarios only belong to the Scenario mode) */
     body.mode-custom #sec-about, body.mode-sandbox #sec-about { display: none; }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .stat { background: rgba(255, 255, 255, .035); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
@@ -273,7 +273,7 @@
       #scenario { flex: 1; width: auto; min-width: 0; }
       .menu-btn { display: inline-flex; }
       .bar-more {
-        display: none; position: absolute; top: calc(100% + 6px); right: 8px; width: 240px; flex: none;
+        display: none; position: absolute; top: calc(100% + 6px); right: 8px; width: min(320px, calc(100vw - 16px)); flex: none;
         flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; border-radius: 12px;
         background: rgba(9, 11, 15, .97); border: 1px solid var(--line-2); box-shadow: 0 16px 40px rgba(0, 0, 0, .55);
       }
@@ -355,7 +355,7 @@
 </head>
 <body class="waiting">
   <noscript><div class="fatal-msg"><div><b>Nuke Sim needs JavaScript.</b><br>Turn it on in your browser's settings, then reload this page.</div></div></noscript>
-  <div id="map" aria-label="World map"></div>
+  <main id="map" aria-label="World map"></main>
 
   <!-- Top bar -->
   <header class="bar" id="bar">
@@ -493,8 +493,8 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script src="../lib/leaflet.js"></script>
+  <script src="../lib/topojson-client.min.js"></script>
   <script src="data/cities.js"></script>
   <script src="data/targets.js"></script>
   <script src="content.js"></script>

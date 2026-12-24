@@ -6,10 +6,9 @@
   <title>World Watch · Mikaeel</title>
   <meta name="description" content="A live world map: news, conflicts, earthquakes, storms, the space station, flights, markets and history.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛰️</text></svg>">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../lib/leaflet.css">
+  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <style>
     :root {
       --bg: #04070c; --panel: rgba(7, 14, 22, .9); --panel-2: rgba(14, 26, 38, .75); --line: rgba(63, 208, 255, .22); --line-2: rgba(63, 208, 255, .45);
@@ -32,7 +31,7 @@
       border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #0a1622, #05090f); font-family: var(--mono);
     }
     .back { color: var(--muted); font-size: 18px; padding: 0 4px; }
-    .brand { font-weight: 700; letter-spacing: 2px; color: var(--cyan); white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+    .brand { font-weight: 700; letter-spacing: 2px; color: var(--cyan); white-space: nowrap; display: flex; align-items: center; gap: 8px; margin: 0; font-size: inherit; }
     .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); animation: blink 1.2s steps(2) infinite; }
     @keyframes blink { 50% { opacity: .25; } }
     .clocks { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; font-size: 12px; color: var(--muted); min-width: 0; flex: 1; }
@@ -190,6 +189,7 @@
     .stat-row .info { flex: 1; min-width: 0; }
     .stat-row small { display: block; color: var(--muted); font-size: 11.5px; }
     .lvl { display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; color: #160404; }
+    .note a { text-decoration: underline; }
     .note { font-size: 12px; color: var(--muted); margin: 10px 2px; line-height: 1.45; }
     .tv { aspect-ratio: 16 / 9; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; background: #000; }
     .tv iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -204,7 +204,7 @@
 
     /* ---------- Ticker ---------- */
     .ticker { grid-column: 1 / -1; display: flex; align-items: center; overflow: hidden; border-top: 1px solid var(--line); background: #03060a; font-family: var(--mono); font-size: 12.5px; min-width: 0; }
-    .ticker-label { flex: none; height: 100%; display: flex; align-items: center; padding: 0 12px; background: var(--red); color: #fff; font-weight: 700; letter-spacing: 1.5px; }
+    .ticker-label { flex: none; height: 100%; display: flex; align-items: center; padding: 0 12px; background: #c62828; color: #fff; font-weight: 700; letter-spacing: 1.5px; }
     .ticker-view { overflow: hidden; flex: 1; height: 100%; display: flex; align-items: center; }
     .ticker-track { display: inline-flex; white-space: nowrap; animation: tick var(--dur, 200s) linear infinite; will-change: transform; }
     .ticker:hover .ticker-track { animation-play-state: paused; }
@@ -244,8 +244,8 @@
 <body>
   <header class="top">
     <a class="back" href="../" title="Back to Mikaeel's site" aria-label="Back to Mikaeel's site">←</a>
-    <div class="brand"><span class="live-dot"></span>WORLD WATCH</div>
-    <div class="clocks" id="clocks"></div>
+    <h1 class="brand"><span class="live-dot"></span>WORLD WATCH</h1>
+    <div class="clocks" id="clocks" tabindex="0" role="group" aria-label="Clocks around the world"></div>
     <button class="hud-btn" id="share-btn" title="Copy a link to this exact view" aria-label="Copy a link to this view">🔗</button>
     <button class="hud-btn" id="fs-btn" title="Fullscreen (F)" aria-label="Fullscreen">⛶</button>
     <form class="search" id="search" autocomplete="off">
@@ -265,14 +265,14 @@
   </main>
 
   <aside class="side">
-    <nav class="tabs" id="tabs"></nav>
+    <nav class="tabs" id="tabs" aria-label="What to read about"></nav>
     <div class="tab-body" id="tab-body"></div>
   </aside>
 
   <footer class="ticker"><div class="ticker-label">LIVE</div><div class="ticker-view"><div class="ticker-track" id="ticker"><span class="t-item">Loading live feeds…</span></div></div></footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script src="../lib/leaflet.js"></script>
+  <script src="../lib/topojson-client.min.js"></script>
   <script>
   'use strict';
   if (!window.L) {   // the map library couldn't download (offline or blocked)
@@ -283,8 +283,10 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
   const link = (href, text) => `<a href="${esc(safeUrl(href))}" target="_blank" rel="noopener">${esc(text)}</a>`;
+  // Saved data that's missing, broken or the wrong kind of thing (say, a word where a list should be) counts as not saved, so a page never gets stuck on it
+  const fits = (v, d) => v != null && (d == null || (Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d && !Array.isArray(v) && (typeof d !== 'number' || Number.isFinite(v))));
   const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return fits(v, d) ? v : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   };
   const WIKI = 'https://en.wikipedia.org/w/api.php';
@@ -334,6 +336,8 @@
   }
   const fmtDay = d => d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
   const yearStr = y => y < 0 ? `${-y} BC` : y < 1000 ? `AD ${y}` : String(y);
+  // A name for a map pin, for people who use a screen reader (or hover over it)
+  const named = (m, name) => m.on('add', () => { const el = m.getElement && m.getElement(); if (el) { el.setAttribute('aria-label', name); el.title = name.length > 90 ? name.slice(0, 88) + '…' : name; } });
   const pulseIcon = c => L.divIcon({ className: 'ww-icon', html: `<div class="pulse" style="--c:${c}"></div>`, iconSize: [22, 22] });
   function friendlyError(e) {
     if (!e) return 'Error';
@@ -363,7 +367,9 @@
   function setStatus(k, state, msg = '', count = null) {
     status[k] = { state, msg, count, at: Date.now() };
     renderLayerPanel(); renderTabs(); renderHUD();
-    if (S.tab === 'status') renderTab();
+    if (k === 'news' && state === 'error') renderTicker();
+    // the open tab shows "loading" or "unavailable" for its feeds, so it has to hear about both
+    if (S.tab === 'status' || (state !== 'ok' && ({ news: ['news'], conflicts: ['news', 'warnews', 'conflicts'], disasters: ['quakes', 'events', 'news'], space: ['iss', 'space'] }[S.tab] || [S.tab]).includes(k))) renderTab();
   }
 
   // ===================== Map =====================
@@ -495,7 +501,7 @@
   }
   function loadCountries() {
     if (!countriesPromise) countriesPromise = (async () => {
-      const topo = await getJSON('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json', 20000);
+      const topo = await getJSON('../lib/countries-110m.json', 20000);
       countries = topojson.feature(topo, topo.objects.countries).features.filter(f => f.properties.name !== 'Antarctica');   // goes around the pole, can't be unwrapped
       countries.forEach(f => unwrapGeometry(f.geometry));
       COUNTRY_INDEX = {};
@@ -616,10 +622,10 @@
       const k = seen[key] = (seen[key] || 0) + 1;
       const r = k > 1 ? 0.35 * Math.sqrt(k) : 0, ang = k * 2.4;
       const c = CAT[s.cat];
-      s.marker = L.marker([s.ll[0] + Math.sin(ang) * r, s.ll[1] + Math.cos(ang) * r], {
+      s.marker = named(L.marker([s.ll[0] + Math.sin(ang) * r, s.ll[1] + Math.cos(ang) * r], {
         icon: L.divIcon({ className: 'ww-icon', html: `<div class="pin ${s.cat}" style="--c:${c.color}">${c.emoji}</div>`, iconSize: [24, 24] }),
         riseOnHover: true, zIndexOffset: s.cat === 'conflict' ? 500 : 0,
-      }).bindPopup(() => storyPopup(s), { maxWidth: 320 }).addTo(groups.news);
+      }), `${c.short}: ${s.topic || s.text}${s.place ? ' (' + s.place + ')' : ''}`).bindPopup(() => storyPopup(s), { maxWidth: 320 }).addTo(groups.news);
     });
   }
   function storyPopup(s) {
@@ -775,7 +781,7 @@
     groups.events.clearLayers();
     events.forEach(e => {
       if (e.track) L.polyline(e.track, { color: '#9be7ff', weight: 1.5, opacity: 0.6, dashArray: '4 4', interactive: false }).addTo(groups.events);
-      e.layer = L.marker(e.ll, { icon: L.divIcon({ className: 'ww-icon', html: `<div class="emo">${EV_ICON[e.cat] || '⚠️'}</div>`, iconSize: [20, 20] }) })
+      e.layer = named(L.marker(e.ll, { icon: L.divIcon({ className: 'ww-icon', html: `<div class="emo">${EV_ICON[e.cat] || '⚠️'}</div>`, iconSize: [20, 20] }) }), `${e.catTitle}: ${e.title}`)
         .bindPopup(() => `<div class="pp-cat" style="color:#ff9f43">${EV_ICON[e.cat] || '⚠️'} ${esc(e.catTitle.toUpperCase())}</div><b>${esc(e.title)}</b>
           <div class="pp-meta">${e.time ? 'updated ' + ago(e.time) : ''}${e.mag ? ` · ${e.mag} ${esc(e.unit || '')}` : ''}</div><div class="pp-links">${e.link ? link(e.link, 'Source') : ''}${link('https://eonet.gsfc.nasa.gov/', 'NASA EONET')}</div>`)
         .addTo(groups.events);
@@ -790,7 +796,7 @@
     const d = await getJSON('https://api.wheretheiss.at/v1/satellites/25544', 8000);
     iss = d;
     const ll = [d.latitude, d.longitude];
-    if (!issMarker) issMarker = L.marker(ll, { icon: L.divIcon({ className: 'ww-icon', html: '<div class="iss">🛰️</div>', iconSize: [30, 30] }), zIndexOffset: 2000 })
+    if (!issMarker) issMarker = named(L.marker(ll, { icon: L.divIcon({ className: 'ww-icon', html: '<div class="iss">🛰️</div>', iconSize: [30, 30] }), zIndexOffset: 2000 }), 'The space station')
       .bindPopup(() => issPopup()).addTo(groups.iss);
     else issMarker.setLatLng(ll);
     if (issMarker.isPopupOpen()) issMarker.setPopupContent(issPopup());
@@ -951,7 +957,7 @@
   function renderBattles() {
     groups.battles.clearLayers();
     battlesInEra().forEach(b => {
-      b.marker = L.marker(b.ll, { icon: L.divIcon({ className: 'ww-icon', html: '<div class="battle">⚔️</div>', iconSize: [20, 20] }) })
+      b.marker = named(L.marker(b.ll, { icon: L.divIcon({ className: 'ww-icon', html: '<div class="battle">⚔️</div>', iconSize: [20, 20] }) }), `Battle: ${b.name}, ${yearStr(b.year)}`)
         .bindPopup(() => `<div class="pp-cat" style="color:#e0c070">🏰 ${esc(b.war.toUpperCase())}</div><b>${esc(b.name)}</b> · ${yearStr(b.year)}<div style="margin-top:4px">${esc(b.fact)}</div>
           <div class="pp-links">${link('https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(b.name), 'Read more on Wikipedia')}</div>`, { maxWidth: 300 })
         .addTo(groups.battles);
@@ -1061,7 +1067,7 @@
     const el = $('layers');
     let h = `<button class="lp-head" id="lp-toggle" aria-expanded="${S.layersOpen}">▣ LAYERS ${S.layersOpen ? '▾' : '▸'}</button>`;
     if (S.layersOpen) {
-      h += `<div class="lp-body"><div class="lp-label">MAP STYLE</div><div class="bases">${['dark', 'satellite', 'streets'].map(b => `<button data-base="${b}" class="${S.base === b ? 'on' : ''}">${b[0].toUpperCase() + b.slice(1)}</button>`).join('')}</div>
+      h += `<div class="lp-body"><div class="lp-label">MAP STYLE</div><div class="bases">${['dark', 'satellite', 'streets'].map(b => `<button data-base="${b}" class="${S.base === b ? 'on' : ''}" aria-pressed="${S.base === b}">${b[0].toUpperCase() + b.slice(1)}</button>`).join('')}</div>
         <div class="lp-label">LAYERS</div>` + LAYER_DEFS.map(([k, ic, name, feed]) => {
           const st = feed ? status[feed] : null;
           const count = k === 'battles' ? battlesInEra().length : st && st.count != null ? st.count : '';
@@ -1069,7 +1075,10 @@
         }).join('') +
         (S.layers.battles ? `<select class="era" id="era" aria-label="Era">${Object.entries(ERAS).map(([k, [n]]) => `<option value="${k}" ${S.era === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : '') + '</div>';
     }
-    if (h !== el._last) { el._last = h; el.innerHTML = h; }   // only redraw when something changed, so clicks aren't lost
+    if (h !== el._last) {   // only redraw when something changed, so clicks aren't lost (and the keyboard stays where it was)
+      const a = el.contains(document.activeElement) ? document.activeElement : null, at = a && (a.id ? '#' + a.id : a.dataset.base ? `[data-base="${a.dataset.base}"]` : a.dataset.layer ? `[data-layer="${a.dataset.layer}"]` : '');
+      el._last = h; el.innerHTML = h; const same = at && el.querySelector(at); if (same) same.focus({ preventScroll: true });
+    }
   }
   $('layers').addEventListener('click', e => {
     if (e.target.closest('#lp-toggle')) { S.layersOpen = !S.layersOpen; save(); renderLayerPanel(); return; }
@@ -1101,9 +1110,9 @@
   const TABS = [['news', '📰 News'], ['conflicts', '⚔️ Conflicts'], ['disasters', '🌋 Disasters'], ['tv', '📺 Live TV'], ['space', '🚀 Space'], ['tech', '💻 Tech'], ['markets', '📈 Markets'], ['history', '🏰 History'], ['status', '📡 Status']];
   function renderTabs() {
     const counts = { news: news.length, conflicts: news.filter(s => s.cat === 'conflict').length || '', disasters: quakes.filter(q => q.mag >= 4.5).length + events.length || '' };
-    const h = TABS.map(([k, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${n}${counts[k] ? `<span class="n">${counts[k]}</span>` : ''}</button>`).join('');
+    const h = TABS.map(([k, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}">${n}${counts[k] ? `<span class="n">${counts[k]}</span>` : ''}</button>`).join('');
     const el = $('tabs');
-    if (h !== el._last) { el._last = h; el.innerHTML = h; }
+    if (h !== el._last) { const at = el.contains(document.activeElement); el._last = h; el.innerHTML = h; if (at) el.querySelector('.on').focus({ preventScroll: true }); }   // (the keyboard stays on the tab)
   }
   $('tabs').addEventListener('click', e => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
@@ -1129,9 +1138,14 @@
       <div>${esc(s.text)}</div><div class="meta"><span>${fmtDay(s.date)}</span>${s.sources.slice(0, 3).map(x => link(x.href, x.label)).join('')}${s.ll ? `<button class="go" data-story="${s.id}">📍 ${esc(s.place)}</button>` : ''}</div></div>`;
   };
   const headlineItem = (title, url, meta, color) => `<div class="item" style="--c:${color}"><div>${link(url, title)}</div><div class="meta">${meta}</div></div>`;
-  const loadingOr = (feed, what) => { const st = status[feed]; return st && st.state === 'error' ? `<div class="empty err">⚠️ ${esc(what)} unavailable right now (${esc(st.msg)}). It will retry automatically.</div>` : `<div class="empty">⏳ Loading ${esc(what)}…</div>`; };
+  const loadingOr = (feed, what) => { const st = status[feed]; return st && st.state === 'error' ? `<div class="empty err">⚠️ ${esc(what[0].toUpperCase() + what.slice(1))} unavailable right now (${esc(st.msg)}). It will retry automatically.</div>` : `<div class="empty">⏳ Loading ${esc(what)}…</div>`; };
 
-  function renderTab() {
+  function renderTab() {   // (redrawing keeps the keyboard focus on the same button)
+    const body = $('tab-body'), a = document.activeElement, at = body.contains(a) && Object.entries(a.dataset)[0];
+    drawTab();
+    if (at) { const same = [...body.querySelectorAll(`[data-${at[0]}]`)].find(x => x.dataset[at[0]] === at[1]); if (same) same.focus({ preventScroll: true }); }
+  }
+  function drawTab() {
     const body = $('tab-body');
     const t = S.tab;
     let h = '';
@@ -1249,7 +1263,7 @@
       .forEach(s => items.push([CAT[s.cat].color, `${CAT[s.cat].emoji} ${CAT[s.cat].short}`, s.text.length > 160 ? s.text.slice(0, 160) + '…' : s.text]));
     warHeadlines.slice(0, 10).forEach(x => items.push(['#ff6b6b', '💥 WAR NEWS', x.title]));
     quakes.filter(q => q.mag >= 5).slice(0, 5).forEach(q => items.push([qColor(q.mag), `🌍 M${q.mag.toFixed(1)} QUAKE`, `${q.place || ''} · ${ago(q.time)}`]));
-    if (!items.length) return;
+    if (!items.length) { if (status.news && status.news.state === 'error') $('ticker').innerHTML = '<span class="t-item">📡 No live news right now: the news couldn\'t be loaded. Trying again every minute.</span>'; return; }
     // mix them so different kinds take turns
     const html = items.map(([c, tag, text]) => `<span class="t-item" style="--c:${c}"><b>${esc(tag)}</b>${esc(text)}</span>`).join('');
     const track = $('ticker');
@@ -1314,6 +1328,18 @@
   const toggleFS = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
   $('fs-btn').addEventListener('click', toggleFS);
   if (!document.documentElement.requestFullscreen) $('fs-btn').hidden = true;   // iPhones don't allow it
+  // Pop-ups open clear of the Layers box, and Escape closes them
+  let popFrom = null;
+  function popRoom() {
+    const m = map.getContainer().getBoundingClientRect(), l = $('layers').getBoundingClientRect(), side = l.width < m.width * .5;
+    Object.assign(L.Popup.prototype.options, { autoPanPaddingTopLeft: [side && l.left - m.left < m.width / 2 ? Math.round(l.right - m.left + 12) : 12, 12], autoPanPaddingBottomRight: [12, 12] });
+  }
+  map.on('preclick click keypress', popRoom); addEventListener('resize', popRoom); popRoom();
+  map.on('popupopen', e => { popFrom = e.popup._source && e.popup._source.getElement && e.popup._source.getElement(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !document.querySelector('.leaflet-popup')) return;
+    map.closePopup(); if (popFrom && popFrom.isConnected && popFrom.tabIndex >= 0) popFrom.focus({ preventScroll: true });
+  });
   addEventListener('keydown', e => {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'f' || e.key === 'F') toggleFS();

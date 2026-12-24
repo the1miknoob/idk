@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Dashboard</title>
+  <title>Dashboard · Mikaeel</title>
   <meta name="description" content="A personal dashboard with clock, weather, to-dos, notes, focus timer, links and countdowns">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Poppins:wght@400;500;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@400;700&family=Comic+Neue:wght@400;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <style>
     :root {
       --bg: #fafaf7;
@@ -17,7 +16,7 @@
       --text: #16161a;
       --muted: #5c5c66;
       --border: #e4e4df;
-      --accent: #5b5bd6;
+      --accent: #5151cd;
       --accent-soft: #ececfb;
       --on-accent: #ffffff;
       --danger: #e5484d;
@@ -48,17 +47,20 @@
     nav { display: flex; align-items: center; justify-content: space-between; height: 56px; }
     nav a { color: var(--muted); font-size: 15px; }
     nav a:hover { color: var(--text); }
-    body.has-bg nav a { color: var(--text); text-shadow: 0 1px 8px color-mix(in srgb, var(--bg) 70%, transparent); }
+    /* words right on the background: white on a dark one, dark on a light one, whatever the theme */
+    body.on-dark { --on-bg: #fff; --on-bg-glow: rgba(0, 0, 0, .55); } body.on-light { --on-bg: #16161a; --on-bg-glow: rgba(255, 255, 255, .55); }
+    body.has-bg nav a { color: var(--on-bg); text-shadow: 0 1px 8px var(--on-bg-glow); }
     .nav-btns { display: flex; gap: 8px; }
     .square-btn {
       background: color-mix(in srgb, var(--surface) var(--card-alpha), transparent); border: 1px solid var(--border);
       border-radius: 8px; width: 34px; height: 34px; cursor: pointer; font-size: 16px; display: grid; place-items: center;
     }
 
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* Hero: clock & greeting */
     .hero { padding: 28px 4px 24px; }
-    body.has-bg .hero { text-shadow: 0 2px 16px color-mix(in srgb, var(--bg) 60%, transparent); }
-    body.has-bg .date, body.has-bg .clock .sec, body.has-bg .clock .ampm { color: var(--text); opacity: .8; }
+    body.has-bg .hero { color: var(--on-bg); text-shadow: 0 2px 16px var(--on-bg-glow); }
+    body.has-bg .date, body.has-bg .clock .sec, body.has-bg .clock .ampm, body.has-bg .greeting b { color: var(--on-bg); }
     .clock { font-size: clamp(56px, 12vw, 112px); font-weight: 700; line-height: 1; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
     .clock .sec { font-size: .4em; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
     .clock .ampm { font-size: .3em; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
@@ -67,7 +69,8 @@
     .greeting b { color: var(--accent); }
 
     /* Widget grid */
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
+    .grid.packed { grid-auto-rows: 4px; row-gap: 0; }   /* small rows, so short cards don't leave holes under them (the script says how many rows each card takes) */
     .card {
       background: color-mix(in srgb, var(--surface) var(--card-alpha), transparent); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 18px 18px 16px; min-width: 0;
@@ -121,8 +124,20 @@
     .todo li { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--border); }
     .todo li:last-child { border-bottom: none; }
     .todo input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex: none; }
-    .todo .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .todo .t { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 3px 6px; margin: -3px 0; border-radius: 8px; cursor: text; }
+    .todo .t:hover { background: var(--surface-2); }
+    .todo .edit { flex: 1; min-width: 0; padding: 4px 8px; margin: -4px 0; }
+    .todo .grip { flex: none; width: 24px; height: 28px; margin: -2px -4px -2px -6px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: grab; touch-action: none; font-size: 14px; opacity: .55; }
+    .todo li:hover .grip, .todo .grip:focus-visible { opacity: 1; }
+    .todo li.drag { background: var(--accent-soft); border-radius: 10px; }
+    .todo li.drag .grip { cursor: grabbing; }
     .todo li.done .t { text-decoration: line-through; color: var(--muted); }
+    .todo .when-due { position: relative; flex: none; display: inline-grid; place-items: center; min-width: 30px; min-height: 28px; margin: -3px 0; padding: 0 8px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; color: var(--muted); }
+    .todo .when-due.set { background: var(--surface-2); } .todo .when-due.soon { background: var(--accent-soft); color: var(--accent); }
+    .todo .when-due.late { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: color-mix(in srgb, var(--danger) 75%, var(--text)); }
+    .todo li.done .when-due { background: none; color: var(--muted); font-weight: 400; }
+    .todo .when-due:not(.set) { opacity: .55; } .todo .when-due:hover, .todo .when-due:focus-within { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
+    .todo .when-due input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
     .todo ul { margin-top: 8px; max-height: 320px; overflow: auto; }
     .progress { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 10px; }
     .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
@@ -146,6 +161,13 @@
     .chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-size: 14px; }
     .chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .sessions { color: var(--muted); font-size: 13px; }
+    .week { width: 100%; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 12px; }
+    .week p { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+    .week p b { color: var(--text); }
+    .week ol { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 62px; margin-top: 8px; }
+    .week li { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: 100%; text-align: center; font-size: 11px; color: var(--muted); }
+    .week li i { display: block; min-height: 3px; border-radius: 4px; background: var(--surface-2); }
+    .week li.some i { background: color-mix(in srgb, var(--accent) 55%, var(--surface-2)); } .week li.today i { background: var(--accent); } .week li.today:not(.some) i { opacity: .35; } .week li.today { color: var(--text); font-weight: 700; }
 
     /* Links */
     .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
@@ -155,10 +177,11 @@
     }
     .link:hover { background: var(--accent-soft); }
     .link img, .link .letter { width: 32px; height: 32px; border-radius: 8px; }
-    .link .letter { display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 16px; }
+    .link .letter { display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 16px; }
     .link span.n { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .link .x-btn { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; font-size: 12px; }
-    .link:hover .x-btn { opacity: 1; }
+    .link-wrap { position: relative; min-width: 0; }
+    .link-wrap .x-btn { position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; font-size: 12px; }
+    .link-wrap:hover .x-btn, .link-wrap .x-btn:focus-visible { opacity: 1; }
     .add-link { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; margin-top: 12px; }
 
     /* Countdowns */
@@ -167,7 +190,7 @@
     .cd .days { min-width: 64px; text-align: center; background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 4px 6px; line-height: 1.1; }
     .cd .days b { display: block; font-size: 22px; }
     .cd .days small { font-size: 11px; }
-    .cd .info { flex: 1; min-width: 0; }
+    .cd .info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .cd .info .when { color: var(--muted); font-size: 13px; }
     .add-cd { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-top: 10px; }
 
@@ -230,6 +253,7 @@
     </nav>
 
     <header class="hero">
+      <h1 class="sr-only">Dashboard</h1>
       <div class="clock" id="clock">--:--</div>
       <div class="date" id="date"></div>
       <div class="greeting" id="greeting"></div>
@@ -277,8 +301,9 @@
           <div class="row-form">
             <button class="btn" id="timer-start">▶ Start</button>
             <button class="btn ghost" id="timer-reset">↺ Reset</button>
-            <button class="btn ghost" id="timer-skip" title="Skip to next">⏭</button>
+            <button class="btn ghost" id="timer-skip" title="Skip to next" aria-label="Skip to next">⏭</button>
           </div>
+          <div class="week" id="week" hidden></div>
         </div>
       </section>
 
@@ -305,7 +330,7 @@
         <ul id="cd-list"></ul>
         <form class="add-cd" id="cd-form">
           <input class="field" id="cd-name" placeholder="Birthday, holiday…" maxlength="40" aria-label="Event name">
-          <input class="field" type="date" id="cd-date" aria-label="Event date">
+          <input class="field" type="date" id="cd-date" min="1000-01-01" max="9999-12-31" aria-label="Event date">
           <button class="btn" type="submit">＋</button>
         </form>
       </section>
@@ -330,7 +355,7 @@
       <div class="srow"><div class="label">Background</div><div class="bg-grid" id="bg-grid"></div>
         <div class="row-form" style="margin-top:10px"><button class="btn ghost" id="bg-upload">🖼️ Use my own picture</button><input type="file" id="bg-file" accept="image/*" hidden></div></div>
       <div class="srow"><label for="s-bgDim">Darken background <span class="val" id="v-bgDim"></span></label><input type="range" id="s-bgDim" data-setting="bgDim" min="0" max="80"></div>
-      <div class="srow"><label for="s-cardAlpha">Card see-through <span class="val" id="v-cardAlpha"></span></label><input type="range" id="s-cardAlpha" data-setting="cardAlpha" min="0" max="100"></div>
+      <div class="srow"><label for="s-cardAlpha">Card see-through <span class="val" id="v-cardAlpha"></span></label><input type="range" id="s-cardAlpha" data-setting="cardAlpha" data-flip min="0" max="100"></div>
       <div class="srow"><label for="s-radius">Corner roundness <span class="val" id="v-radius"></span></label><input type="range" id="s-radius" data-setting="radius" min="0" max="32"></div>
       <div class="srow"><div class="label">Clock</div>
         <div class="seg" data-seg="clock24"><button data-v="false">12-hour</button><button data-v="true">24-hour</button></div>
@@ -343,7 +368,8 @@
           <label style="flex:1;font-size:13px;color:var(--muted)">Short break<input class="field" type="number" min="1" max="60" data-setting="shortMin"></label>
           <label style="flex:1;font-size:13px;color:var(--muted)">Long break<input class="field" type="number" min="1" max="60" data-setting="longMin"></label>
         </div>
-        <label class="toggle" style="margin-top:10px">Play a sound when time is up <input type="checkbox" data-setting="sound"></label></div>
+        <label class="toggle" style="margin-top:10px">Play a sound when time is up <input type="checkbox" data-setting="sound"></label>
+        <label class="toggle" style="margin-top:10px">Show a notification if you're in another tab or app <input type="checkbox" data-setting="notify"></label></div>
       <div class="srow"><div class="label">Widgets <span class="val">show, hide &amp; reorder</span></div><ul class="widget-list" id="widget-list"></ul></div>
       <div class="srow"><div class="row-form"><button class="btn ghost" id="reset">↺ Reset look</button></div></div>
     </div>
@@ -352,19 +378,28 @@
   <script>
     const $ = id => document.getElementById(id);
     const root = document.documentElement;
+    // Saved data that's missing, broken or the wrong kind of thing (say, a word where a list should be) counts as not saved, so a page never gets stuck on it
+    const fits = (v, d) => v != null && (d == null || (Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d && !Array.isArray(v) && (typeof d !== 'number' || Number.isFinite(v))));
     const store = {
-      get(k, d) { try { const v = localStorage.getItem('dash-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-      set(k, v) { try { localStorage.setItem('dash-' + k, JSON.stringify(v)); } catch (e) {} },
+      get(k, d) { try { const v = JSON.parse(localStorage.getItem('dash-' + k)); return fits(v, d) ? v : d; } catch (e) { return d; } },
+      set(k, v) { try { localStorage.setItem('dash-' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
     };
 
     // ================= Settings =================
     const WIDGETS = { weather: '🌤️ Weather', todo: '✅ To-do', focus: '⏱️ Focus timer', notes: '📝 Notes', links: '🔗 Quick links', countdowns: '📅 Countdowns', quote: '💡 Today\'s thought' };
     const DEFAULTS = {
       name: '', accent: null, font: 'Space Grotesk', bg: 'none', bgDim: 0, cardAlpha: 100, radius: 18,
-      clock24: false, seconds: false, unit: 'c', focusMin: 25, shortMin: 5, longMin: 15, sound: true,
+      clock24: false, seconds: false, unit: 'c', focusMin: 25, shortMin: 5, longMin: 15, sound: true, notify: false,
       order: Object.keys(WIDGETS), hidden: [],
     };
     const FONTS = [['Space Grotesk', 'Modern'], ['Poppins', 'Clean'], ['Comic Neue', 'Comic'], ['Playfair Display', 'Fancy'], ['JetBrains Mono', 'Code'], ['Orbitron', 'Sci-fi']];
+    // Space Grotesk and JetBrains Mono come with the site. The other fonts come from Google Fonts, only once you pick one (or open ⚙️ Customize to look at them).
+    const WEB_FONTS = { 'Poppins': 'Poppins:wght@400;500;700', 'Comic Neue': 'Comic+Neue:wght@400;700', 'Playfair Display': 'Playfair+Display:ital,wght@0,400;0,700;1,700', 'Orbitron': 'Orbitron:wght@500;700;900' };
+    function loadFont(name) {
+      const q = WEB_FONTS[name]; if (!q || document.querySelector(`link[data-font="${name}"]`)) return;
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.font = name; l.href = `https://fonts.googleapis.com/css2?family=${q}&display=swap`;
+      document.head.appendChild(l);
+    }
     const ACCENTS = ['#e5484d', '#ff8a3d', '#ffc53d', '#30a46c', '#12a594', '#0090ff', '#5b5bd6', '#8e4ec6', '#d946ef', '#d6409f'];
     const BACKGROUNDS = {
       none: ['None', ''], sunset: ['Sunset', 'linear-gradient(135deg,#ff7e5f,#feb47b)'], ocean: ['Ocean', 'linear-gradient(135deg,#2193b0,#6dd5ed)'],
@@ -374,9 +409,14 @@
       galaxy: ['Galaxy', 'radial-gradient(circle at 30% 20%,#5b2a86,transparent 50%),radial-gradient(circle at 80% 70%,#1f4e8c,transparent 50%),#0b0b1a'],
       image: ['My picture', ''],
     };
-    let S = { ...structuredClone(DEFAULTS), ...store.get('settings', {}) };
-    // keep the widget order valid if widgets are added later
-    S.order = [...S.order.filter(k => WIDGETS[k]), ...Object.keys(WIDGETS).filter(k => !S.order.includes(k))];
+    function loadS() {   // your settings, minus anything that isn't the right kind of thing
+      const saved = store.get('settings', {}), s = structuredClone(DEFAULTS);
+      for (const k in s) if (k in saved && (s[k] === null ? saved[k] === null || /^#[\da-f]{6}$/i.test(saved[k]) : fits(saved[k], s[k]))) s[k] = saved[k];
+      for (const k of ['focusMin', 'shortMin', 'longMin']) if (!(s[k] >= 1 && s[k] <= 600)) s[k] = DEFAULTS[k];
+      s.order = [...new Set([...s.order.filter(k => WIDGETS[k]), ...Object.keys(WIDGETS)])];   // (widgets added later join at the end)
+      return s;
+    }
+    let S = loadS();
     const saveS = () => store.set('settings', S);
     let bgImage = store.get('bg-image', null);   // data URL of the person's own picture
 
@@ -394,6 +434,38 @@
       const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
       $('theme-toggle').textContent = dark ? '☀️' : '🌙';
       document.querySelectorAll('[data-seg="theme"] button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+      if (S) readable();
+    }
+    // Keeps everything readable on a background: picks white or dark words for the top of the page, and stops the cards
+    // from getting so see-through that the small grey words in them disappear
+    let photoLight = null, solid = 100;   // (how light your own picture is · how solid the cards really are)
+    const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+    const lumOf = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+    const contrast = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    function readable() {
+      const bg = BACKGROUNDS[S.bg] ? S.bg : 'none', css = getComputedStyle(root), dim = 1 - S.bgDim / 100;
+      solid = S.cardAlpha;
+      let behind = null;
+      if (bg === 'image') { if (photoLight) behind = photoLight; else measurePhoto(); }
+      else if (bg !== 'none') { const all = BACKGROUNDS[bg][1].match(/#[\da-f]{6}/gi).map(rgb); behind = [0, 1, 2].map(i => all.reduce((s, c) => s + c[i], 0) / all.length); }
+      else behind = rgb(css.getPropertyValue('--bg').trim());
+      if (behind) {
+        behind = behind.map(v => v * (bg === 'none' ? 1 : dim));
+        const light = lumOf(behind) > .2, surface = rgb(css.getPropertyValue('--surface').trim()), muted = lumOf(rgb(css.getPropertyValue('--muted').trim()));
+        document.body.classList.toggle('on-light', light); document.body.classList.toggle('on-dark', !light);
+        while (solid < 100 && contrast(muted, lumOf(surface.map((v, i) => (v * solid + behind[i] * (100 - solid)) / 100))) < 3.6) solid++;
+      }
+      root.style.setProperty('--card-alpha', solid + '%');
+    }
+    function measurePhoto() {
+      if (!bgImage) return;
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = c.height = 12; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 12, 12);
+        const d = x.getImageData(0, 0, 12, 12).data, sum = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) sum[j] += d[i + j];
+        photoLight = sum.map(v => v / 144); readable(); syncControls();
+      };
+      img.src = bgImage;
     }
     function setTheme(t) { try { t === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', t); } catch (e) {} applyTheme(); }
     $('theme-toggle').addEventListener('click', () => {
@@ -408,14 +480,15 @@
         root.style.setProperty('--accent-soft', `color-mix(in srgb, ${S.accent} 18%, var(--surface))`);
         root.style.setProperty('--on-accent', luminance(S.accent) > .4 ? '#111114' : '#fff');
       } else ['--accent', '--accent-soft', '--on-accent'].forEach(p => root.style.removeProperty(p));
+      loadFont(S.font);
       root.style.setProperty('--font', `"${S.font}"`);
       root.style.setProperty('--radius', S.radius + 'px');
-      root.style.setProperty('--card-alpha', S.cardAlpha + '%');
       const bg = BACKGROUNDS[S.bg] ? S.bg : 'none';
       $('bg').style.background = bg === 'image' ? (bgImage ? `center / cover no-repeat url("${bgImage}")` : '') : BACKGROUNDS[bg][1];
       $('bg-dim').style.opacity = bg === 'none' ? 0 : S.bgDim / 100;
       document.body.classList.toggle('has-bg', bg !== 'none');
       document.body.classList.toggle('glass', S.cardAlpha < 100);
+      readable();
       // widget order & visibility
       const grid = $('grid');
       for (const k of S.order) {
@@ -431,7 +504,7 @@
     function syncControls() {
       document.querySelectorAll('[data-setting]').forEach(el => {
         const k = el.dataset.setting;
-        if (el.type === 'checkbox') el.checked = !!S[k]; else if (document.activeElement !== el) el.value = S[k];
+        if (el.type === 'checkbox') el.checked = !!S[k]; else if (document.activeElement !== el) el.value = 'flip' in el.dataset ? 100 - S[k] : S[k];
       });
       document.querySelectorAll('[data-seg]').forEach(seg => {
         if (seg.dataset.seg === 'theme') return;
@@ -440,7 +513,7 @@
       document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', (s.dataset.c || null) === S.accent));
       document.querySelectorAll('.bg-opt').forEach(o => o.classList.toggle('on', o.dataset.bg === S.bg));
       $('v-bgDim').textContent = S.bgDim + '%';
-      $('v-cardAlpha').textContent = (100 - S.cardAlpha) + '%';
+      $('v-cardAlpha').textContent = (100 - S.cardAlpha) + '%' + (solid > S.cardAlpha ? ` (stops at ${100 - solid}% so you can still read them)` : '');
       $('v-radius').textContent = S.radius + 'px';
       $('widget-list').innerHTML = S.order.map((k, i) => `<li><input type="checkbox" data-w="${k}" ${S.hidden.includes(k) ? '' : 'checked'} aria-label="Show ${WIDGETS[k]}">
         <span class="wname">${WIDGETS[k]}</span>
@@ -452,7 +525,7 @@
 
     // Settings wiring
     const dlg = $('settings');
-    $('open-settings').addEventListener('click', () => { syncControls(); dlg.showModal(); });
+    $('open-settings').addEventListener('click', () => { FONTS.forEach(f => loadFont(f[0])); syncControls(); dlg.showModal(); });
     $('close-settings').addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     $('font-seg').innerHTML = FONTS.map(([f, l]) => `<button data-v="${f}" style="font-family:'${f}'">${l}</button>`).join('');
@@ -477,7 +550,7 @@
         const scale = Math.min(1, 1920 / Math.max(img.width, img.height));
         const c = document.createElement('canvas'); c.width = img.width * scale; c.height = img.height * scale;
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        bgImage = c.toDataURL('image/jpeg', 0.82);
+        bgImage = c.toDataURL('image/jpeg', 0.82); photoLight = null;
         store.set('bg-image', bgImage);
         URL.revokeObjectURL(img.src);
         if (!S.bgDim) S.bgDim = 25; if (S.cardAlpha === 100) S.cardAlpha = 80;
@@ -487,7 +560,13 @@
     });
     document.querySelectorAll('[data-setting]').forEach(el => el.addEventListener('input', () => {
       const k = el.dataset.setting;
+      if (k === 'notify' && el.checked && 'Notification' in window && Notification.permission !== 'granted') {   // ask only now, when you turned it on
+        el.checked = false;
+        Notification.requestPermission().then(p => { if (p === 'granted') set('notify', true); else SiteJump.toast('Your browser is blocking notifications for this site. You can allow them in its settings.', 5000); });
+        return;
+      }
       let v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+      if ('flip' in el.dataset) v = 100 - v;   // (shown as how see-through, saved as how solid)
       if (el.type === 'number') { v = Math.round(+el.value); if (!(v >= +el.min && v <= +el.max)) return; }
       set(k, v);
     }));
@@ -558,7 +637,7 @@
       const [icon, desc] = WX[c.weather_code] || ['🌡️', 'Weather'];
       const u = S.unit === 'f' ? '°F' : '°C';
       const days = d.time.slice(0, 5).map((t, i) => {
-        const day = i === 0 ? 'Today' : new Date(t + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' });
+        const day = t === dayKey(new Date()) ? 'Today' : new Date(t + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' });
         return `<div class="wx-day"><div class="d">${day}</div><div class="i">${(WX[d.weather_code[i]] || ['🌡️'])[0]}</div>
           <div><b>${toUnit(d.temperature_2m_max[i])}°</b> <span style="color:var(--muted)">${toUnit(d.temperature_2m_min[i])}°</span></div></div>`;
       }).join('');
@@ -567,7 +646,7 @@
         <div><div class="wx-temp">${toUnit(c.temperature_2m)}${u}</div><div class="wx-desc">${desc}</div></div></div>
         <div class="wx-extra"><span class="wx-place">📍 ${escapeHtml(place.name)}</span><span>Feels like ${toUnit(c.apparent_temperature)}°</span>
         <span>💧 ${c.relative_humidity_2m}%</span><span>💨 ${wind}</span></div>
-        <div class="wx-days">${days}</div>`;
+        <div class="wx-days">${days}</div>${Date.now() - wx.at > 3 * 3600000 ? `<p class="empty">⚠️ Couldn't get new weather. This is from ${new Date(wx.at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}.</p>` : ''}`;
     }
     async function loadWeather(force = false) {
       if (!place) return renderWeather();
@@ -624,8 +703,27 @@
 
     function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+    // Undo messages come from ../site.js (shared by the whole site)
+    const whenLoaded = f => document.readyState === 'complete' ? f() : addEventListener('load', f, { once: true });
+    const offerUndo = (msg, run) => window.SiteJump && SiteJump.undo(msg, run);
+    const short = t => t.length > 28 ? t.slice(0, 27).trim() + '…' : t;
+    // Takes items out of a list, and gives back a function that puts them where they were
+    function takeOut(list, gone) {
+      const back = list.map((x, i) => [x, i]).filter(([x]) => gone(x));
+      for (const [x] of back) list.splice(list.indexOf(x), 1);
+      return () => back.forEach(([x, i]) => list.splice(Math.min(i, list.length), 0, x));
+    }
+
     // ================= To-do =================
-    let todos = store.get('todos', []);
+    const isDay = d => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d);
+    const loadTodos = () => store.get('todos', []).filter(t => t && typeof t.text === 'string').map(t => ({ text: t.text, done: !!t.done, ...(isDay(t.due) ? { due: t.due } : {}) }));
+    let todos = loadTodos();
+    function dueText(t) {   // → what the little date button says, and its color
+      if (!t.due) return ['📅', ''];
+      const n = daysUntil(t.due), [y, m, d] = t.due.split('-').map(Number), day = new Date(y, m - 1, d);
+      const say = n < -1 ? `${-n} days late` : n === -1 ? 'Yesterday' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 7 ? day.toLocaleDateString(undefined, { weekday: 'long' }) : day.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+      return [say, n < 0 && !t.done ? 'set late' : n < 2 && !t.done ? 'set soon' : 'set'];
+    }
     function renderTodos() {
       const list = $('todo-list');
       list.innerHTML = '';
@@ -633,60 +731,157 @@
       todos.forEach((t, i) => {
         const li = document.createElement('li');
         if (t.done) li.className = 'done';
-        li.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''} aria-label="Done"><span class="t"></span><button class="x-btn" aria-label="Delete">✕</button>`;
+        li.dataset.i = i;
+        li.innerHTML = `<button class="grip" type="button" title="Drag to move (or use the ↑ ↓ keys)">⠿</button><input type="checkbox" ${t.done ? 'checked' : ''}><span class="t" role="button" tabindex="0" title="Click to edit"></span><label class="when-due" title="When is it due?"><span></span><input type="date" min="2000-01-01" max="2099-12-31"></label><button class="x-btn" type="button">✕</button>`;
         li.querySelector('.t').textContent = t.text;
-        li.querySelector('input').onchange = e => { t.done = e.target.checked; saveTodos(); };
-        li.querySelector('.x-btn').onclick = () => { todos.splice(i, 1); saveTodos(); };
+        li.querySelector('.grip').setAttribute('aria-label', `Move “${t.text}”: use the up and down keys`);
+        li.querySelector('input').setAttribute('aria-label', `Done: ${t.text}`);
+        li.querySelector('.x-btn').setAttribute('aria-label', `Delete “${t.text}”`);
+        li.querySelector('input').onchange = e => { t.done = e.target.checked; saveTodos(); focusTodo(i, 'input'); };
+        li.querySelector('.x-btn').onclick = () => removeTodos(x => x === t, `Deleted “${short(t.text)}”`);
+        const chip = li.querySelector('.when-due'), date = chip.querySelector('input');
+        const showDue = () => { const [say, cls] = dueText(t); chip.firstChild.textContent = say; chip.className = 'when-due ' + cls; date.setAttribute('aria-label', `When “${t.text}” is due${t.due ? ': ' + say : ''}`); };
+        showDue(); date.value = t.due || '';
+        date.onclick = () => { try { date.showPicker(); } catch (e) {} };
+        date.onchange = () => { if (date.value && !isDay(date.value)) return; if (date.value) t.due = date.value; else delete t.due; store.set('todos', todos); showDue(); };   // (half-typed years don't count)
+        const text = li.querySelector('.t');
+        text.onclick = () => editTodo(li, t);
+        text.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editTodo(li, t); } };
         list.appendChild(li);
       });
       const done = todos.filter(t => t.done).length;
       $('todo-count').textContent = todos.length ? `${done}/${todos.length}` : '';
       $('todo-bar').style.width = todos.length ? (done / todos.length * 100) + '%' : '0';
+      $('todo-clear').hidden = !done;
     }
+    const focusTodo = (i, what) => { const el = $('todo-list').children[i]; if (el && el.querySelector(what)) el.querySelector(what).focus(); };
     function saveTodos() { store.set('todos', todos); renderTodos(); }
+    function removeTodos(gone, msg) {
+      const back = takeOut(todos, gone); saveTodos();
+      offerUndo(msg, () => { back(); saveTodos(); });
+    }
+    function editTodo(li, t) {
+      const box = document.createElement('input'), i = todos.indexOf(t); let over = false;
+      box.className = 'field edit'; box.maxLength = 200; box.value = t.text; box.setAttribute('aria-label', 'Edit task');
+      const end = (keep, stay) => {
+        if (over) return; over = true;
+        const v = box.value.trim();
+        if (keep && !v) return removeTodos(x => x === t, `Deleted “${short(t.text)}”`);
+        if (keep) t.text = v;
+        saveTodos(); if (stay) focusTodo(i, '.t');
+      };
+      box.onkeydown = e => { if (e.key === 'Enter') end(true, true); else if (e.key === 'Escape') { e.stopPropagation(); end(false, true); } };
+      box.onblur = () => end(true);
+      li.querySelector('.t').replaceWith(box); box.focus(); box.select();
+    }
+    // Move a task by dragging ⠿, or with the up and down keys
+    $('todo-list').addEventListener('keydown', e => {
+      if (!e.target.classList.contains('grip') || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      const i = +e.target.closest('li').dataset.i, j = i + (e.key === 'ArrowUp' ? -1 : 1);
+      if (j < 0 || j >= todos.length) return;
+      todos.splice(j, 0, todos.splice(i, 1)[0]); saveTodos(); focusTodo(j, '.grip');
+    });
+    $('todo-list').addEventListener('pointerdown', e => {
+      const grip = e.target.closest('.grip'); if (!grip || e.button) return;
+      e.preventDefault();
+      const li = grip.closest('li'), list = $('todo-list');
+      li.classList.add('drag');
+      const move = ev => {
+        const others = [...list.children].filter(x => x !== li), next = others.find(x => { const b = x.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+        if (next !== li.nextElementSibling) list.insertBefore(li, next || null);
+        const box = list.getBoundingClientRect(); if (ev.clientY < box.top + 24) list.scrollTop -= 8; else if (ev.clientY > box.bottom - 24) list.scrollTop += 8;
+      };
+      const drop = () => {
+        for (const [k, f] of [['pointermove', move], ['pointerup', drop], ['pointercancel', drop]]) document.removeEventListener(k, f);
+        todos = [...list.children].map(x => todos[+x.dataset.i]); saveTodos();
+      };
+      for (const [k, f] of [['pointermove', move], ['pointerup', drop], ['pointercancel', drop]]) document.addEventListener(k, f);
+    });
     $('todo-form').addEventListener('submit', e => {
       e.preventDefault();
       const v = $('todo-input').value.trim(); if (!v) return;
       todos.push({ text: v, done: false }); $('todo-input').value = ''; saveTodos();
+      $('todo-list').lastElementChild.scrollIntoView({ block: 'nearest' });
     });
-    $('todo-clear').addEventListener('click', () => { todos = todos.filter(t => !t.done); saveTodos(); });
+    $('todo-clear').addEventListener('click', () => { const n = todos.filter(t => t.done).length; removeTodos(t => t.done, `Cleared ${n} done task${n === 1 ? '' : 's'}`); $('todo-input').focus(); });
 
     // ================= Notes =================
     $('notes').value = store.get('notes', '');
-    let notesTimer;
+    let notesTimer = 0;
+    function saveNotes() {
+      if (!notesTimer) return;
+      clearTimeout(notesTimer); notesTimer = 0;
+      $('notes-saved').textContent = store.set('notes', $('notes').value) ? 'Saved ✓' : '⚠️ Not saved: this browser\'s storage is full';
+    }
     $('notes').addEventListener('input', () => {
       clearTimeout(notesTimer);
       $('notes-saved').textContent = 'Saving…';
-      notesTimer = setTimeout(() => { store.set('notes', $('notes').value); $('notes-saved').textContent = 'Saved ✓'; }, 400);
+      notesTimer = setTimeout(saveNotes, 400);
     });
+    addEventListener('pagehide', saveNotes);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveNotes(); });
 
     // ================= Focus timer =================
     const C = 2 * Math.PI * 88;
     $('ring-bar').style.strokeDasharray = C;
     let mode = 'focus', left = 0, total = 0, running = false, endAt = 0, tick = null;
     let sessions = store.get('sessions', { date: '', count: 0 });
+    let focusLog = store.get('focus-log', {});   // minutes of focus on each day: { '2026-12-24': 50 }
     const MODE_LABEL = { focus: 'Focus', short: 'Short break', long: 'Long break' };
     const minutesFor = m => ({ focus: S.focusMin, short: S.shortMin, long: S.longMin }[m]);
+    function dayKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
     function fmt(sec) { sec = Math.max(0, Math.round(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+    const fmtMin = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
     function drawTimer() {
       $('ring-time').textContent = fmt(left);
       $('ring-mode').textContent = MODE_LABEL[mode] + (running ? '' : left < total ? ' · paused' : '');
       $('ring-bar').style.strokeDashoffset = C * (1 - (total ? left / total : 0));
       $('ring').classList.toggle('break', mode !== 'focus');
       $('timer-start').textContent = running ? '⏸ Pause' : left < total ? '▶ Resume' : '▶ Start';
-      document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-      const today = new Date().toDateString();
-      const n = sessions.date === today ? sessions.count : 0;
+      document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-pressed', b.dataset.mode === mode); });
+      const n = sessions.date === new Date().toDateString() ? sessions.count : 0;
       $('sessions').textContent = n ? `🍅 ${n} today` : '';
-      document.title = running ? `${fmt(left)} · ${MODE_LABEL[mode]}` : 'My Dashboard';
+      document.title = running ? `${fmt(left)} · ${MODE_LABEL[mode]}` : 'Dashboard · Mikaeel';
+    }
+    function drawWeek() {   // the last seven days of focus
+      const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { d, min: Math.max(0, Math.round(+focusLog[dayKey(d)] || 0)) }; });
+      const sum = days.reduce((s, x) => s + x.min, 0), top = Math.max(60, ...days.map(x => x.min));
+      $('week').hidden = !sum;
+      if (sum) $('week').innerHTML = `<p><span>Focus, last 7 days</span><b>${fmtMin(sum)}</b></p><ol>${days.map((x, i) => { const day = x.d.toLocaleDateString(undefined, { weekday: 'long' });
+        return `<li class="${x.min ? 'some' : ''} ${i === 6 ? 'today' : ''}" title="${day}: ${fmtMin(x.min)}"><i style="height:${Math.round(x.min / top * 40)}px"></i><span aria-label="${day}: ${fmtMin(x.min)}">${x.d.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2)}</span></li>`; }).join('')}</ol>`;
+    }
+    // The timer is saved, so reloading or closing the page doesn't stop it, and other tabs show the same one
+    const timerNow = () => ({ mode, left, total, running, endAt });
+    const saveTimer = () => store.set('timer', timerNow());
+    function runTimer(t) {   // carry on with this timer
+      clearInterval(tick);
+      ({ mode, left, total, running, endAt } = t);
+      if (running) {
+        left = (endAt - Date.now()) / 1000;
+        tick = setInterval(() => { left = (endAt - Date.now()) / 1000; if (left <= 0) finish(); else drawTimer(); }, 250);
+        if (left <= 0) return finish();
+      }
+      drawTimer();
+    }
+    function savedTimer() {
+      const t = store.get('timer', null);
+      if (t && !t.running && t.left === t.total && minutesFor(t.mode)) return { mode: t.mode, left: minutesFor(t.mode) * 60, total: minutesFor(t.mode) * 60, running: false, endAt: 0 };   // (not started: use today's settings)
+      return t && minutesFor(t.mode) && [t.left, t.total, t.endAt].every(Number.isFinite) && t.total > 0 && t.left <= t.total ? { mode: t.mode, left: Math.max(0, t.left), total: t.total, running: !!t.running, endAt: t.endAt } : null;
     }
     function timerReset(force = true) {
       if (!force && total && (running || left < total)) return drawTimer();   // don't wipe a timer that's in use
       clearInterval(tick); running = false;
       total = left = minutesFor(mode) * 60;
+      if (force) saveTimer();
       drawTimer();
     }
     function setMode(m) { mode = m; timerReset(); }
+    function stopTimer(change) {   // reset or switch: with a way back when there was something to lose
+      const was = timerNow(); if (running) was.left = (endAt - Date.now()) / 1000;
+      change();
+      if (was.mode === 'focus' && was.total - was.left > 60) offerUndo('Focus session stopped', () => { runTimer({ ...was, running: false }); saveTimer(); });
+    }
     function beep() {
       if (!S.sound) return;
       try {
@@ -701,50 +896,65 @@
         });
       } catch (e) {}
     }
+    async function notify(title, body) {   // a message from the device, if you turned that on in ⚙️ and you're looking at something else
+      if (!S.notify || !document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+      const o = { body, icon: '../icon-192.png', tag: 'focus-timer' };
+      try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.showNotification(title, o); else new Notification(title, o); } catch (e) {}
+    }
     function finish() {
-      clearInterval(tick); running = false; left = 0; drawTimer(); beep();
-      if (mode === 'focus') {
-        const today = new Date().toDateString();
-        sessions = { date: today, count: (sessions.date === today ? sessions.count : 0) + 1 };
-        store.set('sessions', sessions);
-        setMode(sessions.count % 4 === 0 ? 'long' : 'short');
-      } else setMode('focus');
+      clearInterval(tick);
+      const ended = endAt, done = mode, minutes = Math.round(total / 60);
+      const go = () => {
+        const s = savedTimer();
+        if (s && s.running && s.endAt !== ended || s && !s.running) return runTimer(s);   // another tab got here first
+        running = false; left = 0;
+        const late = Date.now() - ended > 90000, when = new Date(ended);
+        if (done === 'focus') {
+          focusLog = store.get('focus-log', {}); focusLog[dayKey(when)] = Math.round(+focusLog[dayKey(when)] || 0) + minutes; store.set('focus-log', focusLog);
+          const day = when.toDateString(); sessions = store.get('sessions', { date: '', count: 0 });
+          sessions = { date: day, count: (sessions.date === day ? sessions.count : 0) + 1 }; store.set('sessions', sessions);
+          setMode(sessions.count % 4 === 0 ? 'long' : 'short');
+        } else setMode('focus');
+        drawWeek();
+        if (late) { if (done === 'focus') whenLoaded(() => SiteJump.toast(`🍅 Your focus session finished at ${when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. It counts!`, 6000)); return; }
+        beep(); notify(done === 'focus' ? '🍅 Focus session done' : '⏱️ Break over', done === 'focus' ? 'Time for a break.' : 'Ready for the next one?');
+      };
+      if (navigator.locks) navigator.locks.request('dash-timer', go); else go();
     }
     $('timer-start').addEventListener('click', () => {
-      if (running) { clearInterval(tick); running = false; left = Math.max(0, (endAt - Date.now()) / 1000); return drawTimer(); }
-      running = true; endAt = Date.now() + left * 1000;
-      tick = setInterval(() => { left = (endAt - Date.now()) / 1000; if (left <= 0) finish(); else drawTimer(); }, 250);
-      drawTimer();
+      if (running) runTimer({ mode, total, left: Math.max(0, (endAt - Date.now()) / 1000), running: false, endAt });
+      else runTimer({ mode, total, left, running: true, endAt: Date.now() + left * 1000 });
+      saveTimer();
     });
-    $('timer-reset').addEventListener('click', () => timerReset());
-    $('timer-skip').addEventListener('click', () => { if (mode === 'focus') setMode('short'); else setMode('focus'); });
-    document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    $('timer-reset').addEventListener('click', () => stopTimer(() => timerReset()));
+    $('timer-skip').addEventListener('click', () => stopTimer(() => setMode(mode === 'focus' ? 'short' : 'focus')));
+    document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { if (b.dataset.mode !== mode) stopTimer(() => setMode(b.dataset.mode)); }));
 
     // ================= Quick links =================
-    let links = store.get('links', [
+    const FIRST_LINKS = [
       { name: 'GitHub', url: 'https://github.com/the1miknoob' },
       { name: 'My site', url: 'https://the1miknoob.github.io/idk/' },
       { name: 'Music', url: 'https://the1miknoob.github.io/idk/music-player/' },
-    ]);
+    ];
+    const loadLinks = () => store.get('links', FIRST_LINKS).filter(l => l && typeof l.url === 'string' && /^https?:\/\//i.test(l.url)).map(l => ({ name: typeof l.name === 'string' ? l.name : '', url: l.url }));
+    let links = loadLinks();
+    const hue = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);   // every site gets its own color
     function renderLinks() {
       const box = $('links');
       box.innerHTML = '';
       if (!links.length) box.innerHTML = '<p class="empty" style="grid-column:1/-1">Add your favorite sites below.</p>';
-      links.forEach((l, i) => {
+      links.forEach(l => {
         let host = '';
         try { host = new URL(l.url).hostname; } catch (e) {}
-        const a = document.createElement('a');
-        a.className = 'link'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener';
-        a.innerHTML = `<span class="letter"></span><span class="n"></span><button class="x-btn" aria-label="Remove">✕</button>`;
-        a.querySelector('.letter').textContent = (l.name || host || '?')[0].toUpperCase();
-        a.querySelector('.n').textContent = l.name || host;
-        if (host) {
-          const img = new Image(); img.alt = '';
-          img.onload = () => a.querySelector('.letter').replaceWith(img);
-          img.src = `https://icons.duckduckgo.com/ip3/${host}.ico`;
-        }
-        a.querySelector('.x-btn').onclick = e => { e.preventDefault(); e.stopPropagation(); links.splice(i, 1); saveLinks(); };
-        box.appendChild(a);
+        const name = l.name || host, wrap = document.createElement('div'), a = document.createElement('a'), x = document.createElement('button');
+        wrap.className = 'link-wrap'; a.className = 'link'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener';
+        a.innerHTML = '<span class="letter" aria-hidden="true"></span><span class="n"></span>';
+        a.querySelector('.letter').textContent = ([...name][0] || '?').toUpperCase();
+        a.querySelector('.letter').style.background = `hsl(${hue(host + name)} 58% 44%)`;
+        a.querySelector('.n').textContent = name;
+        x.className = 'x-btn'; x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', `Remove ${name}`);
+        x.onclick = () => { const back = takeOut(links, y => y === l); saveLinks(); offerUndo(`Removed ${short(name)}`, () => { back(); saveLinks(); }); };
+        wrap.append(a, x); box.appendChild(wrap);
       });
     }
     function saveLinks() { store.set('links', links); renderLinks(); }
@@ -752,14 +962,16 @@
       e.preventDefault();
       let url = $('link-url').value.trim(); if (!url) return;
       if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-      try { new URL(url); } catch (err) { $('link-url').focus(); return; }
+      let host = ''; try { host = new URL(url).hostname; } catch (err) {}
+      if (!/^(localhost|[^\s%]+\.[^\s%.]+|\[.+\])$/.test(host)) { SiteJump.toast('That doesn\'t look like a web address. Try one like example.com'); $('link-url').focus(); return; }
       let name = $('link-name').value.trim();
       if (!name) { const h = new URL(url).hostname.replace(/^www\./, ''); name = h.split('.')[0]; name = name[0].toUpperCase() + name.slice(1); }
       links.push({ name, url }); $('link-name').value = $('link-url').value = ''; saveLinks();
     });
 
     // ================= Countdowns =================
-    let cds = store.get('countdowns', []);
+    const loadCds = () => store.get('countdowns', []).filter(c => c && typeof c.name === 'string' && /^[1-9]\d{3,}-\d\d-\d\d$/.test(c.date));
+    let cds = loadCds();
     function daysUntil(dateStr) {
       const [y, m, d] = dateStr.split('-').map(Number);
       const target = new Date(y, m - 1, d), today = new Date(); today.setHours(0, 0, 0, 0);
@@ -779,7 +991,8 @@
           <div class="when">${new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div></div>
           <button class="x-btn" aria-label="Delete">✕</button>`;
         li.querySelector('.t').textContent = c.name;
-        li.querySelector('.x-btn').onclick = () => { cds.splice(c.i, 1); saveCds(); };
+        li.querySelector('.x-btn').setAttribute('aria-label', `Delete “${c.name}”`);
+        li.querySelector('.x-btn').onclick = () => { const back = takeOut(cds, (y => x => x === y)(cds[c.i])); saveCds(); offerUndo(`Deleted “${short(c.name)}”`, () => { back(); saveCds(); }); };
         list.appendChild(li);
       }
     }
@@ -825,8 +1038,34 @@
 
     // ================= Start =================
     applyTheme(); applyAll(); syncControls();
-    renderTodos(); renderLinks(); renderCds(); renderThought();
+    renderTodos(); renderLinks(); renderCds(); renderThought(); drawWeek();
+    runTimer(savedTimer() || timerNow());
     loadWeather();
+
+    // ================= Close the gaps between cards of different heights =================
+    // The grid has thin rows, and every card takes as many as it needs
+    const GAP = 16, ROW = 4, fit = card => { card.style.gridRowEnd = card.hidden ? '' : `span ${Math.ceil((card.offsetHeight + GAP) / ROW)}`; };
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(all => all.forEach(x => fit(x.target)));
+      $('grid').classList.add('packed'); $('grid').querySelectorAll('.card').forEach(c => ro.observe(c));
+    }
+
+    // ================= Several tabs open =================
+    // What you change in one tab shows up in the others straight away, so they never overwrite each other
+    addEventListener('storage', e => {
+      if (e.key === null || e.key === 'theme') applyTheme();
+      const k = e.key && e.key.startsWith('dash-') ? e.key.slice(5) : e.key === null ? 'all' : '';
+      if (!k) return;
+      const all = k === 'all', editing = document.querySelector('.todo .edit, .todo li.drag');
+      if ((all || k === 'todos') && !editing) { todos = loadTodos(); renderTodos(); }
+      if (all || k === 'links') { links = loadLinks(); renderLinks(); }
+      if (all || k === 'countdowns') { cds = loadCds(); renderCds(); }
+      if ((all || k === 'notes') && !notesTimer) { const n = store.get('notes', ''); if ($('notes').value !== n) $('notes').value = n; }
+      if (all || k === 'focus-log' || k === 'sessions') { focusLog = store.get('focus-log', {}); sessions = store.get('sessions', { date: '', count: 0 }); drawWeek(); drawTimer(); }
+      if (all || k === 'timer') { const t = savedTimer(); if (t) runTimer(t); }
+      if (all || k === 'settings') { S = loadS(); applyAll(); syncControls(); }
+      if (all || k === 'place' || k === 'weather') { place = store.get('place', null); wx = store.get('weather', null); renderWeather(); }
+    });
   </script>
 </body>
 </html>

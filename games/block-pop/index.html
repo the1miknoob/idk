@@ -2,16 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Block Pop · Mikaeel</title>
   <meta name="description" content="Drag blocks onto the board and clear rows and columns">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../fonts/fonts.css">
   <link rel="stylesheet" href="../shared.css">
   <style>
-    :root { --cell: min(calc((100vw - 48px) / 8), 50px); --board-bg: #1f2340; --empty: #2b3057; }
+    :root { --cell: min((100vw - 48px) / 8, 50px, max(24px, (100dvh - 292px) / 10.9)); --board-bg: #1f2340; --empty: #2b3057; }
     .game { display: flex; flex-direction: column; align-items: center; gap: 18px; user-select: none; -webkit-user-select: none; }
     .stage { border-radius: 16px; }
     .board {
@@ -49,6 +48,9 @@
     }
     .pop-text.combo { font-size: 32px; color: #ffd23f; }
     @keyframes rise { from { opacity: 0; transform: translate(-50%, -30%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } to { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
+    .cell.bad { box-shadow: inset 0 0 0 3px #ff5c5c; }
+    .slot.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+    @media (orientation: landscape) and (max-height: 520px) { :root { --cell: max(24px, (100dvh - 130px) / 8); } .tray { width: 100%; } .slot { height: calc(var(--cell) * 2.4); } }
     .combo-bar { height: 22px; font-weight: 700; color: var(--warn); }
   </style>
   <meta name="theme-color" content="#5b6cff">
@@ -61,7 +63,7 @@
   <script src="../../site.js" defer></script>
 </head>
 <body>
-  <div class="wrap">
+  <main class="wrap">
     <nav class="g-nav">
       <a href="../">← All games</a>
       <div class="right">
@@ -78,8 +80,8 @@
     </div>
 
     <div class="game">
-      <div class="stage" id="stage">
-        <div class="board" id="board" aria-label="Game board"></div>
+      <div class="stage" id="stage" role="application" tabindex="0" aria-label="Block Pop board. Press 1, 2 or 3 to pick a piece, move it with the arrow keys, and press Enter to place it.">
+        <div class="board" id="board" aria-hidden="true"></div>
         <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
       </div>
       <div class="combo-bar" id="combo-bar"></div>
@@ -87,9 +89,9 @@
       <div class="row">
         <button class="btn" id="restart">↻ New game</button>
       </div>
-      <p class="help">Drag the pieces onto the board. Fill a whole row or column to clear it. Clear lines back to back for combos!</p>
+      <p class="help">Drag the pieces onto the board<span class="keys"> (or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>, the arrow keys and <kbd>Enter</kbd>)</span>. Fill a whole row or column to clear it. Clear lines back to back for combos!</p>
     </div>
-  </div>
+  </main>
   <div class="pops" id="pops"></div>
 
   <script src="../shared.js"></script>
@@ -117,7 +119,7 @@
     ];
     const size = s => [Math.max(...s.map(p => p[0])) + 1, Math.max(...s.map(p => p[1])) + 1];
 
-    let board, tray, score, combo, over;
+    let board, tray, score, combo, over, was = 0;   // was = the record before this game
     const cells = [];
 
     // ---------- Build board ----------
@@ -144,6 +146,8 @@
     }
 
     function newGame() {
+      if (drag) { drag.el.remove(); drag = null; }
+      was = GS.best('blockpop') || 0;
       board = Array(N * N).fill(null);
       score = 0; combo = 0; over = false;
       newTray();
@@ -152,7 +156,7 @@
       renderAll(); save();
     }
 
-    function save() { GS.store.set('blockpop-state', { board, tray, score, combo, over }); }
+    function save() { GS.store.set('blockpop-state', { board, tray, score, combo, over, was }); }
 
     // ---------- Rendering ----------
     function renderBoard(ghost = null, clearLines = null) {
@@ -195,7 +199,8 @@
     // ---------- Drag & drop ----------
     let drag = null;
     $('tray').addEventListener('pointerdown', e => {
-      const slot = e.target.closest('.slot'); if (!slot || over) return;
+      const slot = e.target.closest('.slot'); if (!slot || over || drag) return;   // (one piece at a time: a second finger is ignored)
+      hold = null;
       const i = +slot.dataset.i, piece = tray[i]; if (!piece) return;
       e.preventDefault();
       const cs = cellSize();
@@ -207,15 +212,15 @@
       el.style.gridTemplateRows = `repeat(${h}, ${cs}px)`;
       document.body.appendChild(el);
       const touch = e.pointerType !== 'mouse';
-      drag = { i, piece, el, w: w * cs + (w - 1) * 3, h: h * cs + (h - 1) * 3, lift: touch ? 70 : 0, target: null, slot };
+      drag = { id: e.pointerId, i, piece, el, w: w * cs + (w - 1) * 3, h: h * cs + (h - 1) * 3, lift: touch ? 70 : 0, target: null, slot };
       slot.style.visibility = 'hidden';
       slot.setPointerCapture(e.pointerId);
       moveDrag(e.clientX, e.clientY);
       GS.sfx('click');
     });
-    $('tray').addEventListener('pointermove', e => { if (drag) moveDrag(e.clientX, e.clientY); });
-    $('tray').addEventListener('pointerup', endDrag);
-    $('tray').addEventListener('pointercancel', endDrag);
+    addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) moveDrag(e.clientX, e.clientY); });
+    addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) endDrag(); });
+    addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) { drag.target = null; endDrag(); } });
 
     function moveDrag(x, y) {
       const d = drag;
@@ -242,6 +247,38 @@
       setTimeout(() => d.el.remove(), 200);
       renderBoard();
     }
+
+    // ---------- Playing with the keyboard: 1, 2 or 3 picks a piece, the arrows move it, Enter places it, Escape puts it back ----------
+    let hold = null;   // { i, r, c }
+    function showHold(quiet) {
+      document.querySelectorAll('.slot').forEach((s, i) => s.classList.toggle('picked', !!hold && hold.i === i));
+      if (!hold) return renderBoard();
+      const { shape, color } = tray[hold.i], ok = canPlace(shape, hold.r, hold.c), idx = shape.map(([dr, dc]) => (hold.r + dr) * N + hold.c + dc);
+      renderBoard(ok ? { cells: idx, color } : null, ok ? linesToClear(idx).cells : null);
+      if (!ok) idx.forEach(i => cells[i].classList.add('bad'));
+      if (!quiet) GS.say(`Row ${hold.r + 1}, column ${hold.c + 1}, ${ok ? 'fits' : 'does not fit'}`);
+    }
+    addEventListener('keydown', e => {
+      if (over || drag || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.sj-back.open') || (e.target.closest && e.target.closest('button, a'))) return;
+      const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+      if (/^[123]$/.test(e.key)) {
+        const i = +e.key - 1; if (!tray[i]) return GS.sfx('error');
+        const [h, w] = size(tray[i].shape);
+        let r = Math.floor((N - h) / 2), c = Math.floor((N - w) / 2), near = null;
+        for (let y = 0; y <= N - h; y++) for (let x = 0; x <= N - w; x++) if (canPlace(tray[i].shape, y, x) && (!near || Math.hypot(y - r, x - c) < Math.hypot(near[0] - r, near[1] - c))) near = [y, x];
+        if (near) [r, c] = near;   // start on a spot where it fits
+        hold = { i, r, c }; GS.sfx('click'); showHold(true);
+        GS.say(`Piece ${i + 1}, ${h} high and ${w} wide, ${tray[i].shape.length} blocks. ${near ? `It fits at row ${r + 1}, column ${c + 1}` : 'It does not fit anywhere right now'}.`);
+      } else if (hold && step) {
+        e.preventDefault(); const [h, w] = size(tray[hold.i].shape);
+        hold.r = Math.max(0, Math.min(N - h, hold.r + step[0])); hold.c = Math.max(0, Math.min(N - w, hold.c + step[1])); showHold();
+      } else if (hold && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault(); const k = hold;
+        if (!canPlace(tray[k.i].shape, k.r, k.c)) { GS.sfx('error'); return GS.say('It does not fit there'); }
+        hold = null; const was = score; place(k.i, k.r, k.c);
+        setTimeout(() => { if (!over) GS.say(`Placed. ${score - was} points, score ${score}. Pieces left: ${tray.map((p, i) => p ? i + 1 : 0).filter(Boolean).join(', ')}`); }, 450);
+      } else if (hold && e.key === 'Escape') { hold = null; showHold(); }
+    });
 
     function linesToClear(extra = []) {
       const filled = i => board[i] || extra.includes(i);
@@ -286,6 +323,7 @@
 
     function afterMove() {
       if (tray.every(p => !p)) newTray();
+      GS.best('blockpop', score);   // (a record, a goal or a trophy counts right away, even if you never finish this game)
       renderAll();
       if (tray.filter(Boolean).every(p => !fitsAnywhere(p.shape))) gameOver();
       save();
@@ -299,26 +337,27 @@
       setTimeout(() => el.remove(), 1000);
     }
 
+    GS.shareText = () => over ? `🧩 I scored ${score.toLocaleString('en')} in Block Pop. Can you beat it?` : null;
     function gameOver() {
       over = true;
-      const res = GS.best('blockpop', score);
+      const isNew = was > 0 && score > was, best = GS.best('blockpop', score).best;
       GS.sfx('lose');
-      if (res.isNew) GS.confetti();
+      if (isNew) GS.confetti();
       $('card').innerHTML = `<h2>No more room!</h2><p>None of your pieces fit.</p><div class="big">${score}</div>
-        ${res.isNew ? '<div class="new-best">🏆 New best!</div>' : `<p>Best: ${res.best}</p>`}
-        <div class="row" style="margin-top:14px"><button class="btn primary" id="again">Play again</button></div>`;
+        ${isNew ? '<div class="new-best">🏆 New best!</div>' : `<p>Best: ${best}</p>`}
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="again">Play again</button><button class="btn" id="look">Look at the board</button></div>`;
       $('overlay').classList.add('show');
-      $('again').onclick = newGame;
+      $('again').onclick = newGame; $('look').onclick = () => $('overlay').classList.remove('show');
       renderAll();
     }
 
     $('restart').addEventListener('click', () => { if (over || score === 0 || confirm('Start a new game?')) newGame(); });
-    addEventListener('resize', renderTray);
+    addEventListener('resize', () => { if (drag) { drag.target = null; endDrag(); } renderTray(); });
 
     // Resume a saved game
     const saved = GS.store.get('blockpop-state', null);
     if (saved && saved.board && saved.board.length === N * N && !saved.over) {
-      ({ board, tray, score, combo } = saved); over = false;
+      ({ board, tray, score, combo } = saved); over = false; was = Number.isFinite(saved.was) ? saved.was : GS.best('blockpop') || 0;
       renderAll();
       if (tray.filter(Boolean).every(p => !fitsAnywhere(p.shape))) gameOver();
     } else newGame();
