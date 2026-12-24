@@ -117,7 +117,10 @@
   let toastTimer;
   function toast(msg, ms = 1600) {
     let el = document.querySelector('.toast');
-    if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); }
+    const box = document.querySelector('dialog[open]') || document.body;   // (an open dialog covers everything outside it, so the message goes in there until it closes)
+    if (el.parentNode !== box) box.appendChild(el);
+    if (box !== document.body) box.addEventListener('close', () => { if (el.parentNode === box) document.body.appendChild(el); }, { once: true });
     el.textContent = msg; el.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms);
   }

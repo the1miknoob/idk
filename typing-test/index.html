@@ -96,7 +96,7 @@
       <div class="res-grid">
         <div><small>Test</small><b id="r-type"></b></div>
         <div><small>Raw wpm</small><b id="r-raw"></b></div>
-        <div><small>Characters</small><b id="r-chars" title="correct / wrong / extra / missed"></b></div>
+        <div><small>Characters</small><b id="r-chars"></b><small>right / wrong / extra / missed</small></div>
         <div><small>Consistency</small><b id="r-cons"></b></div>
         <div><small>Time</small><b id="r-time"></b></div>
       </div>
@@ -206,6 +206,11 @@
     // ---------- Typing ----------
     function focus() { $('input').focus({ preventScroll: true }); $('focus-hint').hidden = true; $('words').classList.remove('blur'); }
     $('typebox').addEventListener('click', focus);
+    if (window.visualViewport) visualViewport.addEventListener('resize', () => {   // the phone's keyboard opened: keep the words above it
+      if (document.activeElement !== $('input')) return;
+      const r = $('typebox').getBoundingClientRect(), v = visualViewport;
+      if (r.top < v.offsetTop || Math.min(r.bottom, r.top + 110) > v.offsetTop + v.height) $('typebox').scrollIntoView({ block: 'start' });
+    });
     $('input').addEventListener('blur', () => { if (!finished) setTimeout(() => { if (document.activeElement !== $('input')) { $('focus-hint').hidden = false; $('words').classList.add('blur'); } }, 150); });
 
     $('input').addEventListener('keydown', e => {

@@ -117,6 +117,8 @@
     .btn.bad { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); border-color: color-mix(in srgb, var(--bad) 40%, var(--border)); }
     .btn.good { background: color-mix(in srgb, var(--good) 16%, var(--surface)); border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
     .count { text-align: center; color: var(--muted); margin-top: 10px; font-size: 14px; }
+    @media (hover: none) { .keys, .next kbd { display: none; } }   /* (no keyboard hints on a phone) */
+    .rv-card[data-rv] { cursor: pointer; }
 
     /* quiz, write, practice */
     .qbox { max-width: 640px; margin: 0 auto; }
@@ -170,6 +172,13 @@
       .s-head img { width: 64px; height: 64px; }
       .search .btn { padding: 0 14px; }
       .flip .in { min-height: 230px; }
+      .cardnav { flex-wrap: nowrap; gap: 8px; } .cardnav .btn { padding-inline: 12px; font-size: 15px; white-space: nowrap; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {   /* a phone on its side: less title, more card */
+      .s-head { margin: 0 0 4px; } .s-head img, .s-head #s-desc, .others { display: none; } .s-head h1 { font-size: 20px; }
+      .s-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; } .s-meta { margin: 0; }
+      .tabs { margin: 6px -16px 6px; } .deckbar + .bar, .deckbar + .bar + .count { display: none; }
+      .flip .in { min-height: 170px; } .rv-card { min-height: 150px; padding: 26px 18px 16px; }
     }
     @media print {
       .g-nav, .tabs, .tools, .others, .credit, .s-meta, #home, textarea.mine, .toast { display: none !important; }

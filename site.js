@@ -4,7 +4,7 @@
   'use strict';
   const ROOT = new URL('./', document.currentScript.src).href;   // the site's home folder, wherever this page is
 
-  // ✏️ EDIT: every page you can jump to: [emoji, name, address, search words, kind ('app' or 'game'), icon color, a line about it]
+  // ✏️ EDIT: every page you can jump to: [emoji, name, address, search words, kind ('app' or 'game'; 'home' = not an app), icon color, a line about it]
   const PAGES = [
     ['🏠', 'Home', '', 'start main about projects', 'home', '#5b5bd6', 'Back to the start'],
     ['🎵', 'Music Player', 'music-player/', 'songs audio play skins stickers', 'app', '#e0457b', 'Your songs, with skins, visualizers and stickers'],
@@ -27,9 +27,10 @@
     ['⚡', 'Reaction Lab', 'games/reaction-lab/', 'reaction time aim memory', 'game', '#ea580c', 'Test your reactions, aim and memory'],
     ['♟️', 'Chess', 'games/chess/', 'board strategy analysis puzzle puzzles checkmate mate pgn fen', 'game', '#78716c', 'Play the computer or a friend'],
     ['⚔️', 'Modified Chess', 'games/modified-chess/', 'chess vs tanks aircraft planes helicopter drones bomber kaiju monster boss artillery howitzer sniper mortar night raid special forces dark engineers mines minefield trenches barbed wire flamethrower ww1 drones swarm jammer electronic warfare paratroopers airborne parachute mountains alpine avalanche snow rocks gas hazmat cbrn chemical navy ships battleship submarine carrier beach landing marines air defense missiles radar helicopters guerrillas jungle tunnels ambush spies double agents swarm bugs aliens infection robots ai core laser ufo saucer tripod castling castle en passant promotion check war army battle strategy shoot military modes', 'game', '#6e2229', 'Chess in 19 battle modes: tanks, aircraft, a Kaiju, the navy, spies, robots, aliens and more'],
-    ['⌨️', 'Typing Test', 'typing-test/', 'wpm speed keyboard', 'app', '#d97706', 'How fast can you type?'],
+    ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#d97706', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#dc2626', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#22a35a', 'Can\'t decide? Let the wheel pick'],
+    ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5b5bd6', 'What\'s saved here: back it up or delete it'],
   ];
 
   // ---------- Settings (changed on the home screen: ⚙️ Customize) ----------
@@ -120,6 +121,7 @@
     if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'site-toast'; toastEl.setAttribute('role', 'status'); }
     const box = document.querySelector('dialog[open]') || document.body;   // (an open dialog covers everything outside it)
     if (toastEl.parentNode !== box) box.appendChild(toastEl);
+    if (box !== document.body) box.addEventListener('close', () => { if (toastEl.parentNode === box) document.body.appendChild(toastEl); }, { once: true });   // (and stays when that dialog closes)
     const hide = () => { toastEl.classList.remove('show'); clearTimeout(toastT); };
     toastEl.textContent = msg; toastEl.classList.toggle('has-btn', !!button);
     if (button) {
@@ -172,6 +174,10 @@
       location.reload(); }],
     ['🧘', 'Calm mode on or off', 'calm animations motion still reduce snow', 'Turns off animations on every page', () => {
       const s = settings(); s.calm = !s.calm; saveSettings(s); applyCalm(s.calm); christmas(s); dispatchEvent(new Event('site-settings')); toast(s.calm ? '🧘 Calm mode is on' : 'Calm mode is off'); close(); }],
+    ['🎄', 'Christmas theme on or off', 'christmas xmas snow snowflakes festive holiday winter', 'For the whole site', () => {
+      const s = settings(), on = s.xmas === 'on' || (s.xmas === 'auto' && new Date().getMonth() === 11); s.xmas = on ? 'off' : 'on';
+      saveSettings(s); christmas(s); dispatchEvent(new Event('site-settings')); toast(on ? 'Christmas theme is off' : '🎄 Christmas theme is on'); close(); }],
+    ['🎨', 'Customize the home screen', 'customize settings accent color colour font wallpaper background name icons options preferences', 'Colors, font, background and more', () => { close(); location.href = ROOT + '#customize'; }],
   ];
   // A little calculator: + - * / ^ % and brackets. Gives null when it isn't a sum.
   function sum(text) {
@@ -268,7 +274,7 @@
     mark();
   }
   function open() { if (!box) build(); if (box.classList.contains('open')) return; opener = document.activeElement; box.classList.toggle('dark', darkNow()); box.classList.add('open'); input.value = ''; sel = 0; render(); input.focus(); }
-  function close() { if (!box || !box.classList.contains('open')) return; box.classList.remove('open'); if (opener && opener.focus) opener.focus({ preventScroll: true }); }
+  function close() { if (!box || !box.classList.contains('open')) return; box.classList.remove('open'); input.blur(); if (opener && opener.focus) opener.focus({ preventScroll: true }); }
   addEventListener('keydown', e => {
     const a = document.activeElement, typing = !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }

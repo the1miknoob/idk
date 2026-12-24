@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Armor Pen Sim · Mikaeel</title>
+  <title>Tank Armor Sim · Mikaeel</title>
   <meta name="description" content="A particle physics sandbox: fire bullets, shells, darts, rockets and missiles at armor or at whole tanks made of particles, watch them get torn apart, and build your own vehicles. Plus a calculator and a target range.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
   <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
@@ -250,7 +250,7 @@
     }
   </style>
   <meta name="theme-color" content="#0d1013">
-  <meta property="og:title" content="Armor Pen Sim · Mikaeel">
+  <meta property="og:title" content="Tank Armor Sim · Mikaeel">
   <meta property="og:description" content="Fire shells at armor and see what happens: angles, ricochets, shaped charges, spaced armor and reactive tiles.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://the1miknoob.github.io/idk/icon-512.png">
@@ -1752,5 +1752,18 @@
   setMode(['sandbox', 'lab', 'range', 'learn'].includes(S.mode) ? S.mode : 'sandbox');
   </script>
   <script src="sandbox.js"></script>
+  <script>
+    // For the keyboard and screen readers: say which button in a row is the chosen one, and don't lose your place while a shot runs
+    (function () {
+      const rows = () => document.querySelectorAll('.seg button, #modes button').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
+      ['click', 'change', 'keyup'].forEach(ev => document.addEventListener(ev, () => setTimeout(rows, 0))); rows();
+      const fire = document.getElementById('sb-fire'), skip = document.getElementById('sb-skip'); let byKey = false;
+      document.addEventListener('click', e => { if (fire.contains(e.target)) byKey = e.detail === 0; }, true);
+      new MutationObserver(() => {   // (Fire switches off during the shot: go to Skip, and come back when it's over)
+        const a = document.activeElement; if (!byKey || ![document.body, fire, skip].includes(a)) return;
+        (fire.disabled ? skip : fire).focus({ preventScroll: true });
+      }).observe(fire, { attributes: true, attributeFilter: ['disabled'] });
+    })();
+  </script>
 </body>
 </html>

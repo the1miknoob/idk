@@ -195,7 +195,7 @@
     <div class="kinds" id="home-kinds">
       <button type="button" data-kind="images">Images</button><button type="button" data-kind="videos">Videos</button><button type="button" data-kind="news">News</button>
     </div>
-    <p class="tag">Mikaeel's own search engine. It asks DuckDuckGo, Bing and Mojeek at the same time through an encrypted proxy and ranks what they find in one list.</p>
+    <p class="tag">Mikaeel's own search engine. It asks DuckDuckGo, Bing and Mojeek at the same time through an encrypted proxy and ranks what they find in one list.<br><small>The proxy servers are free ones run by other people, and suggestions use them while you type. Don't search for anything private.</small></p>
   </section>
   <button class="icon-btn home-set" id="home-set" type="button" aria-label="Search settings" title="Search settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
 
@@ -232,6 +232,9 @@
     <h3>Search settings</h3>
     <label>Safe search</label>
     <div class="seg" data-pref="safe"><button type="button" data-v="strict">Strict</button><button type="button" data-v="moderate">Moderate</button><button type="button" data-v="off">Off</button></div>
+    <label>Suggestions while you type</label>
+    <div class="seg" data-pref="sugg"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div>
+    <p>Off means nothing is sent until you press Search.</p>
     <div id="open-set">
       <label>Open results</label>
       <div class="seg" data-pref="open"><button type="button" data-v="browser">In the Browser</button><button type="button" data-v="direct">Directly</button></div>

@@ -47,7 +47,9 @@
     nav { display: flex; align-items: center; justify-content: space-between; height: 56px; }
     nav a { color: var(--muted); font-size: 15px; }
     nav a:hover { color: var(--text); }
-    body.has-bg nav a { color: var(--text); text-shadow: 0 1px 8px color-mix(in srgb, var(--bg) 70%, transparent); }
+    /* words right on the background: white on a dark one, dark on a light one, whatever the theme */
+    body.on-dark { --on-bg: #fff; --on-bg-glow: rgba(0, 0, 0, .55); } body.on-light { --on-bg: #16161a; --on-bg-glow: rgba(255, 255, 255, .55); }
+    body.has-bg nav a { color: var(--on-bg); text-shadow: 0 1px 8px var(--on-bg-glow); }
     .nav-btns { display: flex; gap: 8px; }
     .square-btn {
       background: color-mix(in srgb, var(--surface) var(--card-alpha), transparent); border: 1px solid var(--border);
@@ -57,8 +59,8 @@
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* Hero: clock & greeting */
     .hero { padding: 28px 4px 24px; }
-    body.has-bg .hero { text-shadow: 0 2px 16px color-mix(in srgb, var(--bg) 60%, transparent); }
-    body.has-bg .date, body.has-bg .clock .sec, body.has-bg .clock .ampm { color: var(--text); opacity: .8; }
+    body.has-bg .hero { color: var(--on-bg); text-shadow: 0 2px 16px var(--on-bg-glow); }
+    body.has-bg .date, body.has-bg .clock .sec, body.has-bg .clock .ampm, body.has-bg .greeting b { color: var(--on-bg); }
     .clock { font-size: clamp(56px, 12vw, 112px); font-weight: 700; line-height: 1; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
     .clock .sec { font-size: .4em; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
     .clock .ampm { font-size: .3em; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
@@ -130,6 +132,12 @@
     .todo li.drag { background: var(--accent-soft); border-radius: 10px; }
     .todo li.drag .grip { cursor: grabbing; }
     .todo li.done .t { text-decoration: line-through; color: var(--muted); }
+    .todo .when-due { position: relative; flex: none; display: inline-grid; place-items: center; min-width: 30px; min-height: 28px; margin: -3px 0; padding: 0 8px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; color: var(--muted); }
+    .todo .when-due.set { background: var(--surface-2); } .todo .when-due.soon { background: var(--accent-soft); color: var(--accent); }
+    .todo .when-due.late { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: color-mix(in srgb, var(--danger) 75%, var(--text)); }
+    .todo li.done .when-due { background: none; color: var(--muted); font-weight: 400; }
+    .todo .when-due:not(.set) { opacity: .55; } .todo .when-due:hover, .todo .when-due:focus-within { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
+    .todo .when-due input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
     .todo ul { margin-top: 8px; max-height: 320px; overflow: auto; }
     .progress { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 10px; }
     .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
@@ -347,7 +355,7 @@
       <div class="srow"><div class="label">Background</div><div class="bg-grid" id="bg-grid"></div>
         <div class="row-form" style="margin-top:10px"><button class="btn ghost" id="bg-upload">🖼️ Use my own picture</button><input type="file" id="bg-file" accept="image/*" hidden></div></div>
       <div class="srow"><label for="s-bgDim">Darken background <span class="val" id="v-bgDim"></span></label><input type="range" id="s-bgDim" data-setting="bgDim" min="0" max="80"></div>
-      <div class="srow"><label for="s-cardAlpha">Card see-through <span class="val" id="v-cardAlpha"></span></label><input type="range" id="s-cardAlpha" data-setting="cardAlpha" min="0" max="100"></div>
+      <div class="srow"><label for="s-cardAlpha">Card see-through <span class="val" id="v-cardAlpha"></span></label><input type="range" id="s-cardAlpha" data-setting="cardAlpha" data-flip min="0" max="100"></div>
       <div class="srow"><label for="s-radius">Corner roundness <span class="val" id="v-radius"></span></label><input type="range" id="s-radius" data-setting="radius" min="0" max="32"></div>
       <div class="srow"><div class="label">Clock</div>
         <div class="seg" data-seg="clock24"><button data-v="false">12-hour</button><button data-v="true">24-hour</button></div>
@@ -426,6 +434,38 @@
       const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
       $('theme-toggle').textContent = dark ? '☀️' : '🌙';
       document.querySelectorAll('[data-seg="theme"] button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+      if (S) readable();
+    }
+    // Keeps everything readable on a background: picks white or dark words for the top of the page, and stops the cards
+    // from getting so see-through that the small grey words in them disappear
+    let photoLight = null, solid = 100;   // (how light your own picture is · how solid the cards really are)
+    const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+    const lumOf = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+    const contrast = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    function readable() {
+      const bg = BACKGROUNDS[S.bg] ? S.bg : 'none', css = getComputedStyle(root), dim = 1 - S.bgDim / 100;
+      solid = S.cardAlpha;
+      let behind = null;
+      if (bg === 'image') { if (photoLight) behind = photoLight; else measurePhoto(); }
+      else if (bg !== 'none') { const all = BACKGROUNDS[bg][1].match(/#[\da-f]{6}/gi).map(rgb); behind = [0, 1, 2].map(i => all.reduce((s, c) => s + c[i], 0) / all.length); }
+      else behind = rgb(css.getPropertyValue('--bg').trim());
+      if (behind) {
+        behind = behind.map(v => v * (bg === 'none' ? 1 : dim));
+        const light = lumOf(behind) > .2, surface = rgb(css.getPropertyValue('--surface').trim()), muted = lumOf(rgb(css.getPropertyValue('--muted').trim()));
+        document.body.classList.toggle('on-light', light); document.body.classList.toggle('on-dark', !light);
+        while (solid < 100 && contrast(muted, lumOf(surface.map((v, i) => (v * solid + behind[i] * (100 - solid)) / 100))) < 3.6) solid++;
+      }
+      root.style.setProperty('--card-alpha', solid + '%');
+    }
+    function measurePhoto() {
+      if (!bgImage) return;
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = c.height = 12; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 12, 12);
+        const d = x.getImageData(0, 0, 12, 12).data, sum = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) sum[j] += d[i + j];
+        photoLight = sum.map(v => v / 144); readable(); syncControls();
+      };
+      img.src = bgImage;
     }
     function setTheme(t) { try { t === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', t); } catch (e) {} applyTheme(); }
     $('theme-toggle').addEventListener('click', () => {
@@ -443,12 +483,12 @@
       loadFont(S.font);
       root.style.setProperty('--font', `"${S.font}"`);
       root.style.setProperty('--radius', S.radius + 'px');
-      root.style.setProperty('--card-alpha', S.cardAlpha + '%');
       const bg = BACKGROUNDS[S.bg] ? S.bg : 'none';
       $('bg').style.background = bg === 'image' ? (bgImage ? `center / cover no-repeat url("${bgImage}")` : '') : BACKGROUNDS[bg][1];
       $('bg-dim').style.opacity = bg === 'none' ? 0 : S.bgDim / 100;
       document.body.classList.toggle('has-bg', bg !== 'none');
       document.body.classList.toggle('glass', S.cardAlpha < 100);
+      readable();
       // widget order & visibility
       const grid = $('grid');
       for (const k of S.order) {
@@ -464,7 +504,7 @@
     function syncControls() {
       document.querySelectorAll('[data-setting]').forEach(el => {
         const k = el.dataset.setting;
-        if (el.type === 'checkbox') el.checked = !!S[k]; else if (document.activeElement !== el) el.value = S[k];
+        if (el.type === 'checkbox') el.checked = !!S[k]; else if (document.activeElement !== el) el.value = 'flip' in el.dataset ? 100 - S[k] : S[k];
       });
       document.querySelectorAll('[data-seg]').forEach(seg => {
         if (seg.dataset.seg === 'theme') return;
@@ -473,7 +513,7 @@
       document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', (s.dataset.c || null) === S.accent));
       document.querySelectorAll('.bg-opt').forEach(o => o.classList.toggle('on', o.dataset.bg === S.bg));
       $('v-bgDim').textContent = S.bgDim + '%';
-      $('v-cardAlpha').textContent = (100 - S.cardAlpha) + '%';
+      $('v-cardAlpha').textContent = (100 - S.cardAlpha) + '%' + (solid > S.cardAlpha ? ` (stops at ${100 - solid}% so you can still read them)` : '');
       $('v-radius').textContent = S.radius + 'px';
       $('widget-list').innerHTML = S.order.map((k, i) => `<li><input type="checkbox" data-w="${k}" ${S.hidden.includes(k) ? '' : 'checked'} aria-label="Show ${WIDGETS[k]}">
         <span class="wname">${WIDGETS[k]}</span>
@@ -510,7 +550,7 @@
         const scale = Math.min(1, 1920 / Math.max(img.width, img.height));
         const c = document.createElement('canvas'); c.width = img.width * scale; c.height = img.height * scale;
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        bgImage = c.toDataURL('image/jpeg', 0.82);
+        bgImage = c.toDataURL('image/jpeg', 0.82); photoLight = null;
         store.set('bg-image', bgImage);
         URL.revokeObjectURL(img.src);
         if (!S.bgDim) S.bgDim = 25; if (S.cardAlpha === 100) S.cardAlpha = 80;
@@ -526,6 +566,7 @@
         return;
       }
       let v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+      if ('flip' in el.dataset) v = 100 - v;   // (shown as how see-through, saved as how solid)
       if (el.type === 'number') { v = Math.round(+el.value); if (!(v >= +el.min && v <= +el.max)) return; }
       set(k, v);
     }));
@@ -674,8 +715,15 @@
     }
 
     // ================= To-do =================
-    const loadTodos = () => store.get('todos', []).filter(t => t && typeof t.text === 'string').map(t => ({ text: t.text, done: !!t.done }));
+    const isDay = d => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d);
+    const loadTodos = () => store.get('todos', []).filter(t => t && typeof t.text === 'string').map(t => ({ text: t.text, done: !!t.done, ...(isDay(t.due) ? { due: t.due } : {}) }));
     let todos = loadTodos();
+    function dueText(t) {   // → what the little date button says, and its color
+      if (!t.due) return ['📅', ''];
+      const n = daysUntil(t.due), [y, m, d] = t.due.split('-').map(Number), day = new Date(y, m - 1, d);
+      const say = n < -1 ? `${-n} days late` : n === -1 ? 'Yesterday' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 7 ? day.toLocaleDateString(undefined, { weekday: 'long' }) : day.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+      return [say, n < 0 && !t.done ? 'set late' : n < 2 && !t.done ? 'set soon' : 'set'];
+    }
     function renderTodos() {
       const list = $('todo-list');
       list.innerHTML = '';
@@ -684,13 +732,18 @@
         const li = document.createElement('li');
         if (t.done) li.className = 'done';
         li.dataset.i = i;
-        li.innerHTML = `<button class="grip" type="button" title="Drag to move (or use the ↑ ↓ keys)">⠿</button><input type="checkbox" ${t.done ? 'checked' : ''}><span class="t" role="button" tabindex="0" title="Click to edit"></span><button class="x-btn" type="button">✕</button>`;
+        li.innerHTML = `<button class="grip" type="button" title="Drag to move (or use the ↑ ↓ keys)">⠿</button><input type="checkbox" ${t.done ? 'checked' : ''}><span class="t" role="button" tabindex="0" title="Click to edit"></span><label class="when-due" title="When is it due?"><span></span><input type="date" min="2000-01-01" max="2099-12-31"></label><button class="x-btn" type="button">✕</button>`;
         li.querySelector('.t').textContent = t.text;
         li.querySelector('.grip').setAttribute('aria-label', `Move “${t.text}”: use the up and down keys`);
         li.querySelector('input').setAttribute('aria-label', `Done: ${t.text}`);
         li.querySelector('.x-btn').setAttribute('aria-label', `Delete “${t.text}”`);
         li.querySelector('input').onchange = e => { t.done = e.target.checked; saveTodos(); focusTodo(i, 'input'); };
         li.querySelector('.x-btn').onclick = () => removeTodos(x => x === t, `Deleted “${short(t.text)}”`);
+        const chip = li.querySelector('.when-due'), date = chip.querySelector('input');
+        const showDue = () => { const [say, cls] = dueText(t); chip.firstChild.textContent = say; chip.className = 'when-due ' + cls; date.setAttribute('aria-label', `When “${t.text}” is due${t.due ? ': ' + say : ''}`); };
+        showDue(); date.value = t.due || '';
+        date.onclick = () => { try { date.showPicker(); } catch (e) {} };
+        date.onchange = () => { if (date.value && !isDay(date.value)) return; if (date.value) t.due = date.value; else delete t.due; store.set('todos', todos); showDue(); };   // (half-typed years don't count)
         const text = li.querySelector('.t');
         text.onclick = () => editTodo(li, t);
         text.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editTodo(li, t); } };
@@ -909,7 +962,8 @@
       e.preventDefault();
       let url = $('link-url').value.trim(); if (!url) return;
       if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-      try { new URL(url); } catch (err) { $('link-url').focus(); return; }
+      let host = ''; try { host = new URL(url).hostname; } catch (err) {}
+      if (!/^(localhost|[^\s%]+\.[^\s%.]+|\[.+\])$/.test(host)) { SiteJump.toast('That doesn\'t look like a web address. Try one like example.com'); $('link-url').focus(); return; }
       let name = $('link-name').value.trim();
       if (!name) { const h = new URL(url).hostname.replace(/^www\./, ''); name = h.split('.')[0]; name = name[0].toUpperCase() + name.slice(1); }
       links.push({ name, url }); $('link-name').value = $('link-url').value = ''; saveLinks();

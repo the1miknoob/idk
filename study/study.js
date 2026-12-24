@@ -66,13 +66,14 @@
   }
   // "word - meaning" lines (or word, tab, meaning: what Quizlet and spreadsheets give you) into cards
   function readList(text) {
-    const out = [];
+    const out = []; out.skipped = [];   // (skipped: the lines it couldn't use)
     for (const line of String(text).split(/\r?\n/)) {
-      const m = line.trim().match(/^(.+?)(?:\t+|\s+[-–—=]\s+|\s*[:;=]\s+|\s*[=;]\s*)(.+)$/); if (!m) continue;
-      const front = m[1].trim().slice(0, 200), back = m[2].trim().slice(0, 400);
-      if (front && back) out.push({ front, back });
+      if (!line.trim()) continue;
+      const m = line.trim().match(/^(.+?)(?:\t+|\s+[-–—=]\s+|\s*[:;=]\s+|\s*[=;]\s*)(.+)$/) || line.trim().match(/^([^,]+),\s*([^,]+)$/);
+      const front = m && m[1].trim().slice(0, 200), back = m && m[2].trim().slice(0, 400);
+      if (front && back && out.length < 300) out.push({ front, back }); else out.skipped.push(line.trim());
     }
-    return out.slice(0, 300);
+    return out;
   }
   let made = 0;
   const newCard = (front, back) => ({ id: `o:${Date.now().toString(36)}${(++made).toString(36)}`, front, back });
@@ -106,9 +107,9 @@
     const c = it.card, big = s => s.length < 60 ? 'big' : 'mid';
     el.innerHTML = `<div class="qbox"><div class="qtop"><span>🔁 Review · ${RV.i + 1} of ${RV.list.length}</span><button class="linkbtn" data-rv="out">Stop</button></div>
       <div class="bar" style="margin-bottom:16px"><i style="width:${100 * RV.i / RV.list.length}%"></i></div>
-      <div class="rv-card" aria-live="polite"><span class="tag">${esc(it.title)}</span><div class="${big(c.front)}">${esc(c.front)}</div>${RV.open ? `<hr><div class="${big(c.back)}">${esc(c.back)}</div>${c.more ? `<small>${esc(c.more)}</small>` : ''}` : ''}</div>
+      <div class="rv-card" aria-live="polite"${RV.open ? '' : ' data-rv="open"'}><span class="tag">${esc(it.title)}</span><div class="${big(c.front)}">${esc(c.front)}</div>${RV.open ? `<hr><div class="${big(c.back)}">${esc(c.back)}</div>${c.more ? `<small>${esc(c.more)}</small>` : ''}` : ''}</div>
       <div class="cardnav">${RV.open ? '<button class="btn bad" data-rv="no">✗ Forgot it</button><button class="btn good" data-rv="yes">✓ Knew it</button>' : '<button class="btn primary" data-rv="open">Show the answer</button>'}</div></div>`;
-    if (!first || matchMedia('(hover: hover)').matches) el.querySelector(RV.open ? '[data-rv="yes"]' : '[data-rv="open"]').focus();
+    if (!first || matchMedia('(hover: hover)').matches) el.querySelector(RV.open ? '[data-rv="yes"]' : 'button[data-rv="open"]').focus();
   }
   $('#review').addEventListener('click', e => {
     const b = e.target.closest('[data-rv]'); if (!b || !RV) return;
@@ -125,11 +126,13 @@
   function show(id) {
     for (const s of ['home', 'loading', 'msg', 'set', 'review']) $('#' + s).hidden = s !== id;
     stopSpeaking();
+    $('#credit').hidden = id === 'set' && !!cur && cur.set.lang === 'own';
     if (id === 'home') { document.title = 'Study Buddy · Mikaeel'; renderRecent(); }
   }
   function renderRecent() {
     const list = index(), due = dueCards().length;
     $('#recent-wrap').hidden = !list.length;
+    if (list.length) $('#home').append($('#examples')); else $('.own-line').before($('#examples'));   // (your own sets come before the ideas)
     $('#due').hidden = !due; $('#due-n').textContent = `${due} card${due === 1 ? '' : 's'} to review today`;
     $('#recent').innerHTML = list.map(x => {
       const p = progOf(x.key), k = Object.keys(p.known).length, pct = x.cards ? Math.round(100 * Math.min(k, x.cards) / x.cards) : 0;
@@ -237,7 +240,7 @@
     $('#s-title').textContent = set.title;
     $('#s-desc').textContent = set.description ? set.description.charAt(0).toUpperCase() + set.description.slice(1) : '';
     const img = $('#s-img'); img.hidden = !set.image; img.onerror = () => { img.hidden = true; }; if (set.image) img.src = set.image;
-    $('#s-meta').innerHTML = mine ? '<span id="s-count"></span><button class="linkbtn" data-act="share">🔗 Share</button><button class="linkbtn" data-act="new">🔎 Back to Study Buddy</button>' : `<a href="${esc(set.url)}" target="_blank" rel="noopener">📖 ${set.lang === 'simple' ? 'Simple English ' : ''}Wikipedia ↗</a>
+    $('#s-meta').innerHTML = mine ? '<span id="s-count"></span><button class="linkbtn" data-act="rename">✏️ Rename</button><button class="linkbtn" data-act="share">🔗 Share</button><button class="linkbtn" data-act="new">🔎 Back to Study Buddy</button>' : `<a href="${esc(set.url)}" target="_blank" rel="noopener">📖 ${set.lang === 'simple' ? 'Simple English ' : ''}Wikipedia ↗</a>
       <span><span id="s-count"></span> · ${Math.max(1, Math.round(set.words / 200))} min read</span>
       <button class="linkbtn" data-act="fresh" title="Look it up again">🔄 Refresh</button><button class="linkbtn" data-act="share">🔗 Share</button><button class="linkbtn" data-act="new">🔎 New topic</button>`;
     $('#s-count').textContent = `${cur.cards.length} card${cur.cards.length === 1 ? '' : 's'}`;
@@ -267,6 +270,7 @@
   $('#s-meta').addEventListener('click', async e => {
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'share') { shareSet(); return; }
+    if (a.dataset.act === 'rename') { openMine(); $('#mine-title').focus(); $('#mine-title').select(); return; }
     if (a.dataset.act === 'fresh') study(cur.set.title, { title: cur.set.title, lang: cur.set.lang, fresh: true, tab: cur.tab, push: false });
     else if (a.dataset.act === 'new') goHome(true);
   });
@@ -275,11 +279,13 @@
   // ---------- ✏️ my cards: type them, or paste a list ----------
   const box = $('#mine-box');
   let changing = null;   // the card being changed
+  let asked = false;     // whether "Done" already pointed out something that isn't a card yet
   function blankSet(title) { return { v: 1, own: true, query: '', lang: 'own', title, description: 'My own cards', image: '', url: '', made: Date.now(), others: [], notes: { summary: [], keyFacts: [], outline: [], timeline: [], glossary: [] }, terms: [], facts: [], sections: [], words: 0 }; }
   function openMine(fresh) {   // fresh: making a new set
-    changing = null; box.dataset.fresh = fresh ? '1' : '';
+    changing = null; asked = false; box.dataset.fresh = fresh ? '1' : '';
+    const mine = !fresh && cur.set.lang === 'own';
     $('#mine-h').textContent = fresh ? 'Make your own set' : `My cards for ${cur.set.title}`;
-    $('#mine-name').hidden = !fresh; $('#mine-title').value = ''; $('#mine-list-text').value = ''; $('#mine-front').value = $('#mine-back').value = '';
+    $('#mine-name').hidden = !fresh && !mine; $('#mine-title').value = mine ? cur.set.title : ''; $('#mine-list-text').value = ''; $('#mine-front').value = $('#mine-back').value = '';
     drawMine(); box.showModal(); (fresh ? $('#mine-title') : $('#mine-front')).focus();
   }
   function drawMine() {
@@ -288,34 +294,67 @@
     $('#mine-add').textContent = changing ? 'Save' : 'Add';
     countList();
   }
-  function countList() { const n = readList($('#mine-list-text').value).length, t = $('#mine-list-text').value.trim(); $('#mine-n').textContent = n ? `${n} card${n === 1 ? '' : 's'} found` : t ? 'No cards found yet. Put a dash, a colon or a tab between the word and its meaning.' : ''; $('#mine-save').disabled = !n && !box.dataset.fresh; }
+  function countList() {
+    const list = readList($('#mine-list-text').value), n = list.length, bad = list.skipped;
+    $('#mine-n').textContent = !n && bad.length ? 'No cards found yet. Put a dash, a colon or a tab between the word and its meaning.'
+      : !n ? '' : `${n} card${n === 1 ? '' : 's'} found${bad.length ? n >= 300 ? `. That's the most at once, so ${bad.length} more will wait` : `, but not in ${bad.length === 1 ? 'this line' : `${bad.length} lines, like this one`}: “${bad[0].slice(0, 60)}”. It needs a dash or a colon in the middle` : ''}`;
+    $('#mine-save').disabled = !n && !box.dataset.fresh;
+  }
   $('#mine-list-text').addEventListener('input', countList);
   function ready() {   // a new set is made as soon as the first card is
     if (!box.dataset.fresh) return true;
     let title = $('#mine-title').value.trim().slice(0, 60); if (!title) { $('#mine-title').focus(); GS.toast('Give your set a name first'); return false; }
-    if (index().some(x => x.key === keyOf('own', title))) { let n = 2; while (index().some(x => x.key === keyOf('own', `${title} ${n}`))) n++; title = `${title} ${n}`; }
+    title = freeName(title);
     const set = blankSet(title); remember(set, ''); open(set, { push: true, tab: 'cards' });
-    box.dataset.fresh = ''; $('#mine-name').hidden = true; $('#mine-h').textContent = `My cards for ${title}`; return true;
+    box.dataset.fresh = ''; $('#mine-title').value = title; $('#mine-h').textContent = `My cards for ${title}`; return true;
   }
-  $('#mine-form').addEventListener('submit', e => {
-    e.preventDefault();
+  function freeName(title) { let name = title, n = 2; while (index().some(x => x.key === keyOf('own', name))) name = `${title} ${n++}`; return name; }   // ("French 2" if you already have a "French")
+  function renameSet(name) {   // your own sets only
+    const was = cur.key, title = String(name).trim().slice(0, 60); if (!title || title === cur.set.title) { $('#mine-title').value = cur.set.title; return; }
+    const set = { ...cur.set, title: freeName(title) }, key = keyOf('own', set.title);
+    if (!store.set('study-set:' + key, set) || !store.set('study-prog:' + key, { ...cur.prog, at: Date.now() })) { forget(key); GS.toast('Couldn\'t rename it: this browser\'s storage is full'); return; }
+    store.set('study-index', index().map(x => x.key === was ? { ...x, key, title: set.title, qs: [set.title.toLowerCase()] } : x));
+    forget(was); cur.set = set; cur.key = key; document.title = `${set.title} · Study Buddy`;
+    $('#s-title').textContent = $('#mine-title').value = set.title; $('#mine-h').textContent = `My cards for ${set.title}`;
+    history.replaceState(history.state, '', urlFor(cur.tab)); GS.toast(`Renamed to “${set.title}”`);
+  }
+  $('#mine-title').addEventListener('change', () => { if (!box.dataset.fresh && cur && cur.set.lang === 'own') renameSet($('#mine-title').value); });
+  $('#mine-title').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (box.dataset.fresh) $('#mine-front').focus(); else $('#mine-title').blur(); } });
+  // Both of these give back false when something still needs you
+  function addTyped() {
     const front = $('#mine-front').value.trim(), back = $('#mine-back').value.trim();
-    if (!front || !back) { (front ? $('#mine-back') : $('#mine-front')).focus(); return; }
-    if (!ready()) return;
+    if (!front || !back) { (front ? $('#mine-back') : $('#mine-front')).focus(); return false; }
+    if (!ready()) return false;
     if (changing) { changing.front = front; changing.back = back; changing = null; } else cur.prog.own.push(newCard(front, back));
-    refreshCards(); $('#mine-front').value = $('#mine-back').value = ''; drawMine(); $('#mine-front').focus(); GS.sfx('pop');
-  });
-  $('#mine-save').addEventListener('click', () => {
-    const list = readList($('#mine-list-text').value);
-    if (!ready()) return;
-    if (list.length) { cur.prog.own.push(...list.map(c => newCard(c.front, c.back))); refreshCards(); $('#mine-list-text').value = ''; drawMine(); GS.toast(`Added ${list.length} card${list.length === 1 ? '' : 's'}`); }
-  });
+    refreshCards(); $('#mine-front').value = $('#mine-back').value = ''; drawMine(); return true;
+  }
+  function addPasted() {
+    const list = readList($('#mine-list-text').value), n = list.length, left = list.skipped;
+    if (!ready()) return false;
+    if (n) { cur.prog.own.push(...list.map(c => newCard(c.front, c.back))); refreshCards(); $('#mine-list-text').value = left.join('\n'); drawMine(); GS.toast(`Added ${n} card${n === 1 ? '' : 's'}${left.length ? `. ${left.length} line${left.length === 1 ? ' is' : 's are'} still in the box` : ''}`, left.length ? 3200 : undefined); }
+    return !left.length;
+  }
+  $('#mine-form').addEventListener('submit', e => { e.preventDefault(); if (addTyped()) { $('#mine-front').focus(); GS.sfx('pop'); } });
+  $('#mine-save').addEventListener('click', addPasted);
   $('#mine-cards').addEventListener('click', e => {
     const c = e.target.closest('[data-change]'), d = e.target.closest('[data-del]'), own = cur.prog.own;
     if (c) { changing = own.find(x => x.id === c.dataset.change); $('#mine-front').value = changing.front; $('#mine-back').value = changing.back; drawMine(); $('#mine-front').focus(); }
     if (d) { const i = own.findIndex(x => x.id === d.dataset.del), gone = own.splice(i, 1)[0]; if (changing === gone) changing = null; refreshCards(); drawMine(); SiteJump.undo('Card deleted', () => { own.splice(i, 0, gone); refreshCards(); drawMine(); }); }
   });
-  $('#mine-done').addEventListener('click', () => box.close());
+  // Done also keeps whatever is still in the boxes, so nothing you typed is lost
+  $('#mine-done').addEventListener('click', () => {
+    const typed = $('#mine-front').value.trim() || $('#mine-back').value.trim(), pasted = $('#mine-list-text').value.trim();
+    const all = !typed && !pasted ? !box.dataset.fresh || !$('#mine-title').value.trim() || ready() : (!typed || addTyped()) && (!pasted || addPasted());
+    if (all || asked) { box.close(); return; }
+    if (box.dataset.fresh) return;   // (it only needs a name, and says so)
+    asked = true; if (typed && $('#mine-front').value + $('#mine-back').value) GS.toast('That card needs both sides. Press Done again to leave it out.', 3200);
+    else { $('#mine-list-text').focus(); GS.toast('Some lines aren\'t cards yet. Fix them, or press Done again to leave them out.', 3600); }
+  });
+  box.addEventListener('cancel', () => {   // Esc: gone, but you can have it back
+    const ids = ['#mine-title', '#mine-front', '#mine-back', '#mine-list-text'], was = ids.map(i => $(i).value), fresh = !!box.dataset.fresh, key = cur && cur.key;
+    if (!was.slice(fresh ? 0 : 1).some(v => v.trim()) || changing) return;
+    SiteJump.undo('Closed without adding what you typed', () => { if (!fresh && (!cur || cur.key !== key)) return; openMine(fresh); ids.forEach((id, i) => { $(id).value = was[i]; }); countList(); });
+  });
   box.addEventListener('close', () => { if (cur && cur.tab === 'cards') paneCards($('#pane')); });
   $('#make-own').addEventListener('click', () => openMine(true));
   $('#due-go').addEventListener('click', startReview);
@@ -416,7 +455,7 @@
         <div class="in"><div class="face front" aria-hidden="${FC.flipped}"><span class="tag">${c.kind === 'term' ? (swap ? 'What is it called?' : 'What is it?') : 'Fill the gap'}</span><div><div class="${big(front)}">${esc(front)}</div></div></div>
         <div class="face back" aria-hidden="${!FC.flipped}"><span class="tag">${cur.prog.known[c.id] ? '✓ You know this one' : 'Answer'}</span><div><div class="${big(back)}">${esc(back)}</div>${c.more ? `<small>${esc(c.more)}</small>` : ''}</div></div></div></div>
         <div class="cardnav"><button class="btn" data-act="prev" aria-label="Back one">←</button><button class="btn bad" data-act="learn">✗ Still learning</button><button class="btn good" data-act="know">✓ I know it</button><button class="btn" data-act="next" aria-label="Next">→</button></div>
-        <p class="count">Card ${FC.pos + 1} of ${FC.list.length} · <kbd>Space</kbd> turn · <kbd>←</kbd> <kbd>→</kbd> move · <kbd>1</kbd> still learning · <kbd>2</kbd> know it · <button class="linkbtn" data-act="hide">${c.own ? 'Delete this card' : 'Hide this card'}</button></p>`;
+        <p class="count">Card ${FC.pos + 1} of ${FC.list.length}<span class="keys"> · <kbd>Space</kbd> turn · <kbd>←</kbd> <kbd>→</kbd> move · <kbd>1</kbd> still learning · <kbd>2</kbd> know it</span> · <button class="linkbtn" data-act="hide">${c.own ? 'Delete this card' : 'Hide this card'}</button></p>`;
     }
     el.innerHTML = `<div class="deckbar"><div class="seg" id="decks">${DECKS.map(([k, l]) => `<button data-deck="${k}" class="${prefs.deck === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="row"><button class="btn" data-act="add" style="padding:6px 12px">＋ ${mineN || own ? 'My cards' : 'Add my own'}</button><button class="btn" data-act="shuffle" style="padding:6px 12px">🔀 Shuffle</button><button class="btn" data-act="swap" style="padding:6px 12px" aria-pressed="${prefs.defsFirst}">⇄ ${prefs.defsFirst ? 'Words first' : 'Meanings first'}</button></div></div>
@@ -483,9 +522,9 @@
     $('#qk', el).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; prefs.kinds = prefs.kinds.includes(k) ? (prefs.kinds.length > 1 ? prefs.kinds.filter(x => x !== k) : prefs.kinds) : [...prefs.kinds, k]; savePrefs(); paneQuiz(el); });
     $('#qstart', el).addEventListener('click', () => startQuiz(B.quiz(liveSet(), { n: prefs.quizN, kinds: prefs.kinds, seed: Date.now() })));
   }
-  function startQuiz(qs) {
+  function startQuiz(qs, again) {   // again: only the ones you got wrong, which doesn't count for your best score
     if (!qs.length) { GS.toast(cur.set.lang === 'own' ? 'Add at least 4 cards to make a quiz' : 'Not enough here to make a quiz, sorry', 2600); return; }
-    QZ = { key: cur.key, qs, i: 0, score: 0, wrong: [], answered: false, done: false };
+    QZ = { key: cur.key, qs, i: 0, score: 0, wrong: [], answered: false, done: false, again: !!again };
     drawQuiz();
   }
   function drawQuiz() {
@@ -514,14 +553,14 @@
   function nextQuiz() { QZ.i++; QZ.answered = false; drawQuiz(); }
   function endQuiz() {
     QZ.done = true;
-    const pct = Math.round(100 * QZ.score / QZ.qs.length), first = cur.prog.quizBest == null, better = first || pct > cur.prog.quizBest;
+    const pct = Math.round(100 * QZ.score / QZ.qs.length), first = cur.prog.quizBest == null, better = !QZ.again && (first || pct > cur.prog.quizBest);
     if (better) { cur.prog.quizBest = pct; saveProg(); }
     GS.sfx(pct >= 60 ? 'win' : 'lose'); if (pct >= 80 && better) GS.confetti();
     const msg = pct === 100 ? 'Perfect! 🏆' : pct >= 80 ? 'Great job! 🌟' : pct >= 60 ? 'Nice work! 👍' : pct >= 40 ? 'Getting there! 💪' : 'Keep practising! 📚';
     $('#pane').innerHTML = `<div class="result note"><div class="muted">${esc(msg)}</div><div class="score">${QZ.score} / ${QZ.qs.length}</div><div class="muted">${pct}%${better && !first ? ' · <span class="new-best">New best!</span>' : !first ? ` · best ${cur.prog.quizBest}%` : ''}</div>
       <div class="row" style="justify-content:center;margin-top:14px">${QZ.wrong.length ? `<button class="btn primary" id="qretry">🔁 Try the ${QZ.wrong.length} I got wrong</button>` : ''}<button class="btn${QZ.wrong.length ? '' : ' primary'}" id="qnew">New quiz</button></div>
       ${QZ.wrong.length ? `<div class="review"><h3 style="margin-top:8px">To go over</h3>${QZ.wrong.map(w => `<div>${w.quote ? esc(w.quote) : esc(w.prompt)}<small>You said: ${esc(w.given)} · Answer: <b>${esc(w.answer)}</b></small></div>`).join('')}</div>` : ''}</div>`;
-    const retry = $('#qretry'); if (retry) retry.addEventListener('click', () => startQuiz(shuffle(QZ.wrong.map(({ given, ...q }) => ({ ...q, options: q.options && shuffle(q.options) })))));
+    const retry = $('#qretry'); if (retry) retry.addEventListener('click', () => startQuiz(shuffle(QZ.wrong.map(({ given, ...q }) => ({ ...q, options: q.options && shuffle(q.options) }))), true));
     $('#qnew').addEventListener('click', () => { QZ = null; paneQuiz($('#pane')); });
   }
 
@@ -552,15 +591,16 @@
     MT.end = performance.now(); const s = (MT.end - MT.t0) / 1000 + MT.miss * 2, better = !cur.prog.matchBest || s < cur.prog.matchBest;
     if (better) { cur.prog.matchBest = +s.toFixed(1); saveProg(); GS.confetti(); }
     GS.sfx('win');
-    $('#pane').insertAdjacentHTML('beforeend', `<div class="result note" style="margin-top:14px"><div class="score">${s.toFixed(1)} s</div><div class="muted">${MT.miss ? `(${MT.miss} wrong ${MT.miss === 1 ? 'try' : 'tries'} added ${MT.miss * 2} s)` : 'No mistakes!'}${better ? ' · <span class="new-best">New best!</span>' : ` · best ${cur.prog.matchBest} s`}</div>
-      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" id="magain">Play again</button></div></div>`);
+    $('#pane').innerHTML = `<div class="result note"><div class="muted">All matched! 🎯</div><div class="score">${s.toFixed(1)} s</div><div class="muted">${MT.miss ? `(${MT.miss} wrong ${MT.miss === 1 ? 'try' : 'tries'} added ${MT.miss * 2} s)` : 'No mistakes!'}${better ? ' · <span class="new-best">New best!</span>' : ` · best ${cur.prog.matchBest} s`}</div>
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" id="magain">Play again</button></div></div>`;
+    $('#magain').focus({ preventScroll: true });
     $('#magain').addEventListener('click', () => paneMatch($('#pane')));
   }
 
   // ---------- ✍️ write: type the answers ----------
   let WR = null;
   function paneWrite(el) {
-    if (!WR || WR.key !== cur.key || WR.done) WR = { key: cur.key, list: shuffle(cur.cards).filter(c => c.kind === 'fact' || c.front.split(' ').length <= 4).slice(0, 12), i: 0, right: 0, wrong: [], done: false, answered: false };
+    if (!WR || WR.key !== cur.key || WR.done) WR = { key: cur.key, list: shuffle(cur.cards).filter(c => c.kind === 'fact' || c.front.split(' ').length <= 4).slice(0, 12), i: 0, right: 0, wrong: [], done: false, answered: false, again: false };
     const c = WR.list[WR.i];
     if (!c) return endWrite(el);
     const isTerm = c.kind === 'term', prompt = isTerm ? c.back : c.front, answer = isTerm ? c.front : c.back;
@@ -576,7 +616,7 @@
       if (WR.answered) { WR.i++; WR.answered = false; paneWrite(el); return; }
       const v = $('#win').value; if (!v.trim() && !skip) { $('#win').focus(); return; }
       const ok = !skip && B.check(v, answer); $('#wskip').hidden = true; WR.answered = true; $('#win').readOnly = true; $('#win').classList.add(ok ? 'right' : 'wrong');
-      if (ok) WR.right++; else WR.wrong.push({ prompt, answer, given: v || '(skipped)' });
+      if (ok) WR.right++; else WR.wrong.push({ prompt, answer, given: v || '(skipped)', card: c });
       GS.sfx(ok ? 'pop' : 'error');
       $('#wfb').innerHTML = `<div class="feedback ${ok ? 'right' : 'wrong'}">${ok ? `✅ Right! <b>${esc(answer)}</b>` : `❌ It's <b>${esc(answer)}</b>.`}${c.more ? `<br><small class="muted">${esc(c.more)}</small>` : ''}</div>
         <div class="next">${ok || skip ? '' : '<button type="button" class="btn" id="wmine">I was right</button>'}<button type="button" class="btn primary" id="wnext">Next → <kbd>Enter</kbd></button></div>`;
@@ -585,13 +625,14 @@
     });
   }
   function endWrite(el) {
-    WR.done = true; const n = WR.list.length, pct = n ? Math.round(100 * WR.right / n) : 0, better = cur.prog.writeBest == null || pct > cur.prog.writeBest;
+    WR.done = true; const n = WR.list.length, pct = n ? Math.round(100 * WR.right / n) : 0, first = cur.prog.writeBest == null, better = !WR.again && (first || pct > cur.prog.writeBest);
     if (better && n) { cur.prog.writeBest = pct; saveProg(); }
     GS.sfx(pct >= 60 ? 'win' : 'lose');
-    el.innerHTML = `<div class="result note"><div class="score">${WR.right} / ${n}</div><div class="muted">${pct}%${better ? '' : ` · best ${cur.prog.writeBest}%`}</div>
-      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" id="wagain">Go again</button></div>
+    el.innerHTML = `<div class="result note"><div class="score">${WR.right} / ${n}</div><div class="muted">${pct}%${better || cur.prog.writeBest == null ? '' : ` · best ${cur.prog.writeBest}%`}</div>
+      <div class="row" style="justify-content:center;margin-top:12px">${WR.wrong.length ? `<button class="btn primary" id="wretry">🔁 Try the ${WR.wrong.length === 1 ? 'one' : WR.wrong.length} I got wrong</button>` : ''}<button class="btn${WR.wrong.length ? '' : ' primary'}" id="wagain">Go again</button></div>
       ${WR.wrong.length ? `<div class="review"><h3 style="margin-top:8px">To go over</h3>${WR.wrong.map(w => `<div>${esc(w.prompt)}<small>You wrote: ${esc(w.given)} · Answer: <b>${esc(w.answer)}</b></small></div>`).join('')}</div>` : ''}</div>`;
     $('#wagain').addEventListener('click', () => { WR = null; paneWrite(el); });
+    const retry = $('#wretry'); if (retry) retry.addEventListener('click', () => { WR = { key: cur.key, list: shuffle(WR.wrong.map(w => w.card)), i: 0, right: 0, wrong: [], done: false, answered: false, again: true }; paneWrite(el); });
   }
 
   // ---------- 🧮 math practice ----------
@@ -601,11 +642,11 @@
     if (!PR || !ids.includes(PR.skill)) PR = { skill: ids[0], q: null };
     const st = cur.prog.practice, LV = [[1, 'Easy'], [2, 'Medium'], [3, 'Hard']];
     if (!PR.q) PR.q = P.make(PR.skill, prefs.level);
-    const q = PR.q;
+    const q = PR.q, chips = () => [['Right', `${st.right}/${st.tries}`], ['Streak', st.streak], ['Best', st.best]].map(([l, v]) => `<div class="chip"><small>${l}</small><b>${v}</b></div>`).join('');
     el.innerHTML = `<div class="qbox">
       ${ids.length > 1 ? `<div class="seg" id="pskill" style="margin-bottom:10px">${ids.map(id => { const s = P.SKILLS.find(x => x.id === id); return `<button data-s="${id}" class="${id === PR.skill ? 'on' : ''}">${s.emoji} ${esc(s.name)}</button>`; }).join('')}</div>` : ''}
       <div class="deckbar"><div class="seg" id="plevel">${LV.map(([v, l]) => `<button data-l="${v}" class="${prefs.level === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <div class="hud"><div class="chip"><small>Right</small><b>${st.right}/${st.tries}</b></div><div class="chip"><small>Streak</small><b>${st.streak}</b></div><div class="chip"><small>Best</small><b>${st.best}</b></div></div></div>
+      <div class="hud" id="phud">${chips()}</div></div>
       <div class="prompt" style="font-size:24px;margin-top:6px">${esc(q.q)}</div>
       <form class="typein" id="pform"><input id="pin" inputmode="text" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="btn primary">Check</button></form>
       <div id="pfb" aria-live="polite"></div>
@@ -619,8 +660,8 @@
       const v = $('#pin').value; if (!v.trim()) return;
       const ok = q.check(v); PR.answered = true; $('#pin').readOnly = true; $('#pin').classList.add(ok ? 'right' : 'wrong');
       st.tries++; if (ok) { st.right++; st.streak++; st.best = Math.max(st.best, st.streak); } else st.streak = 0;
-      saveProg(); GS.sfx(ok ? 'pop' : 'error'); if (ok && st.streak > 0 && st.streak % 10 === 0) GS.confetti();
-      $('#pfb').innerHTML = `<div class="feedback ${ok ? 'right' : 'wrong'}">${ok ? `✅ Right!${st.streak >= 3 ? ` 🔥 ${st.streak} in a row` : ''}` : `❌ The answer is <b>${esc(q.a)}</b>.`} <span class="muted">Press <kbd>Enter</kbd> for the next one.</span></div>`;
+      saveProg(); $('#phud').innerHTML = chips(); $('#pskip').textContent = 'Next →'; GS.sfx(ok ? 'pop' : 'error'); if (ok && st.streak > 0 && st.streak % 10 === 0) GS.confetti();
+      $('#pfb').innerHTML = `<div class="feedback ${ok ? 'right' : 'wrong'}">${ok ? `✅ Right!${st.streak >= 3 ? ` 🔥 ${st.streak} in a row` : ''}` : `❌ The answer is <b>${esc(q.a)}</b>.`} <span class="muted keys">Press <kbd>Enter</kbd> for the next one.</span></div>`;
       if (!ok) showSteps();
     });
     $('#psteps').addEventListener('click', showSteps);

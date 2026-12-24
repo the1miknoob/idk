@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your data · Mikaeel</title>
+  <meta name="description" content="Everything Mikaeel's site keeps in your browser, who each page talks to, and how to back it up or delete it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts/fonts.css">
+  <link rel="stylesheet" href="../games/shared.css">
+  <style>
+    h2 { font-size: 22px; margin: 36px 0 6px; }
+    .lead { font-size: 17px; max-width: 62ch; } .lead + .lead { margin-top: 8px; } .sub { color: var(--muted); max-width: 66ch; }
+    .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .btn.danger { color: color-mix(in srgb, var(--bad) 72%, var(--text)); border-color: color-mix(in srgb, var(--bad) 45%, var(--border)); }
+    .saved { list-style: none; margin-top: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); overflow: hidden; }
+    .saved li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .saved li:last-child { border-bottom: 0; }
+    .saved .e { font-size: 22px; text-align: center; } .saved b a, .who b a { color: var(--text); } .saved b a:hover, .who b a:hover { color: var(--accent); }
+    .saved p { color: var(--muted); font-size: 14px; line-height: 1.4; } .saved .size { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .saved .btn { padding: 6px 12px; font-size: 14px; }
+    .who { list-style: none; margin-top: 14px; display: grid; gap: 10px; } .who li { padding: 12px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); } .who p { color: var(--muted); font-size: 15px; }
+    @media (max-width: 560px) { .saved li { grid-template-columns: 28px minmax(0, 1fr) auto; } .saved .size { grid-column: 2; grid-row: 2; } .saved .btn { grid-column: 3; grid-row: 1 / 3; } }
+  </style>
+  <meta name="theme-color" content="#5b5bd6">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <script src="../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide" style="max-width:860px">
+    <nav class="g-nav">
+      <a href="../">← Back to Mikaeel's site</a>
+      <div class="right"><button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button></div>
+    </nav>
+    <div class="g-title"><h1>🔐 Your data</h1></div>
+    <p class="lead">There's no account, no ads and no tracking here. What you save stays in this browser, on this device, and Mikaeel can't see it.</p>
+    <p class="lead" id="total" aria-live="polite"></p>
+    <div class="acts">
+      <button class="btn primary" id="backup">⬇️ Back up everything</button>
+      <button class="btn" id="restore">⬆️ Restore a backup</button><input type="file" id="file" accept="application/json,.json" hidden>
+      <button class="btn danger" id="wipe">🗑️ Delete everything</button>
+    </div>
+    <p class="help" style="text-align:left">A backup is a file you keep. Use it to move everything to another device. Songs aren't in it, because they're too big.</p>
+
+    <h2>What's saved here</h2>
+    <ul class="saved" id="saved"></ul>
+
+    <h2>Who each page talks to</h2>
+    <p class="sub">Most pages talk to nobody. These ones need something from the internet, and like any website you visit, those services can see your internet address and what you asked for.</p>
+    <ul class="who" id="who"></ul>
+    <p class="sub" style="margin-top:14px">The site itself is stored on GitHub, which sends you its pages. If you pick one of the extra fonts in a page's settings, it comes from Google Fonts.</p>
+  </main>
+
+  <script src="../games/shared.js"></script>
+  <script src="../data.js"></script>
+  <script>
+    const $ = id => document.getElementById(id), D = window.SiteData, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const size = n => n < 1000 ? 'under 1 KB' : n < 1e6 ? `${Math.round(n / 1000)} KB` : `${(n / 1e6).toFixed(1)} MB`;
+    async function songs() {   // how many songs the music player keeps (without making its database if there isn't one)
+      try {
+        if (indexedDB.databases && !(await indexedDB.databases()).some(d => d.name === 'music-player')) return 0;
+        const db = await new Promise((ok, no) => { const r = indexedDB.open('music-player'); r.onsuccess = () => ok(r.result); r.onerror = no; r.onupgradeneeded = () => { r.transaction.abort(); no(); }; });
+        const n = !db.objectStoreNames.contains('tracks') ? 0 : await new Promise((ok, no) => { const r = db.transaction('tracks').objectStore('tracks').count(); r.onsuccess = () => ok(r.result); r.onerror = no; });
+        db.close(); return n;
+      } catch (e) { return 0; }
+    }
+    async function draw() {
+      const tunes = await songs(); let things = 0, total = 0;
+      const rows = [...D.GROUPS, null].map(g => {
+        const keys = D.keysOf(g), n = D.bytes(keys), extra = g && g[1] === 'Music Player' && tunes ? `${tunes} song${tunes === 1 ? '' : 's'}` : ''; things += keys.length; total += n;
+        if (!keys.length && !extra) return '';
+        const [e, name, page, , what] = g || ['📦', 'Other things', null, , 'Saved by something that isn\'t on this list'];
+        return `<li><span class="e" aria-hidden="true">${e}</span><div><b>${page === null ? name : `<a href="../${page}">${name}</a>`}</b><p>${esc(what)}</p></div><span class="size">${extra || size(n)}</span><button class="btn" data-i="${g ? D.GROUPS.indexOf(g) : -1}" aria-label="Delete what ${name} saved">Delete</button></li>`;
+      }).join('');
+      $('saved').innerHTML = rows || '<li style="display:block;color:var(--muted)">Nothing yet.</li>';
+      $('total').textContent = things ? `Right now that's ${total < 1000 ? '' : 'about '}${size(total)}${tunes ? `, plus ${tunes} song${tunes === 1 ? '' : 's'}` : ''}.` : 'Right now, nothing is saved.';
+    }
+    $('who').innerHTML = D.GROUPS.filter(g => g[6]).map(g => `<li><b><a href="../${g[2]}">${g[0]} ${g[1]}</a></b><p>${esc(g[6])}</p></li>`).join('');
+    $('saved').addEventListener('click', e => {
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      const at = [...$('saved').querySelectorAll('[data-i]')].indexOf(b);
+      D.forget(D.GROUPS[+b.dataset.i] || null, async () => { await draw(); const left = $('saved').querySelectorAll('[data-i]'); (left[Math.min(at, left.length - 1)] || $('backup')).focus({ preventScroll: true }); });
+    });
+    $('backup').addEventListener('click', D.backup); $('wipe').addEventListener('click', D.wipe);
+    $('restore').addEventListener('click', () => $('file').click());
+    $('file').addEventListener('change', () => { if ($('file').files[0]) D.restore($('file').files[0]); $('file').value = ''; });
+    addEventListener('storage', draw); addEventListener('pageshow', draw);
+  </script>
+</body>
+</html>

@@ -14,6 +14,7 @@
   let set = S.settings();
 
   // ✏️ Options in ⚙️ Customize
+  const COLOR_NAMES = { '#5b5bd6': 'Purple', '#e0457b': 'Raspberry', '#ef4444': 'Red', '#f97316': 'Orange', '#eab308': 'Yellow', '#22c55e': 'Green', '#14b8a6': 'Teal', '#0ea5e9': 'Sky blue', '#3b82f6': 'Blue', '#8b5cf6': 'Violet', '#ec4899': 'Pink', '#64748b': 'Grey' };
   const ACCENTS = ['#5b5bd6', '#e0457b', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#0ea5e9', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b'];
   const FONTS = { grotesk: ['Grotesk', '"Space Grotesk", system-ui, sans-serif'], system: ['System', 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'],
     rounded: ['Rounded', '"Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif'], serif: ['Serif', 'ui-serif, Georgia, "Times New Roman", serif'], mono: ['Mono', 'ui-monospace, "SF Mono", Menlo, Consolas, monospace'] };
@@ -58,8 +59,11 @@
     requestAnimationFrame(() => { m.content = getComputedStyle(document.body).backgroundColor || m.content; });
   }
   function applyLook() {
-    if (HEX.test(set.accent)) { root.style.setProperty('--accent', set.accent); root.style.setProperty('--accent-soft', `color-mix(in srgb, ${set.accent} 16%, var(--surface))`); }
-    else { root.style.removeProperty('--accent'); root.style.removeProperty('--accent-soft'); }
+    if (HEX.test(set.accent)) {
+      const n = parseInt(set.accent.slice(1), 16), light = ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 150;
+      root.style.setProperty('--accent', set.accent); root.style.setProperty('--accent-soft', `color-mix(in srgb, ${set.accent} 16%, var(--surface))`);
+      root.style.setProperty('--on-accent', light ? '#111114' : '#ffffff');   // (words on it)
+    } else ['--accent', '--accent-soft', '--on-accent'].forEach(p => root.style.removeProperty(p));
     if (FONTS[set.font] && set.font !== 'grotesk') root.style.setProperty('--font', FONTS[set.font][1]); else root.style.removeProperty('--font');
     if (set.font === 'rounded' && !$('#font-nunito')) { const l = document.createElement('link'); l.id = 'font-nunito'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap'; document.head.appendChild(l); }
     S.applyCalm(set.calm); S.christmas(set);
@@ -94,12 +98,14 @@
     const studied = read('study-index', null);   // the topic you studied last (Study Buddy)
     if (Array.isArray(studied) && studied[0] && typeof studied[0].title === 'string') {
       const s = studied[0], p = read('study-prog:' + s.key, {}) || {}, k = Object.keys(p.known || {}).length;
-      cards.push({ href: `study/?topic=${encodeURIComponent(s.title)}${s.lang === 'simple' ? '&lang=simple' : ''}#cards`, art: '📚', k: 'Studying', v: s.title, s: s.cards ? `${Math.min(k, s.cards)} of ${s.cards} cards known` : 'Tap to keep studying' });
+      cards.push({ href: `study/?${s.lang === 'own' ? 'own' : 'topic'}=${encodeURIComponent(s.title)}${s.lang === 'simple' ? '&lang=simple' : ''}#cards`, art: '📚', k: 'Studying', v: s.title, s: s.cards ? `${Math.min(k, s.cards)} of ${s.cards} cards known` : 'Tap to keep studying' });
     }
     const todos = read('dash-todos', null);
     if (Array.isArray(todos) && todos.some(t => t && typeof t.text === 'string')) {
       const left = todos.filter(t => t && typeof t.text === 'string' && !t.done);
-      cards.push({ href: 'dashboard/', art: left.length ? '✅' : '🎉', k: 'To-do', v: left.length ? `${left.length} task${left.length === 1 ? '' : 's'} left` : 'All done!', s: left[0] ? 'Next: ' + left[0].text : 'Nice work.' });
+      const now = new Date(), iso = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+      const due = left.filter(t => typeof t.due === 'string' && /^20\d\d-\d\d-\d\d$/.test(t.due)).sort((a, b) => a.due < b.due ? -1 : 1), next = due[0] || left[0];   // (the one that's due first)
+      cards.push({ href: 'dashboard/', art: left.length ? '✅' : '🎉', k: 'To-do', v: left.length ? `${left.length} task${left.length === 1 ? '' : 's'} left` : 'All done!', s: next ? (next.due && next.due < iso ? 'Late: ' : next.due === iso ? 'Today: ' : 'Next: ') + next.text : 'Nice work.' });
     }
     const cds = read('dash-countdowns', null);
     if (Array.isArray(cds) && cds.length) {
@@ -235,7 +241,8 @@
     const list = set.layout === 'list' ? ' list' : '';
     const grid = (title, key, apps, empty) => `<section class="a-sec"><h2>${title}</h2>${apps.length ? `<div class="a-grid${list}" data-list="${key}">${apps.map(a => tileHTML(a, editing ? xBadge('hide', 'Hide ' + look(a).name) : '')).join('')}</div>` : `<p class="a-empty">${empty}</p>`}</section>`;
     let html;
-    if (query) html = grid('Results', 'results', APPS.filter(matches), 'Nothing matches that. Try another word.');
+    const rank = a => { const n = look(a).name.toLowerCase(); return n.startsWith(query) ? 0 : (' ' + n).includes(' ' + query) ? 1 : n.includes(query) ? 2 : (' ' + a.words.toLowerCase()).includes(' ' + query) ? 3 : 4; };   // (names that start with it come first)
+    if (query) html = grid('Results', 'results', APPS.filter(matches).sort((a, b) => rank(a) - rank(b)), 'Nothing matches that. Try another word.');
     else if (set.group) html = grid('Apps', 'app', shown.filter(a => a.kind === 'app'), 'All your apps are hidden.') + grid('Games', 'game', shown.filter(a => a.kind === 'game'), 'All your games are hidden.');
     else html = grid('Apps &amp; games', 'all', shown, 'Everything is hidden.');
     $('#a-grids').innerHTML = html;
@@ -347,7 +354,7 @@
       <div class="a-emojis" id="t-emojis">${[a.emoji, ...EMOJIS.filter(e => e !== a.emoji)].map(e => `<button type="button" data-e="${esc(e)}">${esc(e)}</button>`).join('')}</div>
       <p class="a-help" id="t-emoji-help">Type or paste any emoji, or pick one.</p>
       <div class="a-label">Color</div>
-      <div class="a-swatches" id="t-colors">${[a.color, ...ACCENTS.filter(x => x !== a.color)].map(x => `<button type="button" class="a-sw" data-c="${x}" style="--c:${x}" aria-label="Color ${x}" aria-pressed="${x === c.color}"></button>`).join('')}<label class="a-sw a-sw-pick" title="Any color" aria-label="Any color"><input type="color" id="t-pick" value="${esc(c.color)}">🎨</label></div>
+      <div class="a-swatches" id="t-colors">${[a.color, ...ACCENTS.filter(x => x !== a.color)].map(x => `<button type="button" class="a-sw" data-c="${x}" style="--c:${x}" aria-label="${COLOR_NAMES[x] || 'Its usual color'}" aria-pressed="${x === c.color}"></button>`).join('')}<label class="a-sw a-sw-pick" title="Any color" aria-label="Any color"><input type="color" id="t-pick" value="${esc(c.color)}">🎨</label></div>
       <div class="a-actions">
         <button type="button" class="a-btn" id="t-dock" ${!docked && L.dock.length >= DOCK_MAX ? 'disabled title="The dock is full"' : ''}>${docked ? '📌 Take out of the dock' : '📌 Put in the dock'}</button>
         <button type="button" class="a-btn" id="t-left" ${hidden ? 'hidden' : ''}>⬅️ Move earlier</button>
@@ -399,14 +406,15 @@
       <div class="a-label">Theme</div>${chips('theme', [['auto', '🌓 Auto'], ['light', '☀️ Light'], ['dark', '🌙 Dark']], themeNow())}
       <div class="a-label">🎄 Christmas theme</div>${chips('xmas', [['auto', 'In December'], ['on', 'Always on'], ['off', 'Off']])}
       <div class="a-label">Accent color</div>
-      <div class="a-swatches" data-key="accent"><button type="button" class="a-sw a-sw-def" data-c="" aria-label="The usual purple" aria-pressed="${!acc}">↺</button>${ACCENTS.slice(1).map(x => `<button type="button" class="a-sw" data-c="${x}" style="--c:${x}" aria-label="Color ${x}" aria-pressed="${acc === x}"></button>`).join('')}<label class="a-sw a-sw-pick" title="Any color" aria-label="Any color"><input type="color" id="s-accent" value="${acc || '#5b5bd6'}">🎨</label></div>
+      <div class="a-swatches" data-key="accent"><button type="button" class="a-sw a-sw-def" data-c="" aria-label="The usual purple" aria-pressed="${!acc}">↺</button>${ACCENTS.slice(1).map(x => `<button type="button" class="a-sw" data-c="${x}" style="--c:${x}" aria-label="${COLOR_NAMES[x] || 'Its usual color'}" aria-pressed="${acc === x}"></button>`).join('')}<label class="a-sw a-sw-pick" title="Any color" aria-label="Any color"><input type="color" id="s-accent" value="${acc || '#5b5bd6'}">🎨</label></div>
       <div class="a-label">Home screen background</div>${chips('wall', Object.entries(WALLS))}
       <div id="s-photo" ${set.wall === 'photo' ? '' : 'hidden'}>
-        <div class="a-actions"><label class="a-btn">🖼️ Choose a photo<input type="file" id="s-photo-file" accept="image/*" hidden></label>${wallpaper() ? '<button type="button" class="a-btn" id="s-photo-del">🗑 Remove it</button>' : ''}</div>
+        <div class="a-actions"><label class="a-btn">🖼️ Choose a photo<input type="file" class="a-file" id="s-photo-file" accept="image/*"></label>${wallpaper() ? '<button type="button" class="a-btn" id="s-photo-del">🗑 Remove it</button>' : ''}</div>
         <label class="a-range"><span>Darken it so the icons stand out</span><output>${set.dim}%</output><input type="range" min="0" max="80" step="5" data-key="dim" value="${set.dim}"></label>
       </div>
       <div class="a-label">Font</div>${chips('font', Object.entries(FONTS).map(([k, [n, f]]) => [k, n, `font-family:${f.replace(/"/g, "'")}`]))}
-      <div class="a-label">Text size</div>${chips('text', [[90, 'S'], [100, 'M'], [112, 'L'], [125, 'XL']])}
+      <div class="a-label">Text size on this home screen</div>${chips('text', [[90, 'S'], [100, 'M'], [112, 'L'], [125, 'XL']])}
+      <p class="a-help">For bigger words on every page, use your browser's own zoom (Ctrl and +, or Settings on a phone).</p>
 
       <h3>🏠 Home screen</h3>
       <label class="a-field">Your name (for the greeting) <input type="text" id="s-name" maxlength="30" value="${esc(set.name)}" placeholder="Mikaeel" autocomplete="off"></label>
@@ -434,17 +442,20 @@
       <p class="a-help">Everything you've saved here (scores, to-dos, tier lists, your tanks, these settings…) lives in this browser. Back it up to move it to another device. (Songs in the music player aren't included: they're too big.)</p>
       <div class="a-actions">
         <button type="button" class="a-btn" id="s-backup">⬇️ Back up everything</button>
-        <label class="a-btn">⬆️ Restore a backup<input type="file" id="s-restore" accept="application/json,.json" hidden></label>
+        <label class="a-btn">⬆️ Restore a backup<input type="file" class="a-file" id="s-restore" accept="application/json,.json"></label>
         <button type="button" class="a-btn" id="s-reset-home">↺ Reset the home screen</button>
         <button type="button" class="a-btn" id="s-reset-look">↺ Reset all settings</button>
         <button type="button" class="a-btn" id="s-wipe">🗑️ Delete everything I've saved</button>
+        <a class="a-btn" href="your-data/">🔐 See what's saved</a>
       </div>`;
   }
+  const nameGroups = body => body.querySelectorAll('.a-chips, .a-swatches').forEach(g => { let l = g.previousElementSibling; while (l && !l.matches('.a-label')) l = l.previousElementSibling; if (l) { g.setAttribute('role', 'group'); g.setAttribute('aria-label', l.textContent.trim()); } });
   function wireSettings(body) {
+    nameGroups(body);
     const redraw = () => {   // (keeps your place, and keyboard focus on the same control)
       const top = $('.a-sheet', sheetBack).scrollTop, f = document.activeElement, key = f && f.closest && f.closest('[data-key]');
       const again = f && f.id ? '#' + f.id : key ? `[data-key="${key.dataset.key}"] ${f.dataset.v != null ? `[data-v="${f.dataset.v}"]` : f.dataset.c != null ? `[data-c="${f.dataset.c}"]` : ''}`.trim() : null;
-      body.innerHTML = settingsHTML(); $('.a-sheet', sheetBack).scrollTop = top;
+      body.innerHTML = settingsHTML(); nameGroups(body); $('.a-sheet', sheetBack).scrollTop = top;
       const el = again && body.querySelector(again); if (el) el.focus({ preventScroll: true });
     };
     body.addEventListener('click', e => {
@@ -460,8 +471,8 @@
       if (sw) { change('accent', sw.dataset.c); redraw(); return; }
       if (e.target.closest('#s-edit')) { closeSheet(); setEditing(true); return; }
       if (e.target.closest('#s-photo-del')) { try { localStorage.removeItem('app-wallpaper'); } catch (er) {} change('wall', 'aurora'); redraw(); return; }
-      if (e.target.closest('#s-backup')) { backup(); return; }
-      if (e.target.closest('#s-wipe')) { wipe(); return; }
+      if (e.target.closest('#s-backup')) { SiteData.backup(); return; }
+      if (e.target.closest('#s-wipe')) { SiteData.wipe(); return; }
       if (e.target.closest('#s-reset-home') && confirm('Put every app back where it started, and undo your names, icons and colors?')) { try { localStorage.removeItem('app-home'); } catch (er) {} L = loadLayout(); drawHome(); S.toast('Home screen reset'); return; }
       if (e.target.closest('#s-reset-look') && confirm('Reset all these settings (and remove your wallpaper photo)? Your home screen and everything else you saved stays.')) {
         set = { ...S.DEFAULTS }; S.saveSettings(set); try { localStorage.removeItem('app-wallpaper'); } catch (er) {}
@@ -473,7 +484,7 @@
       if (el.matches('input[type=checkbox][data-key]')) change(el.dataset.key, el.checked);
       else if (el.id === 's-start') change('start', el.value, false);
       else if (el.id === 's-photo-file' && el.files[0]) setPhoto(el.files[0]).then(redraw);
-      else if (el.id === 's-restore' && el.files[0]) restore(el.files[0]);
+      else if (el.id === 's-restore' && el.files[0]) SiteData.restore(el.files[0]);
     });
     body.addEventListener('input', e => {
       const el = e.target;
@@ -497,29 +508,7 @@
       img.src = url;
     });
   }
-  function backup() {
-    const data = {};
-    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); data[k] = localStorage.getItem(k); } } catch (e) {}
-    const blob = new Blob([JSON.stringify({ site: 'mikaeel', version: 1, saved: new Date().toISOString(), data })], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mikaeel-site-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    S.toast(`⬇️ Backed up ${Object.keys(data).length} things`);
-  }
-  async function wipe() {   // everything this site keeps in this browser: saved data, songs, and what the Browser's websites left behind
-    if (!confirm('Delete everything you\'ve saved on this site, in this browser?\n\nThat\'s your scores, trophies, to-dos, notes, study cards, tier lists, songs, settings: all of it. It can\'t be undone, so press Cancel and make a backup first if you might want it back.')) return;
-    try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
-    await Promise.all(['music-player', '$scramjet', '__op'].map(name => new Promise(res => { try { const d = indexedDB.deleteDatabase(name); d.onsuccess = d.onerror = d.onblocked = res; } catch (e) { res(); } setTimeout(res, 2500); })));
-    location.href = location.pathname;
-  }
-  async function restore(file) {
-    let b = null; try { b = JSON.parse(await file.text()); } catch (e) {}
-    if (!b || b.site !== 'mikaeel' || !b.data || typeof b.data !== 'object') { S.toast('That isn\'t a backup from this site.'); return; }
-    const items = Object.entries(b.data).filter(([k, v]) => typeof k === 'string' && typeof v === 'string');
-    const when = b.saved ? new Date(b.saved).toLocaleDateString() : 'an earlier day';
-    if (!confirm(`Restore ${items.length} things from the backup made on ${when}? Anything with the same name on this device is replaced.`)) return;
-    let n = 0; for (const [k, v] of items) { try { localStorage.setItem(k, v); n++; } catch (e) {} }
-    S.toast(`⬆️ Restored ${n} things. Reloading…`); setTimeout(() => location.reload(), 900);
-  }
+  // (backing up, restoring and deleting live in data.js)
 
   // ---------- installing the app ----------
   let installEvt = null;
@@ -542,5 +531,7 @@
   addEventListener('site-settings', () => { set = S.settings(); applyLook(); if (built) drawHome(); });   // (the ❄ button)
   addEventListener('pageshow', e => { if (e.persisted && built) drawHome(); });   // (coming back from an app: fresh "Jump back in" and recents)
   applyLook(); chooseView(); showInstall();
+  const fromLink = () => { if (location.hash === '#customize') { history.replaceState(null, '', location.pathname + location.search); openSettings(); } };   // (Ctrl+K → Customize)
+  fromLink(); addEventListener('hashchange', fromLink);
   window.AppHome = { get settings() { return set; }, get layout() { return L; }, openSettings, setEditing, openTile };
 })();

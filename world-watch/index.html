@@ -336,6 +336,8 @@
   }
   const fmtDay = d => d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
   const yearStr = y => y < 0 ? `${-y} BC` : y < 1000 ? `AD ${y}` : String(y);
+  // A name for a map pin, for people who use a screen reader (or hover over it)
+  const named = (m, name) => m.on('add', () => { const el = m.getElement && m.getElement(); if (el) { el.setAttribute('aria-label', name); el.title = name.length > 90 ? name.slice(0, 88) + '…' : name; } });
   const pulseIcon = c => L.divIcon({ className: 'ww-icon', html: `<div class="pulse" style="--c:${c}"></div>`, iconSize: [22, 22] });
   function friendlyError(e) {
     if (!e) return 'Error';
@@ -620,10 +622,10 @@
       const k = seen[key] = (seen[key] || 0) + 1;
       const r = k > 1 ? 0.35 * Math.sqrt(k) : 0, ang = k * 2.4;
       const c = CAT[s.cat];
-      s.marker = L.marker([s.ll[0] + Math.sin(ang) * r, s.ll[1] + Math.cos(ang) * r], {
+      s.marker = named(L.marker([s.ll[0] + Math.sin(ang) * r, s.ll[1] + Math.cos(ang) * r], {
         icon: L.divIcon({ className: 'ww-icon', html: `<div class="pin ${s.cat}" style="--c:${c.color}">${c.emoji}</div>`, iconSize: [24, 24] }),
         riseOnHover: true, zIndexOffset: s.cat === 'conflict' ? 500 : 0,
-      }).bindPopup(() => storyPopup(s), { maxWidth: 320 }).addTo(groups.news);
+      }), `${c.short}: ${s.topic || s.text}${s.place ? ' (' + s.place + ')' : ''}`).bindPopup(() => storyPopup(s), { maxWidth: 320 }).addTo(groups.news);
     });
   }
   function storyPopup(s) {
@@ -779,7 +781,7 @@
     groups.events.clearLayers();
     events.forEach(e => {
       if (e.track) L.polyline(e.track, { color: '#9be7ff', weight: 1.5, opacity: 0.6, dashArray: '4 4', interactive: false }).addTo(groups.events);
-      e.layer = L.marker(e.ll, { icon: L.divIcon({ className: 'ww-icon', html: `<div class="emo">${EV_ICON[e.cat] || '⚠️'}</div>`, iconSize: [20, 20] }) })
+      e.layer = named(L.marker(e.ll, { icon: L.divIcon({ className: 'ww-icon', html: `<div class="emo">${EV_ICON[e.cat] || '⚠️'}</div>`, iconSize: [20, 20] }) }), `${e.catTitle}: ${e.title}`)
         .bindPopup(() => `<div class="pp-cat" style="color:#ff9f43">${EV_ICON[e.cat] || '⚠️'} ${esc(e.catTitle.toUpperCase())}</div><b>${esc(e.title)}</b>
           <div class="pp-meta">${e.time ? 'updated ' + ago(e.time) : ''}${e.mag ? ` · ${e.mag} ${esc(e.unit || '')}` : ''}</div><div class="pp-links">${e.link ? link(e.link, 'Source') : ''}${link('https://eonet.gsfc.nasa.gov/', 'NASA EONET')}</div>`)
         .addTo(groups.events);
@@ -794,7 +796,7 @@
     const d = await getJSON('https://api.wheretheiss.at/v1/satellites/25544', 8000);
     iss = d;
     const ll = [d.latitude, d.longitude];
-    if (!issMarker) issMarker = L.marker(ll, { icon: L.divIcon({ className: 'ww-icon', html: '<div class="iss">🛰️</div>', iconSize: [30, 30] }), zIndexOffset: 2000 })
+    if (!issMarker) issMarker = named(L.marker(ll, { icon: L.divIcon({ className: 'ww-icon', html: '<div class="iss">🛰️</div>', iconSize: [30, 30] }), zIndexOffset: 2000 }), 'The space station')
       .bindPopup(() => issPopup()).addTo(groups.iss);
     else issMarker.setLatLng(ll);
     if (issMarker.isPopupOpen()) issMarker.setPopupContent(issPopup());
@@ -955,7 +957,7 @@
   function renderBattles() {
     groups.battles.clearLayers();
     battlesInEra().forEach(b => {
-      b.marker = L.marker(b.ll, { icon: L.divIcon({ className: 'ww-icon', html: '<div class="battle">⚔️</div>', iconSize: [20, 20] }) })
+      b.marker = named(L.marker(b.ll, { icon: L.divIcon({ className: 'ww-icon', html: '<div class="battle">⚔️</div>', iconSize: [20, 20] }) }), `Battle: ${b.name}, ${yearStr(b.year)}`)
         .bindPopup(() => `<div class="pp-cat" style="color:#e0c070">🏰 ${esc(b.war.toUpperCase())}</div><b>${esc(b.name)}</b> · ${yearStr(b.year)}<div style="margin-top:4px">${esc(b.fact)}</div>
           <div class="pp-links">${link('https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(b.name), 'Read more on Wikipedia')}</div>`, { maxWidth: 300 })
         .addTo(groups.battles);
@@ -1065,7 +1067,7 @@
     const el = $('layers');
     let h = `<button class="lp-head" id="lp-toggle" aria-expanded="${S.layersOpen}">▣ LAYERS ${S.layersOpen ? '▾' : '▸'}</button>`;
     if (S.layersOpen) {
-      h += `<div class="lp-body"><div class="lp-label">MAP STYLE</div><div class="bases">${['dark', 'satellite', 'streets'].map(b => `<button data-base="${b}" class="${S.base === b ? 'on' : ''}">${b[0].toUpperCase() + b.slice(1)}</button>`).join('')}</div>
+      h += `<div class="lp-body"><div class="lp-label">MAP STYLE</div><div class="bases">${['dark', 'satellite', 'streets'].map(b => `<button data-base="${b}" class="${S.base === b ? 'on' : ''}" aria-pressed="${S.base === b}">${b[0].toUpperCase() + b.slice(1)}</button>`).join('')}</div>
         <div class="lp-label">LAYERS</div>` + LAYER_DEFS.map(([k, ic, name, feed]) => {
           const st = feed ? status[feed] : null;
           const count = k === 'battles' ? battlesInEra().length : st && st.count != null ? st.count : '';
@@ -1073,7 +1075,10 @@
         }).join('') +
         (S.layers.battles ? `<select class="era" id="era" aria-label="Era">${Object.entries(ERAS).map(([k, [n]]) => `<option value="${k}" ${S.era === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : '') + '</div>';
     }
-    if (h !== el._last) { el._last = h; el.innerHTML = h; }   // only redraw when something changed, so clicks aren't lost
+    if (h !== el._last) {   // only redraw when something changed, so clicks aren't lost (and the keyboard stays where it was)
+      const a = el.contains(document.activeElement) ? document.activeElement : null, at = a && (a.id ? '#' + a.id : a.dataset.base ? `[data-base="${a.dataset.base}"]` : a.dataset.layer ? `[data-layer="${a.dataset.layer}"]` : '');
+      el._last = h; el.innerHTML = h; const same = at && el.querySelector(at); if (same) same.focus({ preventScroll: true });
+    }
   }
   $('layers').addEventListener('click', e => {
     if (e.target.closest('#lp-toggle')) { S.layersOpen = !S.layersOpen; save(); renderLayerPanel(); return; }
@@ -1107,7 +1112,7 @@
     const counts = { news: news.length, conflicts: news.filter(s => s.cat === 'conflict').length || '', disasters: quakes.filter(q => q.mag >= 4.5).length + events.length || '' };
     const h = TABS.map(([k, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}">${n}${counts[k] ? `<span class="n">${counts[k]}</span>` : ''}</button>`).join('');
     const el = $('tabs');
-    if (h !== el._last) { el._last = h; el.innerHTML = h; }
+    if (h !== el._last) { const at = el.contains(document.activeElement); el._last = h; el.innerHTML = h; if (at) el.querySelector('.on').focus({ preventScroll: true }); }   // (the keyboard stays on the tab)
   }
   $('tabs').addEventListener('click', e => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
@@ -1135,7 +1140,12 @@
   const headlineItem = (title, url, meta, color) => `<div class="item" style="--c:${color}"><div>${link(url, title)}</div><div class="meta">${meta}</div></div>`;
   const loadingOr = (feed, what) => { const st = status[feed]; return st && st.state === 'error' ? `<div class="empty err">⚠️ ${esc(what[0].toUpperCase() + what.slice(1))} unavailable right now (${esc(st.msg)}). It will retry automatically.</div>` : `<div class="empty">⏳ Loading ${esc(what)}…</div>`; };
 
-  function renderTab() {
+  function renderTab() {   // (redrawing keeps the keyboard focus on the same button)
+    const body = $('tab-body'), a = document.activeElement, at = body.contains(a) && Object.entries(a.dataset)[0];
+    drawTab();
+    if (at) { const same = [...body.querySelectorAll(`[data-${at[0]}]`)].find(x => x.dataset[at[0]] === at[1]); if (same) same.focus({ preventScroll: true }); }
+  }
+  function drawTab() {
     const body = $('tab-body');
     const t = S.tab;
     let h = '';
@@ -1318,6 +1328,18 @@
   const toggleFS = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
   $('fs-btn').addEventListener('click', toggleFS);
   if (!document.documentElement.requestFullscreen) $('fs-btn').hidden = true;   // iPhones don't allow it
+  // Pop-ups open clear of the Layers box, and Escape closes them
+  let popFrom = null;
+  function popRoom() {
+    const m = map.getContainer().getBoundingClientRect(), l = $('layers').getBoundingClientRect(), side = l.width < m.width * .5;
+    Object.assign(L.Popup.prototype.options, { autoPanPaddingTopLeft: [side && l.left - m.left < m.width / 2 ? Math.round(l.right - m.left + 12) : 12, 12], autoPanPaddingBottomRight: [12, 12] });
+  }
+  map.on('preclick click keypress', popRoom); addEventListener('resize', popRoom); popRoom();
+  map.on('popupopen', e => { popFrom = e.popup._source && e.popup._source.getElement && e.popup._source.getElement(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !document.querySelector('.leaflet-popup')) return;
+    map.closePopup(); if (popFrom && popFrom.isConnected && popFrom.tabIndex >= 0) popFrom.focus({ preventScroll: true });
+  });
   addEventListener('keydown', e => {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'f' || e.key === 'F') toggleFS();
