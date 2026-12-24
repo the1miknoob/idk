@@ -6,9 +6,8 @@
   <title>Typing Test · Mikaeel</title>
   <meta name="description" content="How fast can you type? Test your words per minute and accuracy.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⌨️</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <link rel="stylesheet" href="../games/shared.css">
   <style>
     .bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 6px 0 22px; }
@@ -59,7 +58,7 @@
   <script src="../site.js" defer></script>
 </head>
 <body data-no-slash>
-  <div class="wrap wide" style="max-width:900px">
+  <main class="wrap wide" style="max-width:900px">
     <nav class="g-nav">
       <a href="../">← Back to Mikaeel's site</a>
       <div class="right">
@@ -101,7 +100,7 @@
       <p id="r-msg" style="text-align:center;font-weight:500"></p>
       <div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" id="again">↻ Try again</button><button class="btn" id="same">Same words</button></div>
     </section>
-  </div>
+  </main>
 
   <script src="../games/shared.js"></script>
   <script>

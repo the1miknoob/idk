@@ -6,10 +6,9 @@
   <title>World Watch · Mikaeel</title>
   <meta name="description" content="A live world map: news, conflicts, earthquakes, storms, the space station, flights, markets and history.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛰️</text></svg>">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../lib/leaflet.css">
+  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <style>
     :root {
       --bg: #04070c; --panel: rgba(7, 14, 22, .9); --panel-2: rgba(14, 26, 38, .75); --line: rgba(63, 208, 255, .22); --line-2: rgba(63, 208, 255, .45);
@@ -271,8 +270,8 @@
 
   <footer class="ticker"><div class="ticker-label">LIVE</div><div class="ticker-view"><div class="ticker-track" id="ticker"><span class="t-item">Loading live feeds…</span></div></div></footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script src="../lib/leaflet.js"></script>
+  <script src="../lib/topojson-client.min.js"></script>
   <script>
   'use strict';
   if (!window.L) {   // the map library couldn't download (offline or blocked)
@@ -283,8 +282,10 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
   const link = (href, text) => `<a href="${esc(safeUrl(href))}" target="_blank" rel="noopener">${esc(text)}</a>`;
+  // Saved data that's missing, broken or the wrong kind of thing (say, a word where a list should be) counts as not saved, so a page never gets stuck on it
+  const fits = (v, d) => v != null && (d == null || (Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d && !Array.isArray(v) && (typeof d !== 'number' || Number.isFinite(v))));
   const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return fits(v, d) ? v : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   };
   const WIKI = 'https://en.wikipedia.org/w/api.php';
@@ -495,7 +496,7 @@
   }
   function loadCountries() {
     if (!countriesPromise) countriesPromise = (async () => {
-      const topo = await getJSON('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json', 20000);
+      const topo = await getJSON('../lib/countries-110m.json', 20000);
       countries = topojson.feature(topo, topo.objects.countries).features.filter(f => f.properties.name !== 'Antarctica');   // goes around the pole, can't be unwrapped
       countries.forEach(f => unwrapGeometry(f.geometry));
       COUNTRY_INDEX = {};

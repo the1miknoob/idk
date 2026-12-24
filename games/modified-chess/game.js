@@ -3,7 +3,7 @@
   'use strict';
   const R = window.CVT, store = GS.store, N = R.N;
   const $ = id => document.getElementById(id);
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = GS.calm;
   const wait = ms => new Promise(r => setTimeout(r, calm() ? Math.min(ms, 60) : ms));
 
   // ---------- drawings ----------
@@ -514,9 +514,9 @@
     [...clicks.children].forEach(b => {
       const i = +b.dataset.i;
       const here = acts.filter(x => (x.to === i && !x.marks) || (x.hits && x.hits.includes(i)) || (x.marks && x.marks.includes(i))), a = here.find(x => x.kind === 'fire') || here[0];
-      b.className = (!a ? '' : a.kind === 'castle' ? 'dot castle' : a.kind === 'enpassant' ? (a.to === i || veiled(i) ? 'dot' : 'hit') : a.kind === 'lay' || a.kind === 'drop' || a.kind === 'repair' ? 'dot lay' + (a.kind === 'drop' ? ' drop' : a.kind === 'repair' ? ' fix' : '') : a.kind === 'jam' ? 'hit jam' : a.kind === 'turn' ? 'hit turn' : a.kind === 'move' || veiled(i) ? 'dot' + (a.side === 'c' && ground(i) === 'smine' ? ' boom' : '') : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
+      b.className = (!a ? '' : a.kind === 'castle' ? 'dot castle' : a.kind === 'enpassant' ? (a.to === i || veiled(i) ? 'dot' : 'hit') : a.kind === 'lay' || a.kind === 'drop' || a.kind === 'repair' ? 'dot lay' + (a.kind === 'drop' ? ' drop' : a.kind === 'repair' ? ' fix' : '') : a.kind === 'jam' ? 'hit jam' : a.kind === 'turn' ? 'hit turn' : a.kind === 'move' || veiled(i) ? 'dot' + (a.side === 'c' && ground(i) === 'smine' ? ' boom' : a.side === 'c' && danger.has(i) ? ' risky' : '') : a.kind === 'crush' || a.kind === 'stomp' ? 'crush' : 'hit') + (glow.has(i) ? ' glow' : '');
       const u = veiled(i) ? null : st.cells[i], { col, row } = toScreen(i);
-      b.setAttribute('aria-label', `Row ${N - row}, column ${col + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : a.kind === 'castle' ? 'castle here' : a.kind === 'enpassant' && a.to === i ? 'en passant: step here' : 'attack') + ')' : ''}`);
+      b.setAttribute('aria-label', `Row ${N - row}, column ${col + 1}${u ? ': ' + (u.s === 'c' ? 'chess ' + unitName(u) : unitName(u) + ', ' + u.hp + ' armor') : ''}${danger.has(i) ? ', in danger' : ''}${a ? ' (' + (a.kind === 'move' ? 'move here' : a.kind === 'castle' ? 'castle here' : a.kind === 'enpassant' && a.to === i ? 'en passant: step here' : 'attack') + ')' : ''}`);
     });
     drawArmies();
     drawStatus();
@@ -549,9 +549,13 @@
     const k = st.cells.findIndex(u => u && u.s === 'c' && u.t === 'k');
     return k >= 0 && dangerSquares().has(k) && !dark(k);
   }
+  let allRules = false;
+  $('all-rules').onclick = () => { allRules = !allRules; $('all-rules').textContent = allRules ? 'Show only this battle\'s rules' : 'Show the rules of every battle'; drawStatus(); };
   function drawStatus() {
     const el = $('status'), side = st.turn === 'c' ? 'chess army' : AT().many, at = AT();
-    $('mode-pill').textContent = at.icon + ' ' + at.title;
+    $('mode-pill').textContent = at.icon + ' ' + at.title + ' ▾';
+    drawLatest();
+    $('rules').querySelectorAll('[data-title]').forEach(li => { li.hidden = !allRules && li.dataset.title !== at.title; });   // (just this battle's rules)
     document.title = at.title + ' · Modified Chess';
     let txt, sub = '';
     // the slow Kaiju: the chess army moves twice for each of its moves
@@ -654,6 +658,14 @@
     log.unshift({ text, side });
     log = log.slice(0, 30);
     $('log').innerHTML = log.map(l => `<li class="${l.side}">${l.text}</li>`).join('') || '<li>The battle is about to begin.</li>';
+    GS.say(text.replace(/[^\p{L}\p{N}\p{P}\p{Zs}]/gu, '').trim());
+    drawLatest();
+  }
+  // What just happened, right next to the board: everything the enemy did since your last move
+  function drawLatest() {
+    const mine = S.side === 't' ? 't' : 'c', list = [];
+    for (const l of log) { if (l.side === mine && S.side !== '2p') break; list.push(l); if (list.length === 3) break; }
+    $('latest').innerHTML = (S.side === '2p' ? log.slice(0, 1) : list).reverse().map(l => `<li>${l.text}</li>`).join('');
   }
 
   // ---------- effects ----------
@@ -1235,6 +1247,7 @@
     if ($('swap')) $('swap').onclick = () => { S.side = S.side === 'c' ? 't' : 'c'; saveS(); newGame(); };
     $('look').onclick = () => $('overlay').classList.remove('show');
     if (won) { sound('win'); GS.confetti(120); } else if (lost) sound('lose');
+    if (won) { const m = store.get('cvt-modes', []); if (!m.includes(st.army)) { m.push(st.army); store.set('cvt-modes', m); } GS.result('battle-won', 1); }
     if (won) { const k = 'cvt-wins-' + S.side + '-' + S.level; store.set(k, store.get(k, 0) + 1); GS.best('chessvstanks', (store.get('game-best-chessvstanks', 0) || 0) + 1); }
     GS.played('chessvstanks');
     store.set('cvt-game', null);
@@ -1251,20 +1264,35 @@
     render(); save();
     next_();
   }
-  function intro() {
-    const at = ARMY_TEXT[S.army] || ARMY_TEXT.tanks, lessons = (TUTS[S.army] || TUT_TANKS).length;
-    $('card').innerHTML = `<h2>⚔️ Modified Chess</h2><p style="margin-bottom:4px">Pick a game mode:</p>
-      <div class="modes">${Object.entries(ARMY_TEXT).map(([k, m]) => `<button data-army="${k}" class="${S.army === k ? 'on' : ''}"><span class="emo">${m.icon}</span><b>${m.title}</b></button>`).join('')}</div>
-      <p>${at.blurb} Which side do you command?</p>
-      <div class="sides">
-        <button data-side="tut" class="${S[at.tutKey] ? '' : 'first'}"><span class="emo">🎓</span><span><b>Learn to play</b><small>A quick tutorial: ${lessons} short lessons${lessons > 10 ? ', about 3 minutes' : ''}.</small></span></button>
-        <button data-side="c"><span class="emo">♟</span><span><b>The chess army</b><small>${at.chessSub}</small></span></button>
-        <button data-side="t"><span class="emo">${at.icon}</span><span><b>${cap(at.the)}</b><small>${at.enemySub}</small></span></button>
-        <button data-side="2p"><span class="emo">👥</span><span><b>Two players</b><small>Take turns on this device.</small></span></button>
-      </div>`;
+  // The start card: the battle you picked last with its sides, or (step 'modes') every battle there is
+  function intro(step) {
+    const at = ARMY_TEXT[S.army] || ARMY_TEXT.tanks, lessons = (TUTS[S.army] || TUT_TANKS).length, all = Object.entries(ARMY_TEXT);
+    const won = store.get('cvt-modes', []);
+    if (step === 'modes') {
+      $('card').innerHTML = `<h2>Pick a battle</h2>
+        <div class="modes">${all.map(([k, m]) => `<button data-army="${k}" class="${S.army === k ? 'on' : ''}" aria-label="${m.title}${won.includes(k) ? ', won' : ''}"><span class="emo">${m.icon}</span><b>${m.title.replace('Chess vs ', '')}</b>${won.includes(k) ? '<i title="You won this one">🏆</i>' : ''}</button>`).join('')}</div>`;
+      $('card').scrollTop = 0;
+      $('card').querySelectorAll('[data-army]').forEach(b => b.onclick = () => { S.army = b.dataset.army; saveS(); st = R.start(S.army); unitEls.forEach(el => el.remove()); unitEls.clear(); render(); intro(); });
+    } else {
+      $('card').innerHTML = `<h2>${at.icon} ${at.title}</h2><p>${at.blurb}</p>
+        <div class="sides">
+          <button data-side="c" class="${S[at.tutKey] ? 'first' : ''}"><span class="emo">♟</span><span><b>Play the chess army</b><small>${at.chessSub}</small></span></button>
+          <button data-side="t"><span class="emo">${at.icon}</span><span><b>Play ${at.the}</b><small>${at.enemySub}</small></span></button>
+          <button data-side="tut" class="${S[at.tutKey] ? '' : 'first'}"><span class="emo">🎓</span><span><b>Learn to play</b><small>${S[at.tutKey] ? 'The tutorial again:' : 'New to this battle? Start here:'} ${lessons} short lessons.</small></span></button>
+          <button data-side="2p"><span class="emo">👥</span><span><b>Two players</b><small>Take turns on this device.</small></span></button>
+        </div>
+        <button class="btn other" id="other">🗺️ ${all.length - 1} other battles${won.length ? ` (${won.length} won)` : ''}</button>`;
+      $('card').scrollTop = 0;
+      $('other').onclick = () => intro('modes');
+      $('card').querySelectorAll('[data-side]').forEach(b => b.onclick = () => { if (b.dataset.side === 'tut') { startTutorial(); return; } S.side = b.dataset.side; S.seen = true; saveS(); newGame(); });
+    }
     $('overlay').classList.add('show');
-    $('card').querySelectorAll('[data-army]').forEach(b => b.onclick = () => { S.army = b.dataset.army; saveS(); st = R.start(S.army); unitEls.forEach(el => el.remove()); unitEls.clear(); render(); intro(); });
-    $('card').querySelectorAll('[data-side]').forEach(b => b.onclick = () => { if (b.dataset.side === 'tut') { startTutorial(); return; } S.side = b.dataset.side; S.seen = true; saveS(); newGame(); });
+    showBoard();
+  }
+  // Brings the top of the board (or the lesson above it) back on the screen when it's scrolled away
+  function showBoard() {
+    const b = $('stage').getBoundingClientRect();
+    if (b.top < -8 || b.top > innerHeight * .5) $('stage').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
   }
 
 
@@ -1752,7 +1780,7 @@
     else { st = { ...st, turn: step.turn || st.turn, over: null }; }
     sel = -1; acts = []; lastMove = null; hist = [];
     log = []; $('log').innerHTML = '<li>Each lesson\'s events show up here.</li>';
-    render(); drawCoach();
+    render(); drawCoach(); showBoard();
     if (step.wait === 'auto') {
       const my = run;
       setTimeout(() => {
@@ -1869,7 +1897,8 @@
     S[g.dataset.set] = b.dataset.v; saveS();
     newGame();
   }));
-  document.querySelector('[data-set="army"]').innerHTML = Object.entries(ARMY_TEXT).map(([k, m]) => `<button data-v="${k}" title="${m.title}">${m.icon} ${m.title.replace('Chess vs ', '')}</button>`).join('');
+  const armySeg = document.querySelector('[data-set="army"]');
+  armySeg.innerHTML = Object.entries(ARMY_TEXT).map(([k, m]) => `<button data-v="${k}" title="${m.title}">${m.icon} ${m.title.replace('Chess vs ', '')}</button>`).join('');
   $('danger').onchange = () => { S.danger = $('danger').checked; saveS(); render(); };
   addEventListener('resize', () => { fx.innerHTML = ''; });
 
@@ -1892,7 +1921,24 @@
       intro();
     }
   }
-  $('mode-pill').onclick = () => { if (tut) return; if (st && st.ply > 2 && !st.over && !confirm('Pick another mode? This battle will be lost.')) return; intro(); };
+  $('mode-pill').onclick = () => { if (tut) return; if (st && st.ply > 2 && !st.over && !confirm('Pick another battle? This one will be lost.')) return; intro('modes'); };
+  $('change-mode').onclick = () => $('mode-pill').onclick();
+
+  // The board with the keyboard: the arrow keys move from square to square
+  let cursor = P(1, 4);
+  const cursorTo = i => { cursor = i; [...clicks.children].forEach(b => { b.tabIndex = +b.dataset.i === i ? 0 : -1; }); };
+  cursorTo(cursor);
+  clicks.addEventListener('focusin', e => { const b = e.target.closest('[data-i]'); if (b) cursorTo(+b.dataset.i); });
+  clicks.addEventListener('keydown', e => {
+    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (e.key === 'Escape' && sel >= 0) { sel = -1; acts = []; render(); return; }
+    if (!step) return;
+    e.preventDefault();
+    const { col, row } = toScreen(cursor), c = col + step[1], y = row + step[0];
+    if (c < 0 || c >= N || y < 0 || y >= N) return;
+    const next = [...clicks.children].find(b => { const s = toScreen(+b.dataset.i); return s.col === c && s.row === y; });
+    cursorTo(+next.dataset.i); next.focus();
+  });
   $('tutorial').onclick = () => { if (st && st.ply > 2 && !st.over && !tut && !confirm('Start the tutorial? Your battle is saved, and Exit brings you back to it.')) return; startTutorial(); };
   resume();
   window.CVTGame = { get st() { return st; }, get busy() { return busy; }, get tut() { return tut; }, perform, newGame, startTutorial, showStep };   // for the automated tests

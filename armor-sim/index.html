@@ -6,9 +6,8 @@
   <title>Armor Pen Sim · Mikaeel</title>
   <meta name="description" content="A particle physics sandbox: fire bullets, shells, darts, rockets and missiles at armor or at whole tanks made of particles, watch them get torn apart, and build your own vehicles. Plus a calculator and a target range.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <style>
     :root {
       color-scheme: dark;
@@ -625,8 +624,10 @@
   const rad = d => d * Math.PI / 180;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  // Saved data that's missing, broken or the wrong kind of thing (say, a word where a list should be) counts as not saved, so a page never gets stuck on it
+  const fits = (v, d) => v != null && (d == null || (Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d && !Array.isArray(v) && (typeof d !== 'number' || Number.isFinite(v))));
   const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return fits(v, d) ? v : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   };
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

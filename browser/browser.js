@@ -118,7 +118,7 @@
     r.dataset.tabs = prefs.tabs; r.dataset.density = prefs.density; r.dataset.font = prefs.font;
     if (prefs.font === 'site' && !fontLink) {   // the site's own font, loaded only when it's picked
       fontLink = document.createElement('link'); fontLink.rel = 'stylesheet';
-      fontLink.href = 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&display=swap';
+      fontLink.href = '../fonts/fonts.css';
       document.head.appendChild(fontLink);
     }
     $('#home').hidden = !prefs.homeBtn;
@@ -291,7 +291,7 @@
     if (unsure) return { url: unsure, ok: true };
     return { url: alive[0], ok: false, why: 'no pages' };
   }
-  const SW_VERSION = 2;   // must match VERSION in sw.js
+  const SW_VERSION = 3;   // must match VERSION in sw.js
   function swVersion(reg) {
     const w = reg.active;
     if (!w) return Promise.resolve(0);

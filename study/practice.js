@@ -27,8 +27,9 @@
   const frac = (n, d) => { const g = gcd(n, d) || 1, s = d < 0 ? -1 : 1; return [s * n / g, s * d / g]; };
   const fracText = ([n, d]) => (d === 1 ? fmt(n) : `${n}/${d}`);
   const simplest = (n, d) => t => {   // the right value, written in its simplest form
-    const m = String(t).trim().replace(/[−–]/g, '-').match(/^(-?\d+)\s*\/\s*(\d+)$/);
+    const s = String(t).trim().replace(/[−–]/g, '-'), m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/), mixed = s.match(/^-?\d+\s+(\d+)\s*\/\s*(\d+)$/);
     if (d === 1) return exact(n)(t);
+    if (mixed) return +mixed[1] < +mixed[2] && gcd(+mixed[1], +mixed[2]) === 1 && near(num(s), n / d);   // (1 1/6 is as good as 7/6)
     return !!m && +m[2] !== 0 && gcd(+m[1], +m[2]) === 1 && near(+m[1] / +m[2], n / d);
   };
   const numbersIn = t => (String(t).replace(/[−–]/g, '-').match(/-?\d*\.?\d+(\s*\/\s*\d+)?/g) || []).map(num).filter(isFinite);
@@ -54,6 +55,7 @@
         const a = L === 1 ? ri(r, 2, 12) : L === 2 ? ri(r, 12, 99) : ri(r, 12, 99), b = L === 1 ? ri(r, 2, 12) : L === 2 ? ri(r, 3, 9) : ri(r, 11, 99);
         const t = Math.floor(a / 10) * 10, o = a % 10;
         return { q: `${a} × ${b} = ?`, a: fmt(a * b), check: exact(a * b), steps: L === 1 ? [`Count up in ${b}s ${a} times, or use your ${b} times table.`, `${a} × ${b} = ${a * b}`]
+          : !o ? [`${a / 10} × ${b} = ${a / 10 * b}.`, `Then put the 0 back: ${fmt(a * b)}.`]
           : [`Split ${a} into ${t} + ${o}.`, `${t} × ${b} = ${t * b} and ${o} × ${b} = ${o * b}.`, `Add them: ${t * b} + ${o * b} = ${fmt(a * b)}.`] };
       } },
     { id: 'div', name: 'Division', emoji: '➗', words: ['division', 'long division', 'dividing'], weak: ['quotient', 'divide', 'divided'],
@@ -111,8 +113,8 @@
     { id: 'ratio', name: 'Ratios', emoji: '⚖️', words: ['ratio', 'ratios', 'proportion', 'unitary method'], weak: [],
       make(L, r) {
         if (L === 1) { const a = ri(r, 1, 5), b = ri(r, 1, 5) + (a === 1 ? 1 : 0), g = gcd(a, b), k = ri(r, 2, 6); return { q: `Simplify the ratio ${a / g * k * g}:${b / g * k * g}`, a: `${a / g}:${b / g}`, check: t => { const m = String(t).match(/(\d+)\s*[:to/]+\s*(\d+)/); return !!m && +m[1] === a / g && +m[2] === b / g; }, steps: [`Divide both sides by ${k * g}.`, `${a / g * k * g}:${b / g * k * g} = ${a / g}:${b / g}`] }; }
-        if (L === 2) { const a = ri(r, 1, 5), b = ri(r, 1, 6), unit = ri(r, 3, 15), total = (a + b) * unit, big = Math.max(a, b) * unit; return { q: `Share ${total} in the ratio ${a}:${b}. How big is the bigger share?`, a: fmt(big), check: exact(big), steps: [`There are ${a} + ${b} = ${a + b} parts.`, `One part is ${total} ÷ ${a + b} = ${unit}.`, `The bigger share is ${Math.max(a, b)} × ${unit} = ${big}.`] }; }
-        const n = ri(r, 2, 6), each = ri(r, 3, 40) / 4, m = ri(r, 3, 12), cost = +(n * each).toFixed(2), v = +(m * each).toFixed(2);
+        if (L === 2) { const a = ri(r, 1, 5), b0 = ri(r, 1, 6), b = b0 === a ? a + 1 : b0, unit = ri(r, 3, 15), total = (a + b) * unit, big = Math.max(a, b) * unit; return { q: `Share ${total} in the ratio ${a}:${b}. How big is the bigger share?`, a: fmt(big), check: exact(big), steps: [`There are ${a} + ${b} = ${a + b} parts.`, `One part is ${total} ÷ ${a + b} = ${unit}.`, `The bigger share is ${Math.max(a, b)} × ${unit} = ${big}.`] }; }
+        const n = ri(r, 2, 6), each = ri(r, 3, 40) / 4, m0 = ri(r, 3, 12), m = m0 === n ? n + 1 : m0, cost = +(n * each).toFixed(2), v = +(m * each).toFixed(2);
         return { q: `${n} pens cost $${cost.toFixed(2)}. How much do ${m} pens cost?`, a: `$${v.toFixed(2)}`, check: t => within(v, 0.005)(String(t).replace(/[$£€]/g, '')), steps: [`One pen costs $${cost.toFixed(2)} ÷ ${n} = $${each.toFixed(2)}.`, `${m} pens cost ${m} × $${each.toFixed(2)} = $${v.toFixed(2)}.`] };
       } },
     { id: 'pow', name: 'Exponents & powers', emoji: '⚡', words: ['exponent', 'exponents', 'exponentiation', 'powers of', 'indices', 'square number', 'cube number'], weak: ['power', 'powers'],
@@ -136,8 +138,8 @@
         const x = ri(r, -9, 12) || 5, a = ri(r, 2, 9), b = ri(r, -15, 15) || 7, sb = b < 0 ? `− ${-b}` : `+ ${b}`;
         if (L === 1) { if (r() < 0.5) return { q: `x ${sb} = ${x + b}. What is x?`, a: fmt(x), check: exact(x), steps: [`${b < 0 ? 'Add' : 'Subtract'} ${Math.abs(b)} on both sides.`, `x = ${x + b} ${b < 0 ? '+' : '−'} ${Math.abs(b)} = ${x}`] }; return { q: `${a}x = ${a * x}. What is x?`, a: fmt(x), check: exact(x), steps: [`Divide both sides by ${a}.`, `x = ${a * x} ÷ ${a} = ${x}`] }; }
         if (L === 2) return { q: `${a}x ${sb} = ${a * x + b}. What is x?`, a: fmt(x), check: exact(x), steps: [`${b < 0 ? 'Add' : 'Subtract'} ${Math.abs(b)} on both sides: ${a}x = ${a * x}.`, `Divide by ${a}: x = ${x}.`] };
-        const c = ri(r, 1, a - 1) || 1, d = a * x + b - c * x, sd = d < 0 ? `− ${-d}` : `+ ${d}`;
-        return { q: `${a}x ${sb} = ${c === 1 ? '' : c}x ${sd}. What is x?`, a: fmt(x), check: exact(x), steps: [`Take ${c === 1 ? '' : c}x from both sides: ${a - c}x ${sb} = ${d}.`, `${b < 0 ? 'Add' : 'Subtract'} ${Math.abs(b)}: ${a - c}x = ${d - b}.`, `Divide by ${a - c}: x = ${x}.`] };
+        const c = ri(r, 1, a - 1) || 1, k = a - c, kx = `${k === 1 ? '' : k}x`, d = a * x + b - c * x, sd = d < 0 ? `− ${-d}` : `+ ${d}`;
+        return { q: `${a}x ${sb} = ${c === 1 ? '' : c}x ${sd}. What is x?`, a: fmt(x), check: exact(x), steps: [`Take ${c === 1 ? '' : c}x from both sides: ${kx} ${sb} = ${d}.`, `${b < 0 ? 'Add' : 'Subtract'} ${Math.abs(b)}: ${kx} = ${d - b}.`, ...(k === 1 ? [] : [`Divide by ${k}: x = ${x}.`])] };
       } },
     { id: 'quad', name: 'Quadratic equations', emoji: '📈', words: ['quadratic', 'quadratic equation', 'quadratic formula', 'factorising', 'factorizing', 'factoring quadratics', 'completing the square'], weak: [],
       make(L, r) {
@@ -176,14 +178,14 @@
         const sorted = xs.slice().sort((a, b) => a - b), sum = xs.reduce((a, b) => a + b, 0), list = xs.join(', ');
         if (which === 'mean') { const v = sum / n; return { q: `What is the mean of ${list}?${Number.isInteger(v) ? '' : ' (to 1 decimal place)'}`, a: Number.isInteger(v) ? fmt(v) : v.toFixed(1), check: within(Number.isInteger(v) ? v : +v.toFixed(1), Number.isInteger(v) ? 1e-9 : 0.051), steps: [`Add them up: ${sum}.`, `Divide by how many there are (${n}): ${sum} ÷ ${n} = ${fmt(+v.toFixed(2))}.`] }; }
         if (which === 'median') { const v = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2; return { q: `What is the median of ${list}?`, a: fmt(v), check: within(v, 1e-9), steps: [`Put them in order: ${sorted.join(', ')}.`, n % 2 ? `The middle one is ${v}.` : `The middle two are ${sorted[n / 2 - 1]} and ${sorted[n / 2]}; halfway between is ${v}.`] }; }
-        if (which === 'mode') return { q: `What is the mode of ${list}?`, a: fmt(xs[0]), check: exact(xs[0]), steps: ['The mode is the number that comes up most often.', `${xs[0]} comes up 3 times.`] };
+        if (which === 'mode') return { q: `What is the mode of ${list}?`, a: fmt(xs[0]), check: exact(xs[0]), steps: ['The mode is the number that comes up most often.', `${xs[0]} comes up ${xs.filter(x => x === xs[0]).length} times, more than any other.`] };
         return { q: `What is the range of ${list}?`, a: fmt(sorted[n - 1] - sorted[0]), check: exact(sorted[n - 1] - sorted[0]), steps: ['Range = biggest − smallest.', `${sorted[n - 1]} − ${sorted[0]} = ${sorted[n - 1] - sorted[0]}`] };
       } },
     { id: 'primes', name: 'Primes & factors', emoji: '🔢', words: ['prime number', 'prime numbers', 'prime factorization', 'prime factorisation', 'greatest common divisor', 'least common multiple', 'highest common factor', 'lowest common multiple', 'factors and multiples'], weak: ['prime', 'factor', 'factors', 'multiple', 'multiples', 'divisor'],
       make(L, r) {
         const isPrime = n => { if (n < 2) return false; for (let k = 2; k * k <= n; k++) if (n % k === 0) return false; return true; };
         if (L === 1) { const n = ri(r, 11, 99); const p = isPrime(n), f = p ? null : [...Array(n).keys()].slice(2).find(k => n % k === 0); return { q: `Is ${n} a prime number? (yes or no)`, a: p ? 'yes' : 'no', check: yesNo(p), steps: p ? [`Try dividing ${n} by 2, 3, 5, 7… up to √${n} ≈ ${Math.floor(Math.sqrt(n))}.`, `Nothing divides it evenly, so ${n} is prime.`] : [`${n} = ${f} × ${n / f}`, `It has factors other than 1 and itself, so it isn't prime.`] }; }
-        if (L === 2) { const g = ri(r, 2, 12), a = g * ri(r, 2, 9), b = g * ri(r, 2, 9), G = gcd(a, b), lcm = a * b / G, askG = r() < 0.5; return { q: askG ? `What is the greatest common factor of ${a} and ${b}?` : `What is the least common multiple of ${a} and ${b}?`, a: fmt(askG ? G : lcm), check: exact(askG ? G : lcm), steps: askG ? [`List the factors of each, or divide out shared primes.`, `The biggest number that divides both ${a} and ${b} is ${G}.`] : [`The greatest common factor is ${G}.`, `LCM = ${a} × ${b} ÷ ${G} = ${lcm}.`] }; }
+        if (L === 2) { const g = ri(r, 2, 12), k1 = ri(r, 2, 9), k0 = ri(r, 2, 9), a = g * k1, b = g * (k0 === k1 ? k0 + 1 : k0), G = gcd(a, b), lcm = a * b / G, askG = r() < 0.5; return { q: askG ? `What is the greatest common factor of ${a} and ${b}?` : `What is the least common multiple of ${a} and ${b}?`, a: fmt(askG ? G : lcm), check: exact(askG ? G : lcm), steps: askG ? [`List the factors of each, or divide out shared primes.`, `The biggest number that divides both ${a} and ${b} is ${G}.`] : [`The greatest common factor is ${G}.`, `LCM = ${a} × ${b} ÷ ${G} = ${lcm}.`] }; }
         const ps = Array.from({ length: ri(r, 3, 4) }, () => pick(r, [2, 2, 3, 3, 5, 7, 11])).sort((a, b) => a - b), n = ps.reduce((a, b) => a * b, 1);
         return { q: `Write ${n} as a product of prime numbers`, a: ps.join(' × '), check: t => { const s = String(t).replace(/\^(\d)/g, '^$1').replace(/([0-9]+)\s*\^\s*([0-9]+)|([0-9]+)([²³])/g, (m, a, e, b, sup) => Array(+(e || (sup === '²' ? 2 : 3))).fill(a || b).join('×')); const got = (s.match(/\d+/g) || []).map(Number).sort((a, b) => a - b); return got.join() === ps.join() && got.every(isPrime); },
           steps: [`Keep dividing by the smallest prime that fits: ${ps.map((p, i) => `${ps.slice(i).reduce((a, b) => a * b, 1)} ÷ ${p}`).join(', ')}.`, `${n} = ${ps.join(' × ')}`] };

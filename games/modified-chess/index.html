@@ -2,13 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Modified Chess · Mikaeel</title>
   <meta name="description" content="Modified Chess: chess pieces in battle. Modes: Chess vs Tanks and Chess vs Aircraft. Command either side against the computer or a friend.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../fonts/fonts.css">
   <link rel="stylesheet" href="../shared.css">
   <script src="../../site.js" defer></script>
   <style>
@@ -28,7 +27,9 @@
     /* a light wood grain on the squares */
     .squares div::before { content: ''; position: absolute; inset: 0; opacity: .14; background: repeating-linear-gradient(90deg, rgba(90,40,10,.6) 0 1px, transparent 1px 7px); }
     .squares div.dk::before { opacity: .1; }
-    .squares div.danger::after { content: ''; position: absolute; inset: 0; background: rgba(255, 40, 40, .26); box-shadow: inset 0 0 0 1px rgba(255,60,60,.35); }
+    /* danger: stripes, so it never looks like the color of the board */
+    .squares div.danger::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255, 72, 40, .5) 0 3px, transparent 3px 10px); }
+    .squares div.dk.danger::after { background: repeating-linear-gradient(135deg, rgba(255, 128, 88, .5) 0 3px, transparent 3px 10px); }
     .squares div.from::after, .squares div.to::after { content: ''; position: absolute; inset: 0; background: rgba(255, 214, 60, .38); }
     .squares div.sel::after { content: ''; position: absolute; inset: 0; background: rgba(110, 200, 255, .45); }
 
@@ -64,6 +65,7 @@
     .squares div.g-wire, .gpic.g-wire { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cpath d=%22M0 42 L12 58 L25 42 L37 58 L50 42 L62 58 L75 42 L87 58 L100 42 M0 58 L12 42 L25 58 L37 42 L50 58 L62 42 L75 58 L87 42 L100 58%22 fill=%22none%22 stroke=%22%233b3f44%22 stroke-width=%222.6%22/%3E%3Cpath d=%22M12 50 l-3 -3 m6 0 l-3 3 M37 50 l-3 -3 m6 0 l-3 3 M62 50 l-3 -3 m6 0 l-3 3 M87 50 l-3 -3 m6 0 l-3 3%22 stroke=%22%2323262a%22 stroke-width=%222%22/%3E%3Crect x=%2222%22 y=%2230%22 width=%226%22 height=%2240%22 rx=%222%22 fill=%22%236b4a2a%22 stroke=%22%232a1a0c%22 stroke-width=%222%22/%3E%3Crect x=%2272%22 y=%2230%22 width=%226%22 height=%2240%22 rx=%222%22 fill=%22%236b4a2a%22 stroke=%22%232a1a0c%22 stroke-width=%222%22/%3E%3C/svg%3E"); background-size: 100%; background-position: center; background-repeat: no-repeat; }
     .squares div.g-trench, .gpic.g-trench { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Crect y=%2226%22 width=%22100%22 height=%2248%22 fill=%22%235a3d22%22/%3E%3Crect y=%2232%22 width=%22100%22 height=%2236%22 fill=%22%233e2a17%22/%3E%3Cpath d=%22M0 40 H100 M0 50 H100 M0 60 H100%22 stroke=%22%235c4128%22 stroke-width=%222%22/%3E%3Cg fill=%22%23b99868%22 stroke=%22%235b4326%22 stroke-width=%222%22%3E%3Crect x=%22-6%22 y=%2216%22 width=%2226%22 height=%2213%22 rx=%226%22/%3E%3Crect x=%2220%22 y=%2216%22 width=%2226%22 height=%2213%22 rx=%226%22/%3E%3Crect x=%2246%22 y=%2216%22 width=%2226%22 height=%2213%22 rx=%226%22/%3E%3Crect x=%2272%22 y=%2216%22 width=%2226%22 height=%2213%22 rx=%226%22/%3E%3Crect x=%226%22 y=%2271%22 width=%2226%22 height=%2213%22 rx=%226%22/%3E%3Crect x=%2232%22 y=%2271%22 width=%2226%22 height=%2213%22 rx=%226%22/%3E%3Crect x=%2258%22 y=%2271%22 width=%2226%22 height=%2213%22 rx=%226%22/%3E%3Crect x=%2284%22 y=%2271%22 width=%2226%22 height=%2213%22 rx=%226%22/%3E%3C/g%3E%3C/svg%3E"); background-size: 100% 100%; }
     .gpic { width: 100%; height: 100%; border-radius: 8px; background-color: #e8c58d; }
+    .clicks button.dot.risky::after { background: #ff3b2a; box-shadow: 0 0 0 2px rgba(255,255,255,.75); }   /* you can go there, but an enemy can hit you there */
     .clicks button.dot.boom::after { background: rgba(200, 30, 20, .6); box-shadow: 0 0 0 2px rgba(255,255,255,.6); }
     .clicks button.dot.lay::after { background: #3d4037; box-shadow: 0 0 0 2px #ff3b2a; }
     .fx .beam.fire { border-radius: 40px 60% 60% 40px; background: linear-gradient(180deg, rgba(255,120,20,0) 0, #ff7a1a 22%, #ffd36b 50%, #ff7a1a 78%, rgba(255,120,20,0) 100%); box-shadow: 0 0 14px 4px rgba(255,120,30,.6); }
@@ -233,8 +235,12 @@
     aside .coach { margin-bottom: 0; }
     .mode-pill { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 5px 14px; font: 600 15px "Space Grotesk", sans-serif; cursor: pointer; }
     .mode-pill:hover { border-color: var(--accent); }
-    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
-    .modes button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; }
+    .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 12px 0 4px; }
+    .modes i { position: absolute; right: 6px; top: 4px; font-size: 13px; font-style: normal; }
+    .other { width: 100%; margin-top: 10px; }
+    .latest { list-style: none; margin: 8px 0 0; padding: 0; } .latest li { font-size: 14.5px; line-height: 1.4; padding: 7px 10px; margin-top: 6px; border-radius: 10px; background: var(--surface-2); border-left: 3px solid var(--warn); }
+    .latest:empty { display: none; }
+    .modes button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; }
     .modes button .emo { font-size: 26px; }
     .modes button b { font-size: 14px; }
     .modes button.on { border-color: var(--accent); background: var(--accent-soft); }
@@ -255,7 +261,7 @@
   </style>
 </head>
 <body>
-  <div class="wrap wide">
+  <main class="wrap wide">
     <nav class="g-nav">
       <a href="../">← All games</a>
       <div class="right"><button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button><button class="icon-btn" data-theme-toggle aria-label="Toggle dark mode">🌙</button></div>
@@ -277,7 +283,7 @@
           <div class="board" id="board">
             <div class="squares" id="squares"></div>
             <div class="units" id="units"></div>
-            <div class="clicks" id="clicks" role="grid" aria-label="Battlefield"></div>
+            <div class="clicks" id="clicks" role="group" aria-label="Battlefield. Move around with the arrow keys, Enter picks up and puts down."></div>
             <div class="fx" id="fx" aria-hidden="true"></div>
           </div>
         </div>
@@ -289,6 +295,7 @@
         <div class="panel" id="status-panel">
           <div class="status" id="status"><span class="spin"></span><span id="status-text">Your move</span></div>
           <div class="sub" id="status-sub"></div>
+          <ul class="latest" id="latest" aria-label="What just happened"></ul>
           <div class="btns">
             <button class="btn primary" id="new">＋ New battle</button>
             <button class="btn" id="undo">↶ Undo</button>
@@ -300,8 +307,8 @@
         </div>
 
         <div class="panel" id="settings-panel">
-          <div class="label">Game mode</div>
-          <div class="seg" data-set="army"><button data-v="tanks">🪖 Chess vs Tanks</button><button data-v="air">✈️ Chess vs Aircraft</button></div>
+          <button class="btn" id="change-mode" style="width:100%;margin-bottom:12px">🗺️ Change battle</button>
+          <div class="seg" data-set="army" hidden><button data-v="tanks">🪖 Chess vs Tanks</button><button data-v="air">✈️ Chess vs Aircraft</button></div>
           <div class="label">You command</div>
           <div class="seg" data-set="side"><button data-v="c">♟ Chess army</button><button data-v="t" id="enemy-side">🪖 Tanks</button><button data-v="2p">👥 Two players</button></div>
           <div id="level-box">
@@ -321,38 +328,39 @@
           <button class="btn" id="tutorial" style="width:100%;margin-bottom:12px">🎓 Tutorial: learn to play</button>
           <details>
             <summary>📖 How to play</summary>
-            <ul>
+            <ul id="rules">
               <li><b>Chess army</b> (white, at the bottom): moves like in chess. Pawns march up the board. Move onto a tank to hit it.</li>
               <li><b>Hits:</b> pawn 1, knight 2, bishop 2, rook 3, king 2, queen 4. A hit that doesn't finish the tank leaves your piece where it was.</li>
-              <li><b>Tanks</b> (at the top): each turn, ONE tank either drives or fires. Each has its own gun, range and armor (the green bars), and must reload after firing.</li>
-              <li>Tanks face the chess army: most can't shoot backwards, so sneak around them. Heavy tanks run over pawns.</li>
-              <li><b>Chess vs Aircraft:</b> aircraft fly over everything. The bomber bombs every piece it flies over, the gunship only shoots left and right across the board, and drones dive into a piece (both are destroyed).</li>
-              <li><b>Chess vs Artillery:</b> two howitzers fire anywhere on the board, but only at pieces within 2 squares of a forward observer, so take the observers out first. There's also a mortar (lobs bombs over everything, 2 or 3 squares away), a sniper (6 squares) and a machine gun team.</li>
-              <li><b>Chess vs Engineers:</b> mines are buried in the middle of the board, hidden until one of your pieces is right next to one. A piece that stops on a mine is blown up (moving over it is fine). Engineers lay more mines as they go.</li>
-              <li><b>Chess vs Trenches:</b> pieces in a trench are safe from straight shots (only mortars can hit them), and units in a trench take 1 less damage. Barbed wire blocks your pieces: a pawn marching into it cuts it, and knights jump over it.</li>
-              <li><b>Chess vs Drones:</b> swarm drones dive into a piece and explode, hitting the pieces next to it too (but never the king unless he's the target). A jammer truck jams a piece (⚡) so it can't move on your next turn, and a launcher truck keeps sending out new drones.</li>
-              <li><b>Chess vs Paratroopers:</b> two transport planes each carry 3 paratroopers and drop them right next to themselves, anywhere on the board. Shoot a plane down and everyone still aboard is lost.</li>
-              <li><b>Chess vs Mountains:</b> rocks block your pieces and straight shots, but alpine troops climb onto them. You can still hit a unit up on a rock from next to it (for 1 less), and your piece stays where it is. Once per battle the avalanche team sweeps away every piece in the 3 squares below its rock.</li>
-              <li><b>Chess vs Gas:</b> gas mortars fire clouds that cover 5 squares for 2 turns. Pieces in a cloud can't move, and nobody can walk in, except the hazmat teams and the sealed CBRN vehicle.</li>
-              <li><b>Chess vs Navy:</b> the top half of the board is the sea. Your pieces can't go into the water, but they can hit a ship across it and stay on the shore. Submarines can only be hit from right next to them, and the carrier launches jets.</li>
-              <li><b>Chess vs Beach Landing:</b> landing craft bring marines to the beach (sink one and the marines aboard are lost), amphibious tanks swim ashore, and a destroyer fires from the sea.</li>
-              <li><b>Chess vs Air Defense:</b> the radar sees 2 squares around it, and the missile launchers hit anything it sees, anywhere on the board, so knock out the radar first. Attack helicopters fire rockets 2 squares.</li>
-              <li><b>Chess vs Guerrillas:</b> fighters in the jungle are hidden until one of your pieces is right next to them, and from a tunnel entrance they pop out of any other one.</li>
-              <li><b>Chess vs Spies:</b> a spy can turn one of your pieces (never the king) up to 3 squares away into a double agent: it switches sides and moves and captures like its chess piece. Double agents have 1 health.</li>
-              <li><b>Chess vs The Swarm:</b> alien bugs crawl out of holes. A piece a crawler destroys turns into a grub on the swarm's side, spitters spit acid 3 squares, and the brood mother lays more crawlers.</li>
-              <li><b>Chess vs Robots:</b> laser turrets fire all the way along their row or column, a repair drone fixes damaged robots, and if you destroy the AI Core every robot shuts down and you win.</li>
-              <li><b>Chess vs Aliens:</b> tripod walkers burn 2 pieces in a row with heat rays, a flying saucer beams pieces up, and cloaked troopers are invisible until one of your pieces is right next to them.</li>
-              <li><b>Chess vs Night Raid:</b> it's dark, and you can only see 2 squares around your own pieces. Special forces sneak, shoot from the shadows, blow things up and send in the dog.</li>
-              <li><b>Chess vs Kaiju:</b> one giant monster, 2×2 squares, with 20 health. It stomps pawns flat (bigger pieces block it), breathes a 4-square beam when its back spikes glow, and swipes its tail at everything next to it. It's slow: you get 2 moves for each of its moves, until it gets angry at half health.</li>
+              <li data-title="Chess vs Tanks"><b>Tanks</b> (at the top): each turn, ONE tank either drives or fires. Each has its own gun, range and armor (the green bars), and must reload after firing.</li>
+              <li data-title="Chess vs Tanks">Tanks face the chess army: most can't shoot backwards, so sneak around them. Heavy tanks run over pawns.</li>
+              <li data-title="Chess vs Aircraft"><b>Chess vs Aircraft:</b> aircraft fly over everything. The bomber bombs every piece it flies over, the gunship only shoots left and right across the board, and drones dive into a piece (both are destroyed).</li>
+              <li data-title="Chess vs Artillery"><b>Chess vs Artillery:</b> two howitzers fire anywhere on the board, but only at pieces within 2 squares of a forward observer, so take the observers out first. There's also a mortar (lobs bombs over everything, 2 or 3 squares away), a sniper (6 squares) and a machine gun team.</li>
+              <li data-title="Chess vs Engineers"><b>Chess vs Engineers:</b> mines are buried in the middle of the board, hidden until one of your pieces is right next to one. A piece that stops on a mine is blown up (moving over it is fine). Engineers lay more mines as they go.</li>
+              <li data-title="Chess vs Trenches"><b>Chess vs Trenches:</b> pieces in a trench are safe from straight shots (only mortars can hit them), and units in a trench take 1 less damage. Barbed wire blocks your pieces: a pawn marching into it cuts it, and knights jump over it.</li>
+              <li data-title="Chess vs Drones"><b>Chess vs Drones:</b> swarm drones dive into a piece and explode, hitting the pieces next to it too (but never the king unless he's the target). A jammer truck jams a piece (⚡) so it can't move on your next turn, and a launcher truck keeps sending out new drones.</li>
+              <li data-title="Chess vs Paratroopers"><b>Chess vs Paratroopers:</b> two transport planes each carry 3 paratroopers and drop them right next to themselves, anywhere on the board. Shoot a plane down and everyone still aboard is lost.</li>
+              <li data-title="Chess vs Mountains"><b>Chess vs Mountains:</b> rocks block your pieces and straight shots, but alpine troops climb onto them. You can still hit a unit up on a rock from next to it (for 1 less), and your piece stays where it is. Once per battle the avalanche team sweeps away every piece in the 3 squares below its rock.</li>
+              <li data-title="Chess vs Gas"><b>Chess vs Gas:</b> gas mortars fire clouds that cover 5 squares for 2 turns. Pieces in a cloud can't move, and nobody can walk in, except the hazmat teams and the sealed CBRN vehicle.</li>
+              <li data-title="Chess vs Navy"><b>Chess vs Navy:</b> the top half of the board is the sea. Your pieces can't go into the water, but they can hit a ship across it and stay on the shore. Submarines can only be hit from right next to them, and the carrier launches jets.</li>
+              <li data-title="Chess vs Beach Landing"><b>Chess vs Beach Landing:</b> landing craft bring marines to the beach (sink one and the marines aboard are lost), amphibious tanks swim ashore, and a destroyer fires from the sea.</li>
+              <li data-title="Chess vs Air Defense"><b>Chess vs Air Defense:</b> the radar sees 2 squares around it, and the missile launchers hit anything it sees, anywhere on the board, so knock out the radar first. Attack helicopters fire rockets 2 squares.</li>
+              <li data-title="Chess vs Guerrillas"><b>Chess vs Guerrillas:</b> fighters in the jungle are hidden until one of your pieces is right next to them, and from a tunnel entrance they pop out of any other one.</li>
+              <li data-title="Chess vs Spies"><b>Chess vs Spies:</b> a spy can turn one of your pieces (never the king) up to 3 squares away into a double agent: it switches sides and moves and captures like its chess piece. Double agents have 1 health.</li>
+              <li data-title="Chess vs The Swarm"><b>Chess vs The Swarm:</b> alien bugs crawl out of holes. A piece a crawler destroys turns into a grub on the swarm's side, spitters spit acid 3 squares, and the brood mother lays more crawlers.</li>
+              <li data-title="Chess vs Robots"><b>Chess vs Robots:</b> laser turrets fire all the way along their row or column, a repair drone fixes damaged robots, and if you destroy the AI Core every robot shuts down and you win.</li>
+              <li data-title="Chess vs Aliens"><b>Chess vs Aliens:</b> tripod walkers burn 2 pieces in a row with heat rays, a flying saucer beams pieces up, and cloaked troopers are invisible until one of your pieces is right next to them.</li>
+              <li data-title="Chess vs Night Raid"><b>Chess vs Night Raid:</b> it's dark, and you can only see 2 squares around your own pieces. Special forces sneak, shoot from the shadows, blow things up and send in the dog.</li>
+              <li data-title="Chess vs Kaiju"><b>Chess vs Kaiju:</b> one giant monster, 2×2 squares, with 20 health. It stomps pawns flat (bigger pieces block it), breathes a 4-square beam when its back spikes glow, and swipes its tail at everything next to it. It's slow: you get 2 moves for each of its moves, until it gets angry at half health.</li>
               <li><b>Chess rules too:</b> <b>castling</b> (the king moves 2 squares toward a rook that hasn't moved, and the rook jumps over him, but not while the king is on, passing over or landing on a red square: that's this game's "check"), <b>promotion</b> (a pawn reaching the far side becomes a queen, rook, bishop or knight: you choose), and <b>en passant</b>: if an enemy unit moves 2 or more squares straight down and stops right beside your pawn, on your very next move the pawn can step into the square it passed and hit it. <b>Check!</b> warns you when your king is on a red square.</li>
               <li>The <b>tanks win</b> by destroying the king (or leaving him all alone). The <b>chess army wins</b> by destroying every tank.</li>
-              <li>The red squares show where a loaded tank or aircraft can hit right now. Tap any of them to see what it does.</li>
+              <li>Squares with red stripes are where an enemy can hit right now, and a red dot is a move that takes you there. Tap any unit to see what it does.</li>
             </ul>
+            <button class="btn" id="all-rules" type="button" style="margin-top:10px">Show the rules of every battle</button>
           </details>
         </div>
       </aside>
     </div>
-  </div>
+  </main>
 
   <script src="../shared.js"></script>
   <script src="../pieces.js"></script>

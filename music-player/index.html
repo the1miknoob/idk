@@ -6,9 +6,8 @@
   <title>My Music</title>
   <meta name="description" content="A customizable music player that plays songs from your own device">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Poppins:wght@400;500;700&family=Press+Start+2P&family=Comic+Neue:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,700&family=JetBrains+Mono:wght@400;700&family=Bungee&family=Orbitron:wght@500;700;900&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <style>
     :root {
       --bg: #fafaf7;
@@ -913,6 +912,13 @@
       ['Space Grotesk', 'Modern'], ['Poppins', 'Clean'], ['Comic Neue', 'Comic'], ['Playfair Display', 'Fancy'],
       ['JetBrains Mono', 'Code'], ['Press Start 2P', 'Retro'], ['Bungee', 'Blocky'], ['Orbitron', 'Sci-fi'], ['Permanent Marker', 'Marker'],
     ];
+    // Space Grotesk and JetBrains Mono come with the site. The other fonts come from Google Fonts, only once you pick one (or open ⚙️ Customize to look at them).
+    const WEB_FONTS = { 'Poppins': 'Poppins:wght@400;500;700', 'Comic Neue': 'Comic+Neue:wght@400;700', 'Playfair Display': 'Playfair+Display:ital,wght@0,400;0,700;1,700', 'Orbitron': 'Orbitron:wght@500;700;900', 'Press Start 2P': 'Press+Start+2P', 'Bungee': 'Bungee', 'Permanent Marker': 'Permanent+Marker' };
+    function loadFont(name) {
+      const q = WEB_FONTS[name]; if (!q || document.querySelector(`link[data-font="${name}"]`)) return;
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.font = name; l.href = `https://fonts.googleapis.com/css2?family=${q}&display=swap`;
+      document.head.appendChild(l);
+    }
     const ACCENTS = ['#e5484d', '#ff8a3d', '#ffc53d', '#30a46c', '#12a594', '#0090ff', '#5b5bd6', '#8e4ec6', '#d946ef', '#d6409f', '#ffffff', '#8d8d86'];
     const BACKGROUNDS = {
       none:      { label: 'None', css: '' },
@@ -1153,6 +1159,7 @@
       root.style.setProperty('--accent2', S.accent2);
 
       // Fonts, sizes & shapes
+      loadFont(S.font); loadFont(S.titleFont);
       root.style.setProperty('--font', `"${S.font}"`);
       root.style.setProperty('--title-font', `"${S.titleFont === 'same' ? S.font : S.titleFont}"`);
       root.style.setProperty('--radius', S.radius + 'px');
@@ -1261,7 +1268,7 @@
 
     // ================= Settings panel wiring =================
     const dlg = $('settings');
-    $('open-settings').addEventListener('click', () => { syncControls(); dlg.showModal(); });
+    $('open-settings').addEventListener('click', () => { FONTS.forEach(f => loadFont(f[0])); syncControls(); dlg.showModal(); });
     $('close-settings').addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 

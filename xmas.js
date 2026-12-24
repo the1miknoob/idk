@@ -10,7 +10,7 @@
 
   // ✏️ EDIT: which boxes snow settles on: [page address, boxes]. The last line is for every other page (the games).
   const BOXES = [
-    ['', 'header .btn, .cont, #projects .card, #contact .btn, .a-search, .a-dock'],
+    ['', 'header .btn, .shots a, .cont, .card, .a-search, .a-dock'],
     ['games/', '.game'],
     ['dashboard/', '.card'],
     ['music-player/', '.panel'],

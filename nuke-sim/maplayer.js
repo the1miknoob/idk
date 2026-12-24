@@ -47,7 +47,7 @@
     imagery: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     imageryFilter: 'brightness(.86) saturate(.82) contrast(1.06)',  // natural colors, a touch darker so labels stand out
     imageryMaxZoom: 8,        // sharper photos are never downloaded (they'd only be zoomed up from here)
-    shapes: 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
+    shapes: '../lib/countries-110m.json',
     shapesTimeout: 20000,     // ms to wait for the country shapes before giving up
     vignette: false,          // darker corners, like a camera (off: the videos don't have them)
     borders: { color: '#ffffff', weight: 0.6, opacity: 0.1 },    // land borders between countries (faint, like the videos)

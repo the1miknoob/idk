@@ -2,16 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Block Pop · Mikaeel</title>
   <meta name="description" content="Drag blocks onto the board and clear rows and columns">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../fonts/fonts.css">
   <link rel="stylesheet" href="../shared.css">
   <style>
-    :root { --cell: min(calc((100vw - 48px) / 8), 50px); --board-bg: #1f2340; --empty: #2b3057; }
+    :root { --cell: min((100vw - 48px) / 8, 50px, max(24px, (100dvh - 292px) / 10.9)); --board-bg: #1f2340; --empty: #2b3057; }
     .game { display: flex; flex-direction: column; align-items: center; gap: 18px; user-select: none; -webkit-user-select: none; }
     .stage { border-radius: 16px; }
     .board {
@@ -49,6 +48,9 @@
     }
     .pop-text.combo { font-size: 32px; color: #ffd23f; }
     @keyframes rise { from { opacity: 0; transform: translate(-50%, -30%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } to { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
+    .cell.bad { box-shadow: inset 0 0 0 3px #ff5c5c; }
+    .slot.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+    @media (orientation: landscape) and (max-height: 520px) { :root { --cell: max(24px, (100dvh - 130px) / 8); } .tray { width: 100%; } .slot { height: calc(var(--cell) * 2.4); } }
     .combo-bar { height: 22px; font-weight: 700; color: var(--warn); }
   </style>
   <meta name="theme-color" content="#5b6cff">
@@ -61,7 +63,7 @@
   <script src="../../site.js" defer></script>
 </head>
 <body>
-  <div class="wrap">
+  <main class="wrap">
     <nav class="g-nav">
       <a href="../">← All games</a>
       <div class="right">
@@ -78,8 +80,8 @@
     </div>
 
     <div class="game">
-      <div class="stage" id="stage">
-        <div class="board" id="board" aria-label="Game board"></div>
+      <div class="stage" id="stage" role="application" tabindex="0" aria-label="Block Pop board. Press 1, 2 or 3 to pick a piece, move it with the arrow keys, and press Enter to place it.">
+        <div class="board" id="board" aria-hidden="true"></div>
         <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
       </div>
       <div class="combo-bar" id="combo-bar"></div>
@@ -87,9 +89,9 @@
       <div class="row">
         <button class="btn" id="restart">↻ New game</button>
       </div>
-      <p class="help">Drag the pieces onto the board. Fill a whole row or column to clear it. Clear lines back to back for combos!</p>
+      <p class="help">Drag the pieces onto the board<span class="keys"> (or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>, the arrow keys and <kbd>Enter</kbd>)</span>. Fill a whole row or column to clear it. Clear lines back to back for combos!</p>
     </div>
-  </div>
+  </main>
   <div class="pops" id="pops"></div>
 
   <script src="../shared.js"></script>
@@ -196,6 +198,7 @@
     let drag = null;
     $('tray').addEventListener('pointerdown', e => {
       const slot = e.target.closest('.slot'); if (!slot || over) return;
+      hold = null;
       const i = +slot.dataset.i, piece = tray[i]; if (!piece) return;
       e.preventDefault();
       const cs = cellSize();
@@ -242,6 +245,38 @@
       setTimeout(() => d.el.remove(), 200);
       renderBoard();
     }
+
+    // ---------- Playing with the keyboard: 1, 2 or 3 picks a piece, the arrows move it, Enter places it, Escape puts it back ----------
+    let hold = null;   // { i, r, c }
+    function showHold(quiet) {
+      document.querySelectorAll('.slot').forEach((s, i) => s.classList.toggle('picked', !!hold && hold.i === i));
+      if (!hold) return renderBoard();
+      const { shape, color } = tray[hold.i], ok = canPlace(shape, hold.r, hold.c), idx = shape.map(([dr, dc]) => (hold.r + dr) * N + hold.c + dc);
+      renderBoard(ok ? { cells: idx, color } : null, ok ? linesToClear(idx).cells : null);
+      if (!ok) idx.forEach(i => cells[i].classList.add('bad'));
+      if (!quiet) GS.say(`Row ${hold.r + 1}, column ${hold.c + 1}, ${ok ? 'fits' : 'does not fit'}`);
+    }
+    addEventListener('keydown', e => {
+      if (over || drag || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.sj-back.open') || (e.target.closest && e.target.closest('button, a'))) return;
+      const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+      if (/^[123]$/.test(e.key)) {
+        const i = +e.key - 1; if (!tray[i]) return GS.sfx('error');
+        const [h, w] = size(tray[i].shape);
+        let r = Math.floor((N - h) / 2), c = Math.floor((N - w) / 2), near = null;
+        for (let y = 0; y <= N - h; y++) for (let x = 0; x <= N - w; x++) if (canPlace(tray[i].shape, y, x) && (!near || Math.hypot(y - r, x - c) < Math.hypot(near[0] - r, near[1] - c))) near = [y, x];
+        if (near) [r, c] = near;   // start on a spot where it fits
+        hold = { i, r, c }; GS.sfx('click'); showHold(true);
+        GS.say(`Piece ${i + 1}, ${h} high and ${w} wide, ${tray[i].shape.length} blocks. ${near ? `It fits at row ${r + 1}, column ${c + 1}` : 'It does not fit anywhere right now'}.`);
+      } else if (hold && step) {
+        e.preventDefault(); const [h, w] = size(tray[hold.i].shape);
+        hold.r = Math.max(0, Math.min(N - h, hold.r + step[0])); hold.c = Math.max(0, Math.min(N - w, hold.c + step[1])); showHold();
+      } else if (hold && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault(); const k = hold;
+        if (!canPlace(tray[k.i].shape, k.r, k.c)) { GS.sfx('error'); return GS.say('It does not fit there'); }
+        hold = null; const was = score; place(k.i, k.r, k.c);
+        setTimeout(() => { if (!over) GS.say(`Placed. ${score - was} points, score ${score}. Pieces left: ${tray.map((p, i) => p ? i + 1 : 0).filter(Boolean).join(', ')}`); }, 450);
+      } else if (hold && e.key === 'Escape') { hold = null; showHold(); }
+    });
 
     function linesToClear(extra = []) {
       const filled = i => board[i] || extra.includes(i);
@@ -299,6 +334,7 @@
       setTimeout(() => el.remove(), 1000);
     }
 
+    GS.shareText = () => over ? `🧩 I scored ${score.toLocaleString('en')} in Block Pop. Can you beat it?` : null;
     function gameOver() {
       over = true;
       const res = GS.best('blockpop', score);

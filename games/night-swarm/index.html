@@ -2,13 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Night Swarm · Mikaeel</title>
   <meta name="description" content="Survive 10 minutes against an endless swarm. Level up and power up your weapons.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../fonts/fonts.css">
   <link rel="stylesheet" href="../shared.css">
   <style>
     .stage { border-radius: 16px; overflow: hidden; background: #0d1410; user-select: none; -webkit-user-select: none; }
@@ -52,7 +51,7 @@
   <script src="../../site.js" defer></script>
 </head>
 <body>
-  <div class="wrap wide">
+  <main class="wrap wide">
     <nav class="g-nav">
       <a href="../">← All games</a>
       <div class="right">
@@ -74,8 +73,8 @@
       </div>
       <div class="overlay show" id="overlay"><div class="card wide" id="card"></div></div>
     </div>
-    <p class="help">Move with <kbd>WASD</kbd> or arrow keys. On a phone, drag anywhere to move. Your weapons attack by themselves. Grab the gems to level up, and survive until 10:00!</p>
-  </div>
+    <p class="help"><span class="keys">Move with <kbd>WASD</kbd> or the arrow keys.</span><span class="touch">Drag anywhere to move.</span> Your weapons attack by themselves. Grab the gems to level up, and survive until 10:00!</p>
+  </main>
 
   <script src="../shared.js"></script>
   <script>
@@ -303,7 +302,7 @@
         const d = o.kind === 'weapon' ? WEAPONS[o.k] : PASSIVES[o.k];
         const text = o.kind === 'weapon' ? d.desc(o.next) : d.desc;
         return `<button class="choice" data-i="${i}"><span class="ic">${d.icon}</span><span><b>${d.name}${o.next === 1 ? '<span class="new">NEW</span>' : ` · Lv ${o.next}`}</b><small>${text}</small></span></button>`;
-      }).join('')}</div><p style="margin:10px 0 0;font-size:13px">Press 1, 2 or 3</p>`;
+      }).join('')}</div><p style="margin:10px 0 0;font-size:13px" class="keys">Press 1, 2 or 3</p>`;
       $('overlay').classList.add('show');
       const choose = i => {
         const o = picks[i]; if (!o) return;
@@ -597,6 +596,7 @@
     }
 
     // ---------- Game over / menus ----------
+    GS.shareText = () => state === 'over' ? `🌙 I survived ${fmtTime(Math.floor(Math.min(G.t, WIN_TIME)))} in Night Swarm and beat ${G.kills} monsters. Can you last longer?` : null;
     function gameOver(won) {
       state = 'over';
       const secs = Math.floor(Math.min(G.t, WIN_TIME));

@@ -143,6 +143,7 @@
       };
     } catch (e) {}
   }
+  if (window.Goals && $('#today')) { Goals.render($('#today')); Goals.check(); }
   (function siteContinue() {   // the website's own "Jump back in"
     const grid = $('#cont-grid'), cards = continueCards();
     if (grid && cards.length) { fillContinue(grid, cards); $('#continue').classList.add('show'); }

@@ -2,13 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Word Hunt · Mikaeel</title>
   <meta name="description" content="Guess the hidden 5-letter word in 6 tries. A new puzzle every day.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../fonts/fonts.css">
   <link rel="stylesheet" href="../shared.css">
   <style>
     :root { --hit: #3fa45b; --near: #d4a72c; --miss: #6b6b75; --tile-border: #d0d0cb; }
@@ -73,7 +72,7 @@
   <script src="../../site.js" defer></script>
 </head>
 <body>
-  <div class="wrap">
+  <main class="wrap">
     <nav class="g-nav">
       <a href="../">← All games</a>
       <div class="right">
@@ -93,7 +92,7 @@
       <div class="board" id="board"></div>
       <div class="keyboard" id="keyboard"></div>
     </div>
-  </div>
+  </main>
 
   <dialog id="how" class="how">
     <h2>How to play</h2>
@@ -192,6 +191,7 @@
       else GS.store.set('wordhunt-practice', { answer, guesses, done });
     }
 
+    const SPOKEN = { hit: 'right spot', near: 'wrong spot', miss: 'not in the word' };
     function render(animateRow = -1) {
       const keyState = {};
       guesses.forEach(g => score(g, answer).forEach((s, i) => {
@@ -206,6 +206,7 @@
           t.textContent = letter;
           if (r === animateRow) continue;   // colors are added by the flip animation
           t.className = 'tile' + (res ? ' ' + res[c] : letter ? ' typed' : '');
+          if (res) { t.setAttribute('role', 'img'); t.setAttribute('aria-label', `${letter.toUpperCase()}, ${SPOKEN[res[c]]}`); } else { t.removeAttribute('role'); t.removeAttribute('aria-label'); }
         }
       }
       document.querySelectorAll('.key[data-k]').forEach(k => { k.className = 'key' + (k.dataset.k.length > 1 ? ' wide' : '') + (keyState[k.dataset.k] ? ' ' + keyState[k.dataset.k] : ''); });
@@ -252,11 +253,12 @@
         const t = tiles[row * 5 + i];
         setTimeout(() => { t.className = 'tile flip'; setTimeout(() => t.classList.add(s), 250); GS.tone(s === 'hit' ? 660 : s === 'near' ? 520 : 330, 0.08, 'sine', 0.1); }, i * 280);
       });
-      setTimeout(() => { busy = false; render(); if (done) finish(); }, 5 * 280 + 300);
+      setTimeout(() => { busy = false; render(); if (done) finish(); else GS.say(`${res.map((s, i) => `${guess[i].toUpperCase()} ${SPOKEN[s]}`).join(', ')}. ${6 - guesses.length} guesses left.`); }, 5 * 280 + 300);
     }
 
     function finish() {
       if (won) {
+        GS.result('word-solved', 1); GS.result('word-guesses', guesses.length, true);
         const praise = ['Genius! 🤯', 'Amazing! 🔥', 'Great job! 🎉', 'Nice! 👏', 'Good one! 🙂', 'Phew! 😅'][guesses.length - 1];
         GS.toast(praise, 2200); GS.sfx('win');
         for (let i = 0; i < 5; i++) setTimeout(() => { tiles[(guesses.length - 1) * 5 + i].classList.add('dance'); }, i * 100);
@@ -324,7 +326,8 @@
     // ---------- Input ----------
     $('keyboard').addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (k) { press(k.dataset.k); k.blur(); } });
     addEventListener('keydown', e => {
-      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open], .sj-back.open')) return;
+      if (e.key === 'Enter' && e.target.closest && e.target.closest('button, a')) return;   // (Enter presses the button you're on)
       if (e.key === 'Enter' || e.key === 'Backspace') { e.preventDefault(); press(e.key); }
       else if (/^[a-zA-Z]$/.test(e.key)) press(e.key.toLowerCase());
     });
