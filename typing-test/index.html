@@ -125,6 +125,7 @@
       'group line end program learn walk study together through follow read plan food carry early near fast build stand paper city').split(' ');
     const PUNCT = [',', '.', '!', '?', ';', ':'];
     let opts = { mode: 'time', time: 30, words: 25, punct: false, numbers: false, ...GS.store.get('typing-opts', {}) };
+    if (![15, 30, 60, 120].includes(opts.time)) opts.time = 30; if (![10, 25, 50, 100].includes(opts.words)) opts.words = 25; if (opts.mode !== 'words') opts.mode = 'time';
     let words = [], typed = [], wi = 0, started = 0, timerId = null, finished = false, keystrokes = 0, correctKeys = 0, samples = [], lastWords = null;
 
     function makeWords(n) {

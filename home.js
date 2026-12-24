@@ -97,8 +97,8 @@
       cards.push({ href: `study/?topic=${encodeURIComponent(s.title)}${s.lang === 'simple' ? '&lang=simple' : ''}#cards`, art: '📚', k: 'Studying', v: s.title, s: s.cards ? `${Math.min(k, s.cards)} of ${s.cards} cards known` : 'Tap to keep studying' });
     }
     const todos = read('dash-todos', null);
-    if (Array.isArray(todos) && todos.length) {
-      const left = todos.filter(t => t && !t.done);
+    if (Array.isArray(todos) && todos.some(t => t && typeof t.text === 'string')) {
+      const left = todos.filter(t => t && typeof t.text === 'string' && !t.done);
       cards.push({ href: 'dashboard/', art: left.length ? '✅' : '🎉', k: 'To-do', v: left.length ? `${left.length} task${left.length === 1 ? '' : 's'} left` : 'All done!', s: left[0] ? 'Next: ' + left[0].text : 'Nice work.' });
     }
     const cds = read('dash-countdowns', null);

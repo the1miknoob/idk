@@ -365,6 +365,7 @@
   function setStatus(k, state, msg = '', count = null) {
     status[k] = { state, msg, count, at: Date.now() };
     renderLayerPanel(); renderTabs(); renderHUD();
+    if (k === 'news' && state === 'error') renderTicker();
     // the open tab shows "loading" or "unavailable" for its feeds, so it has to hear about both
     if (S.tab === 'status' || (state !== 'ok' && ({ news: ['news'], conflicts: ['news', 'warnews', 'conflicts'], disasters: ['quakes', 'events', 'news'], space: ['iss', 'space'] }[S.tab] || [S.tab]).includes(k))) renderTab();
   }
@@ -1132,7 +1133,7 @@
       <div>${esc(s.text)}</div><div class="meta"><span>${fmtDay(s.date)}</span>${s.sources.slice(0, 3).map(x => link(x.href, x.label)).join('')}${s.ll ? `<button class="go" data-story="${s.id}">📍 ${esc(s.place)}</button>` : ''}</div></div>`;
   };
   const headlineItem = (title, url, meta, color) => `<div class="item" style="--c:${color}"><div>${link(url, title)}</div><div class="meta">${meta}</div></div>`;
-  const loadingOr = (feed, what) => { const st = status[feed]; return st && st.state === 'error' ? `<div class="empty err">⚠️ ${esc(what)} unavailable right now (${esc(st.msg)}). It will retry automatically.</div>` : `<div class="empty">⏳ Loading ${esc(what)}…</div>`; };
+  const loadingOr = (feed, what) => { const st = status[feed]; return st && st.state === 'error' ? `<div class="empty err">⚠️ ${esc(what[0].toUpperCase() + what.slice(1))} unavailable right now (${esc(st.msg)}). It will retry automatically.</div>` : `<div class="empty">⏳ Loading ${esc(what)}…</div>`; };
 
   function renderTab() {
     const body = $('tab-body');
@@ -1252,7 +1253,7 @@
       .forEach(s => items.push([CAT[s.cat].color, `${CAT[s.cat].emoji} ${CAT[s.cat].short}`, s.text.length > 160 ? s.text.slice(0, 160) + '…' : s.text]));
     warHeadlines.slice(0, 10).forEach(x => items.push(['#ff6b6b', '💥 WAR NEWS', x.title]));
     quakes.filter(q => q.mag >= 5).slice(0, 5).forEach(q => items.push([qColor(q.mag), `🌍 M${q.mag.toFixed(1)} QUAKE`, `${q.place || ''} · ${ago(q.time)}`]));
-    if (!items.length) return;
+    if (!items.length) { if (status.news && status.news.state === 'error') $('ticker').innerHTML = '<span class="t-item">📡 No live news right now: the news couldn\'t be loaded. Trying again every minute.</span>'; return; }
     // mix them so different kinds take turns
     const html = items.map(([c, tag, text]) => `<span class="t-item" style="--c:${c}"><b>${esc(tag)}</b>${esc(text)}</span>`).join('');
     const track = $('ticker');

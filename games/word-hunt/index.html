@@ -329,7 +329,7 @@
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open], .sj-back.open')) return;
       if (e.key === 'Enter' && e.target.closest && e.target.closest('button, a')) return;   // (Enter presses the button you're on)
       if (e.key === 'Enter' || e.key === 'Backspace') { e.preventDefault(); press(e.key); }
-      else if (/^[a-zA-Z]$/.test(e.key)) press(e.key.toLowerCase());
+      else if (/^[a-zA-Z]$/.test(e.key)) { if (document.activeElement) document.activeElement.blur(); press(e.key.toLowerCase()); }   // (so Enter then sends your word, not the last button you used)
     });
     $('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== mode) start(b.dataset.v); });
     $('help').addEventListener('click', () => $('how').showModal());

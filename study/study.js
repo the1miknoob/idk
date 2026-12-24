@@ -20,7 +20,7 @@
 
   // ---------- your saved study sets ----------
   const keyOf = (lang, title) => `${lang}:${title}`;
-  const index = () => (Array.isArray(store.get('study-index', [])) ? store.get('study-index', []) : []);
+  const index = () => { const l = store.get('study-index', []); return Array.isArray(l) ? l.filter(x => x && typeof x.key === 'string' && typeof x.title === 'string') : []; };
   const cached = key => store.get('study-set:' + key, null);
   function remember(set, query) {
     const key = keyOf(set.lang, set.title), old = index().find(x => x.key === key);

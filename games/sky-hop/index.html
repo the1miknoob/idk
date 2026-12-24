@@ -65,7 +65,7 @@
       ['#8e6cff', '#5b3fd1', 'Grape', 25], ['#ff5d5d', '#c43131', 'Cherry', 40], ['#3a86ff', '#1f5fcc', 'Ocean', 60],
       ['#222831', '#000000', 'Shadow', 80], ['rainbow', '#555', 'Rainbow', 100],
     ];
-    let skin = GS.store.get('skyhop-skin', 0);
+    let skin = GS.store.get('skyhop-skin', 0); if (!SKINS[skin]) skin = 0;
     let state, blip, pillars, stars, score, frames, spawnIn, bgX, flash, shake;
 
     function reset() {

@@ -79,7 +79,7 @@
       ['#b197fc', '#7048e8'], ['#ffa94d', '#e8590c'], ['#63e6be', '#12b886'], ['#f783ac', '#c2255c'], ['#ffe066', '#f08c00'], ['#ff6b6b', '#c92a2a'],
     ];
 
-    let theme = GS.store.get('merge-theme', 'space');
+    let theme = GS.store.get('merge-theme', 'space'); if (!Object.hasOwn(THEMES, theme)) theme = 'space';
     let bodies, score, current, next, aimX, lastDrop, dangerSince, over, idSeq, particles;
 
     function newGame() {

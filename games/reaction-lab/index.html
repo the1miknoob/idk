@@ -73,7 +73,7 @@
   <script>
     const $ = id => document.getElementById(id);
     const arena = $('arena');
-    let test = GS.store.get('lab-tab', 'reaction');
+    let test = GS.store.get('lab-tab', 'reaction'); if (!['reaction', 'aim', 'memory'].includes(test)) test = 'reaction';
     let cleanup = () => {};
     const set = (cls, html) => { arena.className = 'arena ' + cls; arena.innerHTML = html; };
 
@@ -191,6 +191,10 @@
 
     // ============ Tabs & results ============
     const TESTS = { reaction, aim, memory };
+    // Space and Enter work right away, without clicking the box first
+    addEventListener('keydown', e => {
+      if ((e.code === 'Space' || e.key === 'Enter') && !e.repeat && arena.onkeydown && !arena.contains(e.target) && !(e.target.closest && e.target.closest('button, a, input, dialog, .sj-back'))) arena.onkeydown(e);
+    });
     function showResults() {
       const r = GS.best('reaction'), a = GS.best('aim'), m = GS.best('memory');
       $('results').innerHTML = `<div><small>⚡ Best reaction</small><b>${r ? r + ' ms' : '–'}</b></div><div><small>🎯 Best aim</small><b>${a ? a + ' ms' : '–'}</b></div><div><small>🔢 Best memory</small><b>${m ? m + ' digits' : '–'}</b></div>`;

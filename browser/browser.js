@@ -91,8 +91,8 @@
   if (!CORES[prefs.core]) prefs.core = 'sj';
   let bookmarks = load('bookmarks', []), visits = load('history', []);
   let quick = load('quick', null) || QUICK.map(([n, u]) => ({ n, u }));
-  if (!Array.isArray(bookmarks)) bookmarks = [];
-  if (!Array.isArray(visits)) visits = [];
+  const pages = l => (Array.isArray(l) ? l.filter(x => x && typeof x.u === 'string') : []);   // (skips anything damaged)
+  bookmarks = pages(bookmarks); visits = pages(visits); quick = pages(quick);
   if (!Array.isArray(quick)) quick = QUICK.map(([n, u]) => ({ n, u }));
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1387,7 +1387,7 @@
         if (s && typeof s.url === 'string' && /^https?:/i.test(s.url)) { t.pending = s.url; t.title = s.title || host(s.url); }
         tabs.push(t);
       });
-      active = tabs[Math.min(saved.active | 0, tabs.length - 1)];
+      active = tabs[Math.max(0, Math.min(saved.active | 0, tabs.length - 1))];
     }
     if (ask) { history.replaceState(null, '', location.pathname); newTab(ask); }
     else if (!tabs.length) newTab();

@@ -123,7 +123,8 @@
     let state = { text: 'Pizza\nTacos\nPasta\nSushi\nBurgers\nSalad', secs: 5, history: [], ...GS.store.get('wheel', {}) };
     let angle = 0, spinning = false, lastSeg = -1, winnerIdx = -1;
 
-    const options = () => state.text.split('\n').map(s => s.trim()).filter(Boolean);
+    let onWheel = null;   // the choices of the spin that's going on (so editing the list meanwhile can't change the winner)
+    const options = () => onWheel || state.text.split('\n').map(s => s.trim()).filter(Boolean);
     const save = () => GS.store.set('wheel', state);
 
     // ---------- Drawing ----------
@@ -171,7 +172,7 @@
       const opts = options();
       if (spinning) return;
       if (opts.length < 2) return GS.toast('Add at least 2 choices first');
-      spinning = true; $('spin').disabled = true;
+      spinning = true; onWheel = opts; $('spin').disabled = true;
       const n = opts.length, seg = Math.PI * 2 / n;
       winnerIdx = Math.floor(Math.random() * n);
       // land somewhere inside the winning slice (not right on the edge)
@@ -198,8 +199,8 @@
       const p = $('pointer'); p.classList.remove('tick'); void p.offsetWidth; p.classList.add('tick');
     }
     function finish() {
-      spinning = false; $('spin').disabled = false;
       const opts = options(), idx = segmentAt(angle), pick = opts[idx];
+      spinning = false; onWheel = null; $('spin').disabled = false; draw();
       state.history.unshift({ pick, color: COLORS[idx % COLORS.length], at: Date.now() });
       state.history = state.history.slice(0, 20);
       save(); renderHistory();
