@@ -237,9 +237,11 @@
     for (let k = moves.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [moves[k], moves[j]] = [moves[j], moves[k]]; }
     moves.sort((a, b) => moveOrder(b) - moveOrder(a));
     let best = moves[0], bestScore = -Infinity;
+    const drawn = m => pos.draws && pos.draws.includes(posKey(makeMove(pos, m)));   // (this position was on the board twice already: a draw)
     for (const m of moves) {
       let sc;
-      if (L.noise) {
+      if (drawn(m)) sc = 0;
+      else if (L.noise) {
         // Weaker levels: score every move exactly, then add some randomness so it makes human-like mistakes
         sc = -search(makeMove(pos, m), L.depth - 1, -Infinity, Infinity, 1, L.q) + (Math.random() - 0.5) * L.noise;
       } else {

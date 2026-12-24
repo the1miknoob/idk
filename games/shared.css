@@ -85,7 +85,7 @@ kbd { font-family: inherit; background: var(--surface-2); border: 1px solid var(
 /* Floating toast */
 .toast {
   width: max-content; max-width: calc(100vw - 32px);
-  position: fixed; left: 50%; top: 70px; transform: translate(-50%, -10px); opacity: 0; pointer-events: none; z-index: 50;
+  position: fixed; left: 50%; top: 9px; /* over the bar at the top, so it never covers a title or a score */ transform: translate(-50%, -10px); opacity: 0; pointer-events: none; z-index: 50;
   background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-weight: 500; transition: opacity .2s, transform .2s;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }

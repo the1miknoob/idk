@@ -84,7 +84,7 @@
   <script>
     const $ = id => document.getElementById(id);
     let n = GS.store.get('2048-size', 4); if (![4, 5, 6].includes(n)) n = 4;
-    let tiles, score, idSeq, won, keepGoing, history, over;
+    let tiles, score, idSeq, won, keepGoing, history, over, was = 0;
     const bestKey = () => n === 4 ? '2048' : '2048-' + n;
 
     function layout() {
@@ -103,7 +103,7 @@
       layout();
       addRandom(); addRandom();
       $('overlay').classList.remove('show');
-      GS.played('2048');
+      was = GS.best(bestKey()) || 0; GS.played('2048');
       render(); save();
     }
 
@@ -168,7 +168,7 @@
     }
 
     function check() {
-      const res = GS.best(bestKey(), score);
+      const res = GS.best(bestKey(), score), isNew = was > 0 && score > was;   // was = the record before this game
       $('best').textContent = Math.max(score, res.best || 0);
       if (!won && tiles.some(t => t.v >= 2048)) {
         won = true; GS.sfx('win'); GS.confetti(120); GS.best('2048-tile', 2048);
@@ -176,7 +176,7 @@
       } else if (!canMove()) {
         over = true; GS.sfx('lose');
         const biggest = Math.max(...tiles.map(t => t.v));
-        showCard('Game over', `Biggest tile: ${biggest}`, [['Try again', newGame, true], ['Undo', undo]], res.isNew);
+        showCard('Game over', `Biggest tile: ${biggest}`, [['Try again', newGame, true], ['Undo', undo], ['Look at the board', hideCard]], isNew);
       }
     }
 
@@ -221,7 +221,7 @@
       document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
     }
 
-    function save() { GS.store.set('2048-state', { n, tiles: tiles.filter(t => !t.gone).map(({ r, c, v }) => ({ r, c, v })), score, won, keepGoing, over }); }
+    function save() { GS.store.set('2048-state', { n, tiles: tiles.filter(t => !t.gone).map(({ r, c, v }) => ({ r, c, v })), score, won, keepGoing, over, was }); }
 
     addEventListener('keydown', e => {
       const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' };
@@ -232,6 +232,7 @@
     $('restart').addEventListener('click', () => { if (over || score === 0 || confirm('Start a new game?')) newGame(); });
     $('sizes').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
+      if (+b.dataset.n === n || (!over && score > 0 && !confirm('Start a new game with this size? This one will be lost.'))) return;
       n = +b.dataset.n; GS.store.set('2048-size', n); newGame();
     });
     addEventListener('resize', () => { layout(); render(); });
@@ -239,7 +240,7 @@
     const saved = GS.store.get('2048-state', null);
     if (saved && saved.n === n && saved.tiles && saved.tiles.length && !saved.over) {
       layout();
-      idSeq = 0; tiles = saved.tiles.map(t => ({ ...t, id: idSeq++ })); score = saved.score; won = saved.won; keepGoing = saved.keepGoing; history = []; over = false;
+      idSeq = 0; tiles = saved.tiles.map(t => ({ ...t, id: idSeq++ })); score = saved.score; won = saved.won; keepGoing = saved.keepGoing; history = []; over = false; was = Number.isFinite(saved.was) ? saved.was : GS.best(bestKey()) || 0;
       render();
     } else newGame();
   </script>

@@ -902,6 +902,18 @@
     return out;
   }
 
+  // The other way around, for whoever commands the enemy army: every square a chess piece can hit on its next move
+  function chessDanger(st) {
+    const out = new Set(), s = { ...st, turn: 't', over: null };   // (turn 't' leaves castling and en passant out)
+    for (const [i, u] of unitsOf(st.cells, 'c')) {
+      if (u.jam || isGas(ground(st, i))) continue;
+      const [x, y] = xy(i);
+      if (u.t === 'p') { for (const dy of [-1, 1]) if (inside(x + 1, y + dy)) out.add(at(x + 1, y + dy)); }
+      else for (const a of chessActions(s, i)) out.add(a.to);
+    }
+    return out;
+  }
+
   // ---------- the computer player ----------
   const VALUE = { p: 100, n: 310, b: 330, r: 500, q: 900, k: 0 };
   const tankValue = u => 160 + 170 * u.hp;
@@ -1015,7 +1027,7 @@
     return best;
   }
 
-  const API = { ground, isMine, isGas, spotted, strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, apply, result, evaluate, bestAction, LEVELS };
+  const API = { ground, isMine, isGas, spotted, strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, chessDanger, apply, result, evaluate, bestAction, LEVELS };
   root.CVT = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

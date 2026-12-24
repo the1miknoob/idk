@@ -80,14 +80,32 @@
     ];
 
     let theme = GS.store.get('merge-theme', 'space'); if (!Object.hasOwn(THEMES, theme)) theme = 'space';
-    let bodies, score, current, next, aimX, lastDrop, dangerSince, over, idSeq, particles;
+    let bodies, score, current, next, aimX, lastDrop, dangerSince, over, idSeq, particles, was = 0, changed = false;   // was = the record before this game
 
     function newGame() {
+      if (score > 0 && !over) GS.best('mergedrop', score);
+      was = GS.best('mergedrop') || 0; changed = false;
       bodies = []; particles = []; score = 0; idSeq = 0; over = false; dangerSince = 0; lastDrop = 0;
       current = randTier(); next = randTier(); aimX = W / 2;
       $('overlay').classList.remove('show');
-      GS.played('mergedrop');
+      GS.played('mergedrop'); GS.store.set('mergedrop-state', null);
       updateHud();
+    }
+    // Your game is saved every second while you play, so it's still here when you come back
+    function save() {
+      if (over || !changed) return; changed = false;
+      if (score) GS.best('mergedrop', score);   // (a record, a goal or a trophy counts right away)
+      const cut = v => Math.round(v * 10) / 10;
+      GS.store.set('mergedrop-state', { bodies: bodies.map(b => ({ x: cut(b.x), y: cut(b.y), vx: cut(b.vx), vy: cut(b.vy), t: b.t })), score, current, next, was });
+    }
+    setInterval(save, 1000); GS.leaving(() => { changed = changed || bodies.length > 0; save(); });
+    function comeBack() {
+      const s = GS.store.get('mergedrop-state', null), tier = t => Number.isInteger(t) && t >= 0 && t < RADII.length;
+      if (!s || !Array.isArray(s.bodies) || !s.bodies.length || !s.bodies.every(b => b && [b.x, b.y, b.vx, b.vy].every(Number.isFinite) && tier(b.t)) || !Number.isFinite(s.score) || !tier(s.current) || !tier(s.next)) return false;
+      const now = performance.now(); particles = []; idSeq = 0; over = false; dangerSince = 0; lastDrop = 0; aimX = W / 2;
+      bodies = s.bodies.map(b => ({ ...b, id: idSeq++, r: RADII[b.t], born: now, grow: 1 }));
+      ({ score, current, next } = s); was = Number.isFinite(s.was) ? s.was : GS.best('mergedrop') || 0;
+      updateHud(); return true;
     }
     const randTier = () => Math.floor(Math.random() * 5);
 
@@ -130,6 +148,7 @@
     }
 
     function merge(a, b) {
+      changed = true;
       a.dead = b.dead = true;
       const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
       if (a.t === RADII.length - 1) {
@@ -160,7 +179,7 @@
       const r = RADII[current];
       const x = Math.max(WALL + r, Math.min(W - WALL - r, aimX));
       bodies.push({ id: idSeq++, x, y: TOP - 40, vx: 0, vy: 0, r, t: current, born: now, grow: 1 });
-      current = next; next = randTier();
+      current = next; next = randTier(); changed = true;
       GS.sfx('place');
       updateHud();
     }
@@ -258,17 +277,18 @@
     GS.shareText = () => over ? `🪐 I scored ${score.toLocaleString('en')} in Merge Drop. Can you beat it?` : null;
     function gameOver() {
       over = true;
-      const res = GS.best('mergedrop', score);
+      const isNew = was > 0 && score > was, best = GS.best('mergedrop', score).best;
+      GS.store.set('mergedrop-state', null);
       GS.sfx('lose');
-      if (res.isNew) GS.confetti();
+      if (isNew) GS.confetti();
       const biggest = bodies.reduce((m, b) => Math.max(m, b.t), 0);
       $('card').innerHTML = `<h2>It overflowed!</h2><p>Biggest you made:</p>
         <canvas id="biggest" width="120" height="120" style="width:60px;height:60px"></canvas>
-        <div class="big">${score}</div>${res.isNew ? '<div class="new-best">🏆 New best!</div>' : `<p>Best: ${res.best}</p>`}
-        <div class="row" style="margin-top:14px"><button class="btn primary" id="again">Play again</button></div>`;
+        <div class="big">${score}</div>${isNew ? '<div class="new-best">🏆 New best!</div>' : `<p>Best: ${best}</p>`}
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="again">Play again</button><button class="btn" id="look">Look at the board</button></div>`;
       const bc = $('biggest').getContext('2d'); bc.scale(2, 2); drawBall(bc, 30, 30, 26, biggest);
       $('overlay').classList.add('show');
-      $('again').onclick = newGame;
+      $('again').onclick = newGame; $('look').onclick = () => $('overlay').classList.remove('show');
     }
 
     function updateHud() {
@@ -300,7 +320,7 @@
     });
     $('restart').addEventListener('click', () => { if (over || !bodies.length || confirm('Start a new game?')) newGame(); });
 
-    newGame();
+    if (!comeBack()) newGame();
     renderLadder();
     requestAnimationFrame(loop);
   </script>

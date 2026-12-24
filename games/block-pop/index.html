@@ -119,7 +119,7 @@
     ];
     const size = s => [Math.max(...s.map(p => p[0])) + 1, Math.max(...s.map(p => p[1])) + 1];
 
-    let board, tray, score, combo, over;
+    let board, tray, score, combo, over, was = 0;   // was = the record before this game
     const cells = [];
 
     // ---------- Build board ----------
@@ -146,6 +146,8 @@
     }
 
     function newGame() {
+      if (drag) { drag.el.remove(); drag = null; }
+      was = GS.best('blockpop') || 0;
       board = Array(N * N).fill(null);
       score = 0; combo = 0; over = false;
       newTray();
@@ -154,7 +156,7 @@
       renderAll(); save();
     }
 
-    function save() { GS.store.set('blockpop-state', { board, tray, score, combo, over }); }
+    function save() { GS.store.set('blockpop-state', { board, tray, score, combo, over, was }); }
 
     // ---------- Rendering ----------
     function renderBoard(ghost = null, clearLines = null) {
@@ -197,7 +199,7 @@
     // ---------- Drag & drop ----------
     let drag = null;
     $('tray').addEventListener('pointerdown', e => {
-      const slot = e.target.closest('.slot'); if (!slot || over) return;
+      const slot = e.target.closest('.slot'); if (!slot || over || drag) return;   // (one piece at a time: a second finger is ignored)
       hold = null;
       const i = +slot.dataset.i, piece = tray[i]; if (!piece) return;
       e.preventDefault();
@@ -210,15 +212,15 @@
       el.style.gridTemplateRows = `repeat(${h}, ${cs}px)`;
       document.body.appendChild(el);
       const touch = e.pointerType !== 'mouse';
-      drag = { i, piece, el, w: w * cs + (w - 1) * 3, h: h * cs + (h - 1) * 3, lift: touch ? 70 : 0, target: null, slot };
+      drag = { id: e.pointerId, i, piece, el, w: w * cs + (w - 1) * 3, h: h * cs + (h - 1) * 3, lift: touch ? 70 : 0, target: null, slot };
       slot.style.visibility = 'hidden';
       slot.setPointerCapture(e.pointerId);
       moveDrag(e.clientX, e.clientY);
       GS.sfx('click');
     });
-    $('tray').addEventListener('pointermove', e => { if (drag) moveDrag(e.clientX, e.clientY); });
-    $('tray').addEventListener('pointerup', endDrag);
-    $('tray').addEventListener('pointercancel', endDrag);
+    addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) moveDrag(e.clientX, e.clientY); });
+    addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) endDrag(); });
+    addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) { drag.target = null; endDrag(); } });
 
     function moveDrag(x, y) {
       const d = drag;
@@ -321,6 +323,7 @@
 
     function afterMove() {
       if (tray.every(p => !p)) newTray();
+      GS.best('blockpop', score);   // (a record, a goal or a trophy counts right away, even if you never finish this game)
       renderAll();
       if (tray.filter(Boolean).every(p => !fitsAnywhere(p.shape))) gameOver();
       save();
@@ -337,24 +340,24 @@
     GS.shareText = () => over ? `🧩 I scored ${score.toLocaleString('en')} in Block Pop. Can you beat it?` : null;
     function gameOver() {
       over = true;
-      const res = GS.best('blockpop', score);
+      const isNew = was > 0 && score > was, best = GS.best('blockpop', score).best;
       GS.sfx('lose');
-      if (res.isNew) GS.confetti();
+      if (isNew) GS.confetti();
       $('card').innerHTML = `<h2>No more room!</h2><p>None of your pieces fit.</p><div class="big">${score}</div>
-        ${res.isNew ? '<div class="new-best">🏆 New best!</div>' : `<p>Best: ${res.best}</p>`}
-        <div class="row" style="margin-top:14px"><button class="btn primary" id="again">Play again</button></div>`;
+        ${isNew ? '<div class="new-best">🏆 New best!</div>' : `<p>Best: ${best}</p>`}
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="again">Play again</button><button class="btn" id="look">Look at the board</button></div>`;
       $('overlay').classList.add('show');
-      $('again').onclick = newGame;
+      $('again').onclick = newGame; $('look').onclick = () => $('overlay').classList.remove('show');
       renderAll();
     }
 
     $('restart').addEventListener('click', () => { if (over || score === 0 || confirm('Start a new game?')) newGame(); });
-    addEventListener('resize', renderTray);
+    addEventListener('resize', () => { if (drag) { drag.target = null; endDrag(); } renderTray(); });
 
     // Resume a saved game
     const saved = GS.store.get('blockpop-state', null);
     if (saved && saved.board && saved.board.length === N * N && !saved.over) {
-      ({ board, tray, score, combo } = saved); over = false;
+      ({ board, tray, score, combo } = saved); over = false; was = Number.isFinite(saved.was) ? saved.was : GS.best('blockpop') || 0;
       renderAll();
       if (tray.filter(Boolean).every(p => !fitsAnywhere(p.shape))) gameOver();
     } else newGame();

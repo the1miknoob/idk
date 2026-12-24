@@ -73,6 +73,8 @@
     let opts = { speed: 'normal', walls: 'walls', ...GS.store.get('snake-opts', {}) };
     let snake, prevSnake, dir, queue, food, gold, score, state = 'ready', lastTick = 0, eaten = 0;
     const bestKey = () => `snake-${opts.speed}-${opts.walls}`;
+    const keep = () => { if ((state === 'playing' || state === 'paused') && score) GS.best(bestKey(), score); };   // (your score counts even if you leave or change the settings halfway)
+    GS.leaving(keep);
 
     function reset() {
       snake = [[9, 10], [8, 10], [7, 10], [6, 10]];
@@ -216,7 +218,7 @@
     $('dpad').addEventListener('pointerdown', e => { const b = e.target.closest('[data-d]'); if (b) { e.preventDefault(); turn(b.dataset.d); } });
     for (const id of ['speed', 'walls']) $(id).addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
-      opts[id] = b.dataset.v; GS.store.set('snake-opts', opts);
+      keep(); opts[id] = b.dataset.v; GS.store.set('snake-opts', opts);
       if (state === 'playing') { state = 'ready'; }
       reset(); showStart(); b.blur();
     });

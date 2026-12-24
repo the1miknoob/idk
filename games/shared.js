@@ -125,6 +125,10 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms);
   }
 
+  // (a dialog that opens while a message is showing would cover it, so the message moves in there)
+  new MutationObserver(list => { const d = list.map(m => m.target).find(t => t.matches('dialog[open]')), el = document.querySelector('.toast.show'); if (d && el && !d.contains(el)) { d.appendChild(el); d.addEventListener('close', () => { if (el.parentNode === d) document.body.appendChild(el); }, { once: true }); } })
+    .observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
+
   // ---- Things a screen reader should say (moves, scores, results). Nothing shows on the screen ----
   let live = null, liveT = 0;
   function say(msg) {
@@ -180,6 +184,8 @@
   }
 
   // ---- Pause a game when you switch to another tab or app ----
+  // Runs when the page is about to close or go to the background: a good moment to save
+  function leaving(save) { addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); }
   function onAway(pause) { document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); }
 
   // ---- Confetti burst ----
@@ -206,7 +212,7 @@
     })();
   }
 
-  window.GS = { store, sfx, tone, best, played, result, share, shareText: null, pack, unpack, copyLink, toast, say, popup, calm, onAway, onSwipe, confetti, isDark, applyTheme, setMuted, get muted() { return muted; } };
+  window.GS = { store, sfx, tone, best, played, result, share, shareText: null, pack, unpack, copyLink, toast, say, popup, calm, onAway, leaving, onSwipe, confetti, isDark, applyTheme, setMuted, get muted() { return muted; } };
   applyTheme();
   setMuted(muted);
   addEventListener('DOMContentLoaded', () => {

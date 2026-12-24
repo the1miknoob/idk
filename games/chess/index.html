@@ -42,6 +42,7 @@
     .board-wrap { position: relative; width: min(100%, 620px, max(270px, 100dvh - 206px)); margin: 0 auto; }
     .player-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 2px; height: 42px; }
     .player-bar .who { font-weight: 700; display: flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
+    .player-bar .turn { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
     .player-bar .dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--muted); }
     .caps { color: var(--muted); font-size: 18px; letter-spacing: -2px; display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; padding-right: 6px; white-space: nowrap; }
     .caps > span:first-child { display: flex; min-width: 0; }
@@ -229,6 +230,7 @@
     details summary { cursor: pointer; font-weight: 700; }
     dialog { margin: auto; width: min(520px, calc(100% - 24px)); border: 1px solid var(--border); border-radius: 18px; padding: 20px; background: var(--surface); color: var(--text); }
     dialog::backdrop { background: rgba(5, 8, 15, .5); }
+    .load-as { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 4px; } .load-as .label { margin: 0; }
     dialog h2 { font-size: 20px; margin-bottom: 6px; }
     dialog p { color: var(--muted); font-size: 14px; }
     dialog textarea { width: 100%; min-height: 150px; margin: 12px 0 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
@@ -330,7 +332,7 @@
             <div class="label">I play as</div>
             <div class="seg" data-seg="side"><button data-v="w">⚪ White</button><button data-v="b">⚫ Black</button><button data-v="random">🎲 Random</button></div>
           </div>
-          <p class="label" style="margin-bottom:0">Changes start on your next new game.</p>
+          <p class="label" style="margin-bottom:0">Level and side start with your next new game.</p>
         </div>
 
         <div class="panel not-puzzle">
@@ -374,6 +376,7 @@
     <h2>Load a game or position</h2>
     <p>Paste a game (PGN, or just the moves like <i>1. e4 e5 2. Nf3</i>) or a position (FEN).</p>
     <textarea id="load-text" spellcheck="false" aria-label="Game or position"></textarea>
+    <div class="load-as"><span class="label">Play on against</span><div class="seg" id="load-mode"><button data-v="ai">🤖 Computer</button><button data-v="friend">👥 A friend</button></div></div>
     <p class="err" id="load-err" role="alert"></p>
     <div class="btns" style="margin-top:6px"><button class="btn primary" id="load-go">Load it</button><button class="btn" onclick="this.closest('dialog').close()">Cancel</button></div>
   </dialog>
@@ -581,7 +584,8 @@
       worker.onmessage = e => { const done = waiting.get(e.data.id); waiting.delete(e.data.id); if (done) done(e.data.move); };
       worker.onerror = () => { worker = null; waiting.forEach((done, id) => done(null, id)); waiting.clear(); };
     } catch (e) { worker = null; }
-    const think = (pos, level) => new Promise(done => {
+    const think = (now, level) => new Promise(done => {
+      const seen = game.positions.map(posKey), pos = { ...now, draws: [...new Set(seen.filter((k, i) => seen.indexOf(k) !== i))] };   // (positions that were on the board twice: a third time is a draw)
       if (!worker) return done(bestMove(pos, level));
       waiting.set(++asks, m => done(m || bestMove(pos, level))); worker.postMessage({ id: asks, pos, level });
     });
@@ -701,7 +705,7 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
       const topColor = flipped ? 'w' : 'b', bottomColor = other(topColor);
       const nameFor = col => game.mode === 'ai' ? (col === game.human ? 'You' : `Computer (${game.level})`) : (col === 'w' ? 'White' : 'Black');
       for (const [id, col] of [['top', topColor], ['bottom', bottomColor]]) {
-        $(id + '-who').innerHTML = `<span class="dot" style="background:${col === 'w' ? '#fbfbfb' : '#1c1c22'}"></span>${nameFor(col)}${pos.turn === col && !game.over ? ' ●' : ''}`;
+        $(id + '-who').innerHTML = `<span class="dot" style="background:${col === 'w' ? '#fbfbfb' : '#1c1c22'}"></span>${nameFor(col)}${pos.turn === col && !game.over ? '<small class="turn">to move</small>' : ''}`;
         $(id + '-caps').innerHTML = capturedHTML(col, pos);
       }
 
@@ -721,7 +725,7 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
 
       // Move list
       const mv = $('moves');
-      if (!game.moves.length) mv.innerHTML = '<span class="moves-empty" style="grid-column:1/-1">No moves yet. White goes first.</span>';
+      if (!game.moves.length) mv.innerHTML = '<span class="moves-empty" style="grid-column:1/-1">No moves yet. ' + (pos.turn === 'w' ? 'White' : 'Black') + ' goes first.</span>';
       else {
         const cell = k => {
           if (!game.moves[k]) return '<span></span>';
@@ -898,9 +902,13 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
     addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 
     // The keyboard: arrows move around the board, typing a square (e4) jumps to it, Enter or space picks up and puts down, Escape lets go
-    let typed = '';
+    let typed = '', byMouse = false;
+    $('board').addEventListener('pointerdown', () => { byMouse = true; }, true); document.addEventListener('keydown', e => { if (e.key === 'Tab') byMouse = false; }, true);
     $('board').addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // after a click on the board, or when the game is over, left and right go through the moves instead (up, down, Tab or a square like e4 start keyboard play)
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (byMouse || game.over) && game.moves.length && !puzzle) return;
+      if (/^Arrow|^[a-h]$/i.test(e.key)) byMouse = false;
       const to = i => { cursor = i; typed = ''; render(); squares.find(el => +el.dataset.i === i).focus(); };
       const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
       if (step) {
@@ -945,7 +953,16 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
 
     document.querySelectorAll('[data-seg]').forEach(seg => seg.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
-      S[seg.dataset.seg] = b.dataset.v; saveS(); render();
+      const k = seg.dataset.seg, was = S[k];
+      S[k] = b.dataset.v; saveS();
+      if (was !== S[k] && ['mode', 'level', 'side'].includes(k) && !puzzle && !game.over) {
+        if (!game.fen && game.moves.length < (game.mode === 'ai' && game.human === 'b' ? 2 : 1)) return newGame();   // (nothing played yet: start over with it right away)
+        if (k === 'mode') {   // switch who you play against in the middle of a game (then it doesn't count as a win)
+          game = { ...game, mode: S.mode, level: S.level, human: S.mode === 'ai' ? cur().turn : game.human, counted: true }; thinking = false; save();
+          GS.toast(S.mode === 'ai' ? `The computer plays ${game.human === 'w' ? 'Black' : 'White'} from here` : 'Two players from here', 2600);
+        } else GS.toast('Starts with your next new game', 2200);
+      }
+      render();
     }));
     document.querySelectorAll('[data-opt]').forEach(el => el.addEventListener('change', () => { S[el.dataset.opt] = el.checked; saveS(); render(); }));
     $('themes').innerHTML = Object.entries(THEMES).map(([k, [l, d]]) =>
@@ -1161,6 +1178,9 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
       else viewIndex = Math.max(0, ply);
       selected = -1; targets = []; hintMove = null;
       render();
+      seeBoard();
+    }
+    function seeBoard() {   // scrolls the board back onto the screen when it's out of sight
       const b = $('board').getBoundingClientRect();
       if (b.bottom < 120 || b.top > innerHeight - 120) $('board-wrap').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
     }
@@ -1242,15 +1262,21 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
       const text = game.moves.length ? pgn() : toFEN(cur());
       try { await navigator.clipboard.writeText(text); GS.toast(game.moves.length ? 'Game copied 📋' : 'Position copied 📋', 2200); } catch (e) { prompt('Copy this:', text); }
     });
-    $('load-game').addEventListener('click', () => { $('load-err').textContent = ''; $('load').showModal(); $('load-text').focus(); });
+    let loadMode = 'ai';
+    const drawLoadMode = () => $('load-mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === loadMode));
+    $('load-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { loadMode = b.dataset.v; drawLoadMode(); } });
+    $('load-game').addEventListener('click', () => { $('load-err').textContent = ''; loadMode = S.mode; drawLoadMode(); $('load').showModal(); $('load-text').focus(); });
     $('load-go').addEventListener('click', () => {
       const text = $('load-text').value.trim(), fen = /^[1-8pnbrqkPNBRQK]+\//.test(text) ? fromFEN(text) : null;
       const got = !text ? { error: 'Paste something first.' } : fen ? { fen: toFEN(fen), moves: [] } : /^[1-8pnbrqkPNBRQK]+\//.test(text) ? { error: 'That position can\'t be read. Is a piece missing?' } : readPGN(text);
       if (got.error) { $('load-err').textContent = got.error; return; }
       if (game.moves.length && !game.over && !confirm('Load this instead of your current game?')) return;
       $('load').close(); $('load-text').value = '';
-      newGame({ mode: 'friend', level: S.level, human: 'w', fen: got.fen || '', moves: got.moves });
-      if (!game.over) GS.toast(got.moves.length ? `Loaded ${got.moves.length} moves` : 'Position loaded', 2200);
+      const first = got.fen ? fromFEN(got.fen).turn : 'w', turn = got.moves.length % 2 ? other(first) : first;   // (against the computer you play the side that moves next)
+      S.mode = loadMode; saveS();
+      newGame({ mode: loadMode, level: S.level, human: turn, fen: got.fen || '', moves: got.moves, counted: true });   // (a loaded game doesn't count as a win)
+      seeBoard();
+      if (!game.over) GS.toast(`${got.moves.length ? `Loaded ${got.moves.length} moves` : 'Position loaded'}${loadMode === 'ai' ? `: you play ${turn === 'w' ? 'White' : 'Black'}` : ''}`, 2600);
     });
 
     // ---------- Puzzles: find the checkmate (puzzles.js, every one checked by the engine) ----------

@@ -235,14 +235,16 @@
     aside .coach { margin-bottom: 0; }
     .mode-pill { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 5px 14px; font: 600 15px "Space Grotesk", sans-serif; cursor: pointer; }
     .mode-pill:hover { border-color: var(--accent); }
-    .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 12px 0 4px; }
+    .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin: 12px 0 4px; }
     .modes i { position: absolute; right: 6px; top: 4px; font-size: 13px; font-style: normal; }
     .other { width: 100%; margin-top: 10px; }
     .latest { list-style: none; margin: 8px 0 0; padding: 0; } .latest li { font-size: 14.5px; line-height: 1.4; padding: 7px 10px; margin-top: 6px; border-radius: 10px; background: var(--surface-2); border-left: 3px solid var(--warn); }
     .latest:empty { display: none; }
     .modes button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; }
     .modes button .emo { font-size: 26px; }
+    .card .back { margin-bottom: 10px; }
     .modes button b { font-size: 14px; }
+    .modes button small { font-size: 12px; line-height: 1.3; color: var(--muted); }
     .modes button.on { border-color: var(--accent); background: var(--accent-soft); }
     .sides button.first { border: 2px solid var(--accent); background: var(--accent-soft); }
 
@@ -315,7 +317,7 @@
             <div class="label">Computer</div>
             <div class="seg" data-set="level"><button data-v="easy">😊 Easy</button><button data-v="medium">🙂 Medium</button><button data-v="hard">😈 Hard</button></div>
           </div>
-          <label class="toggle">Show where the enemy can shoot <input type="checkbox" id="danger"></label>
+          <label class="toggle">Show where the enemy can hit <input type="checkbox" id="danger"></label>
           <p class="sub" style="margin-top:10px">A new side or level starts a new battle.</p>
         </div>
 

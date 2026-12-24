@@ -89,9 +89,10 @@
       }
       function press() {
         if (phase === 'idle' || phase === 'result') return wait();
-        if (phase === 'wait') { clearTimeout(timer); phase = 'result'; GS.sfx('error'); set('blue', `${dots()}<div><div class="ico">😅</div><h2>Too soon!</h2><p>Wait for the green screen. Tap to try again.</p></div>`); return; }
+        const ms = Math.round(performance.now() - shownAt);
+        // (nobody reacts faster than a tenth of a second: that's a lucky guess)
+        if (phase === 'wait' || (phase === 'go' && ms < 100)) { clearTimeout(timer); phase = 'result'; GS.sfx('error'); set('blue', `${dots()}<div><div class="ico">😅</div><h2>Too soon!</h2><p>Wait for the green screen. Tap to try again.</p></div>`); return; }
         if (phase === 'go') {
-          const ms = Math.round(performance.now() - shownAt);
           times.push(ms); GS.sfx('point');
           if (times.length >= ROUNDS) return done();
           phase = 'result';
