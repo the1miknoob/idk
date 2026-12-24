@@ -91,6 +91,11 @@
     try { await navigator.clipboard.writeText(all); toast('Copied! Paste it anywhere 📋', 2200); } catch (e) { prompt('Copy your score:', all); }
   }
 
+  // ---- Links that carry something with them (a tier list, a wheel, your study cards): packed into the part after the # ----
+  const pack = v => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(v)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  function unpack(s) { try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch (e) { return null; } }   // (null when the link is broken)
+  async function copyLink(url, msg = '🔗 Link copied!') { try { await navigator.clipboard.writeText(url); toast(msg, 2600); } catch (e) { prompt('Copy this link:', url); } }
+
   // ---- Best scores (shown on the Games page too) ----
   function best(id, score, lowerIsBetter = false) {
     const key = 'game-best-' + id;
@@ -198,7 +203,7 @@
     })();
   }
 
-  window.GS = { store, sfx, tone, best, played, result, share, shareText: null, toast, say, popup, calm, onAway, onSwipe, confetti, isDark, applyTheme, setMuted, get muted() { return muted; } };
+  window.GS = { store, sfx, tone, best, played, result, share, shareText: null, pack, unpack, copyLink, toast, say, popup, calm, onAway, onSwipe, confetti, isDark, applyTheme, setMuted, get muted() { return muted; } };
   applyTheme();
   setMuted(muted);
   addEventListener('DOMContentLoaded', () => {

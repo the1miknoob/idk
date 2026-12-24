@@ -46,6 +46,9 @@
     .res-grid div { background: var(--surface-2); border-radius: 12px; padding: 8px 12px; }
     .res-grid small { display: block; color: var(--muted); font-size: 12px; }
     .res-grid b { font-size: 20px; font-variant-numeric: tabular-nums; }
+    .live .btn { margin-left: auto; }
+    .past { margin-top: 18px; } .past h2 { font-size: 17px; margin-bottom: 8px; } .past .row { justify-content: space-between; } .past p { color: var(--muted); font-size: 14px; }
+    .bars { display: flex; align-items: flex-end; gap: 4px; height: 90px; margin: 6px 0; } .bars i { flex: 1 1 0; max-width: 26px; min-height: 3px; border-radius: 4px 4px 0 0; background: var(--accent-soft); border-top: 3px solid var(--accent); } .bars i.now { background: var(--accent); }
     @media (max-width: 560px) { .res-top { grid-template-columns: 1fr; } }
   </style>
   <meta name="theme-color" content="#5b6cff">
@@ -75,20 +78,20 @@
     </div>
 
     <section id="test">
-      <div class="live"><span class="big" id="counter">30</span><span class="small" id="livewpm"></span></div>
+      <div class="live"><span class="big" id="counter">30</span><span class="small" id="livewpm"></span><button class="btn" id="redo" aria-label="New words" title="New words">↻</button></div>
       <div class="typebox" id="typebox">
         <div class="words" id="words"></div>
         <div class="caret" id="caret"></div>
         <div class="focus-hint" id="focus-hint" hidden>👆 Click here or press any key to focus</div>
         <input id="input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type here">
       </div>
-      <p class="help">Start typing to begin. <kbd>Tab</kbd> + <kbd>Enter</kbd> or <kbd>Esc</kbd> restarts. Press <kbd>Space</kbd> to move to the next word.</p>
+      <p class="help">Start typing to begin. <span class="keys"><kbd>Tab</kbd> + <kbd>Enter</kbd> or <kbd>Esc</kbd> restarts. Press <kbd>Space</kbd> to move to the next word.</span><span class="touch">Tap ↻ for new words.</span></p>
     </section>
 
     <section class="results panel" id="results">
       <div class="res-top">
         <div class="res-big"><div><small>wpm</small><b id="r-wpm">0</b></div><div class="acc"><small>accuracy</small><b id="r-acc">0%</b></div></div>
-        <svg class="chart" id="chart" viewBox="0 0 600 160" preserveAspectRatio="none" aria-label="Speed over time"></svg>
+        <svg class="chart" id="chart" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Speed over time"></svg>
       </div>
       <div class="res-grid">
         <div><small>Test</small><b id="r-type"></b></div>
@@ -98,7 +101,13 @@
         <div><small>Time</small><b id="r-time"></b></div>
       </div>
       <p id="r-msg" style="text-align:center;font-weight:500"></p>
-      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" id="again">↻ Try again</button><button class="btn" id="same">Same words</button></div>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" id="again">↻ Try again</button><button class="btn" id="same">Same words</button><button class="btn" id="brag">📤 Share</button></div>
+    </section>
+
+    <section class="panel past" id="past" hidden>
+      <div class="row"><h2>📈 Your tests</h2><button class="btn" id="forget">Clear</button></div>
+      <div class="bars" id="bars" role="img"></div>
+      <p id="past-text"></p>
     </section>
   </main>
 
@@ -243,8 +252,8 @@
     let tabPressed = false;
     addEventListener('keydown', e => {
       if (document.activeElement === $('input') || e.ctrlKey || e.metaKey) return;
-      if (e.key === 'Escape' || (e.key === 'Enter' && $('results').classList.contains('show'))) { e.preventDefault(); restart(); return; }
-      if (!finished && e.key.length === 1) focus();
+      if (e.key === 'Escape' || (e.key === 'Enter' && $('results').classList.contains('show') && !e.target.closest('button, a'))) { e.preventDefault(); restart(); return; }
+      if (!finished && e.key.length === 1 && !(e.key === ' ' && e.target.closest('button, a'))) focus();
     });
 
     function begin() {
@@ -275,7 +284,7 @@
           else if (k >= w.length) extra++;
           else if (t[k] === w[k]) correct++; else wrong++;
         }
-        all += t.length + (isLast ? 0 : 1);
+        all += t.length + (isLast && !(finished && t === w) ? 0 : 1);
         if (!isLast && t === w) correct++;          // the space
         if (isLast && t === w && finished) correct++;
       });
@@ -302,7 +311,7 @@
       const sd = Math.sqrt(wpms.reduce((a, b) => a + (b - mean) ** 2, 0) / (wpms.length || 1));
       $('r-cons').textContent = wpms.length > 1 ? Math.max(0, Math.round(100 - sd / (mean || 1) * 100)) + '%' : '–';
       drawChart();
-      const key = `typing-${opts.mode}-${opts.mode === 'time' ? opts.time : opts.words}${opts.punct ? '-p' : ''}${opts.numbers ? '-n' : ''}`;
+      const key = 'typing-' + testId();
       const res = acc >= 75 ? GS.best(key, w) : { isNew: false, best: GS.best(key) };
       if (acc >= 75 && !(opts.punct || opts.numbers) && opts.mode === 'time' && opts.time === 30) GS.best('typing', w);
       $('r-msg').textContent = res.isNew ? `🏆 New personal best for this test!` : acc < 75 ? 'Accuracy under 75% doesn\'t count for a best score. Slow down a bit!' :
@@ -310,8 +319,24 @@
       if (res.isNew) GS.confetti();
       GS.sfx(res.isNew ? 'win' : 'pop');
       $('test').hidden = true; $('results').classList.add('show');
+      if (acc >= 75 && w > 0) { GS.store.set('typing-log', [...log(), { at: Date.now(), wpm: w, acc: Math.round(acc), test: testId() }].slice(-300)); drawPast(true); }   // (mashing the keys doesn't count)
+      GS.say(`${w} words a minute, ${Math.round(acc)} percent right. ${$('r-msg').textContent}`);
       renderOpts();
     }
+
+    // ---------- Your past tests ----------
+    // Only tests of the same kind are compared: 15 seconds and 100 words aren't the same thing
+    const testId = () => `${opts.mode}-${opts.mode === 'time' ? opts.time : opts.words}${opts.punct ? '-p' : ''}${opts.numbers ? '-n' : ''}`;
+    const log = () => GS.store.get('typing-log', []).filter(x => x && Number.isFinite(x.wpm) && Number.isFinite(x.at));
+    function drawPast(justDone = false) {
+      const all = log().filter(x => x.test === testId()), last = all.slice(-30);
+      $('past').hidden = last.length < 2; if (last.length < 2) return;
+      const top = Math.max(...last.map(x => x.wpm)), avg = l => Math.round(l.reduce((s, x) => s + x.wpm, 0) / l.length), now = avg(all.slice(-5)), before = all.length >= 10 ? avg(all.slice(-10, -5)) : null;
+      $('bars').innerHTML = last.map((x, i) => `<i class="${justDone && i === last.length - 1 ? 'now' : ''}" style="height:${Math.round(100 * x.wpm / top)}%" title="${x.wpm} wpm · ${Math.round(x.acc)}% right · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}"></i>`).join('');
+      $('bars').setAttribute('aria-label', `Your last ${last.length} tests of this kind, from ${last[0].wpm} to ${last[last.length - 1].wpm} words a minute`);
+      $('past-text').textContent = `${all.length} tests of this kind · average of the last ${Math.min(5, all.length)}: ${now} wpm` + (before === null ? '' : now > before ? ` · ${now - before} faster than the 5 before 🎉` : now < before ? ` · ${before - now} slower than the 5 before` : ' · the same as the 5 before');
+    }
+    $('forget').addEventListener('click', () => { const was = log(); GS.store.set('typing-log', was.filter(x => x.test !== testId())); drawPast(); SiteJump.undo('Cleared these tests', () => { GS.store.set('typing-log', was); drawPast(); }); });
 
     function drawChart() {
       const pts = samples.length ? samples : [{ t: 0, wpm: 0, raw: 0 }];
@@ -332,9 +357,9 @@
       const cur = opts.mode === 'time' ? opts.time : opts.words;
       $('amount').innerHTML = amounts.map(a => `<button data-v="${a}" class="${a === cur ? 'on' : ''}">${a}${opts.mode === 'time' ? 's' : ''}</button>`).join('');
       document.querySelectorAll('#extras button').forEach(b => b.classList.toggle('on', !!opts[b.dataset.v]));
-      const key = `typing-${opts.mode}-${cur}${opts.punct ? '-p' : ''}${opts.numbers ? '-n' : ''}`;
-      const pb = GS.best(key);
+      const pb = GS.best('typing-' + testId());
       $('pb').textContent = pb ? pb + ' wpm' : '–';
+      if (!finished) drawPast();
     }
     const saveOpts = () => GS.store.set('typing-opts', opts);
     $('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { opts.mode = b.dataset.v; saveOpts(); restart(); } });
@@ -343,6 +368,8 @@
     function restart(same = false) { doneOffset = 0; allDone.words = []; allDone.typed = []; reset(same); }
     $('again').addEventListener('click', () => restart());
     $('same').addEventListener('click', () => restart(true));
+    $('redo').addEventListener('click', () => restart());
+    $('brag').addEventListener('click', () => GS.share(`⌨️ I typed ${$('r-wpm').textContent} words a minute with ${$('r-acc').textContent} accuracy (${$('r-type').textContent}). Can you beat that?`));
 
     addEventListener('resize', () => { if (!finished) renderWords(); });
 

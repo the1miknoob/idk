@@ -33,6 +33,7 @@
     .side h2:first-child { margin-top: 0; }
     .presets { display: flex; flex-wrap: wrap; gap: 6px; }
     .presets button { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-size: 13px; }
+    .presets span { display: inline-flex; } .presets span button:first-child { border-radius: 999px 0 0 999px; } .presets span button:last-child { border-radius: 0 999px 999px 0; border-left: 0; color: var(--muted); }
     .history { list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto; }
     .history li { display: flex; gap: 8px; align-items: center; font-size: 14px; }
     .history li i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
@@ -65,10 +66,10 @@
       <div>
         <div class="wheel-box">
           <div class="pointer" id="pointer"></div>
-          <canvas id="wheel" width="1120" height="1120" aria-label="Wheel"></canvas>
+          <canvas id="wheel" width="1120" height="1120" role="img" aria-label="Wheel"></canvas>
           <button class="spin-btn" id="spin">SPIN</button>
         </div>
-        <p class="help">Click the wheel, press <kbd>Space</kbd>, or tap SPIN.</p>
+        <p class="help"><span class="keys">Click the wheel or press <kbd>Space</kbd>.</span><span class="touch">Tap the wheel to spin it.</span></p>
       </div>
       <aside class="panel side">
         <h2>Choices <span class="muted" style="font-weight:400">(one per line)</span></h2>
@@ -77,7 +78,10 @@
         <div class="row" style="margin-top:8px">
           <button class="btn" id="shuffle">🔀 Shuffle</button>
           <button class="btn" id="sort">🔤 Sort</button>
+          <button class="btn" id="keep">💾 Save</button>
+          <button class="btn" id="share">🔗 Share</button>
         </div>
+        <div id="mine-wrap" hidden><h2>My wheels</h2><div class="presets" id="mine"></div></div>
         <h2>Quick lists</h2>
         <div class="presets" id="presets"></div>
         <h2>Spin length</h2>
@@ -88,7 +92,12 @@
     </div>
   </main>
 
-  <dialog id="win">
+  <dialog id="name-dlg" aria-labelledby="name-h">
+    <form id="name-form"><h2 id="name-h">Save this wheel</h2>
+      <input id="name-in" maxlength="40" aria-label="Name" placeholder="e.g. Movie night" autocomplete="off" style="width:100%;margin:12px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);font-size:16px">
+      <div class="row" style="justify-content:center"><button class="btn" type="button" id="name-no">Cancel</button><button class="btn primary">Save</button></div></form>
+  </dialog>
+  <dialog id="win" aria-labelledby="winner">
     <div class="muted">🎉 The wheel picked…</div>
     <div class="winner" id="winner"></div>
     <div class="row" style="justify-content:center">
@@ -170,8 +179,9 @@
       const targetRel = winnerIdx * seg + inside;                   // how far past the top the pointer should be
       const current = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       const turns = 4 + state.secs;
-      const end = angle - current + Math.PI * 2 * turns + (Math.PI * 2 - targetRel);
-      const start = angle, dur = state.secs * 1000, t0 = performance.now();
+      const still = GS.calm();   // (calm mode: a short turn to the winner instead of a long spin)
+      const end = angle - current + Math.PI * 2 * (still ? 0 : turns) + (Math.PI * 2 - targetRel);
+      const start = angle, dur = still ? 700 : state.secs * 1000, t0 = performance.now();
       (function frame(now) {
         const k = Math.min(1, (now - t0) / dur);
         const ease = 1 - Math.pow(1 - k, 4);
@@ -184,6 +194,7 @@
     }
     function tickSound() {
       GS.tone(1400, 0.02, 'square', 0.04);
+      if (GS.calm()) return;
       const p = $('pointer'); p.classList.remove('tick'); void p.offsetWidth; p.classList.add('tick');
     }
     function finish() {
@@ -205,20 +216,55 @@
     }
     function renderAll() {
       if ($('options').value !== state.text) $('options').value = state.text;
-      $('count').textContent = `${options().length} choices`;
+      const n = options().length; $('count').textContent = `${n} choice${n === 1 ? '' : 's'}`; cv.setAttribute('aria-label', `Wheel with ${n} choice${n === 1 ? '' : 's'}`);
       document.querySelectorAll('#length button').forEach(b => b.classList.toggle('on', +b.dataset.v === state.secs));
       draw();
     }
     $('options').addEventListener('input', e => { state.text = e.target.value; save(); renderAll(); });
     $('presets').innerHTML = Object.keys(PRESETS).map(k => `<button data-p="${k}">${k}</button>`).join('');
-    $('presets').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b || spinning) return; state.text = PRESETS[b.dataset.p].join('\n'); save(); renderAll(); });
+    $('presets').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) use(PRESETS[b.dataset.p].join('\n')); });
+    // Puts another list on the wheel. If yours isn't saved anywhere, you can get it back
+    const known = text => !text.trim() || Object.values(PRESETS).some(p => p.join('\n') === text) || mine().some(w => w.text === text);
+    function use(text) {
+      if (spinning || text === state.text) return;
+      const was = state.text; state.text = text; save(); renderAll();
+      if (!known(was)) SiteJump.undo('List changed', () => { if (!spinning) { state.text = was; save(); renderAll(); } });
+    }
+
+    // ---------- My wheels ----------
+    const mine = () => GS.store.get('wheel-lists', []).filter(w => w && typeof w.name === 'string' && typeof w.text === 'string');
+    function drawMine() {
+      const list = mine(); $('mine-wrap').hidden = !list.length;
+      $('mine').replaceChildren(...list.map((w, i) => {
+        const s = document.createElement('span'), a = document.createElement('button'), x = document.createElement('button');
+        a.textContent = w.name; a.onclick = () => use(w.text); x.textContent = '✕'; x.setAttribute('aria-label', 'Delete ' + w.name);
+        x.onclick = () => { const was = mine(); GS.store.set('wheel-lists', was.filter((_, k) => k !== i)); drawMine(); SiteJump.undo(`Deleted ${w.name}`, () => { GS.store.set('wheel-lists', was); drawMine(); }); };
+        s.append(a, x); return s;
+      }));
+    }
+    $('keep').addEventListener('click', () => { if (!options().length) return GS.toast('Add some choices first'); $('name-in').value = ''; $('name-dlg').showModal(); });
+    $('name-no').addEventListener('click', () => $('name-dlg').close());
+    $('name-form').addEventListener('submit', e => {
+      e.preventDefault(); const name = $('name-in').value.trim(); if (!name) return $('name-in').focus();
+      GS.store.set('wheel-lists', [{ name, text: state.text }, ...mine().filter(w => w.name.toLowerCase() !== name.toLowerCase())].slice(0, 40));   // (the same name replaces the old one)
+      $('name-dlg').close(); drawMine(); GS.toast(`Saved “${name}”`);
+    });
+    $('share').addEventListener('click', () => { if (!options().length) return GS.toast('Add some choices first'); const url = location.href.split(/[?#]/)[0] + '#wheel=' + GS.pack(options()); if (url.length > 12000) return GS.toast('This list is too long for a link'); GS.copyLink(url); });
+    function takeShared() {
+      const m = location.hash.match(/^#wheel=(.+)$/); if (!m) return;
+      history.replaceState(null, '', location.pathname);
+      const v = GS.unpack(m[1]), list = (Array.isArray(v) ? v : []).filter(s => typeof s === 'string').map(s => s.replace(/\s+/g, ' ').trim().slice(0, 120)).filter(Boolean).slice(0, 500);
+      if (!list.length) return GS.toast('That link is broken, sorry', 2600);
+      use(list.join('\n'));
+    }
     $('length').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.secs = +b.dataset.v; save(); renderAll(); } });
     $('shuffle').addEventListener('click', () => { if (spinning) return; const o = options(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } state.text = o.join('\n'); save(); renderAll(); });
     $('sort').addEventListener('click', () => { if (spinning) return; state.text = options().sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join('\n'); save(); renderAll(); });
 
     $('spin').addEventListener('click', spin);
     cv.addEventListener('click', spin);
-    addEventListener('keydown', e => { if (e.code === 'Space' && document.activeElement !== $('options') && !$('win').open) { e.preventDefault(); spin(); } });
+    addEventListener('keydown', e => { if (e.code === 'Space' && (e.target === document.body || e.target === $('spin')) && !document.querySelector('dialog[open]')) { e.preventDefault(); spin(); } });
+    $('win').addEventListener('close', () => { if (!spinning) $('spin').focus({ preventScroll: true }); });
     $('again').addEventListener('click', () => { $('win').close(); spin(); });
     $('close').addEventListener('click', () => $('win').close());
     $('remove').addEventListener('click', () => {
@@ -229,7 +275,10 @@
     });
     document.addEventListener('themechange', draw);
 
-    renderAll(); renderHistory();
+    if (typeof state.text !== 'string') state.text = '';
+    state.history = (Array.isArray(state.history) ? state.history : []).filter(h => h && /^#[0-9a-f]{6}$/i.test(h.color));
+    renderAll(); renderHistory(); drawMine();
+    addEventListener('load', takeShared); addEventListener('hashchange', takeShared);   // (after the whole page is there, so the Undo button is too)
     if (document.fonts) document.fonts.ready.then(draw);
   </script>
 </body>

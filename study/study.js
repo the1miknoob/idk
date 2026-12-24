@@ -321,17 +321,15 @@
   $('#due-go').addEventListener('click', startReview);
 
   // Sharing: the link opens the same topic, and carries your own cards with it
-  const pack = v => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(v)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const unpack = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
-  async function shareSet() {
+  function shareSet() {
     const own = cur.prog.own.map(c => [c.front, c.back]), base = location.href.split(/[?#]/)[0] + urlFor('').replace(/#$/, '');
     let n = own.length, url = base;
-    while (n && (url = `${base}#cards=${pack(own.slice(0, n))}`).length > 7000) n--;
+    while (n && (url = `${base}#cards=${GS.pack(own.slice(0, n))}`).length > 7000) n--;
     if (!n) url = base;
-    try { await navigator.clipboard.writeText(url); GS.toast(n ? `🔗 Link copied, with ${n < own.length ? `the first ${n} of ` : ''}your ${n === 1 ? 'card' : `${own.length} cards`} in it` : '🔗 Link copied!', 2600); } catch (er) { prompt('Copy this link:', url); }
+    GS.copyLink(url, n ? `🔗 Link copied, with ${n < own.length ? `the first ${n} of ` : ''}your ${own.length === 1 ? 'card' : `${own.length} cards`} in it` : undefined);
   }
   function takeShared(key, title, lang, code) {   // cards from a link: only words, a sensible number of them, and none you already have
-    let list = []; try { list = unpack(code); } catch (e) {}
+    let list = GS.unpack(code);
     list = (Array.isArray(list) ? list : []).filter(c => Array.isArray(c) && typeof c[0] === 'string' && typeof c[1] === 'string' && c[0].trim() && c[1].trim()).slice(0, 300).map(c => [c[0].trim().slice(0, 200), c[1].trim().slice(0, 400)]);
     if (lang === 'own' && !cached(key) && list.length) remember(blankSet(String(title).slice(0, 60)), '');
     const prog = progOf(key), have = new Set(prog.own.map(c => c.front + '\n' + c.back)), fresh = list.filter(c => !have.has(c.join('\n')));
