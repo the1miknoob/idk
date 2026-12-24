@@ -35,6 +35,7 @@ html[data-view="app"] .site-only { display: none !important; }
   padding: calc(12px + env(safe-area-inset-top, 0px)) calc(18px + env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) calc(18px + env(safe-area-inset-left, 0px));
 }
 #app-view.has-dock .a-main { padding-bottom: calc(var(--tile) + 70px + env(safe-area-inset-bottom, 0px)); }
+.a-h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (for screen readers) */
 .a-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; }
 .a-date { color: var(--muted); font-weight: 600; font-size: .95em; }
 .a-btns { display: flex; gap: 8px; align-items: center; }

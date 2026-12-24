@@ -1,7 +1,7 @@
 /* Shared look for every game page */
 :root {
   --bg: #fafaf7; --surface: #ffffff; --surface-2: #f2f2ee; --text: #16161a; --muted: #5c5c66; --border: #e4e4df;
-  --accent: #5b5bd6; --accent-soft: #ececfb; --on-accent: #ffffff; --good: #30a46c; --warn: #f0a020; --bad: #e5484d;
+  --accent: #5151cd; --accent-soft: #ececfb; --on-accent: #ffffff; --good: #30a46c; --warn: #f0a020; --bad: #e5484d;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {

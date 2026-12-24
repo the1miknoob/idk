@@ -8,11 +8,11 @@
   <link rel="preload" href="/idk/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/idk/fonts/fonts.css">
   <style>
-    :root { --bg: #fafaf7; --surface: #fff; --text: #16161a; --muted: #5c5c66; --border: #e4e4df; --accent: #5b5bd6; }
+    :root { --bg: #fafaf7; --surface: #fff; --text: #16161a; --muted: #5c5c66; --border: #e4e4df; --accent: #5151cd; }
     @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) { --bg: #111114; --surface: #1a1a1f; --text: #ededf0; --muted: #a0a0ab; --border: #2a2a31; --accent: #8b8bf5; }
+      :root:not([data-theme="light"]) { --bg: #111114; --surface: #1a1a1f; --text: #ededf0; --muted: #a0a0ab; --border: #2a2a31; --accent: #8b8bf5; --on: #111114; }
     }
-    :root[data-theme="dark"] { --bg: #111114; --surface: #1a1a1f; --text: #ededf0; --muted: #a0a0ab; --border: #2a2a31; --accent: #8b8bf5; }
+    :root[data-theme="dark"] { --bg: #111114; --surface: #1a1a1f; --text: #ededf0; --muted: #a0a0ab; --border: #2a2a31; --accent: #8b8bf5; --on: #111114; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: "Space Grotesk", system-ui, sans-serif; background: var(--bg); color: var(--text);
@@ -28,7 +28,7 @@
       padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
       color: var(--text); text-decoration: none; font-weight: 500;
     }
-    a.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    a.primary { background: var(--accent); border-color: var(--accent); color: var(--on, #fff); }
     a:hover { transform: translateY(-1px); }
     @media (prefers-reduced-motion: reduce) { .big span { animation: none; } }
   </style>

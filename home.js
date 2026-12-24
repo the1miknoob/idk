@@ -157,11 +157,13 @@
     const v = $('#app-view');
     v.innerHTML = `
       <div class="a-wall" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="a-main">
+      <div class="a-main" role="main">
+        <h1 class="a-h1">Mikaeel's apps and games</h1>
         <div class="a-top">
           <div class="a-date" id="a-date"></div>
           <div class="a-btns">
             <button class="a-done" id="a-done" hidden>✓ Done</button>
+            <button class="a-ibtn" id="a-web" aria-label="Back to the website" title="Back to the website">🌐</button>
             <button class="a-ibtn" id="a-edit" aria-label="Edit your home screen" title="Edit your home screen">✏️</button>
             <button class="a-ibtn" id="a-set" aria-label="Customize" title="Customize">⚙️</button>
           </div>
@@ -180,7 +182,7 @@
     $('#a-set').addEventListener('click', openSettings);
     $('#a-edit').addEventListener('click', () => setEditing(!editing));
     $('#a-done').addEventListener('click', () => setEditing(false));
-    $('#a-site').addEventListener('click', () => change('view', 'site'));
+    for (const id of ['#a-site', '#a-web']) $(id).addEventListener('click', () => { change('view', 'site'); scrollTo(0, 0); });
     $('#a-install').addEventListener('click', install);
     const q = $('#a-q');
     q.addEventListener('input', () => { query = q.value.trim().toLowerCase(); drawGrids(); });
@@ -223,7 +225,7 @@
   }
   const tileHTML = (a, extra = '') => {
     const c = look(a);
-    return `<a class="a-tile" href="${esc(a.id)}" data-id="${esc(a.id)}" draggable="false"><span class="a-ico" style="--c:${esc(c.color)}">${esc(c.emoji)}</span>`
+    return `<a class="a-tile" href="${esc(a.id)}" data-id="${esc(a.id)}" draggable="false" aria-label="${esc(c.name)}"><span class="a-ico" style="--c:${esc(c.color)}">${esc(c.emoji)}</span>`
       + `<span class="a-txt"><span class="a-lbl">${esc(c.name)}</span><span class="a-desc">${esc(a.blurb)}</span></span>${extra}</a>`;
   };
   const xBadge = (act, label) => `<span class="a-x" data-act="${act}" role="button" aria-label="${esc(label)}">${act === 'show' ? '+' : '✕'}</span>`;
@@ -326,7 +328,13 @@
     wire($('.a-sheet-body', sheetBack));
     requestAnimationFrame(() => { sheetBack && sheetBack.classList.add('open'); const f = $('[data-close]', sheetBack); if (f) f.focus(); });
   }
-  addEventListener('keydown', e => { if (e.key === 'Escape' && sheetBack) { e.stopImmediatePropagation(); closeSheet(); } }, true);
+  addEventListener('keydown', e => {
+    if (!sheetBack) return;
+    if (e.key === 'Escape') { e.stopImmediatePropagation(); closeSheet(); return; }
+    if (e.key !== 'Tab') return;   // (Tab stays inside the open sheet)
+    const all = [...sheetBack.querySelectorAll('button, input, select, a[href]')].filter(x => !x.disabled && x.offsetParent), first = all[0], last = all[all.length - 1], at = document.activeElement;
+    if (!sheetBack.contains(at) || (e.shiftKey && at === first)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); } else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+  }, true);
   function closeSheet() { if (!sheetBack) return; sheetBack.remove(); sheetBack = null; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
 
   // one app: its name, icon and color, the dock, hiding it
@@ -429,6 +437,7 @@
         <label class="a-btn">⬆️ Restore a backup<input type="file" id="s-restore" accept="application/json,.json" hidden></label>
         <button type="button" class="a-btn" id="s-reset-home">↺ Reset the home screen</button>
         <button type="button" class="a-btn" id="s-reset-look">↺ Reset all settings</button>
+        <button type="button" class="a-btn" id="s-wipe">🗑️ Delete everything I've saved</button>
       </div>`;
   }
   function wireSettings(body) {
@@ -452,6 +461,7 @@
       if (e.target.closest('#s-edit')) { closeSheet(); setEditing(true); return; }
       if (e.target.closest('#s-photo-del')) { try { localStorage.removeItem('app-wallpaper'); } catch (er) {} change('wall', 'aurora'); redraw(); return; }
       if (e.target.closest('#s-backup')) { backup(); return; }
+      if (e.target.closest('#s-wipe')) { wipe(); return; }
       if (e.target.closest('#s-reset-home') && confirm('Put every app back where it started, and undo your names, icons and colors?')) { try { localStorage.removeItem('app-home'); } catch (er) {} L = loadLayout(); drawHome(); S.toast('Home screen reset'); return; }
       if (e.target.closest('#s-reset-look') && confirm('Reset all these settings (and remove your wallpaper photo)? Your home screen and everything else you saved stays.')) {
         set = { ...S.DEFAULTS }; S.saveSettings(set); try { localStorage.removeItem('app-wallpaper'); } catch (er) {}
@@ -494,6 +504,12 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mikaeel-site-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     S.toast(`⬇️ Backed up ${Object.keys(data).length} things`);
+  }
+  async function wipe() {   // everything this site keeps in this browser: saved data, songs, and what the Browser's websites left behind
+    if (!confirm('Delete everything you\'ve saved on this site, in this browser?\n\nThat\'s your scores, trophies, to-dos, notes, study cards, tier lists, songs, settings: all of it. It can\'t be undone, so press Cancel and make a backup first if you might want it back.')) return;
+    try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+    await Promise.all(['music-player', '$scramjet', '__op'].map(name => new Promise(res => { try { const d = indexedDB.deleteDatabase(name); d.onsuccess = d.onerror = d.onblocked = res; } catch (e) { res(); } setTimeout(res, 2500); })));
+    location.href = location.pathname;
   }
   async function restore(file) {
     let b = null; try { b = JSON.parse(await file.text()); } catch (e) {}

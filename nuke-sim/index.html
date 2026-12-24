@@ -168,6 +168,7 @@
     #scenario-blurb { color: #c5c7cb; font-size: 13px; line-height: 1.5; }
     #sec-custom, #sec-sandbox { display: none; }
     body.mode-custom #sec-custom, body.mode-sandbox #sec-sandbox { display: block; }
+    body.mode-custom #scenario, body.mode-sandbox #scenario { display: none; }   /* (scenarios only belong to the Scenario mode) */
     body.mode-custom #sec-about, body.mode-sandbox #sec-about { display: none; }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .stat { background: rgba(255, 255, 255, .035); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
@@ -355,7 +356,7 @@
 </head>
 <body class="waiting">
   <noscript><div class="fatal-msg"><div><b>Nuke Sim needs JavaScript.</b><br>Turn it on in your browser's settings, then reload this page.</div></div></noscript>
-  <div id="map" aria-label="World map"></div>
+  <main id="map" aria-label="World map"></main>
 
   <!-- Top bar -->
   <header class="bar" id="bar">

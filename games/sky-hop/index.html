@@ -16,7 +16,7 @@
     .skins { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
     .skin { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface); cursor: pointer; padding: 2px; position: relative; }
     .skin.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-    .skin.locked { opacity: .45; cursor: not-allowed; }
+    .skin.locked { opacity: .75; filter: grayscale(.7); cursor: not-allowed; }
     .skin canvas { width: 100%; height: 100%; box-shadow: none; border-radius: 8px; }
     .skin .lock { position: absolute; right: -6px; bottom: -6px; font-size: 11px; background: var(--surface); border-radius: 999px; padding: 0 4px; border: 1px solid var(--border); }
     .medal { font-size: 42px; }

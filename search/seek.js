@@ -18,11 +18,13 @@
   // ---------- settings and look ----------
   const prefs = Object.assign({ safe: 'strict', open: 'browser' }, read('seek-prefs', {}));
   const look = read('browser-prefs', {}) || {};
-  const dark = look.theme === 'dark' || (look.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  // light or dark: what you picked for the site (or, inside the Browser, for the Browser)
+  const site = (() => { try { return localStorage.getItem('theme'); } catch (e) { return null; } })(), picked = [site, look.theme].filter(t => t === 'light' || t === 'dark');
+  const theme = inBrowser ? picked[picked.length - 1] : picked[0], dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   if (/^#[0-9a-f]{6}$/i.test(look.accent || '')) document.documentElement.style.setProperty('--accent', look.accent);
   const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = dark ? '#15171b' : '#ffffff';
-  if (inBrowser) $('#open-set').hidden = true;   // in the Browser, results always open in the Browser
+  if (inBrowser) $('#open-set').hidden = $('#back').hidden = true;   // in the Browser, results always open in the Browser
 
   // ---------- the proxy tunnel ----------
   // ✏️ EDIT: the same free proxy servers as the Browser (used only when Seek is opened on its own before the Browser ever was)
@@ -395,6 +397,8 @@
   const start = readUrl();
   kind = start.kind;
   go(start.q, start.kind, false);
-  tunnel().catch(() => {});   // get the tunnel ready while you type
+  // The proxy is only contacted once you start typing (it gets ready while you type)
+  let begun = false;
+  document.addEventListener('input', e => { if (!begun && e.target.matches('#q, #home-q')) { begun = true; tunnel().catch(() => {}); } });
   window.Seek = { get q() { return q; }, get kind() { return kind; }, go, engine, inBrowser, get, spareServer: () => spare && spare.wisp };   // for the automated tests
 })();
