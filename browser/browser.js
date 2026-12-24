@@ -6,6 +6,14 @@
   const $ = s => document.querySelector(s);
   const BASE = location.pathname.replace(/[^/]*$/, '');   // this folder, e.g. /idk/browser/
   const CFG = self.__uv$config;
+  if (!CFG || !self.BareMux) {   // the proxy's files didn't load: no internet, or something blocked them
+    document.querySelector('.app').innerHTML = `<div style="margin:auto;max-width:420px;padding:24px;text-align:center;line-height:1.5">
+      <div style="font-size:44px">📡</div><h2 style="margin:8px 0">The Browser needs the internet</h2>
+      <p>Its proxy couldn't load. Check your connection and try again. The games, Dashboard and most other pages work offline.</p>
+      <p style="margin-top:18px"><button type="button" onclick="location.reload()" style="padding:10px 18px;border:0;border-radius:999px;background:#2563eb;color:#fff;font:inherit;cursor:pointer">↻ Try again</button>
+      <a href="../" style="display:inline-block;padding:10px 14px;color:inherit">🏠 Back to the site</a></p></div>`;
+    return;
+  }
   const PREFIX = CFG.prefix;                               // pages through the proxy live here: /idk/browser/go/…
   const SJ_PREFIX = PREFIX + 'sj/';                        // …and Scramjet's pages here: /idk/browser/go/sj/…
   // Two proxy engines: Scramjet (newer, handles big modern sites like YouTube) and Ultraviolet (older)
