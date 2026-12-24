@@ -120,6 +120,14 @@
   const CSS = `
 .ns-cm-hint{margin:0 0 10px;line-height:1.4}
 .ns-cm-field{display:block;margin:0 0 8px}
+.ns-cm-find{margin:0 0 12px}
+.ns-cm-find input{width:100%;box-sizing:border-box}
+.ns-cm-found{list-style:none;margin:4px 0 0;padding:4px;border:1px solid rgba(255,255,255,.16);border-radius:8px}
+#custom-panel .ns-cm-found button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:13px;padding:7px 8px;border-radius:6px;cursor:pointer}
+#custom-panel .ns-cm-found button:hover,#custom-panel .ns-cm-found button:focus-visible{background:rgba(255,255,255,.12)}
+.ns-cm-found small{opacity:.7;margin-left:4px}
+.ns-cm-picked{margin:6px 0 0;font-size:.86em;opacity:.8}.ns-cm-picked:empty{display:none}
+#custom-here{width:100%;margin-top:6px;border-color:var(--accent,#ffb547)}
 .ns-cm-field>span{display:block;font-size:.8em;opacity:.7;margin:0 0 3px}
 .ns-cm-field select{width:100%;min-width:0;box-sizing:border-box}
 .ns-cm-check{display:flex;gap:8px;align-items:flex-start;margin:10px 0 12px;cursor:pointer;line-height:1.35}
@@ -282,7 +290,10 @@ select.ns-cm-ctl option{background:#101318;color:#ecebe7}
     const panel = this.ctx.panel;
     if (!panel) { this._el = null; return; }
     panel.innerHTML = `
-<p class="ns-cm-hint">Click anywhere on the map to drop a warhead.</p>
+<p class="ns-cm-hint">Click anywhere on the map to drop a warhead, or find a city by name.</p>
+<div class="ns-cm-find"><input type="search" id="custom-city" class="ns-cm-ctl" placeholder="Find a city…" aria-label="Find a city" autocomplete="off" spellcheck="false">
+<ul id="custom-cities" class="ns-cm-found" aria-label="Cities found" hidden></ul>
+<p id="custom-picked" class="ns-cm-picked" role="status"></p><button type="button" id="custom-here" class="ns-cm-ctl" hidden></button></div>
 <label class="ns-cm-field"><span>Yield</span><select id="yield" class="ns-cm-ctl">${YIELDS.map(y =>
       `<option value="${y.kt}"${y.kt === this.yieldKt ? ' selected' : ''}>${fmtYield(y.kt)} · ${esc(y.name)}</option>`).join('')}</select></label>
 <label class="ns-cm-field"><span>Burst</span><select id="burst" class="ns-cm-ctl">${BURSTS.map(b =>
@@ -295,6 +306,7 @@ select.ns-cm-ctl option{background:#101318;color:#ecebe7}
     this._el = { yield: $('#yield'), burst: $('#burst'), launch: $('#custom-launch'), result: $('#custom-result'),
       list: $('#custom-list'), total: $('#custom-total'), clear: $('#custom-clear') };
     const el = this._el;
+    this._wireFinder($('#custom-city'), $('#custom-cities'), $('#custom-picked'), $('#custom-here'));
     el.yield.addEventListener('change', () => { this.yieldKt = +el.yield.value || this.yieldKt; });
     el.burst.addEventListener('change', () => { this.burst = el.burst.value === 'ground' ? 'ground' : 'air'; });
     el.launch.addEventListener('change', () => { this.fromSite = el.launch.checked; });
@@ -317,6 +329,44 @@ select.ns-cm-ctl option{background:#101318;color:#ecebe7}
     }
     this._renderList();
     this._renderResult();
+  };
+
+  // Find a city by name: picking one moves the map there, and a button drops the warhead on it
+  CustomMode.prototype._wireFinder = function (input, list, picked, here) {
+    const plain = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const country = cc => (NS.COUNTRIES && NS.COUNTRIES[cc]) || cc || '';
+    let found = [], city = null;
+    const draw = () => {
+      const q = plain(input.value), all = NS.CITIES || [];
+      found = [];
+      if (q.length > 1) {   // names that start with what you typed first, then any other match (the list is biggest city first)
+        const [name, where] = q.split(',').map(x => x.trim()), ok = c => !where || plain(country(c[1])).includes(where);
+        found = all.filter(c => plain(c[0]).startsWith(name) && ok(c)).slice(0, 6);
+        if (found.length < 6) found = found.concat(all.filter(c => !plain(c[0]).startsWith(name) && plain(c[0]).includes(name) && ok(c)).slice(0, 6 - found.length));
+      }
+      list.innerHTML = found.map((c, i) => `<li><button type="button" data-i="${i}">${esc(c[0])} <small>${esc(country(c[1]))}</small></button></li>`).join('');
+      list.hidden = !found.length;
+      picked.textContent = q.length > 1 && !found.length ? 'No city with that name here (only places with 50,000 people or more).' : '';
+    };
+    const pick = c => {
+      city = c; input.value = `${c[0]}, ${country(c[1])}`; list.hidden = true;
+      picked.textContent = ''; here.hidden = false; here.textContent = `Drop it on ${c[0]}`;
+      const map = this.ctx.map; if (map) map.setView([c[2], c[3]], Math.max(map.getZoom(), 9), { animate: false });
+      here.focus();
+    };
+    input.addEventListener('input', () => { city = null; here.hidden = true; draw(); });
+    input.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' && found.length && !city) { ev.preventDefault(); pick(found[0]); }
+      else if (ev.key === 'ArrowDown' && !list.hidden) { ev.preventDefault(); list.querySelector('button').focus(); }
+      else if (ev.key === 'Escape' && !list.hidden) { ev.stopPropagation(); list.hidden = true; }
+    });
+    list.addEventListener('keydown', ev => {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[ev.key], all = [...list.querySelectorAll('button')], i = all.indexOf(document.activeElement);
+      if (step) { ev.preventDefault(); (all[i + step] || (step < 0 ? input : all[i])).focus(); }
+      else if (ev.key === 'Escape') { ev.stopPropagation(); list.hidden = true; input.focus(); }
+    });
+    list.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) pick(found[+b.dataset.i]); });
+    here.addEventListener('click', () => { if (city && this.enabled) { this.place({ lat: city[2], lon: city[3] }); picked.textContent = `On its way to ${city[0]}. The result shows below.`; } });
   };
 
   CustomMode.prototype._renderList = function () {
