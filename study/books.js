@@ -39,22 +39,23 @@
   const sup = s => { s = s.trim(); if (/^(st|nd|rd|th)$/.test(s)) return s; if (/^[°′″'*]+$/.test(s)) return s; const c = [...s.replace(/\s/g, '')]; return !c.length ? '' : c.every(x => UP[x]) ? c.map(x => UP[x]).join('') : c.length === 1 ? '^' + s : `^(${s})`; };
   const sub = s => { s = s.trim(); const c = [...s.replace(/\s/g, '')]; return !c.length ? '' : c.every(x => LOW[x]) ? c.map(x => LOW[x]).join('') : `_${/^\w+$/.test(s) ? s : `(${s})`}`; };
   const BAD = '\u0002', REF = '\u0001';   // something that can't be said in letters (a table, a picture), and "see figure 5"
-  const single = s => /^(?:[\w.]+|[\w.]*[²³⁴ⁿ₀-₉]+|√\([^()]*\)|\([^()]*\))$/.test(s);
-  const wrap = s => { s = s.trim(); return single(s) ? s : `(${s})`; };
+  const single = s => /^(?:[\w.α-ωΑ-Ω]+[²³⁴⁵⁶ⁿ₀-₉ₐ-ₜᵢᵣᵤᵥ]*|√\([^()]*\)|√\w+|\([^()]*\)[²³⁴]?)$/.test(s);
+  const wrap = (s, down) => { s = s.trim(); return single(s) && !(down && /^\d+[a-zA-Zα-ω√]/.test(s)) ? s : `(${s})`; };   // (down: below the line, where 1/2a would be read wrong)
   function mathKids(n) {
-    let s = '';
+    let s = '', frac = -1;   // (frac: where the last fraction starts, so "1/2 b" becomes (1/2)b)
     for (const x of n.k) {
       if (!x.t) { if (x.trim()) s += x.replace(/\s+/g, ' ').trim(); continue; }
       let p = mathOf(x); if (!p) continue;
       if (x.t === 'mo') {
         const o = p.trim();
-        if (/^[=<>≤≥≠≈→←⟶↔⇌∈≡~×·÷∙⋅•*]$/.test(o)) { s = s.trimEnd() + ` ${o === '⋅' || o === '∙' || o === '•' ? '·' : o} `; continue; }
+        if (/^[=<>≤≥≠≈→←⟶↔⇌∈≡~×·÷∙⋅•*∝]$/.test(o)) { s = s.trimEnd() + ` ${o === '⋅' || o === '∙' || o === '•' ? '·' : o} `; continue; }
         if (/^[+\-−–±∓]$/.test(o)) { const k = o === '-' || o === '–' ? '−' : o; s = /[\w)\]²³⁴⁵⁶⁷⁸⁹⁰¹ⁿ₀-₉′°%|!πθαβγλμσωΔ]\s*$/.test(s) ? s.trimEnd() + ` ${k} ` : s + k; continue; }
         if (o === ',' || o === ';' || o === ':') { s = s.trimEnd() + o + ' '; continue; }
         p = o;
       }
       if (/[a-z]{2,}$/i.test(s) && /^[\w(θαβπ]/.test(p) && x.t !== 'mo' && !/^\(/.test(p)) s += ' ';
-      s += p;
+      if (frac >= 0 && x.t !== 'mo' && /^[\w(√α-ω]/.test(p)) s = `${s.slice(0, frac)}(${s.slice(frac).trim()})`;
+      frac = x.t === 'mfrac' ? s.length : -1; s += p;
     }
     return s;
   }
@@ -64,7 +65,7 @@
       case 'mi': case 'mn': case 'mo': case 'ms': return n.k.map(x => (x.t ? mathOf(x) : x)).join('').replace(/[\u2061-\u2064]/g, '').replace(/\s+/g, ' ').trim();
       case 'mtext': return n.k.map(x => (x.t ? mathOf(x) : x)).join('').replace(/\s+/g, ' ');
       case 'mspace': return ' ';
-      case 'mfrac': return `${wrap(a(0))}/${wrap(a(1))}`;
+      case 'mfrac': return `${wrap(a(0))}/${wrap(a(1), true)}`;
       case 'msqrt': { const s = mathKids(n).trim(); return '√' + (/^[\w.]+$/.test(s) ? s : `(${s})`); }
       case 'mroot': return `${a(1).trim() === '3' ? '∛' : a(1).trim() === '4' ? '∜' : sup(a(1)) + '√'}${wrap(a(0))}`;
       case 'msup': return `${/[ /]/.test(a(0).trim()) && !/^\(.*\)$/.test(a(0).trim()) ? `(${a(0).trim()})` : a(0)}${/^[′'″]+$/.test(a(1).trim()) ? a(1).trim() : sup(a(1))}`;
@@ -89,7 +90,7 @@
     if (n.t === 'newline' || n.t === 'br' || n.t === 'space') return ' ';
     if (n.t === 'sup' || n.t === 'sub') return (n.t === 'sup' ? sup : sub)(n.k.map(txt).join(''));
     if (n.t === 'link') { const s = n.k.map(txt).join(''); return s.trim() ? s : attr(n, 'url') ? '' : REF; }
-    if (n.t === 'list') return ' ' + n.k.filter(x => x.t === 'item').map(x => txt(x).trim().replace(/[;,]$/, '')).join('; ');
+    if (n.t === 'list') { const l = n.k.filter(x => x.t === 'item').map(x => txt(x).trim().replace(/[;,]$/, '')); return ' ' + (/enumerated/.test(n.a) ? l.map((t, i) => `${i + 1}) ${t}`).join(' ') : l.map(t => t.replace(/\.$/, '')).join('; ') + (/\.$/.test(l[l.length - 1] || '') ? '.' : '')); }
     if (n.t === 'media' || n.t === 'figure' || n.t === 'table') return BAD;
     if (DROP.test(n.t)) return '';
     return n.k.map(txt).join('');
@@ -123,7 +124,7 @@
         if (i >= 0 && i < opts.length) out.asks.push({ q, o: opts, a: i });
         return;
       }
-      if (!ok(a)) return;
+      if (!ok(a) || /^(?:sample |possible )?(?:answers?|responses?|student answers?) (?:may|will|can|should|could) vary/i.test(a)) return;
       if (/^(true|false)\.?$/i.test(a)) { out.asks.push({ q, o: ['True', 'False'], a: /^t/i.test(a) ? 0 : 1 }); return; }
       if (/_{3,}/.test(q)) { if (a.length < 40) out.open.push({ q: q.replace(/_{3,}/g, '_____'), a: a.replace(/\.$/, ''), blank: true }); return; }
       if (/ⓑ|\(b\)/.test(q + a)) return;
@@ -137,6 +138,8 @@
       go(s);
       if (ok(q) && q.length > 12 && q.length < 420 && steps.length && steps.length < 13 && steps.every(ok) && steps.join('').length < 1000 && !/ⓑ/.test(q)) out.examples.push({ title: line(t), q, steps });
     };
+    // the summary: "Quadratic Formula The solutions…" gets its colon back, and numbered steps stay together with what they're for
+    const main = n => { const k = n.k.filter(x => x.t || x.trim()), flat = k[0] && k[0].t === 'para' ? k[0].k.concat(k.slice(1)) : n.k, f = flat.find(x => x.t || x.trim()); if (f && f.t === 'emphasis' && !/italic/.test(f.a)) { const h = line(f), r = line({ t: 'x', k: flat.filter(x => x !== f) }); if (h && r && h.length < 80 && /^[A-Z(]/.test(r) && !/[.:!?,]$/.test(h)) return `${h}: ${r}`; } const nl = flat.findIndex(x => x.t === 'newline'); if (nl > 0) { const h = line({ t: 'x', k: flat.slice(0, nl) }), r = line({ t: 'x', k: flat.slice(nl + 1) }); if (h && r && h.length < 80 && !/[.:!?,;]$/.test(h)) return `${h}: ${r}`; } return line(n); };
     const para = (n, sec, level) => {
       const t = line(n), terms = all(n, 'term').map(line).filter(x => x && ok(x) && x.length < 60);
       if (t.replace(/[\u0001\u0002]/g, '').length > 1) out.paras.push({ sec, level, t, terms });
@@ -163,12 +166,13 @@
         else if (x.t === 'para') {
           const l = mode === 'ask' ? line(x) : '', m = l.match(/^(?:For|In) the following (?:exercises?|problems?),?\s*(.{5,120}?)[.:]?$/i);
           if (mode === 'ask') { if (m) lead = ok(m[1]) ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : ''; }
-          else if (mode === 'sum') { const s = line(x); if (ok(s)) out.sum.push(s); }
-          else { para(x, sec, level); for (const y of x.k) if (y.t === 'list') { /* (already in the text) */ } }
+          else if (mode === 'sum') { const s = main(x); if (ok(s)) out.sum.push(s); }
+          else para(x, sec, level);
         } else if (x.t === 'list') {
           if (mode === 'ask') continue;
-          for (const y of x.k) if (y.t === 'item') { if (mode === 'sum') { const s = line(y); if (ok(s)) out.sum.push(s); } else { const s = line(y); if (s) out.paras.push({ sec, level, t: s, terms: all(y, 'term').map(line).filter(ok), item: true }); } }
-        } else if (x.t === 'equation' && !mode && out.paras.length) { const s = line(x), p = out.paras[out.paras.length - 1]; if (ok(s) && s.length < 90) p.eq = (p.eq ? p.eq + '; ' : '') + s; }
+          if (mode === 'sum' && /enumerated/.test(x.a) && out.sum.length) { const t = `${out.sum.pop().replace(/[.:]$/, '')}: ${line({ t: 'x', k: [x] })}`; if (ok(t) && t.length < 330) out.sum.push(t); continue; }
+          for (const y of x.k) if (y.t === 'item') { if (mode === 'sum') { const s = main(y); if (ok(s)) out.sum.push(s); } else { const s = line(y); if (s) out.paras.push({ sec, level, t: s, terms: all(y, 'term').map(line).filter(ok), item: true }); } }
+        } else if (x.t === 'equation' && !mode && out.paras.length) { const s = line(x).replace(/\s*[,.;]$/, ''), p = out.paras[out.paras.length - 1]; if (ok(s) && s.length < 90) p.eq = (p.eq ? p.eq + '; ' : '') + s; }
         else if (x.t === 'div' || x.t === 'content') walk(x, sec, level, mode, cls);
       }
     };
@@ -193,8 +197,16 @@
     lungs: ['lungs'], lung: ['the lungs'], blood: ['components of the blood', 'overview of blood'], evolution: ['understanding evolution', 'evolution'], 'natural selection': ['natural selection', 'understanding evolution'], 'electric current': ['ohms law'], electricity: ['electrical charges', 'ohms law'], magnetism: ['magnetic fields'], light: ['speed of light', 'behavior of light'], gravity: ['newtons law of universal gravitation'], 'united states constitution': ['development of the constitution', 'constitutional convention'],
     'triangle': ['triangles'], trigonometry: ['right triangle trigonometry', 'unit circle'], calculus: ['derivatives', 'finding limits'], integer: ['add and subtract integers'], 'negative number': ['add and subtract integers'], 'linear equation': ['solve linear equations', 'linear equations'], mean: ['measures of the center'], 'arithmetic mean': ['measures of the center'], median: ['measures of the center'], 'standard deviation': ['measures of the spread'],
     'loop (computing)': ['while loop', 'for loop'], 'for loop': ['for loop'], 'variable (computer science)': ['variables'], 'computer programming': ['background', 'variables'], 'python (programming language)': ['background'], essay: ['essay'], 'moon': ['the moon'], 'sun': ['the sun'], 'star': ['stars'] };
+  // (~ in front: that section is only partly about it, so only the paragraphs that talk about it are used)
+  Object.assign(ALSO, { 'french revolution': ['revolutions america france haiti'], 'american revolution': ['early years revolution', 'britains law order strategy its consequences', 'destruction tea coercive acts'], 'american revolutionary war': ['early years revolution', 'war south', 'britains law order strategy its consequences'], 'haitian revolution': ['revolutions america france haiti'], 'world war i': ['total war', 'war ends', 'american isolationism european origins war'], 'first world war': ['total war', 'war ends', 'american isolationism european origins war'], 'world war 1': ['total war', 'war ends', 'american isolationism european origins war'],
+    'world war ii': ['theaters war', 'unstable peace', 'victory european theater', 'origins war europe asia united states'], 'second world war': ['theaters war', 'unstable peace', 'victory european theater'], 'world war 2': ['theaters war', 'unstable peace', 'victory european theater'], 'cold war': ['cold war begins', 'cold war'], 'industrial revolution': ['capitalism first industrial revolution', 'second industrial revolution', 'early industrialization northeast'], 'age of enlightenment': ['enlightenment'],
+    'great depression': ['stock market crash 1929', 'depths great depression', 'great depression'], 'roman empire': ['roman economy trade taxes conquest', 'regions rome', 'religion roman empire'], 'ancient rome': ['roman republic', 'daily life roman family'], 'ancient greece': ['ancient greece'], islam: ['rise message islam', 'islamization religious rule under islam'], 'mongol empire': ['chinggis khan early mongol empire', 'mongol empire fragments'], reformation: ['protestant reformation'], colonialism: ['colonial empires', 'motives means imperialism'], imperialism: ['motives means imperialism', 'colonial empires'],
+    mitosis: ['cell cycle', 'cell division'], 'cell division': ['cell cycle', 'cell division'], meiosis: ['process meiosis', 'meiosis'], 'cell biology': ['how cells studied', 'eukaryotic cells', 'prokaryotic cells'], genetics: ['mendels experiments', 'laws inheritance'], heredity: ['mendels experiments', 'laws inheritance'], 'human heart': ['heart anatomy', 'mammalian heart blood vessels'], 'cellular respiration': ['glycolysis', 'citric acid cycle oxidative phosphorylation'],
+    volcano: ['~earths crust'], 'plate tectonics': ['~earths crust'], earthquake: ['~earths crust'], 'solar system': ['overview our planetary system', 'origin solar system'], 'theory of relativity': ['spacetime gravity', 'einsteins theory general relativity'], 'general relativity': ['spacetime gravity', 'tests general relativity'], sun: ['structure composition sun', 'the sun'],
+    acid: ['bronsted lowry acids bases', 'ph poh', 'relative strengths acids bases'], 'base chemistry': ['bronsted lowry acids bases', 'ph poh'], ph: ['ph poh'], 'electrical circuit': ['series circuits', 'parallel circuits'], 'electrical network': ['series circuits', 'parallel circuits'], 'electric circuit': ['series circuits', 'parallel circuits'], gravity: ['newtons law universal gravitation einsteins theory general relativity', 'newtons universal law gravitation'], energy: ['mechanical energy conservation energy', 'work power workenergy theorem'], memory: ['how memory functions', 'parts brain involved memory', 'problems memory'],
+    'mean median and mode': ['mean median mode', 'measures center'], average: ['mean median mode'], function: ['functions function notation'], voting: ['voter turnout', 'voting methods'], 'united states congress': ['institutional design congress'], 'supreme court of the united states': ['supreme court'], 'bill of rights': ['bill rights', 'what civil liberties'] });
   // which books fit which kind of topic (so "Mercury" the planet never gets the metal's page)
-  const FIELDS = { space: 'space phys', element: 'chem', chemical: 'chem bio', species: 'bio micro', body: 'body bio', person: '', event: 'hist gov pol', place: 'hist pol', math: 'math stats', book: 'write', code: 'code' };
+  const FIELDS = { space: 'space phys', element: 'chem', chemical: 'chem bio', species: 'bio micro', body: 'body bio', person: '', event: 'hist gov pol', country: 'hist', place: 'hist pol', math: 'math stats', book: 'write', code: 'code' };
 
   // The index as a list: { id, title, book, ch: chapter's name, no: '5-1', terms, tt: title in stems … }
   function unpack(j) {
@@ -215,7 +227,7 @@
   // topic: what it's called · text: the article about it (when there is one), to check it's really the same thing · field: kind of topic
   function find(list, topic, o = {}) {
     const name = String(topic).replace(/\s*\(.*\)$/, ''), key = flat(topic), names = [toks(name)];
-    for (const k of new Set([key, flat(name), key.replace(/^the /, ''), toks(name).join(' ')])) for (const a of ALSO[k] || ALSO[String(topic).toLowerCase()] || []) names.push(toks(a));
+    for (const k of new Set([key, flat(name), key.replace(/^the /, ''), toks(name).join(' ')])) for (const a of ALSO[k] || ALSO[String(topic).toLowerCase()] || []) names.push(Object.assign(toks(a), { part: a[0] === '~' }));
     for (const a of o.also || []) names.push(toks(a));
     const text = o.text ? ' ' + toks(o.text).join(' ') + ' ' : '', has = t => text.includes(' ' + t.join(' ') + ' ');
     const fields = o.field ? (FIELDS[o.field] || '').split(' ') : [], hits = [];
@@ -231,12 +243,13 @@
         if (c >= 0 && v < 80) { const cv = 58 + 18 * T.length / s.ct.length - s.at * 2; if (cv > v) { v = cv; w = T.length / s.ct.length >= 0.5; } }
         s.kt.forEach((t, i) => { const e = t.length === T.length && within(T, t) === 0 ? 74 - i * 3 : T.length > 1 && within(T, t) >= 0 ? 58 - i * 2 : T.length === 1 && t[t.length - 1] === T[0] ? 50 - i * 2 : 0; if (e > v) { v = e; w = false; } });
         if (!v && T.length > 1) { const bag = new Set([...s.tt, ...s.ct, ...s.kt.flat()]); if (T.every(x => bag.has(x))) v = 48; }
-        if (v - cut > sc) { sc = v - cut; whole = w; }
+        if (v - cut > sc) { sc = v - cut; whole = w && !T.part; }
       });
       // the article about the topic uses this section's key words: that's what it's about
       let near = 0;
       if (text) { const ks = s.kt.concat(s.tt.filter(w => w.length > 3).map(w => [w])); near = ks.length ? ks.filter(has).length / ks.length : 0; if (sc) sc += near >= 0.5 ? 14 * near : near < 0.2 ? -34 : -8; }
       if (!sc) continue;
+      if (/^(?:recovering|careers?|confronting|collapse|assault|problems|threats|python careers)\b/i.test(s.title) || /\bcareers\b/i.test(s.title)) sc -= 16;   // (what came after it, or jobs with it: not the thing itself)
       if (fields[0]) sc += fields.includes(s.book.field) ? 8 : -26;
       sc += s.book.level === 1 ? (o.simple ? 9 : 5) : 0;
       hits.push({ s, score: sc, whole, near });
@@ -249,11 +262,12 @@
     const out = [best], kin = { bio: 'bio body micro', body: 'bio body', micro: 'bio micro', chem: 'chem', phys: 'phys space', space: 'space phys', math: 'math', stats: 'stats math', econ: 'econ biz', biz: 'biz econ', hist: 'hist gov', gov: 'gov hist pol', pol: 'pol gov', psych: 'psych', soc: 'soc anth', anth: 'anth soc', phil: 'phil', code: 'code', write: 'write' }[best.s.book.field].split(' ');
     for (const h of hits.slice(1, 40)) {
       if (out.length >= (o.max || 3)) break;
+      if (!h.whole && out.filter(x => x.whole).length > 1) continue;   // (two that are all about it are better than a half one)
       if (h.score < best.score - 24 || h.score < 60 || !kin.includes(h.s.book.field)) continue;
       if (out.some(x => { const A = x.s.tt, C = h.s.tt, same = A.filter(w => C.includes(w)).length; return x.s.id === h.s.id || same / Math.min(A.length, C.length) >= 0.99 && x.s.book !== h.s.book || same / Math.max(A.length, C.length) > 0.74; })) continue;
       out.push(h);
     }
-    return out;
+    const w = out.filter(h => h.whole); return w.length > 1 ? w : out;
   }
 
   return { tree, attr, all, one, txt, line, tidy, ok, math, read, unpack, urls, find, pick, toks, flat, stem, within, slug, ALSO, REF, BAD, decode };

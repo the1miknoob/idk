@@ -19,7 +19,7 @@
     { id: 'chem', ic: '🧪', name: 'PubChem', tag: 'PubChem', line: 'Elements and substances', lic: 'Public domain' },
     { id: 'life', ic: '🐾', name: 'GBIF', tag: 'GBIF', line: 'The family tree of animals and plants', lic: 'CC BY 4.0', licUrl: 'https://creativecommons.org/licenses/by/4.0/' },
     { id: 'nasa', ic: '🔭', name: 'NASA', tag: 'NASA', line: 'Pictures from space', lic: 'Free to use' },
-    { id: 'olib', ic: '📕', name: 'Open Library', tag: 'Open Library', line: 'Who wrote a book, and when', lic: 'Public domain' },
+    { id: 'olib', ic: '🏛', name: 'Open Library', tag: 'Open Library', line: 'Who wrote a book, and when', lic: 'Public domain' },
     { id: 'poem', ic: '📝', name: 'PoetryDB', tag: 'PoetryDB', line: 'Whole poems to read and learn', lic: 'Public domain' },
     { id: 'art', ic: '🎨', name: 'Art Institute of Chicago', tag: 'Art museum', line: 'Paintings from a big museum', lic: 'CC0', licUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
     { id: 'mdn', ic: '💻', name: 'MDN', tag: 'MDN', line: 'Words from coding and the web', lic: 'CC BY-SA 2.5', licUrl: 'https://creativecommons.org/licenses/by-sa/2.5/' },
@@ -92,8 +92,11 @@
   }
 
   // ---------- one piece per place: { srcs, terms, facts, points, goals, table, timeline, asks, open, quotes, pics, reads … } ----------
-  const term = (name, def, more, s, o = {}) => { const T = cap(name); let d = cap(String(def).replace(/\s+/g, ' ').replace(/[.;,]$/, '').trim()); d = cut(d, 260); return { term: T, def: d, more: more || '', masked: B.mask(d, name), link: '', lc: /^[a-z]/.test(name), s, ...o }; };
-  const good = t => t.term.length > 1 && t.def.length > 7 && t.def.split(' ').length > 1 && (t.masked.match(/___/g) || []).length < 2 && t.masked.replace(/___/g, '').trim().length > 7;
+  const term = (name, def, more, s, o = {}) => {
+    const T = cap(name), again = new RegExp(`^(?:an? |the )?${rx(name)}s? (?:is|are|was|were|means|refers to|states?(?: that)?|says?(?: that)?),? `, 'i');   // ("Mitosis is the…" → "The…")
+    let d = cap(String(def).replace(/\s+/g, ' ').replace(again, '').replace(/^(?:is|are|was|were|means|refers to) (?=an?\b|the\b|any\b|when\b|\w+s\b)/i, '').replace(/[.;,]$/, '').trim()); d = cut(d, 260); return { term: T, def: d, more: more || '', masked: B.mask(d, name), link: '', lc: /^[a-z]/.test(name), s, ...o };
+  };
+  const good = t => !/^(?:see |one of the most|not |just |only |also |still |very |part of the reason|e\.g)/i.test(t.def) && t.term.length > 1 && t.def.length > 7 && t.def.split(' ').length > 1 && (t.masked.match(/___/g) || []).length < 2 && t.masked.replace(/___/g, '').trim().length > 7;
   // a sentence with a gap, made by hand: fact('Paris is the capital…', 'Paris')
   const fact = (id, text, answer, type, s, more) => { const at = text.indexOf(answer); return at < 0 ? null : { id, text, answer, type, before: text.slice(0, at), after: text.slice(at + answer.length), sec: '', score: 2, i: 0, s, ...(more || {}) }; };
 
@@ -102,6 +105,7 @@
   function mine(sents, o = {}) {
     const out = new Map(), want = o.want ? new Set(o.want.map(w => K.toks(w).join(' '))) : null;
     const add = (name, def, whole) => {
+      const who = name.match(/^(?:The )?(?:[A-Z][a-z]+ )?(?:[a-z]+ )+((?:[A-Z][\w’'-]+ ?){2,3})$/); if (who) name = who[1];   // ("the French potter Bernard Palissy")
       name = name.replace(/^(?:an?|the)\s/i, '').replace(/[“”"*_]/g, '').trim(); const key = K.toks(name).join(' ');
       if (!key || out.has(key) || name.split(' ').length > 5 || NOTERM.test(name) || /[,;:]/.test(name) || CHAT.test(def) || def.split(' ').length < 4 || def.length > 260 || want && !want.has(key)) return;
       out.set(key, { name, def, whole });
@@ -111,15 +115,20 @@
       let m = t.match(/^(?:In [\w ]{3,30}, )?((?:An? |The )?[“"]?[A-Z]?[\w’'-]+[”"]?(?: [\w’'-]+[”"]?){0,4}?)(?: \([^)]{1,60}\))?,? (?:is|are|means?|refers? to|(?:is|are|can be) defined as|occurs? when|was|were) ((?:an?|the|any|one of|when|where|how|those|something|someone) .+)$/);
       if (m && (!/ (?:was|were) (?:an?|the|any|one)/.test(t.slice(m[1].length, m[1].length + 12)) || /^[A-Z][a-z]+ [A-Z]/.test(m[1]))) add(m[1], m[2].replace(/\.$/, ''), t);
       m = t.match(/^(.{18,190}?),? (?:is|are|is also|are also|was|were) (?:called|known as|termed|named|referred to as) (?:an?|the)? ?[“"]?([A-Za-z][\w’'-]*(?: [\w’'-]+){0,3})[”"]?\.?$/);
-      if (m && !NOTERM.test(m[1])) add(m[2], m[1], t);
+      if (m && !NOTERM.test(m[1])) add(m[2], m[1].replace(/[;,]?\s*(?:and |but )?(?:this|that|it|which|these|they)$/i, '').replace(/^(\w+) also /, '$1 '), t);
     }
     return [...out.values()];
   }
 
   // any plain text with "== headings ==" into terms, facts and points, the way brain.js reads an article
+  // sentences that only make sense after the one before them (fine to read, no good alone)
+  const LEADIN = /^(?:However|Therefore|Thus|Hence|Moreover|Furthermore|In addition|Indeed|In fact|Of course|Similarly|Finally|Consequently|As a result|Also|Still|Likewise|In general|Generally|Nevertheless|Nonetheless|Instead|Additionally|Overall|Clearly|Today), (\w)/;
+  const WEAK = /^(?:So|Thus|Then|Therefore|Hence|This|These|That|Those|It|Its|They|Their|He|She|His|Her|Such|Here|There|Now|First|Second|Third|Next|Finally|Once|But|And|Or|Yet|Each of these|Both|Neither|Either|In (?:this|these|that|those|other words|contrast|turn|particular)|By (?:this|doing)|At (?:this|that)|During this|After this|From this|For (?:this|these|example|instance|that)|The (?:result|former|latter|above|answer|rest|same|other)|On the other|Another|Other|Others|One of these|Some of (?:these|them)|Many of (?:these|them)|All of (?:these|this)|Most of (?:these|them)|As (?:shown|described|noted|mentioned|seen|discussed|you)|Notice|Note|Remember|Consider|Suppose|Imagine|Listed|Let|Because of this|Not only|Unlike)\b|[:;]$|\b(?:will be (?:shown|discussed|covered|explored)|as follows|the following|(?:described|shown|listed|discussed|mentioned|given) (?:above|below|earlier)|earlier|below)\b(?=[^.]{0,25}[.:]?$)/;
   function digest(text, title, s, o = {}) {
-    const art = { title, text, description: '' }, R = B.read(art);
-    R.all = R.all.filter(x => !CHAT.test(x.t)); R.all.forEach(x => { x.lead = false; });
+    const art = { title, text, description: '' }, R = B.read(art), plain = x => ({ ...x, lead: false, t: x.t.replace(LEADIN, (m, a) => a.toUpperCase()) });
+    const all = R.all.map(plain).filter(x => !CHAT.test(x.t) && !WEAK.test(x.t) && x.t.length < 270), near = o.keys ? all.filter(x => o.keys.some(T => mentions(x.t, T))) : all;
+    R.all = near.length >= 5 || o.strict ? near : all;
+    if (o.strict) R.all = R.all.filter(x => o.keys.some(T => { const i = K.within(T, K.toks(x.t)); return i >= 0 && i < 3; }) && !/^(?:Think|Use|Find|Solve|Write|Add|Look|Try|Start|Check|Make|Take|Get|Set|Put)\b/.test(x.t));   // (math: only sentences that are about one of the words, not steps of a sum)
     const T = (o.terms || []).slice(), F = B.blanks(R, T, art, o.facts || 14).map(f => ({ ...f, id: s + f.id, s }));
     return { R, F, art };
   }
@@ -159,6 +168,7 @@
     if (!whole && talk.length >= Math.max(4, paras.length * .45)) whole = true;   // (nearly every paragraph is about it)
     if (whole ? near < .2 && !on(m.title) || near < .12 : near < .24) return null;
     if (!whole) {
+      if (talk.length < 3 && !paras.some(p => p.sec && on(p.sec)) && !m.gloss.some(g => on(g.term))) return null;   // (only named in passing)
       const secs = new Set(paras.filter(p => p.sec && on(p.sec)).map(p => p.sec)); paras = paras.filter(p => secs.has(p.sec) || talk.includes(p));
       if (paras.length < 2 && !m.gloss.some(g => on(g.term))) return null;
     }
@@ -168,15 +178,14 @@
     if (text.length < 200) return null;
     // key words: the book's own list first, then bold words whose sentence says what they are
     const flatText = ' ' + K.toks(text).join(' ') + ' ', times = n => flatText.split(' ' + K.toks(n).join(' ') + ' ').length - 1, bold = [...new Set(paras.flatMap(p => p.terms))];
-    const have = new Set(), T = [];
-    const take = (name, def, more) => { const k = K.toks(name).join(' '), n = times(name); if (have.has(k) || !whole && !n && !on(name)) return; const t = term(name.replace(/\s*\([^)]*\)$/, ''), def, more, s); if (!good(t) || CHAT.test(t.def)) return; have.add(k); T.push({ ...t, w: n + (on(name) ? 6 : 0) }); };
+    const have = new Set(), T = [], artText = ' ' + K.toks(ctx.text || '').join(' ') + ' ';
+    const take = (name, def, more) => { const k = K.toks(name).join(' '), n = times(name); if (have.has(k) || !whole && !n && !on(name)) return; const t = term(name.replace(/\s*\([^)]*\)$/, ''), def, more, s); if (!good(t) || CHAT.test(t.def)) return; have.add(k); const said = ctx.text ? artText.split(' ' + K.toks(name).join(' ') + ' ').length - 1 : 0; T.push({ ...t, w: Math.min(n, 9) + (on(name) ? 6 : 0) + (said ? 7 + Math.min(6, said) : 0) }); };   // (w: how much it matters here. The encyclopedia using the word too says a lot)
     m.gloss.forEach(g => take(g.term, g.def));
     const sents = B.read({ title: m.title, text }).all.map(x => x.t);
     mine(sents, { want: bold }).forEach(d => take(d.name, d.def, d.whole));
-    T.sort((a, b) => b.w - a.w); const terms = T.slice(0, whole ? 13 : 6).map(({ w, ...t }) => t);
-    const D = digest(text, bare(ctx.topic), s, { terms, facts: whole ? 14 : 7 });
+    T.sort((a, b) => b.w - a.w); const terms = T.slice(0, whole ? 13 : 6), math = /math|stats/.test(sec.book.field), D = digest(text, bare(ctx.topic), s, { terms, strict: math, facts: math ? 5 : whole ? 14 : 7, keys: (math ? [] : names).concat(terms.map(t => K.toks(t.term))) });
     // the summary at the end of the section: the main ideas in the book's own words
-    let points = m.sum.flatMap(x => (x.length > 240 ? B.sentences(x) : [x])).filter(t => t.length > 28 && t.length < 330 && !CHAT.test(t)).map(t => t.replace(/([^.!?])$/, '$1.'));
+    let points = m.sum.flatMap(x => (x.length > 240 && !/ 2\) /.test(x) ? B.sentences(x) : [x])).filter(t => t.length > 28 && t.length < 330 && !CHAT.test(t)).map(t => t.replace(/([^.!?])$/, '$1.'));
     if (!whole) points = points.filter(on);
     const why = (q, a) => { const w = bag(q + ' ' + a), A = bag(a); let best = '', bs = 0; for (const t of sents) { if (t.length > 260) continue; const b = bag(t); let n = 0, k = 0; for (const x of w) if (b.has(x)) n++; for (const x of A) if (b.has(x)) k++; const v = n / Math.sqrt(w.size) + (A.size ? 1.6 * k / A.size : 0); if (n >= 3 && (k || !A.size) && v > bs) { bs = v; best = t; } } return bs > 1.7 ? best : ''; };
     const asks = m.asks.filter(q => q.q.length < 300 && !CHAT.test(q.q.replace(/\?$/, '')) && !/\b(?:shown|above|below|passage|excerpt)\b/i.test(q.q) && (whole || on(q.q + ' ' + q.o.join(' ')))).slice(0, 12).map((q, i) => ({ id: `q:${key}:${i}`, q: q.q, o: q.o, a: q.a, why: why(q.q, q.o[q.a]), s }));
@@ -184,14 +193,15 @@
     const drill = whole ? m.drill.filter(q => q.q.length < 170 && !/graph|sketch|draw|table|calculator/i.test(q.q)).filter((q, i, a) => i % Math.max(1, Math.floor(a.length / 8)) === 0).slice(0, 8).map((q, i) => ({ id: `d:${key}:${i}`, q: q.q, a: q.a, s })) : [];
     const N = B.notes(D.art, D.R, terms, D.F), past = /hist|gov|pol/.test(sec.book.field) || /event|person|country|place/.test(ctx.kind);
     return { s, whole, near, score: hit.score, src: src('book', m.title, u.page, { key, name: sec.book.name, by: `${sec.book.by}, OpenStax`, more: u.book }), goals: whole ? m.goals : [], terms, facts: D.F, points, asks, open, drill, examples: whole ? m.examples.map(e => ({ ...e, s })) : [], forms: whole ? m.forms.map(f => ({ ...f, s })) : [],
-      keyFacts: N.keyFacts.slice(0, 6).map(t => ({ t, s })), timeline: past ? N.timeline.map(t => ({ ...t, s })) : [], outline: whole ? N.outline.map(o => ({ ...o, s })) : [], read: { title: m.title, s, secs } };
+      keyFacts: N.keyFacts.filter(t => t.length < 240 && !WEAK.test(t)).slice(0, 6).map(t => ({ t, s })), timeline: past ? N.timeline.map(t => ({ ...t, s })) : [], outline: whole ? N.outline.map(o => ({ ...o, s })) : [], read: { title: m.title, s, secs } };
   }
   async function askBooks(ctx) {
-    const all = await ctx.books(), hits = K.find(all, ctx.topic, { text: ctx.text, field: ctx.kind, simple: ctx.simple, also: ctx.topic === ctx.query ? [] : [bare(ctx.query)] }), pick = K.pick(hits, { max: ctx.simple ? 2 : 3 });
+    const all = await ctx.books(), hits = K.find(all, ctx.topic, { text: ctx.text, field: ctx.kind, simple: ctx.simple, also: ctx.topic === ctx.query ? [] : [bare(ctx.query)] }), pick = K.pick(ctx.kind === 'country' ? hits.filter(h => h.whole) : hits, { max: ctx.simple ? 2 : 3 });
     const got = (await Promise.all(pick.map(h => pageOf(ctx, h.s).then(x => readBook(ctx, h, x), e => e)))).filter(Boolean), pages = got.filter(g => !(g instanceof Error)).sort((a, b) => b.whole - a.whole || b.score - a.score);
     if (!pages.length) { if (got.length) throw got[0]; return null; }
+    const seen = new Set(), terms = pages.flatMap(p => p.terms).sort((a, b) => b.w - a.w).filter(t => { const k = K.toks(t.term).join(' '); return !seen.has(k) && seen.add(k); }).slice(0, 20).map(({ w, ...t }) => t);
     const lots = (k, n) => { const out = [], most = Math.max(...pages.map(p => p[k].length)); for (let i = 0; i < most && out.length < n; i++) for (const p of pages) if (p[k][i] && out.length < n) out.push(p[k][i]); return out; };   // (a few from each, best first)
-    return { place: 'book', srcs: pages.map(p => p.src), goals: lots('goals', 8), terms: lots('terms', 20), facts: lots('facts', 24), points: pages[0].points.slice(0, 7).map(t => ({ t, s: pages[0].s })).concat(pages.slice(1).flatMap(p => p.points.slice(0, 3).map(t => ({ t, s: p.s })))).slice(0, 10),
+    return { place: 'book', srcs: pages.map(p => p.src), goals: lots('goals', 7), terms, facts: lots('facts', 24), points: pages[0].points.slice(0, 7).map(t => ({ t, s: pages[0].s })).concat(pages.slice(1).flatMap(p => p.points.slice(0, 3).map(t => ({ t, s: p.s })))).slice(0, 10),
       asks: lots('asks', 24), open: lots('open', 12), drill: lots('drill', 10), examples: lots('examples', 3), forms: lots('forms', 8), keyFacts: lots('keyFacts', 8), timeline: lots('timeline', 10), outline: pages.flatMap(p => p.outline.slice(0, 3)).slice(0, 5), reads: pages.map(p => p.read), note: pages.map(p => p.src.title).join(', ') };
   }
 
@@ -407,11 +417,11 @@
   // ---------- putting the pieces together ----------
   const ORDER = ['own', 'book', 'wiki', 'land', 'chem', 'life', 'data', 'olib', 'mdn', 'lib', 'word', 'poem', 'quote', 'nasa', 'art'];
   const MOST = { terms: 34, facts: 56, cards: 24, keyFacts: 10, timeline: 16, asks: 40, open: 14 };
-  const fresh = h => ({ v: 2, query: h.query || '', lang: h.lang || 'en', title: h.title, description: h.description || '', image: h.image || '', url: h.url || '', made: Date.now(), others: h.others || [], kind: h.kind || 'idea', notes: { summary: [], keyFacts: [], outline: [], timeline: [], glossary: [] }, terms: [], facts: [], sections: [], words: 0,
+  const fresh = h => ({ v: 2, query: h.query || '', lang: h.lang || 'en', title: h.title, description: h.description || '', image: h.image || '', url: h.url || '', made: Date.now(), others: h.others || [], kind: h.kind || 'idea', ...(h.text ? { own: true, text: true } : {}), notes: { summary: [], keyFacts: [], outline: [], timeline: [], glossary: [] }, terms: [], facts: [], sections: [], words: 0,
     sources: [], goals: [], points: [], table: [], asks: [], open: [], drill: [], examples: [], forms: [], quotes: [], pics: [], reads: [], origin: null, poem: null, tried: [] });
   // Adds a piece to a set. live: somebody is already looking at it, so nothing that's there changes, new things only go at the end
   function grow(set, p, live) {
-    const was = B.cards(set).length, n = set.notes, tk = t => K.toks(t).join(' '), say = x => bag(typeof x === 'string' ? x : x.t || x.text);
+    const was = B.cards(set).length, n = set.notes, room = p.place === 'own' ? 20 : 0, tk = t => K.toks(t).join(' '), say = x => bag(typeof x === 'string' ? x : x.t || x.text);
     for (const s of p.srcs) if (!set.sources.some(x => x.id === s.id)) set.sources.push(s);
     if (!n.summary.length && p.summary && p.summary.length) { n.summary = p.summary; set.sumFrom = p.srcs[0].id; }
     if (p.sections && !set.sections.length) { set.sections = p.sections; }
@@ -419,14 +429,14 @@
       const k = tk(t.term), h = set.terms.find(x => tk(x.term) === k);
       if (h) { if (!live) { if (t.main && !h.main) { h.main = true; set.terms.splice(set.terms.indexOf(h), 1); set.terms.unshift(h); } if (!h.more && t.def !== h.def && !same(bag(t.def), bag(h.def))) h.more = t.more && t.more.length < 240 ? t.more : t.def; } continue; }
       if (set.terms.some(x => x.def.toLowerCase() === t.def.toLowerCase())) continue;
-      if (t.main && !live) set.terms.unshift(t); else if (set.terms.length < MOST.terms) set.terms.push(t);
+      if (t.main && !live) set.terms.unshift(t); else if (set.terms.length < MOST.terms + room) set.terms.push(t);
     }
-    const bags = set.facts.map(say), left = (live ? 6 : p.place === 'wiki' ? 30 : 24); let put = 0; const added = [];
-    for (const f of (p.facts || []).slice().sort((a, b) => b.score - a.score)) { if (put >= left || set.facts.length >= MOST.facts) break; const b = say(f); if (set.facts.some(x => x.id === f.id) || bags.some(x => same(x, b))) continue; bags.push(b); set.facts.push(f); added.push(f); put++; }
+    const bags = set.facts.map(say), left = (room ? 30 : live ? 6 : p.place === 'wiki' ? 30 : 24); let put = 0; const added = [];
+    for (const f of (p.facts || []).slice().sort((a, b) => b.score - a.score)) { if (put >= left || set.facts.length >= MOST.facts + room) break; const b = say(f); if (set.facts.some(x => x.id === f.id) || bags.some(x => same(x, b))) continue; bags.push(b); set.facts.push(f); added.push(f); put++; }
     // which facts become cards: the best of each place take turns (and a card that's there stays)
     set.cardAt = set.cardAt || 0;
-    if (live) for (const f of added) { if (set.facts.filter(x => x.c).length < MOST.cards) f.c = ++set.cardAt; }
-    for (const k of p.keyFacts || []) { const b = say(k); if (n.keyFacts.length < MOST.keyFacts && !n.keyFacts.some(x => same(say(x), b)) && !n.summary.some(x => same(say(x), b)) && !set.points.some(x => same(say(x), b))) n.keyFacts.push(k); }
+    if (live) for (const f of added) { if (set.facts.filter(x => x.c).length < MOST.cards + room) f.c = ++set.cardAt; }
+    for (const k of p.keyFacts || []) { const b = say(k); if (n.keyFacts.length < MOST.keyFacts + room / 5 && !n.keyFacts.some(x => same(say(x), b)) && !n.summary.some(x => same(say(x), b)) && !set.points.some(x => same(say(x), b))) n.keyFacts.push(k); }
     for (const x of p.points || []) { const b = say(x); if (set.points.length < 10 && !set.points.some(y => same(say(y), b))) set.points.push(x); }
     for (const t of p.timeline || []) { if (n.timeline.length < MOST.timeline && !n.timeline.some(x => x.v === t.v && (same(say(x), say(t)) || n.timeline.filter(y => y.v === t.v).length > 1) || same(say(x), say(t)))) n.timeline.push(t); }
     n.timeline.sort((a, b) => a.v - b.v);
@@ -437,12 +447,18 @@
     if (!set.poem && p.poem) set.poem = p.poem;
     if (p.meaning && !set.description && !set.terms.some(t => tk(t.term) === tk(bare(set.title)))) { const t = term(bare(set.title), p.meaning.t, '', p.meaning.s, { main: true }); if (good(t)) set.terms[live ? 'push' : 'unshift'](t); }
     set.words += p.words || (p.reads || []).reduce((a, r) => a + r.secs.reduce((c, x) => c + x.text.split(' ').length, 0), 0);
-    n.glossary = set.terms.slice(0, 18);
+    n.glossary = set.terms.slice(0, 18 + room / 2);
     return B.cards(set).length - was;
   }
+  // a set from before there were more sources than Wikipedia, with the new parts in it
+  const modern = old => { const wiki = src('wiki', old.title, old.url, old.lang === 'simple' ? { name: 'Simple English Wikipedia' } : null), tag = x => ({ ...x, s: 'wiki' }), n = old.notes; return { ...fresh(old), ...old, v: 2, sources: old.url ? [wiki] : [], terms: old.terms.map(tag), facts: old.facts.map(tag), notes: { ...n, keyFacts: n.keyFacts.map(t => (typeof t === 'string' ? { t, s: 'wiki' } : t)) } }; };
   function compose(head, pieces) {
     const set = fresh(head);
-    for (const p of pieces.slice().sort((a, b) => ORDER.indexOf(a.place) - ORDER.indexOf(b.place))) grow(set, p);
+    const list = pieces.slice().sort((a, b) => ORDER.indexOf(a.place) - ORDER.indexOf(b.place));
+    for (const p of list) grow(set, { ...p, keyFacts: [], terms: p.place === 'wiki' && set.terms.length > 13 ? (p.terms || []).slice(0, 15) : p.terms });
+    // key facts: the encyclopedia (simple and broad) and the others take turns
+    const turn = list.filter(p => p.keyFacts && p.keyFacts.length).sort((a, b) => (b.place === 'own') - (a.place === 'own') || (b.place === 'wiki') - (a.place === 'wiki'));
+    for (let i = 0; i < 10; i++) for (const p of turn) if (p.keyFacts[i]) grow(set, { place: p.place, srcs: [], keyFacts: [p.keyFacts[i]] });
     if (!set.notes.summary.length) {   // no encyclopedia: the textbook's own first words about it
       const pt = set.points.slice(0, 3); if (pt.length) { set.notes.summary = pt.map(x => x.t); set.points = set.points.slice(3); set.sumFrom = pt[0].s; } else if (set.reads.length) { const r = set.reads[0]; set.notes.summary = B.sentences(r.secs[0].text.split('\n')[0]).filter(t => !CHAT.test(t)).slice(0, 3); set.sumFrom = r.s; }
     }
@@ -472,12 +488,13 @@
     if (on('wiki')) step('wiki', 'ask');
     let h = await Promise.race([head.catch(e => ({ err: e })), nap(o.headWait || 5000).then(() => ({ late: true }))]);
     if (h.err) step('wiki', 'fail');
+    if (h.choose && o.extra) h = { none: true };   // (with your own text there's something to study either way)
     if (h.choose) return { choose: true, query, options: h.found.results.filter(r => r.title !== h.art.title).slice(0, 8), lang };
     const learn = x => { ctx.topic = x.art.title; ctx.text = x.art.text; ctx.desc = x.art.description; ctx.qid = x.art.qid || ''; ctx.kind = kindOf(x.art.description, x.art.text, x.art.title); };
     if (h.art) learn(h); else ctx.kind = kindOf('', '', ctx.topic);
-    const info = () => ({ query, lang, title: h.art ? h.art.title : ctx.topic, description: h.art ? h.art.description : '', image: h.art ? h.art.image : '', url: h.art ? h.art.url : '', others: h.found ? h.found.results.filter(r => r.title !== h.art.title).slice(0, 6) : [], kind: ctx.kind });
+    const info = () => ({ query, lang, title: h.art ? h.art.title : ctx.topic, description: h.art ? h.art.description : '', image: h.art ? h.art.image : '', url: h.art ? h.art.url : '', others: h.found ? h.found.results.filter(r => r.title !== h.art.title).slice(0, 6) : [], kind: ctx.kind, ...(o.as || {}) });
     // 2. everybody at the same time
-    const pieces = [], jobs = [], tried = []; let set = null, asked = 0;
+    const pieces = (o.extra || []).slice(), jobs = [], tried = []; let set = null, asked = 0;
     const job = (id, run) => {
       asked++; step(id, 'ask'); const j = (async () => {
         let p = null, state = 'none'; try { p = await run(); state = p ? 'ok' : 'none'; } catch (e) { state = 'fail'; }
@@ -503,9 +520,9 @@
   }
 
   // ---------- your own text: pasted, or from a file ----------
-  function fromText(title, text, name) {
+  function fromText(title, text, name, s = 'own') {   // s: its short name in the set (own, own2, …)
     text = plainMd(String(text).replace(/\r\n?/g, '\n').replace(/\u0000/g, '')).slice(0, 200000);
-    const s = 'own', lines = text.split('\n').map(l => l.replace(/\s+/g, ' ').trim()), T = [], have = new Set(), out = [];
+    const lines = text.split('\n').map(l => l.replace(/\s+/g, ' ').trim()), T = [], have = new Set(), out = [];
     const take = (n, d, more, main) => { const k = K.toks(n).join(' '); if (!k || have.has(k)) return false; const t = term(n, d, more, s, main ? { main: true } : {}); if (!good(t)) return false; have.add(k); T.push(t); return true; };
     lines.forEach((l, i) => {
       if (!l) { out.push(''); return; }
@@ -523,9 +540,9 @@
     mine(sents).forEach(d => take(d.name, d.def, d.whole));
     // words that come up again and again, with the sentence that uses them first
     const R = B.read(art); R.all.forEach(x => { if (x.si === 0 && x.k > 3) x.lead = false; });
-    const F = B.blanks(R, T, art, 44).map(f => ({ ...f, id: 'u' + f.id, s })), N = B.notes(art, R, T, F), secs = R.secs.filter(x => x.text), first = R.all.filter(x => x.n > 5 && !/^\W/.test(x.t));
+    const F = B.blanks(R, T, art, 44).map(f => ({ ...f, id: `${s}:${f.id}`, s })), N = B.notes(art, R, T, F), secs = R.secs.filter(x => x.text), first = R.all.filter(x => x.n > 5 && !/^\W/.test(x.t));
     const best = first.slice().sort((a, b) => b.score - a.score).slice(0, 4).sort((a, b) => a.i - b.i).map(x => x.t);
-    return { place: 'own', srcs: [src('own', name || title, '', { by: 'You' })], summary: N.summary.length >= 2 && R.secs[0].text ? N.summary : best, keyFacts: N.keyFacts.map(t => ({ t, s })), outline: N.outline.map(x => ({ ...x, s })), timeline: N.timeline.map(x => ({ ...x, s })), terms: T.slice(0, 34), facts: F, reads: [{ title: name || title, s, secs: secs.map(x => ({ title: x.title === 'Introduction' && x.level === 1 ? title : x.title, level: x.level, text: x.text })) }], words: R.all.reduce((a, x) => a + x.n, 0), note: name || title };
+    return { place: 'own', srcs: [src('own', name || title, '', { key: s })], summary: N.summary.length >= 2 && R.secs[0].text ? N.summary : best, keyFacts: N.keyFacts.map(t => ({ t, s })), outline: N.outline.map(x => ({ ...x, s })), timeline: N.timeline.map(x => ({ ...x, s })), terms: T.slice(0, 34), facts: F, reads: [{ title: name || title, s, secs: secs.map(x => ({ title: x.title === 'Introduction' && x.level === 1 ? title : x.title, level: x.level, text: x.text })) }], words: R.all.reduce((a, x) => a + x.n, 0), note: name || title };
   }
 
   // ---------- other good sites (only links: nothing is read from them) ----------
@@ -539,5 +556,5 @@
   // topics from the books, for the list under the search box when Wikipedia can't be reached
   async function suggest(q, fetchFn) { const T = K.toks(q), l = await books(fetchFn), out = new Map(); for (const s of l) for (const t of [s.title, ...s.terms]) { const k = K.toks(t); if (k.some(w => w.startsWith(T[T.length - 1])) && T.slice(0, -1).every(w => k.includes(w))) out.set(cap(t), k.length); } return [...out].sort((a, b) => a[1] - b[1]).slice(0, 7).map(x => x[0]); }
 
-  return { PLACES, place, research, compose, grow, fromText, further, suggest, network, kindOf, about, landOf, mine, plainMd, readBook, readWord, readData, readLand, readQuotes, readElement, readStuff, readLife, readNasa, readOpenLibrary, readPoem, readArt, readMdn, CHAT };
+  return { PLACES, place, research, compose, grow, fromText, modern, further, suggest, network, kindOf, about, landOf, mine, plainMd, readBook, readWord, readData, readLand, readQuotes, readElement, readStuff, readLife, readNasa, readOpenLibrary, readPoem, readArt, readMdn, CHAT };
 });

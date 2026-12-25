@@ -373,7 +373,7 @@
       if (qs.length >= share) break;
       if (q.blank) qs.push({ kind: 'type', prompt: 'Fill in the blank', quote: q.q, answer: q.a, explain: q.q.replace('_____', q.a), s: q.s });
       else if (q.o.length === 2) qs.push({ kind: 'tf', prompt: 'True or false?', quote: q.q, answer: q.o[q.a], options: q.o, explain: q.why || '', s: q.s });
-      else qs.push({ kind: 'mc', prompt: q.q, answer: q.o[q.a], options: q.o.some(o => /\b(?:above|both|neither|all of|none of|[a-d] and [a-d]|only)\b/i.test(o)) ? q.o : shuffle(q.o, r), explain: q.why || '', s: q.s });   // ("all of the above" has to stay at the bottom)
+      else qs.push({ kind: 'mc', prompt: q.q, answer: q.o[q.a], keep: q.o.some(o => /\b(?:above|both|neither|all of|none of|[a-d] and [a-d])\b/i.test(o)), options: q.o.some(o => /\b(?:above|both|neither|all of|none of|[a-d] and [a-d])\b/i.test(o)) ? q.o : shuffle(q.o, r), explain: q.why || '', s: q.s });   // ("all of the above" has to stay at the bottom)
     }
     for (const item of shuffle(pool, r)) {
       if (qs.length >= n) break;
