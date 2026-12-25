@@ -1,9 +1,9 @@
 // Offline support: keeps a copy of the site so pages and games still open without internet.
 // Live data (news, weather, maps…) is never stored here; it always comes fresh from the internet.
-const VERSION = 'v33';   // ✏️ EDIT: count one up whenever something in the lists below changes
+const VERSION = 'v34';   // ✏️ EDIT: count one up whenever something in the lists below changes
 const PICTURES = ['2048', 'armor-sim', 'block-pop', 'browser', 'chess', 'dashboard', 'merge-drop', 'modified-chess', 'music-player', 'night-swarm', 'nuke-sim', 'reaction-lab', 'search', 'sky-hop', 'snake', 'spin-wheel', 'study', 'tier-list', 'typing-test', 'word-hunt', 'world-watch'].map(n => `previews/${n}.webp`);
 const ICONS = ['2048', 'armor-sim', 'block-pop', 'browser', 'chess', 'dashboard', 'games', 'home', 'merge-drop', 'modified-chess', 'music-player', 'night-swarm', 'nuke-sim', 'reaction-lab', 'search', 'sky-hop', 'snake', 'spin-wheel', 'study', 'tier-list', 'trophies', 'typing-test', 'word-hunt', 'world-watch', 'your-data'].map(n => `icons/${n}.svg`);
-const CACHE = 'mikaeel-site-' + VERSION;
+const CACHE = 'mishmash-' + VERSION;
 const PAGES = ['./', '404.html', 'look.css', 'look.js', 'site.js', 'sign.js', 'home.js', 'home.css', 'data.js', 'your-data/', 'xmas.js', 'xmas.css', 'lib/leaflet.js', 'lib/leaflet.css', 'lib/topojson-client.min.js', 'lib/countries-110m.json', 'fonts/rubik.woff2', 'fonts/rubik-ext.woff2', 'fonts/icons.woff2', 'fonts/jetbrains-mono.woff2', 'fonts/jetbrains-mono-ext.woff2', 'fonts/jost-500.woff2', 'fonts/jost-600.woff2', 'fonts/roboto-mono-500.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
   'music-player/', 'dashboard/', 'world-watch/', 'armor-sim/', 'armor-sim/engine.js', 'armor-sim/ballistics.js', 'armor-sim/vehicles.js', 'armor-sim/sandbox.js', 'typing-test/', 'tier-list/', 'spin-wheel/',
   'games/', 'games/shared.css', 'games/shared.js', 'games/goals.js', 'games/trophies/', 'games/pieces.js', 'games/block-pop/', 'games/merge-drop/', 'games/word-hunt/', 'games/word-hunt/words.js',
@@ -23,7 +23,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([...PAGES, ...ICONS, ...PICTURES].map(p => new Request(p, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('mikaeel-site-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => /^(mishmash|mikaeel-site)-/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Clicking a notification (the Dashboard's focus timer) brings its page back
 self.addEventListener('notificationclick', e => {

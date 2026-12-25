@@ -27,14 +27,14 @@
 
   function backup() {
     const data = {}; for (const k of all()) data[k] = localStorage.getItem(k);
-    const blob = new Blob([JSON.stringify({ site: 'mikaeel', version: 1, saved: new Date().toISOString(), data })], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mikaeel-site-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const blob = new Blob([JSON.stringify({ site: 'mishmash', version: 1, saved: new Date().toISOString(), data })], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mishmash-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     say(`⬇️ Backed up ${Object.keys(data).length} things`);
   }
   async function restore(file) {
     let b = null; try { b = JSON.parse(await file.text()); } catch (e) {}
-    if (!b || b.site !== 'mikaeel' || !b.data || typeof b.data !== 'object') { say('That isn\'t a backup from this site.'); return; }
+    if (!b || !['mishmash', 'mikaeel'].includes(b.site) || !b.data || typeof b.data !== 'object') { say('That isn\'t a backup from this site.'); return; }   // ("mikaeel" was the site's old name: backups from then still work)
     const items = Object.entries(b.data).filter(([k, v]) => typeof k === 'string' && typeof v === 'string');
     const when = b.saved ? new Date(b.saved).toLocaleDateString() : 'an earlier day';
     if (!confirm(`Restore ${items.length} things from the backup made on ${when}? Anything with the same name on this device is replaced.`)) return;

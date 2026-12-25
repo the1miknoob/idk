@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tier List Maker · Mikaeel</title>
+  <title>Tier List Maker · Mishmash</title>
   <meta name="description" content="Make your own tier list: drag things from S to F and save it as a picture.">
   <link rel="icon" href="../icons/tier-list.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
@@ -68,7 +68,7 @@
     #board:empty ~ * { visibility: hidden; }   /* (still loading: nothing jumps) */
   </style>
   <meta name="theme-color" content="#f3f5fb">
-  <meta property="og:title" content="Tier List Maker · Mikaeel">
+  <meta property="og:title" content="Tier List Maker · Mishmash">
   <meta property="og:description" content="Make your own tier list: drag things from S to F and save it as a picture.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://the1miknoob.github.io/idk/share/tier-list.jpg">
@@ -82,7 +82,7 @@
 <body>
   <main class="wrap wide" style="max-width:960px">
     <nav class="g-nav">
-      <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mikaeel</a>
+      <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mishmash</a>
       <div class="right"><button class="icon-btn" data-heart aria-label="Keep in your favorites"></button><button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button></div>
     </nav>
     <h1 class="sr-only">Tier List Maker</h1>
@@ -154,7 +154,7 @@
       'Sports ⚽': ['⚽ Soccer', '🏀 Basketball', '🏈 Football', '⚾ Baseball', '🎾 Tennis', '🏐 Volleyball', '🏊 Swimming', '🥊 Boxing', '⛳ Golf', '🏒 Hockey', '🛹 Skateboarding'],
       'Seasons & holidays 🎃': ['🌸 Spring', '☀️ Summer', '🍂 Fall', '❄️ Winter', '🎃 Halloween', '🎄 Winter holidays', '🎆 New Year', '🎂 My birthday'],
       'School subjects 📚': ['➗ Math', '🔬 Science', '📖 English', '🌍 Geography', '🏛️ History', '🎨 Art', '🎵 Music', '⚽ P.E.', '💻 Computers', '🗣️ Languages'],
-      'Mikaeel\'s games 🎮': ['🧩 Block Pop', '🪐 Merge Drop', '🔤 Word Hunt', '🌙 Night Swarm', '🎈 Sky Hop', '🐍 Snake', '🔢 2048', '♟️ Chess'],
+      'Mishmash games 🎮': ['🧩 Block Pop', '🪐 Merge Drop', '🔤 Word Hunt', '🌙 Night Swarm', '🎈 Sky Hop', '🐍 Snake', '🔢 2048', '♟️ Chess'],
     };
     const DEFAULT_TIERS = [['S', '#ff7f7f'], ['A', '#ffbf7f'], ['B', '#ffdf7f'], ['C', '#ffff7f'], ['D', '#bfff7f'], ['F', '#7fbfff']];
 
@@ -464,7 +464,7 @@
         y += h + GAP;
       });
       x.textAlign = 'right'; x.fillStyle = '#a3adc6'; x.font = '500 15px Rubik, sans-serif';
-      x.fillText('Made with Mikaeel\'s Tier List Maker', W - M - 4, H - 20);
+      x.fillText('Made with the Mishmash Tier List Maker', W - M - 4, H - 20);
       const a = document.createElement('a');
       a.download = (L.title || 'tier-list').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.png';
       a.href = c.toDataURL('image/png'); a.click();

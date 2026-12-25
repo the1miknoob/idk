@@ -139,7 +139,7 @@
     for (const s of ['home', 'loading', 'msg', 'set', 'review']) $('#' + s).hidden = s !== id;
     stopSpeaking();
     $('#credit').hidden = id === 'set' && !!cur && cur.set.lang === 'own';
-    if (id === 'home') { document.title = 'Study Buddy · Mikaeel'; renderRecent(); }
+    if (id === 'home') { document.title = 'Study Buddy · Mishmash'; renderRecent(); }
   }
   function renderRecent() {
     const list = index(), due = dueCards().length;

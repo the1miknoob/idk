@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard · Mikaeel</title>
+  <title>Dashboard · Mishmash</title>
   <meta name="description" content="A personal dashboard with clock, weather, to-dos, notes, focus timer, links and countdowns">
   <link rel="icon" href="../icons/dashboard.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
@@ -197,7 +197,7 @@
 
   <div class="wrap">
     <nav class="g-nav">
-      <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mikaeel</a>
+      <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mishmash</a>
       <div class="right">
         <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
         <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
@@ -300,7 +300,7 @@
   <dialog id="settings">
     <div class="dlg-head"><h2>🎨 Customize</h2><button class="icon-btn" id="close-settings" aria-label="Close">✕</button></div>
     <div class="dlg-body">
-      <div class="srow"><label for="s-name">Your name</label><input class="field" id="s-name" data-setting="name" maxlength="30" placeholder="Mikaeel"></div>
+      <div class="srow"><label for="s-name">Your name</label><input class="field" id="s-name" data-setting="name" maxlength="30" placeholder="Alex"></div>
       <div class="srow"><div class="label">Theme</div>
         <div class="seg" data-seg="theme"><button data-v="auto">Auto</button><button data-v="light">☀️ Light</button><button data-v="dark">🌙 Dark</button></div></div>
       <div class="srow"><div class="label">Accent color</div><div class="swatches" id="swatches"></div></div>
@@ -776,7 +776,7 @@
       document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-pressed', b.dataset.mode === mode); });
       const n = sessions.date === new Date().toDateString() ? sessions.count : 0;
       $('sessions').textContent = n ? `${n} done today` : '';
-      document.title = running ? `${fmt(left)} · ${MODE_LABEL[mode]}` : 'Dashboard · Mikaeel';
+      document.title = running ? `${fmt(left)} · ${MODE_LABEL[mode]}` : 'Dashboard · Mishmash';
     }
     function drawWeek() {   // the last seven days of focus
       const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { d, min: Math.max(0, Math.round(+focusLog[dayKey(d)] || 0)) }; });
