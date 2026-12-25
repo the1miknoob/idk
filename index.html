@@ -23,7 +23,7 @@
       if (s.xmas === 'on' || (s.xmas !== 'off' && new Date().getMonth() === 11)) r.dataset.xmas = 'snow';   // the Christmas theme (site.js, xmas.js)
       var v = s.view || 'auto';
       r.dataset.view = v === 'app' || (v === 'auto' && inApp) ? 'app' : 'site';
-      var busy = false; try { busy = !!(localStorage.getItem('study-index') || localStorage.getItem('chess-game')); } catch (e) {}   // (a study set or a chess game to go on with)
+      var busy = false; try { busy = ['games-last', 'chess-game', 'study-index', 'dash-todos', 'dash-countdowns', 'mp-now'].some(function (k) { return localStorage.getItem(k); }); } catch (e) {}   // (something to go on with: a game, a study set, a to-do, a song)
       if (seen.length > 1 || busy) r.dataset.back = '1';   // you've opened something before: your own things come first
     })();
   </script>
