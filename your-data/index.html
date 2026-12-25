@@ -31,6 +31,7 @@
     .saved .btn { padding: 6px 12px; font-size: 14px; }
     .who { list-style: none; margin-top: 14px; display: grid; gap: 10px; } .who li { padding: 14px 18px; border-radius: 14px; background: var(--surface); } .who p { color: var(--muted); font-size: 15px; }
     @media (max-width: 560px) { .saved li { grid-template-columns: 28px minmax(0, 1fr) auto; } .saved .size { grid-column: 2; grid-row: 2; } .saved .btn { grid-column: 3; grid-row: 1 / 3; } }
+    main:has(#saved:empty) > #total, main:has(#saved:empty) > #total ~ * { visibility: hidden; }   /* (still counting: show it all at once, so nothing jumps) */
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <link rel="manifest" href="../manifest.webmanifest">

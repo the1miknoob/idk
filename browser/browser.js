@@ -836,7 +836,7 @@
     if (err) {
       $('#err-icon').innerHTML = icon(err.icon || (err.kind === 'support' ? 'ban' : 'offline'));
       $('#err-h').textContent = err.h || (err.kind === 'support' ? 'The proxy can\'t run here' : 'The proxy didn\'t start');
-      $('#err-p').textContent = err.p || err.msg;
+      $('#err-p').textContent = err.p || (err.kind === 'support' || /^The proxy/.test(err.msg) ? err.msg : 'Something went wrong while it was starting. Try again, or reload the page.');   // the exact error is under Details
       $('#err-trace').textContent = err.msg || '';
       $('#err-retry').hidden = err.kind === 'support';
       $('#err-next').hidden = err.kind === 'support' || prefs.server !== 'auto' || (err.kind === 'proxy' && !server.ok);
@@ -910,7 +910,7 @@
     bar.hidden = !on;
     if (!on) return;
     bar.innerHTML = (bookmarks.length ? bookmarks.slice(0, 30).map(b => `<button data-open="${esc(b.u)}" title="${esc(b.t || b.u)}">${siteIcon(b.u)}<span>${esc(b.t || host(b.u))}</span></button>`).join('')
-      : '<span class="empty">Press the bookmark button to keep a page here.</span>') + `<button class="all" data-all title="All bookmarks">All</button>`;
+      : '<span class="empty">Pages you bookmark show up here.</span>') + `<button class="all" data-all title="All bookmarks">All</button>`;
   }
   function focusSearch() {
     if (active && !active.url) { const q = $('#ntp-q'); if (innerWidth > 640) q.focus(); }

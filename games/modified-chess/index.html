@@ -23,6 +23,8 @@
     /* ✏️ EDIT: the board's colors (light wood and dark red, like the folding board in the photo) */
     :root { --light: #e8c58d; --dark: #6e2229; --frame: #a8743f; --frame-dark: #7a4f26; }
 
+    .layout:has(#squares:empty) aside { visibility: hidden; }   /* (still loading: nothing jumps) */
+    @media (max-width: 480px) { .g-title h1 { flex-basis: 100%; } #mode-pill:empty::before { content: '\00a0'; } }   /* the mode always gets its own line on phones */
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; align-items: start; }
     @media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 

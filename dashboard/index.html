@@ -33,6 +33,7 @@
     .date { color: var(--muted); font-size: 19px; margin-top: 12px; }
     .greeting { font-size: clamp(24px, 4vw, 34px); font-weight: 700; letter-spacing: -.015em; margin-top: 4px; }
     .greeting b { color: var(--link); }
+    .greeting:empty, .date:empty { visibility: hidden; } .greeting:empty::before, .date:empty::before { content: '\00a0'; } .hero:has(.greeting:empty) ~ .grid { visibility: hidden; }   /* (still loading: nothing jumps) */
 
     /* Widget grid */
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 20px; align-items: start; }
@@ -980,7 +981,7 @@
     const GAP = 20, ROW = 4, fit = card => { card.style.gridRowEnd = card.hidden ? '' : `span ${Math.ceil((card.offsetHeight + GAP) / ROW)}`; };
     if (window.ResizeObserver) {
       const ro = new ResizeObserver(all => all.forEach(x => fit(x.target)));
-      $('grid').classList.add('packed'); $('grid').querySelectorAll('.box').forEach(c => ro.observe(c));
+      $('grid').classList.add('packed'); $('grid').querySelectorAll('.box').forEach(c => { fit(c); ro.observe(c); });
     }
 
     // ================= Several tabs open =================

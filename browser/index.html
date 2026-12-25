@@ -167,6 +167,8 @@
     .ntp-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 17px; }
     .ntp-search input::placeholder { color: var(--muted); }
     .quick { display: grid; grid-template-columns: repeat(auto-fill, 100px); justify-content: center; gap: 6px; width: 100%; max-width: 760px; margin-top: 28px; }
+    input:placeholder-shown { text-overflow: ellipsis; }
+    .quick:empty { min-height: 108px; }   /* (still loading) */
     .q { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 4px 8px; border-radius: 13px; border: 0; background: none; min-width: 0; color: var(--text); cursor: pointer; }
     .q:hover { background: none; }
     .q .ic { width: 60px; height: 60px; border-radius: 15px; display: grid; place-items: center; background: var(--key); box-shadow: 0 4px 0 var(--edge), inset 0 0 0 1px var(--line); transition: transform .1s, box-shadow .1s; overflow: hidden; }
@@ -299,7 +301,7 @@
       .menu { left: 8px; right: 8px; width: auto; }
       .menu kbd { display: none; }
       .stabs button .i { display: none; }
-      .quick { grid-template-columns: repeat(4, 1fr); gap: 4px; } .q .ic { width: 56px; height: 56px; } .q span.n { font-size: 14px; } .q .del { right: 4px; }
+      .quick { grid-template-columns: repeat(4, 1fr); gap: 4px; } .quick:empty { min-height: 211px; } .q .ic { width: 56px; height: 56px; } .q span.n { font-size: 14px; } .q .del { right: 4px; }
       .ntp { padding-bottom: 20px; }
       .ntp-foot { position: static; padding: 28px 0 0; }
     }
@@ -425,6 +427,12 @@
       r.dataset.theme = t;
       var a = p.accent; if (!a || a === '#2563eb') try { a = JSON.parse(localStorage.getItem('app-settings')).accent; } catch (e) {}   // no color picked here: the site's own
       Look.paint(a);
+      // The new tab page takes its place straight away, so nothing jumps when the rest has loaded
+      var $ = function (id) { return document.getElementById(id); }, d = new Date();
+      if (p.bmbar !== 'never' && !location.search) $('bmbar').hidden = false;
+      $('clockbox').hidden = p.clock === false; $('quickbox').hidden = p.shortcuts === false; $('cols').hidden = p.lists === false;
+      $('clock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      $('date').textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
       r.dataset.tabs = p.tabs || 'classic'; r.dataset.density = p.density || 'comfy'; r.dataset.font = p.font || 'site';
     })();
     // Browsers without SharedWorker (some phones): run the proxy's background worker as a normal worker instead (see baremux/shim.js)

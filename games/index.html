@@ -64,6 +64,7 @@
   </div>
 
   <script src="../site.js"></script>
+  <script src="goals.js"></script>
   <script src="shared.js"></script>
   <script>
     // ✏️ EDIT: the games on this page. "page" is the address, the same as in ../site.js (its name, icon and line of text come from there).
@@ -116,7 +117,8 @@
     addEventListener('favorites', () => { if (filter === FAVORITES || SiteJump.favorites().length < 2) render(); });
     addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // (back from a game: show the new best score)
     render();
-    (function goals() { if (window.Goals) Goals.render(document.getElementById('today')); else setTimeout(goals, 60); })();
+    Goals.render(document.getElementById('today'));
+    SiteJump.whenShown(() => Goals.check());
     document.getElementById('surprise').addEventListener('click', () => {
       const pool = GAMES.filter(g => !last || key(g) !== last.id);   // something different from last time
       location.href = SiteJump.root + pool[Math.floor(Math.random() * pool.length)].page;

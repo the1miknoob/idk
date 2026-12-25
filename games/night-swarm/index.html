@@ -510,7 +510,8 @@
     function draw(t) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (!G) {   // menu: just the night field
-        ctx.translate(VW / 2, VH / 2); drawGround(t * 20, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.translate(VW / 2 - t * 20, VH / 2); drawGround(t * 20, 0);   // (the camera moves along with it)
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const vg = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.2, VW / 2, VH / 2, Math.max(VW, VH) * 0.7);
         vg.addColorStop(0, 'rgba(5,5,20,.2)'); vg.addColorStop(1, 'rgba(5,5,20,.85)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
         return;

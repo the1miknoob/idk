@@ -114,6 +114,7 @@
     .sb-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
     .sb-zoom button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line-2); background: rgba(9, 12, 15, .85); cursor: pointer; font-size: 17px; }
     .sb-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    body:has(#sb-speed:empty) :is(.sb-bar, .sb-bar ~ *, #sb-controls) { visibility: hidden; }   /* (still loading: nothing jumps) */
     .sb-bar .lbl { font: 600 12px var(--mono); letter-spacing: 1.2px; color: var(--muted); text-transform: uppercase; }
     .seg.sm { margin-top: 0; flex-wrap: wrap; }
     .seg.sm button { flex: none; padding: 6px 10px; }
