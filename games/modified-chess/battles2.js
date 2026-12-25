@@ -13,6 +13,15 @@
   const R = root.CVT, { N, at, xy, TANKS, ARMIES, HIT } = R, SQ = N * N;
   const inside = (x, y) => x >= 0 && x < N && y >= 0 && y < N;
   const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], DX = [[1, 1], [1, -1], [-1, 1], [-1, -1]], D8 = D4.concat(DX), DIR = { orth: D4, diag: DX, all: D8 };
+  // ✏️ EDIT: the numbers of the special rules
+  const C = {
+    roll: 2, steam: 2,   // the train: how far it rolls by itself after each of its army's turns, and how much farther it can go at full steam
+    rock: 1,             // zero gravity: how much armor an asteroid takes when it hits a unit
+    grow: 16,            // the black hole: after this many turns it starts pulling from 2 squares away
+    burn: 2,             // the laser maze: how much armor the beam takes from a robot
+    climb: 3,            // the mechs: the armor of an empty mech when an enemy pilot climbs in
+    need: 2,             // the ambush: how many trucks have to get through
+  };
   // what losing a piece or unit is worth to the computer
   const WORTH = { p: 100, n: 310, b: 330, r: 500, q: 900, k: 20000, w: 420 }, worth = u => u.s === 'c' ? WORTH[u.t] : 160 + 170 * u.hp + (u.cargo || 0) * 300;
   const where = (cells, id) => cells.findIndex(u => u && u.id === id);
@@ -35,15 +44,13 @@
   const add = (list, make) => { for (const [k, T] of Object.entries(list)) TANKS[k] = { mark: '', move: 0, reload: 0, ...T, ...make }; };
 
   // ---------- Chess vs Armored Train: a train on a loop of rails that never stops ----------
-  // ✏️ EDIT: how far the train rolls by itself after each of its army's turns, and how much farther it can go at full steam
-  const ROLL = 2, STEAM = 2;
   const LOOP = [[6, 1], [6, 2], [6, 3], [6, 4], [6, 5], [6, 6], [5, 6], [4, 6], [3, 6], [3, 5], [3, 4], [3, 3], [3, 2], [3, 1], [4, 1], [5, 1]].map(p => at(...p));
   const SHORT = [[6, 4], [5, 4], [4, 4], [3, 4]].map(p => at(...p));   // the way down the middle, when the switch is thrown
   const NEXT = {}; LOOP.forEach((sq, k) => { NEXT[sq] = LOOP[(k + 1) % LOOP.length]; }); NEXT[SHORT[1]] = SHORT[2]; NEXT[SHORT[2]] = SHORT[3];
   const railNext = (sq, sw) => sq === SHORT[0] && sw ? SHORT[1] : NEXT[sq];
   add({
-    loco: { name: 'Locomotive', what: 'Armored steam engine', hp: 5, rail: true,
-      about: `Never stops: after every turn of its army the train rolls ${ROLL} squares along the rails and runs over whatever is in the way, friend or enemy. At full steam it goes up to ${STEAM} squares farther. Destroy it and the train stops for good.` },
+    loco: { name: 'Locomotive', what: 'Armored steam engine', hp: 6, rail: true,
+      about: `Never stops: after every turn of its army the train rolls ${C.roll} squares along the rails and runs over whatever is in the way, friend or enemy. At full steam it goes up to ${C.steam} squares farther. Destroy it and the train stops for good.` },
     guncar: { name: 'Gun car', what: 'Cannon on rails', hp: 3, rail: true, gun: { dirs: 'all', range: 3 }, reload: 2, fx: 'shell', verb: 'shelled',
       about: 'Its turret shoots 3 squares in any straight line. Reloads for 2 turns. Destroy a car and all the cars behind it are cut off and stop.' },
     rocketcar: { name: 'Rocket car', what: 'Rockets on rails', hp: 2, rail: true, gun: { dirs: 'all', min: 2, range: 4, indirect: true }, reload: 2, fx: 'missile', verb: 'rocketed',
@@ -70,7 +77,7 @@
     moves(st, from, u, list) {
       if (u.k !== 'loco') return list;
       const hits = []; let ok = true;
-      railsAhead(st, STEAM, (sq, d) => { const t = st.cells[sq]; if (t && t.s === 't') ok = false; if (!ok) return; if (t) hits.push(sq); list.push({ side: 't', kind: 'steam', from, to: sq, steps: d, hits: hits.length ? hits.slice() : undefined }); });
+      railsAhead(st, C.steam, (sq, d) => { const t = st.cells[sq]; if (t && t.s === 't') ok = false; if (!ok) return; if (t) hits.push(sq); list.push({ side: 't', kind: 'steam', from, to: sq, steps: d, hits: hits.length ? hits.slice() : undefined }); });
       return list;
     },
     act(X) {
@@ -82,25 +89,25 @@
       if (steppedOn(X, 'lever')) { next.x = { ...next.x, sw: 1 - next.x.sw }; X.ev.lever = X.a.to; }   // whoever steps on a lever throws the switch
       if (X.a.side !== 't' || !trainLine(X.cells, next.x).length) return;
       picture(X, next);
-      const hit = []; for (let k = 0; k < ROLL; k++) rollOne(X.cells, next.x, hit);
+      const hit = []; for (let k = 0; k < C.roll; k++) rollOne(X.cells, next.x, hit);
       X.ev.rolled = true; if (hit.length) { X.ev.extra = hit; next.quiet = 0; }
     },
-    strikes(st, i, u, list) { if (u.k === 'loco') { const hits = []; railsAhead(st, ROLL + STEAM, (sq, d) => { if (d > ROLL && st.cells[sq] && st.cells[sq].s === 'c') hits.push(sq); }); if (hits.length) list.push({ kind: 'steam', hits }); } return list; },
-    danger(st, out) { railsAhead(st, ROLL + STEAM, sq => out.add(sq)); },
-    score(st) { let s = 0; railsAhead(st, ROLL, sq => { const u = st.cells[sq]; if (u && u.s === 'c') s -= worth(u) * (st.turn === 't' ? .9 : .25); else if (u && !st.x.line.includes(u.id)) s += worth(u) * .5; }); return s; },
+    strikes(st, i, u, list) { if (u.k === 'loco') { const hits = []; railsAhead(st, C.roll + C.steam, (sq, d) => { if (d > C.roll && st.cells[sq] && st.cells[sq].s === 'c') hits.push(sq); }); if (hits.length) list.push({ kind: 'steam', hits }); } return list; },
+    danger(st, out) { railsAhead(st, C.roll + C.steam, sq => out.add(sq)); },
+    score(st) { let s = 0; railsAhead(st, C.roll, sq => { const u = st.cells[sq]; if (u && u.s === 'c') s -= worth(u) * (st.turn === 't' ? .9 : .25); else if (u && !st.x.line.includes(u.id)) s += worth(u) * .5; }); return s; },
   };
   ARMIES.train = { rows: ['loco', 'guncar', 'troopcar', 'rocketcar', 'tailcar', 'railman'], name: 'the train', one: 'unit', army: 'The train army', allGone: 'The whole train is destroyed',
-    place: [['loco', 6, 5], ['guncar', 6, 4], ['troopcar', 6, 3], ['rocketcar', 6, 2], ['tailcar', 6, 1], ['railman', 7, 2], ['railman', 7, 5]],
+    place: [['loco', 6, 5], ['guncar', 6, 4], ['troopcar', 6, 3], ['rocketcar', 6, 2], ['tailcar', 6, 1], ['railman', 7, 2], ['railman', 7, 4], ['railman', 7, 6]],
     terrain: [[2, 3, 'lever'], [5, 2, 'lever']], hooks: train, rails: { loop: LOOP, short: SHORT } };
 
   // ---------- Chess vs Zero Gravity: everything glides until something stops it ----------
   add({
-    astro1: { name: 'Space trooper 1', what: 'Jetpack soldier', foot: true, glide: 'all', hp: 1, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '1', fx: 'ray', verb: 'zapped',
+    astro1: { name: 'Space trooper 1', what: 'Jetpack soldier', foot: true, glide: 'all', hp: 2, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '1', fx: 'ray', verb: 'zapped',
       about: 'Glides in any direction until something stops it. Its ray gun shoots 3 squares, and every shot pushes it back the other way! Reloads for 1 turn.' },
-    pod1: { name: 'Ram pod 1', what: 'Battering ship', glide: 'orth', ram: true, hp: 2, reload: 2, mark: '1', verb: 'rammed',
+    pod1: { name: 'Ram pod 1', what: 'Battering ship', glide: 'orth', ram: true, hp: 3, reload: 2, mark: '1', verb: 'rammed',
       about: 'No gun: it glides along its row or column and smashes the first piece in its way, no matter how far. Needs 2 turns to spin up again.' },
-    cruiser: { name: 'Star cruiser', what: 'Big gun spaceship', glide: 'orth', hp: 4, gun: { dirs: 'orth', range: 7, pierce: 2 }, reload: 2, fx: 'shell', verb: 'blasted',
-      about: 'In space nothing stops a shell: its cannon shoots all the way along its row or column, through 2 pieces in a row. Then the kick throws the whole ship back. Reloads for 2 turns.' },
+    cruiser: { name: 'Star cruiser', what: 'Big gun spaceship', glide: 'orth', hp: 5, gun: { dirs: 'orth', range: 7 }, reload: 2, fx: 'shell', verb: 'blasted',
+      about: 'In space nothing stops a shell: its cannon shoots all the way along its row or column. Then the kick throws the whole ship back. Reloads for 2 turns.' },
   });
   add({ astro2: { ...TANKS.astro1, name: 'Space trooper 2', mark: '2' }, astro3: { ...TANKS.astro1, name: 'Space trooper 3', mark: '3' }, pod2: { ...TANKS.pod1, name: 'Ram pod 2', mark: '2' } });
   // glide from a square until something stops it: { stop, hit: the unit in the way, rock: the asteroid in the way }
@@ -115,14 +122,14 @@
       stop = i;
     }
   }
-  // a bumped asteroid flies off until something stops it: it hits a unit for 2 (and breaks), or knocks the next asteroid on
+  // a bumped asteroid flies off until something stops it: it hits something (and breaks), or knocks the next asteroid on
   function launch(X, rock, [dx, dy]) {
     const fly = X.ev.rocks = [];
     for (let i = rock, n = 0; n < 9; n++) {
       X.dig(i, '');
       const r = glide(X.cells, X.terrain, i, dx, dy);
       fly.push({ from: i, to: r.stop, hit: r.hit });
-      if (r.hit !== undefined) { smash(X, r.hit, 2, 'rock'); return; }
+      if (r.hit !== undefined) { smash(X, r.hit, C.rock, 'rock'); return; }
       X.dig(r.stop, 'rock');
       if (r.rock === undefined) return;
       i = r.rock;
@@ -195,23 +202,23 @@
     terrain: [[3, 1], [4, 3], [3, 5], [5, 6], [5, 0], [2, 7]].map(([x, y]) => [x, y, 'rock']), hooks: zerog };
 
   // ---------- Chess vs Black Hole: whatever comes too close falls in ----------
-  // ✏️ EDIT: where the black hole is (its lowest row and column; it's 2×2 squares big), and after how many turns it grows
-  const HOLE = [4, 3], GROW = 16;
+  // ✏️ EDIT: where the black hole is (its lowest row and column; it's 2×2 squares big)
+  const HOLE = [4, 3];
   // how many squares away from the hole a square is (0: the hole itself)
   const ring = i => { const [x, y] = xy(i); return Math.max(HOLE[0] - x, x - HOLE[0] - 1, HOLE[1] - y, y - HOLE[1] - 1, 0); };
   const RINGS = Array.from({ length: SQ }, (_, i) => ring(i));
   const inward = i => { const [x, y] = xy(i), f = (v, a) => v < a ? 1 : v > a + 1 ? -1 : 0; return at(x + f(x, HOLE[0]), y + f(y, HOLE[1])); };
   add({
-    tug1: { name: 'Tractor ship 1', what: 'Gravity beam ship', float: true, hp: 2, move: 2, tow: { pull: true, range: 5, n: 3 }, reload: 2, mark: '1',
-      about: 'No gun. Its gravity beam grabs the first piece in a straight line up to 5 squares away and drags it 3 squares closer, right over the black hole if that\'s in between. Recharges for 2 turns.' },
-    repulsor: { name: 'Repulsor', what: 'Push cannon', float: true, hp: 3, move: 1, tow: { range: 3, n: 3 }, reload: 2,
-      about: 'Its shock wave throws the first piece in a straight line up to 3 squares away another 3 squares back. Recharges for 2 turns.' },
-    raider1: { name: 'Raider 1', what: 'Star fighter', float: true, hp: 2, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '1', fx: 'laser', verb: 'zapped',
-      about: 'Flies 2 squares (around the black hole) and shoots 2 squares in any straight line. Reloads for 1 turn.' },
-    warden: { name: 'Void cruiser', what: 'Heavy warship', float: true, hp: 4, move: 1, gun: { dirs: 'orth', range: 4 }, reload: 2, fx: 'shell', verb: 'blasted',
-      about: 'The heavy one: 4 armor, and its cannon shoots 4 squares along rows and columns. Reloads for 2 turns.' },
+    tug1: { name: 'Tractor ship 1', what: 'Gravity beam ship', float: true, hp: 2, move: 2, tow: { pull: true, range: 5, n: 3 }, reload: 1, mark: '1',
+      about: 'No gun. Its gravity beam grabs the first piece in a straight line up to 5 squares away and drags it 3 squares closer, right over the black hole if that\'s in between. Recharges for 1 turn.' },
+    repulsor: { name: 'Repulsor', what: 'Push cannon', float: true, hp: 3, move: 1, tow: { range: 3, n: 3 }, reload: 1,
+      about: 'Its shock wave throws the first piece in a straight line up to 3 squares away another 3 squares back. Recharges for 1 turn.' },
+    raider1: { name: 'Raider 1', what: 'Star fighter', float: true, hp: 2, move: 2, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '1', fx: 'laser', verb: 'zapped',
+      about: 'Flies 2 squares (around the black hole) and shoots 3 squares in any straight line. Reloads for 1 turn.' },
+    warden: { name: 'Void cruiser', what: 'Heavy warship', float: true, hp: 5, move: 1, gun: { dirs: 'orth', range: 4, pierce: 2 }, reload: 2, fx: 'shell', verb: 'blasted',
+      about: 'The heavy one: 5 armor, and its cannon shoots 4 squares along rows and columns, through 2 pieces in a row. Reloads for 2 turns.' },
   });
-  add({ tug2: { ...TANKS.tug1, name: 'Tractor ship 2', mark: '2' }, raider2: { ...TANKS.raider1, name: 'Raider 2', mark: '2' } });
+  add({ tug2: { ...TANKS.tug1, name: 'Tractor ship 2', mark: '2' }, raider2: { ...TANKS.raider1, name: 'Raider 2', mark: '2' }, raider3: { ...TANKS.raider1, name: 'Raider 3', mark: '3' }, raider4: { ...TANKS.raider1, name: 'Raider 4', mark: '4' } });
   // a beam drags (or a push throws) whatever is on square i in a direction: where it ends up (falls: into the hole)
   function drag(cells, i, dx, dy, n) {
     let [x, y] = xy(i), end = i;
@@ -264,7 +271,7 @@
     after(X, next) {
       if (X.ev.extra) next.quiet = 0;
       if (X.a.side !== 't') return;
-      const { cells, ev } = X, round = next.x.round + 1, reach = round >= GROW ? 2 : 1;
+      const { cells, ev } = X, round = next.x.round + 1, reach = round >= C.grow ? 2 : 1;
       const out = [], moved = [], had = cells.slice();
       for (let d = 1; d <= next.x.reach; d++) for (let i = 0; i < SQ; i++) {
         const u = cells[i]; if (!u || RINGS[i] !== d) continue;
@@ -285,9 +292,9 @@
       return s;
     },
   };
-  ARMIES.blackhole = { rows: ['raider1', 'tug1', 'warden', 'repulsor', 'tug2', 'raider2'], name: 'the void fleet', one: 'ship', army: 'The void fleet', allGone: 'The whole void fleet is gone', space: true,
-    place: [['tug1', 7, 1], ['tug2', 7, 6], ['warden', 7, 3], ['repulsor', 7, 4], ['raider1', 6, 0], ['raider2', 6, 7]],
-    terrain: [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => [HOLE[0] + x, HOLE[1] + y, 'rock']), hooks: hole, rings: RINGS, grow: GROW };
+  ARMIES.blackhole = { rows: ['raider1', 'raider3', 'tug1', 'warden', 'repulsor', 'tug2', 'raider4', 'raider2'], name: 'the void fleet', one: 'ship', army: 'The void fleet', allGone: 'The whole void fleet is gone', space: true,
+    place: [['tug1', 7, 1], ['tug2', 7, 6], ['warden', 7, 3], ['repulsor', 7, 4], ['raider1', 6, 0], ['raider2', 6, 7], ['raider3', 5, 0], ['raider4', 5, 7]],
+    terrain: [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => [HOLE[0] + x, HOLE[1] + y, 'rock']), hooks: hole, rings: RINGS };
 
   // ---------- Chess vs Time Travelers: an army from every age, and a machine that takes back your moves ----------
   add({
@@ -295,10 +302,10 @@
       about: 'Takes back your last move: your piece goes back to where it was, and whatever it hit is as good as new! Then it needs 5 turns to recharge. It also brings 3 raptors from the age of dinosaurs. Destroy it first!' },
     raptor: { name: 'Raptor', what: 'Dinosaur', foot: true, hp: 1, move: 3, gun: { dirs: 'all', range: 1 }, reload: 1, fx: 'bite', verb: 'bit',
       about: 'From 75 million years ago. Runs 3 squares and bites a piece right next to it. Rests for 1 turn after.' },
-    mammoth: { name: 'War mammoth', what: 'From the ice age', foot: true, hp: 4, move: 1, trample: 3, reload: 2,
-      about: 'Charges up to 3 squares along its row or column and tramples the first piece in its way. 4 health. Rests for 2 turns after a charge.' },
-    catapult: { name: 'Catapult', what: 'From ancient times', hp: 2, move: 1, gun: { dirs: 'all', min: 2, range: 5, indirect: true }, reload: 2, fx: 'boulder', verb: 'flattened',
-      about: 'Throws a boulder over everything, 2 to 5 squares away in a straight line. Reloads for 2 turns.' },
+    mammoth: { name: 'War mammoth', what: 'From the ice age', foot: true, hp: 3, move: 1, trample: 3, reload: 2,
+      about: 'Charges up to 3 squares along its row or column and tramples the first piece in its way. 3 health. Rests for 2 turns after a charge.' },
+    catapult: { name: 'Catapult', what: 'From ancient times', hp: 2, move: 1, gun: { dirs: 'all', min: 2, range: 4, indirect: true }, reload: 2, fx: 'boulder', verb: 'flattened',
+      about: 'Throws a boulder over everything, 2 to 4 squares away in a straight line. Reloads for 2 turns.' },
     musket1: { name: 'Musketeer 1', what: 'From 1700', foot: true, hp: 1, move: 1, gun: { dirs: 'all', range: 4 }, reload: 2, mark: '1', fx: 'snipe', verb: 'shot',
       about: 'Shoots 4 squares in any straight line. Loading a musket takes 2 turns.' },
     hover: { name: 'Hover tank', what: 'From the year 2300', fly: true, hp: 3, move: 2, gun: { dirs: 'all', range: 2 }, reload: 1, fx: 'laser', verb: 'zapped',
@@ -332,7 +339,7 @@
       else next.x = { past: null };
       // a time crystal stops time for the other side: whoever steps on it moves again
       const u = steppedOn(X, 'crystal');
-      if (u && a.kind !== 'drop') { X.dig(a.to, ''); next.turn = a.side; next.again = true; ev.crystal = a.to; }
+      if (u && a.kind !== 'drop' && !st.again) { X.dig(a.to, ''); next.turn = a.side; next.again = true; ev.crystal = a.to; }
     },
     strikes(st, i, u, list) { return list.concat(time.tramples(st, i, u).map(sq => ({ kind: 'trample', hits: [sq] }))); },
     danger(st, out) { each(st.cells, 't', (i, u) => time.tramples(st, i, u, true).forEach(sq => out.add(sq))); },
@@ -340,22 +347,22 @@
   };
   ARMIES.time = { rows: ['musket1', 'hover', 'mammoth', 'tmachine', 'catapult', 'musket2', 'raptor'], name: 'the time travelers', one: 'unit', army: 'The time travelers', allGone: 'Every time traveler is sent home',
     place: [['tmachine', 7, 3], ['mammoth', 6, 4], ['catapult', 7, 6], ['hover', 6, 1], ['musket1', 6, 2], ['musket2', 6, 6]],
-    terrain: [[4, 1], [4, 3], [4, 4], [4, 6]].map(([x, y]) => [x, y, 'crystal']), hooks: time };
+    terrain: [[4, 1], [4, 6]].map(([x, y]) => [x, y, 'crystal']), hooks: time };
 
   // ---------- Chess vs Laser Maze: one laser, eight mirrors, and everybody can turn them ----------
-  // ✏️ EDIT: the mirrors: [x, y, 0 for / or 1 for \] and what the beam does to a unit it hits
-  const MIRRORS = [[5, 1, 1], [5, 3, 1], [5, 6, 0], [3, 1, 0], [3, 3, 1], [3, 6, 1], [7, 6, 0], [7, 1, 1]], BURN = 2;
+  // ✏️ EDIT: the mirrors: [x, y, 0 for / or 1 for \]
+  const MIRRORS = [[5, 1, 1], [5, 3, 1], [5, 6, 0], [3, 1, 0], [3, 3, 1], [3, 6, 1], [7, 6, 0], [7, 1, 1]];
   add({
-    emitter: { name: 'Laser cannon', what: 'The heart of the maze', hp: 6, emits: true,
-      about: `Fires after every move, yours and theirs. The beam bounces off the mirrors and burns the first thing in its way: a chess piece, or ${BURN} armor of a robot. It can even hit itself! Destroy it and you win.` },
-    mbot1: { name: 'Mirror bot 1', what: 'Turns the mirrors', fly: true, hp: 1, move: 2, turns: 2, mark: '1',
-      about: 'No gun, but it can turn any mirror up to 2 squares away. Without the mirror bots nobody can aim the laser at you.' },
-    zapper1: { name: 'Guard bot 1', what: 'Robot guard', hp: 2, move: 1, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '1', fx: 'laser', verb: 'zapped',
-      about: 'Its little laser shoots 2 squares in any straight line. Recharges for 1 turn.' },
-    prism: { name: 'Prism tank', what: 'Splits its beam', hp: 3, move: 1, gun: { dirs: 'diag', range: 4, pierce: 2 }, reload: 2, fx: 'laser', verb: 'zapped',
-      about: 'Its prism shoots diagonally, 4 squares, through 2 pieces in a row. Recharges for 2 turns.' },
+    emitter: { name: 'Laser cannon', what: 'The heart of the maze', hp: 8, emits: true,
+      about: `Fires after every move, yours and theirs. The beam bounces off the mirrors and burns the first thing in its way: a chess piece, or ${C.burn} armor of a robot. It can even hit itself! Destroy it and you win.` },
+    mbot1: { name: 'Mirror bot 1', what: 'Turns the mirrors', fly: true, hp: 2, move: 2, turns: 3, mark: '1',
+      about: 'No gun, but it can turn any mirror up to 3 squares away. Without the mirror bots nobody can aim the laser at you.' },
+    zapper1: { name: 'Guard bot 1', what: 'Robot guard', hp: 3, move: 1, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '1', fx: 'laser', verb: 'zapped',
+      about: 'Its little laser shoots 3 squares in any straight line. Recharges for 1 turn.' },
+    prism: { name: 'Prism tank', what: 'Splits its beam', hp: 4, move: 1, gun: { dirs: 'diag', range: 4, pierce: 2 }, reload: 1, fx: 'laser', verb: 'zapped',
+      about: 'Its prism shoots diagonally, 4 squares, through 2 pieces in a row. Recharges for 1 turn.' },
   });
-  add({ mbot2: { ...TANKS.mbot1, name: 'Mirror bot 2', mark: '2' }, mbot3: { ...TANKS.mbot1, name: 'Mirror bot 3', mark: '3' }, zapper2: { ...TANKS.zapper1, name: 'Guard bot 2', mark: '2' } });
+  add({ mbot2: { ...TANKS.mbot1, name: 'Mirror bot 2', mark: '2' }, mbot3: { ...TANKS.mbot1, name: 'Mirror bot 3', mark: '3' }, zapper2: { ...TANKS.zapper1, name: 'Guard bot 2', mark: '2' }, zapper3: { ...TANKS.zapper1, name: 'Guard bot 3', mark: '3' } });
   // the way of the beam with these mirrors: { from, path: squares, hit: the square it burns (or -1), out: true when it leaves the board }
   function beam(cells, m) {
     const from = cells.findIndex(u => u && u.k === 'emitter'); if (from < 0) return null;
@@ -395,7 +402,7 @@
     after(X, next) {
       const b = beam(X.cells, next.x.m); if (!b) return;
       picture(X, next); X.ev.beam = b;
-      if (b.hit >= 0) { smash(X, b.hit, BURN, 'laser'); next.quiet = 0; }
+      if (b.hit >= 0) { smash(X, b.hit, C.burn, 'laser'); next.quiet = 0; }
     },
     strikes(st, i, u, list) {
       if (!TANKS[u.k].turns) return list;
@@ -408,11 +415,12 @@
       show(b);
       each(st.cells, 't', (i, u) => { if (TANKS[u.k].turns) for (const k of b.path) if (m[k] !== undefined && dist(i, k) <= TANKS[u.k].turns) show(beam(st.cells, flipped(m, k))); });
     },
-    score(st) { const b = beam(st.cells, st.x.m); return b && b.hit >= 0 && st.cells[b.hit].s === 't' ? (st.turn === 'c' ? 340 : 150) : 0; },
+    score(st) { const b = beam(st.cells, st.x.m); let s = 0; if (b) { let near = 0; each(st.cells, 't', i => { if (dist(i, b.from) === 1) near++; }); s = -60 * Math.min(3, near); }   // (keep a few guards at home)
+      return s + (b && b.hit >= 0 && st.cells[b.hit].s === 't' ? (st.turn === 'c' ? 340 : 150) : 0); },
     over(st) { return R.unitsOf(st.cells, 't').some(([, u]) => u.k === 'emitter') ? null : { winner: 'c', why: 'The laser cannon is destroyed: the whole maze goes dark!' }; },
   };
-  ARMIES.laser = { rows: ['mbot1', 'zapper1', 'emitter', 'prism', 'mbot2', 'zapper2', 'mbot3'], name: 'the laser base', one: 'robot', army: 'The laser base', allGone: 'The laser base is taken', dark: true,
-    place: [['emitter', 7, 3], ['prism', 7, 4], ['mbot1', 6, 0], ['mbot2', 6, 4], ['mbot3', 5, 7], ['zapper1', 6, 2], ['zapper2', 7, 5]], terrain: [], hooks: laser };
+  ARMIES.laser = { rows: ['mbot1', 'zapper1', 'zapper3', 'emitter', 'prism', 'mbot2', 'zapper2', 'mbot3'], name: 'the laser base', one: 'robot', army: 'The laser base', allGone: 'The laser base is taken', dark: true,
+    place: [['emitter', 7, 3], ['prism', 7, 4], ['mbot1', 6, 0], ['mbot2', 6, 4], ['mbot3', 5, 7], ['zapper1', 6, 2], ['zapper3', 7, 2], ['zapper2', 7, 5]], terrain: [], hooks: laser };
 
   // ---------- Chess vs Mechs: steal one and shoot back ----------
   // ✏️ EDIT: what a chess piece can do in each mech: how it shoots, how hard, and how long it reloads
@@ -425,8 +433,8 @@
       about: 'Its long rifle shoots 5 squares along rows and columns. Reloads for 2 turns. Knock it out with a move and your piece climbs in!' },
     mhop: { name: 'Hopper', what: 'Jump mech', mech: true, fly: true, hp: 2, move: 2, gun: { dirs: 'diag', range: 3 }, reload: 1, fx: 'hrockets', verb: 'rocketed',
       about: 'Jumps 2 squares over everything and fires rockets diagonally, 3 squares. Reloads for 1 turn. Knock it out with a move and your piece climbs in!' },
-    mtitan: { name: 'Titan', what: 'The biggest mech', mech: true, hp: 5, move: 1, crush: true, gun: { dirs: 'all', range: 3, pierce: 2 }, reload: 2, fx: 'shell', verb: 'blasted',
-      about: 'The biggest one: 5 armor, and its cannons shoot 3 squares in any straight line, through 2 pieces in a row. Reloads for 2 turns. Imagine stealing this one!' },
+    mtitan: { name: 'Titan', what: 'The biggest mech', mech: true, hp: 6, move: 1, crush: true, gun: { dirs: 'all', range: 3, pierce: 2 }, reload: 1, fx: 'shell', verb: 'blasted',
+      about: 'The biggest one: 6 armor, and its cannons shoot 3 squares in any straight line, through 2 pieces in a row. Reloads for 1 turn. Imagine stealing this one!' },
     pilot1: { name: 'Pilot 1', what: 'Mech pilot', foot: true, pilot: true, hp: 1, move: 2, gun: { dirs: 'all', range: 1 }, reload: 1, mark: '1', fx: 'snipe', verb: 'shot',
       about: 'Only has a pistol (1 square), but climbs into any empty mech it reaches, and then it\'s a real enemy mech. Get to the empty mechs first!' },
   });
@@ -464,15 +472,15 @@
       // whoever steps into an empty mech drives it
       const g = X.terrain && a.to >= 0 && EMPTY[X.terrain[a.to]], u = g && cells[a.to];
       if (!u || (u.s === 't' && !TANKS[u.k].pilot) || (u.s === 'c' && u.mech)) return;
-      cells[a.to] = u.s === 'c' ? { ...u, mech: g, cd: 1 } : { s: 't', k: g, hp: 2, cd: 1, id: u.id };
+      cells[a.to] = u.s === 'c' ? { ...u, mech: g, cd: 1 } : { s: 't', k: g, hp: C.climb, cd: 1, id: u.id };
       X.dig(a.to, ''); ev.took = { sq: a.to, k: g };
     },
     strikes(st, i, u, list) { return list.map(sk => sk.hits ? { ...sk, hits: sk.hits.filter(h => !st.cells[h].mech) } : sk); },
     score(st) { let s = 0; each(st.cells, 'c', (i, u) => { if (u.mech) s += (u.mech === 'mtitan' ? 420 : 300) - 20 * (u.cd || 0); }); return s; },
     order: (st, a) => a.kind === 'blast' ? 950 : EMPTY[(st.terrain || [])[a.to]] ? 300 : undefined,
   };
-  ARMIES.mechs = { rows: ['pilot1', 'mstomp', 'mtitan', 'mlong', 'mhop', 'pilot2'], name: 'the mechs', one: 'mech', army: 'The mech army', allGone: 'Every mech is out of action',
-    place: [['mtitan', 7, 3], ['mstomp', 6, 1], ['mlong', 7, 6], ['mhop', 6, 5], ['pilot1', 6, 2], ['pilot2', 6, 6]],
+  ARMIES.mechs = { rows: ['pilot1', 'mstomp', 'mtitan', 'mlong', 'mhop', 'pilot2', 'pilot3'], name: 'the mechs', one: 'mech', army: 'The mech army', allGone: 'Every mech is out of action',
+    place: [['mtitan', 7, 3], ['mstomp', 6, 1], ['mlong', 7, 6], ['mhop', 6, 5], ['pilot1', 6, 2], ['pilot2', 6, 6], ['pilot3', 6, 3]],
     terrain: [[4, 2, 'emstomp'], [4, 5, 'emlong']], hooks: mechs, guns: MECH_GUN, empty: EMPTY };
 
   // ---------- Chess vs Walking Fortress: a giant made of nine parts, and you can climb aboard ----------
@@ -480,15 +488,15 @@
     fleg1: { name: 'Leg 1', what: 'Part of the fortress', part: true, leg: true, hp: 2, mark: '1', about: 'One of the four legs. The fortress needs at least 3 of them to walk. Destroy it and its square is open: your pieces can climb aboard there.' },
     fgate: { name: 'Flame gate', what: 'Part of the fortress', part: true, hp: 3, gun: { dirs: 'arc', range: 2 }, reload: 1, fx: 'flame', verb: 'burned', about: 'The mouth of the fortress: breathes fire 2 squares ahead and diagonally ahead. Refuels for 1 turn.' },
     fcan1: { name: 'Side cannon 1', what: 'Part of the fortress', part: true, hp: 2, gun: { dirs: 'all', range: 4 }, reload: 2, mark: '1', fx: 'shell', verb: 'shelled', about: 'Shoots 4 squares in any straight line, but not through its own fortress. Reloads for 2 turns.' },
-    frock: { name: 'Rocket deck', what: 'Part of the fortress', part: true, hp: 2, gun: { dirs: 'all', min: 3, range: 6, indirect: true }, reload: 2, fx: 'missile', verb: 'rocketed', about: 'Rockets fly over everything, 3 to 6 squares away in a straight line. Reloads for 2 turns.' },
-    fcore: { name: 'Reactor', what: 'The heart of the fortress', part: true, core: true, hp: 6, about: 'Destroy it and the whole fortress falls apart! Armor covers it on all sides, so break a part next to it and climb aboard, or jump right onto it with a knight. (Tap it to make the fortress walk.)' },
+    frock: { name: 'Rocket deck', what: 'Part of the fortress', part: true, hp: 2, gun: { dirs: 'all', min: 2, range: 4, indirect: true }, reload: 2, fx: 'missile', verb: 'rocketed', about: 'Rockets fly over everything, 2 to 4 squares away in a straight line. Reloads for 2 turns.' },
+    fcore: { name: 'Reactor', what: 'The heart of the fortress', part: true, core: true, hp: 6, reload: 1, about: 'Destroy it and the whole fortress falls apart! Armor covers it on all sides, so break a part next to it and climb aboard, or jump right onto it with a knight. Tap it to make the fortress walk: one step, then it rests for 1 turn.' },
   });
   add({ fleg2: { ...TANKS.fleg1, name: 'Leg 2', mark: '2' }, fleg3: { ...TANKS.fleg1, name: 'Leg 3', mark: '3' }, fleg4: { ...TANKS.fleg1, name: 'Leg 4', mark: '4' }, fcan2: { ...TANKS.fcan1, name: 'Side cannon 2', mark: '2' } });
   const fortress = {
     start(st) { const i = st.cells.findIndex(u => u && u.k === 'fcore'); st.x = { at: i < 0 ? 0 : i - 1 - N }; },
     legs: st => R.foot(st.x.at, 3).filter(i => st.cells[i] && st.cells[i].s === 't' && TANKS[st.cells[i].k].leg).length,
     moves(st, from, u, list) {
-      if (u.k !== 'fcore' || fortress.legs(st) < 3) return list;
+      if (u.k !== 'fcore' || u.cd || fortress.legs(st) < 3) return list;
       const c = st.cells, old = R.foot(st.x.at, 3), [x, y] = xy(st.x.at);
       for (const [dx, dy] of D4) {
         if (x + dx < 0 || y + dy < 0 || x + dx > N - 3 || y + dy > N - 3) continue;
@@ -504,9 +512,9 @@
       for (const i of a.hits || []) { ev.destroyed.push({ sq: i, unit: cells[i] }); cells[i] = null; }
       const old = R.foot(X.x.at, 3), all = old.map(i => cells[i]);   // (whoever stands on the deck rides along)
       old.forEach(i => { cells[i] = null; }); R.foot(a.anchor, 3).forEach((i, k) => { cells[i] = all[k]; });
-      X.x = { at: a.anchor }; tick(cells); return true;
+      X.x = { at: a.anchor }; tick(cells, X.mover.id, TANKS.fcore.reload); return true;
     },
-    danger(st, out) { const core = st.cells.findIndex(u => u && u.k === 'fcore'); if (core >= 0) for (const a of fortress.moves(st, core, st.cells[core], [])) for (const i of a.marks) out.add(i); },
+    danger(st, out) { const core = st.cells.findIndex(u => u && u.k === 'fcore'); if (core >= 0) for (const a of fortress.moves(st, core, { ...st.cells[core], cd: 0 }, [])) for (const i of a.marks) out.add(i); },
     strikes(st, i, u, list) { return u.k === 'fcore' ? fortress.moves(st, i, u, []).filter(a => a.hits) : list; },
     score(st) { let s = 0; const f = R.foot(st.x.at, 3); for (const i of f) if (st.cells[i] && st.cells[i].s === 'c') s += 60; return s + (4 - fortress.legs(st)) * 40; },
     over(st) { return R.unitsOf(st.cells, 't').some(([, u]) => u.k === 'fcore') ? null : { winner: 'c', why: 'The reactor is destroyed: the walking fortress falls apart!' }; },
@@ -515,8 +523,8 @@
     place: [['fleg1', 5, 3], ['fgate', 5, 4], ['fleg2', 5, 5], ['fcan1', 6, 3], ['fcore', 6, 4], ['fcan2', 6, 5], ['fleg3', 7, 3], ['frock', 7, 4], ['fleg4', 7, 5]], hooks: fortress };
 
   // ---------- Chess vs Ambush: bring your trucks through ----------
-  // ✏️ EDIT: how many trucks, in which columns they start, and how many have to get through
-  const TRUCKS = [1, 4, 6], NEED = 2;
+  // ✏️ EDIT: in which columns the trucks start
+  const TRUCKS = [1, 4, 6];
   R.VALUE.w = WORTH.w; R.PIECE.w = 'Truck'; HIT.w = 0;
   add({
     bike1: { name: 'Raider bike 1', what: 'Motorbike with a gun', hp: 1, move: 3, gun: { dirs: 'all', range: 2 }, reload: 1, mark: '1', fx: 'burst', verb: 'shot', about: 'The fastest raider: drives 3 squares and shoots 2 squares in any straight line. Reloads for 1 turn.' },
@@ -532,13 +540,14 @@
       for (const h of a.hits) { const u = cells[h]; if (u.t === 'w' && !u.hurt) { cells[h] = { ...u, hurt: 1 }; (ev.saved = ev.saved || []).push({ sq: h, unit: u }); } else { cells[h] = null; ev.destroyed.push({ sq: h, unit: u }); } }
       cells[a.from] = mover; tick(cells, mover.id, TANKS[mover.k].reload); return true;
     },
-    start(st, custom) { if (!custom) for (const y of TRUCKS) st.cells[at(1, y)] = { s: 'c', t: 'w', id: st.cells[at(1, y)].id }; const all = trucks(st); st.x = { all, saved: 0, need: Math.min(NEED, all) }; },
+    start(st, custom) { if (!custom) for (const y of TRUCKS) st.cells[at(1, y)] = { s: 'c', t: 'w', id: st.cells[at(1, y)].id }; const all = trucks(st); st.x = { all, saved: 0, need: Math.min(C.need, all) }; },
+    escorted: (cells, i) => { const [x, y] = xy(i); return D8.some(([dx, dy]) => { const u = inside(x + dx, y + dy) && cells[at(x + dx, y + dy)]; return u && u.s === 'c' && u.t !== 'w'; }); },
     after(X, next) {
       if (X.ev.saved) next.quiet = 0;
-      if (X.a.side !== 't') return;   // after the raiders' turn every truck drives on, if the road is free
+      if (X.a.side !== 't') return;   // after the raiders' turn every truck drives on, if one of your pieces is right next to it and the road is free
       const { cells, ev } = X, go = [], home = []; picture(X, next);
       for (let x = N - 2; x >= 0; x--) for (let y = 0; y < N; y++) {
-        const i = at(x, y), u = cells[i], to = at(x + 1, y); if (!u || u.t !== 'w' || cells[to]) continue;
+        const i = at(x, y), u = cells[i], to = at(x + 1, y); if (!u || u.t !== 'w' || cells[to] || !ambush.escorted(cells, i)) continue;
         cells[i] = null; go.push(to); if (x + 1 === N - 1) home.push({ sq: to, unit: u }); else cells[to] = u;
       }
       if (go.length) { ev.drove = go; next.quiet = 0; } if (home.length) { ev.home = home; next.x = { ...next.x, saved: next.x.saved + home.length }; }
@@ -550,11 +559,11 @@
       return lost > st.x.all - st.x.need ? { winner: 't', why: `${lost > 1 ? lost + ' trucks are' : 'The truck is'} lost` } : null;
     },
   };
-  ARMIES.ambush = { rows: ['bike1', 'block1', 'buggy', 'lurker', 'block2', 'bike2'], name: 'the raiders', one: 'raider', army: 'The road raiders', allGone: 'Every raider is chased away', trucks: TRUCKS, need: NEED,
+  ARMIES.ambush = { rows: ['bike1', 'block1', 'buggy', 'lurker', 'block2', 'bike2'], name: 'the raiders', one: 'raider', army: 'The road raiders', allGone: 'Every raider is chased away', trucks: TRUCKS,
     place: [['block1', 6, 1], ['block2', 6, 4], ['buggy', 7, 6], ['bike1', 5, 0], ['bike2', 5, 7], ['lurker', 6, 2], ['lurker', 6, 5]], hooks: ambush };
 
   // a unit that can't move and has nothing to shoot at waits a turn
   for (const A of Object.values(ARMIES)) if (A.hooks) { const own = A.hooks.act; A.hooks.act = X => { if (X.a.kind !== 'wait') return !!own && own(X); X.cells[X.a.from] = X.mover; tick(X.cells); return true; }; }
-  R.NEW = { beam, flipped, glide, drag, inward, railsAhead, trainLine, trucks, legs: fortress.legs, ROLL, STEAM, list: ['train', 'zerog', 'blackhole', 'time', 'laser', 'mechs', 'fortress', 'ambush'] };
+  R.NEW = { escorted: ambush.escorted, beam, flipped, glide, drag, inward, railsAhead, trainLine, trucks, legs: fortress.legs, C, list: ['train', 'zerog', 'blackhole', 'time', 'laser', 'mechs', 'fortress', 'ambush'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(typeof window !== 'undefined' ? window : globalThis);
