@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orefront · Mishmash</title>
+  <meta name="description" content="Dig ore, build tanks, take the map: a real-time strategy game for phones and computers">
+  <link rel="icon" href="../../icons/orefront.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .game { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    /* the stage is as big as fits: --below is the room everything above and under it needs */
+    .stage { width: min(100%, calc((100dvh - var(--below, 250px)) * 1.6)); min-width: min(100%, 300px); aspect-ratio: 1.6; border-radius: 16px; }
+    canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); }
+  </style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Orefront · Mishmash">
+  <meta property="og:description" content="Dig ore, build tanks, take the map: a real-time strategy game for phones and computers">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/orefront.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <script src="../../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
+      <a href="../">← Games</a>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title">
+      <h1><img class="h-ico" src="../../icons/orefront.svg" width="36" height="36" alt="">Orefront</h1>
+      <div class="hud">
+        <div class="chip"><small>Score</small><b id="score">0</b></div>
+        <div class="chip"><small>Best</small><b id="best">0</b></div>
+      </div>
+    </div>
+    <div class="game">
+      <div class="stage" id="stage">
+        <canvas id="c" aria-label="Orefront"></canvas>
+        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+      <div class="row" id="tools"></div>
+      <p class="help"><span class="keys">With a keyboard…</span><span class="touch">With your fingers…</span></p>
+    </div>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
