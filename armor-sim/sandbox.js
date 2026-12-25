@@ -1040,7 +1040,7 @@
   }
 
   // ---------- 🛠️ the projectile workshop: make your own ----------
-  const PB_TYPES = { shell: '🔩 Solid shot', rod: '🎯 Dart', heat: '🔥 Shaped charge', hesh: '🧈 Squash head', he: '💥 Explosive' };
+  const PB_TYPES = { shell: '🔩 Solid shot', rod: '🎯 Dart', heat: '🔥 Shaped charge', hesh: '💧 Squash head', he: '💥 Explosive' };
   const PB_LABEL = { cal: 'Width', len: 'Length', nose: 'Nose (blunt → pointed)', coreW: 'Core width', q: 'Jet power (how deep it cuts)', probe: 'Standoff probe', blast: 'Blast', frags: 'Fragments', v: 'Speed' };
   const pbShow = (k, s) => (k === 'nose' ? `${s.nose} · ${s.nose < 0.6 ? 'blunt' : s.nose < 1.6 ? 'rounded' : s.nose < 2.6 ? 'pointed' : 'needle-sharp'}` : k === 'coreW' ? `${s.coreW}% of it`
     : k === 'q' ? `${s.q} × its width` : k === 'probe' ? (s.probe ? `${s.probe} × its width` : 'none') : k === 'blast' ? `${s.blast} × a shell's` : k === 'frags' ? `${s.frags}`

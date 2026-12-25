@@ -5,158 +5,149 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Seek</title>
   <meta name="description" content="Seek, Mikaeel's own search engine: web results from several search engines at once with its own ranking, plus images, videos, news, definitions, a calculator and Wikipedia answers.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='13.5' cy='13.5' r='8.5' fill='none' stroke='%232563eb' stroke-width='4'/><path d='M20 20l7.5 7.5' stroke='%232563eb' stroke-width='4' stroke-linecap='round'/></svg>">
-  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="../icons/search.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../look.css">
+  <meta name="theme-color" content="#f3f5fb">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <style>
-    /* ---------- Colors (the Browser's theme and accent color are used when they're set) ---------- */
-    :root {
-      --accent: #2563eb;
-      --bg: #ffffff; --panel: #ffffff; --soft: #f3f5f8; --field: #f1f3f6; --line: #e3e6eb; --hover: rgba(15, 23, 42, .05);
-      --text: #1b1f27; --muted: #5f6672; --faint: #6b727d; --link: var(--accent); --visited: #6d3fc0; --good: #15803d; --bad: #b91c1c;
-      --shadow: 0 6px 24px rgba(15, 23, 42, .08);
-      color-scheme: light;
-    }
-    :root[data-theme="dark"] {
-      --bg: #15171b; --panel: #1c1f25; --soft: #1f232a; --field: #23272f; --line: #2e333c; --hover: rgba(255, 255, 255, .06);
-      --text: #e7e9ed; --muted: #a2a9b4; --faint: #8e95a0; --link: color-mix(in srgb, var(--accent) 62%, #fff); --visited: #b69cf0; --good: #4ade80; --bad: #f87171;
-      --shadow: 0 6px 24px rgba(0, 0, 0, .35);
-      color-scheme: dark;
-    }
+    /* ---------- colors: the site's own (../look.css), or the ones picked in the Browser. These are Seek's own names for them ---------- */
+    :root { --panel: var(--surface); --soft: var(--surface-2); --field: var(--surface); --line: var(--border); --hover: rgba(16, 22, 43, .07); --faint: var(--muted); --link: var(--accent); --visited: #6d3fc0; --shadow: 0 5px 0 var(--edge), 0 0 0 1px var(--border); }
+    :root[data-theme="dark"] { --hover: rgba(255, 255, 255, .08); --link: color-mix(in srgb, var(--accent) 72%, #fff); --visited: #b69cf0; }
     * { box-sizing: border-box; }
     html, body { margin: 0; }
-    body { background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+    body { background: var(--bg); color: var(--text); font: 16px/1.5 Rubik, system-ui, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
     a { color: var(--link); text-decoration: none; }
     button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
     svg { display: block; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
     /* ---------- The search box ---------- */
-    .box { position: relative; display: flex; align-items: center; height: 46px; border: 1px solid var(--line); background: var(--field); border-radius: 23px; padding: 0 6px 0 16px; transition: box-shadow .15s, border-color .15s, background .15s; }
-    .box:focus-within { background: var(--panel); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: var(--shadow); }
+    .box { position: relative; display: flex; align-items: center; height: 48px; box-shadow: inset 0 0 0 2px var(--line); background: var(--field); border-radius: 13px; padding: 0 6px 0 16px; transition: box-shadow .12s; }
+    .box:focus-within { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
     .box svg.mag { width: 18px; height: 18px; flex: none; color: var(--faint); }
-    .box input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0 10px; height: 100%; font-size: 16px; }
+    .box input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0 10px; height: 100%; font-size: 17px; }
     .box input::-webkit-search-cancel-button { display: none; }
-    .box .clear { width: 32px; height: 32px; border: 0; background: none; border-radius: 50%; color: var(--faint); display: none; place-items: center; }
+    .box .clear { width: 34px; height: 34px; border: 0; background: none; border-radius: 9px; color: var(--faint); display: none; place-items: center; }
     .box.has-text .clear { display: grid; }
     .box .clear:hover { background: var(--hover); color: var(--text); }
-    .box .go { height: 34px; padding: 0 16px; border: 0; border-radius: 17px; background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; }
-    .sugg { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; z-index: 20; }
-    .sugg button { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; text-align: left; padding: 8px 12px; border-radius: 9px; }
+    .box .go { height: 42px; margin: -3px 2px 0 0; padding: 0 20px; border: 0; border-radius: 11px; background: var(--accent); box-shadow: 0 3px 0 var(--accent-edge); color: var(--on-accent); font-weight: 600; font-size: 16px; transition: transform .08s, box-shadow .08s; }
+    .box .go:active { transform: translateY(3px); box-shadow: none; }
+    .sugg { position: absolute; left: 0; right: 0; top: calc(100% + 8px); background: var(--panel); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; z-index: 20; }
+    .sugg button { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; text-align: left; padding: 10px 12px; border-radius: 9px; }
     .sugg button svg { width: 15px; height: 15px; color: var(--faint); flex: none; }
     .sugg button.on, .sugg button:hover { background: var(--hover); }
 
     /* ---------- Home ---------- */
     .home { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 92vh; padding: 24px 16px 60px; }
-    .brand { display: flex; align-items: center; gap: 12px; font-size: 52px; font-weight: 750; letter-spacing: -.03em; margin: 0 0 26px; }
-    .brand .mark { width: 50px; height: 50px; color: var(--accent); }
-    .home .box { width: min(620px, 100%); height: 52px; border-radius: 26px; }
-    .home .tag { color: var(--muted); font-size: 13.5px; margin: 18px 0 0; text-align: center; max-width: 520px; }
-    .home .kinds { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; justify-content: center; }
-    .home .kinds button { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 14px; font-size: 13.5px; color: var(--muted); }
-    .home .kinds button:hover { color: var(--text); background: var(--soft); }
+    .brand { display: flex; align-items: center; gap: 16px; font-size: 68px; font-weight: 800; letter-spacing: -.045em; line-height: 1; margin: 0 0 28px; }
+    .brand .mark { width: 66px; height: 66px; }
+    .home .box { width: min(660px, 100%); height: 62px; border-radius: 16px; padding: 0 9px 0 18px; }
+    .home .tag { color: var(--muted); font-size: 16px; margin: 26px 0 0; text-align: center; max-width: 58ch; }
+    .home .tag small { display: block; font-size: 14.5px; margin-top: 8px; }
+    .home .kinds { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+    .home .kinds button { border: 0; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--line); border-radius: 12px; padding: 9px 17px; font-size: 16px; font-weight: 600; transition: transform .08s, box-shadow .08s, background .12s; }
+    @media (hover: hover) { .home .kinds button:hover, .btn:not(.primary):hover, .more:hover { background: color-mix(in srgb, var(--key) 92%, var(--accent)); } }
+    .home .kinds button:active, .btn:active, .more:active { transform: translateY(3px); box-shadow: inset 0 0 0 1px var(--line); }
     body.searching .home { display: none; }
 
     /* ---------- Results ---------- */
-    .top { display: none; position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+    .top { display: none; position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 2px solid var(--line); }
     body.searching .top { display: block; }
     .top-row { display: flex; align-items: center; gap: 18px; padding: 14px 24px 10px; max-width: 1180px; }
-    .logo { display: flex; align-items: center; gap: 7px; font-size: 22px; font-weight: 750; letter-spacing: -.03em; color: var(--text); flex: none; }
-    .logo .mark { width: 24px; height: 24px; color: var(--accent); }
+    .logo { display: flex; align-items: center; gap: 10px; font-size: 25px; font-weight: 800; letter-spacing: -.035em; color: var(--text); flex: none; }
+    .logo .mark { width: 34px; height: 34px; }
     .top .box { flex: 1; min-width: 0; max-width: 640px; }
-    .icon-btn { width: 38px; height: 38px; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; color: var(--muted); flex: none; }
+    .icon-btn { width: 40px; height: 40px; border: 0; background: none; border-radius: 10px; display: grid; place-items: center; color: var(--muted); flex: none; }
     .icon-btn:hover { background: var(--hover); color: var(--text); }
     .icon-btn svg { width: 20px; height: 20px; }
-    .tabs { display: flex; gap: 4px; padding: 0 24px 0 calc(24px + 102px); max-width: 1180px; overflow-x: auto; scrollbar-width: none; }
-    .tabs button { border: 0; background: none; padding: 9px 12px 11px; font-size: 14px; color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-    .tabs button svg { width: 16px; height: 16px; }
+    .tabs { display: flex; gap: 4px; padding: 0 24px 0 calc(24px + 108px); max-width: 1180px; overflow-x: auto; scrollbar-width: none; }
+    .tabs button { border: 0; background: none; padding: 9px 12px 10px; font-size: 16px; font-weight: 500; color: var(--muted); border-bottom: 4px solid transparent; margin-bottom: -2px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+    .tabs button svg { width: 18px; height: 18px; }
     .tabs button:hover { color: var(--text); }
     .tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-    main.res { display: none; padding: 14px 24px 60px calc(24px + 120px); max-width: 1180px; }
+    main.res { display: none; padding: 16px 24px 60px calc(24px + 124px); max-width: 1180px; }
     body.searching main.res { display: block; }
-    .status { color: var(--faint); font-size: 13px; margin: 2px 0 16px; min-height: 20px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+    .status { color: var(--faint); font-size: 14.5px; margin: 2px 0 18px; min-height: 22px; display: flex; flex-wrap: wrap; gap: 4px 13px; align-items: center; }
     .status .src { display: inline-flex; align-items: center; gap: 4px; }
-    .status .src i { width: 7px; height: 7px; border-radius: 50%; background: var(--good); display: inline-block; }
+    .status .src i { width: 9px; height: 9px; border-radius: 3px; background: var(--good); display: inline-block; }
     .status .src.no i { background: var(--bad); }
     .cols { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 340px); gap: 40px; align-items: start; }
     .cols.wide { grid-template-columns: minmax(0, 1fr); }
     .list { min-width: 0; }
-    .r { margin: 0 0 26px; }
+    .r { margin: 0 0 28px; }
     .r .site { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; min-width: 0; }
-    .fav { width: 26px; height: 26px; border-radius: 50%; background: var(--soft); border: 1px solid var(--line); display: grid; place-items: center; flex: none; overflow: hidden; font-size: 12px; font-weight: 700; color: #fff; }
-    .fav img { width: 16px; height: 16px; }
+    .fav { width: 30px; height: 30px; border-radius: 8px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; flex: none; overflow: hidden; font-size: 15px; font-weight: 700; color: #fff; }
+    .fav img { width: 18px; height: 18px; }
     .site .name { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-    .site .name b { font-weight: 500; font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .site .name small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .r h3 { margin: 0; font-size: 19px; font-weight: 450; line-height: 1.3; }
+    .site .name b { font-weight: 500; font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .site .name small { color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .r h3 { margin: 0; font-size: 21px; font-weight: 500; letter-spacing: -.01em; line-height: 1.3; }
     .r h3 a:hover { text-decoration: underline; }
     .r h3 a:visited { color: var(--visited); }
-    .r p { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; }
-    .r .by { margin-top: 5px; font-size: 12px; color: var(--faint); }
-    .more { display: block; margin: 8px 0 0; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 10px 22px; font-weight: 600; color: var(--text); }
-    .more:hover { background: var(--soft); }
+    .r p { margin: 5px 0 0; color: var(--muted); font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+    .r .by { margin-top: 5px; font-size: 13.5px; color: var(--faint); }
+    .more { display: block; margin: 8px 0 4px; border: 0; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--line); border-radius: 12px; padding: 12px 22px; font-weight: 600; color: var(--text); transition: transform .08s, box-shadow .08s, background .12s; }
     .more[hidden] { display: none; }
-    .card { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 18px 20px; margin-bottom: 22px; }
-    .card h2 { margin: 0 0 2px; font-size: 22px; font-weight: 600; }
-    .card .sub { color: var(--muted); font-size: 13.5px; margin-bottom: 10px; }
-    .card p { margin: 8px 0 0; font-size: 14.5px; line-height: 1.6; }
+    .card { border-radius: var(--radius); background: var(--panel); box-shadow: 0 4px 0 var(--edge); padding: 19px 21px; margin-bottom: 24px; }
+    .card h2 { margin: 0 0 2px; font-size: 25px; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
+    .card .sub { color: var(--muted); font-size: 15px; margin-bottom: 10px; }
+    .card p { margin: 8px 0 0; font-size: 16px; line-height: 1.6; }
     .card .wimg { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; margin-bottom: 12px; background: var(--soft); }
-    .card .src-link { display: inline-block; margin-top: 10px; font-size: 13.5px; }
-    .calc .expr { color: var(--muted); font-size: 15px; }
-    .calc .val { font-size: 34px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+    .card .src-link { display: inline-block; margin-top: 11px; font-size: 15px; }
+    .calc .expr { color: var(--muted); font-size: 16px; }
+    .calc .val { font-size: 42px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; overflow-wrap: anywhere; }
     .def .part { font-style: italic; color: var(--muted); margin-top: 10px; }
     .def ol { margin: 4px 0 0; padding-left: 20px; }
     .def li { margin: 3px 0; }
-    .msg { border: 1px solid var(--line); border-radius: 14px; padding: 22px; background: var(--soft); }
-    .msg h2 { margin: 0 0 6px; font-size: 18px; }
+    .msg { border-radius: var(--radius); padding: 22px; background: var(--panel); box-shadow: 0 4px 0 var(--edge); }
+    .msg h2 { margin: 0 0 6px; font-size: 23px; font-weight: 700; letter-spacing: -.01em; }
     .msg p { margin: 0 0 12px; color: var(--muted); }
-    .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 8px 16px; font-weight: 600; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .elsewhere { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 22px 0 0; max-width: 640px; color: var(--muted); font-size: 14px; }
+    .btn { border: 0; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--line); border-radius: 12px; padding: 10px 17px; font-weight: 600; transition: transform .08s, box-shadow .08s, background .12s; }
+    .btn.primary { background: var(--accent); box-shadow: 0 3px 0 var(--accent-edge); color: var(--on-accent); }
+    .elsewhere { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 24px 0 0; max-width: 640px; color: var(--muted); font-size: 16px; }
     .elsewhere span { margin-right: 4px; }
     .elsewhere b { color: var(--text); font-weight: 600; }
-    .elsewhere .btn { font-size: 13.5px; padding: 6px 14px; color: var(--text); }
-    .elsewhere .btn:hover { background: var(--soft); }
+    .elsewhere .btn { font-size: 15px; padding: 8px 14px; color: var(--text); }
     .msg.note { padding: 14px 18px; margin-bottom: 22px; }
     .msg.note p { margin: 0 0 8px; color: var(--text); }
-    .msg .why { font-size: 12.5px; color: var(--faint); overflow-wrap: anywhere; }
-    .skeleton .bar { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--soft), var(--line), var(--soft)); background-size: 200% 100%; animation: shimmer 1.2s infinite; margin: 8px 0; }
+    .msg .why { font-size: 14px; color: var(--faint); overflow-wrap: anywhere; }
+    .skeleton .bar { height: 14px; border-radius: 5px; background: linear-gradient(90deg, var(--soft), var(--line), var(--soft)); background-size: 200% 100%; animation: shimmer 1.2s infinite; margin: 8px 0; }
     @keyframes shimmer { to { background-position: -200% 0; } }
     /* images */
     .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-    .imgs a { display: block; color: inherit; border-radius: 12px; overflow: hidden; background: var(--soft); border: 1px solid var(--line); }
+    .imgs a { display: block; color: inherit; border-radius: 13px; overflow: hidden; background: var(--panel); box-shadow: 0 3px 0 var(--edge); }
     .imgs img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--soft); }
-    .imgs span { display: block; padding: 6px 9px 8px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .imgs span { display: block; padding: 7px 10px 9px; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .imgs a:hover span { color: var(--text); }
     /* videos */
     .vid { display: flex; gap: 16px; margin-bottom: 20px; color: inherit; }
     .vid .th { position: relative; width: 246px; flex: none; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--soft); }
     .vid .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .vid .len { position: absolute; right: 6px; bottom: 6px; background: rgba(0, 0, 0, .8); color: #fff; font-size: 12px; font-weight: 600; padding: 1px 5px; border-radius: 4px; }
-    .vid b { display: block; font-size: 16.5px; font-weight: 500; line-height: 1.35; color: var(--text); }
+    .vid .len { position: absolute; right: 6px; bottom: 6px; background: rgba(0, 0, 0, .8); color: #fff; font-size: 13px; font-weight: 600; padding: 1px 6px; border-radius: 5px; }
+    .vid b { display: block; font-size: 18px; font-weight: 500; line-height: 1.35; color: var(--text); }
     .vid:hover b { color: var(--link); }
-    .vid small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .vid small { display: block; color: var(--muted); font-size: 14.5px; margin-top: 4px; }
     /* news */
     .news { display: block; margin-bottom: 22px; color: inherit; }
-    .news small { color: var(--muted); font-size: 12.5px; }
-    .news b { display: block; font-size: 17.5px; font-weight: 500; line-height: 1.35; color: var(--link); margin: 2px 0; }
+    .news small { color: var(--muted); font-size: 14px; }
+    .news b { display: block; font-size: 19px; font-weight: 500; line-height: 1.35; color: var(--link); margin: 2px 0; }
     .news:hover b { text-decoration: underline; }
-    .news p { margin: 0; color: var(--muted); font-size: 14px; }
+    .news p { margin: 0; color: var(--muted); font-size: 15.5px; }
 
     /* ---------- Settings ---------- */
-    .settings { position: fixed; right: 16px; top: 64px; width: min(330px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 18px; z-index: 30; }
+    .settings { position: fixed; right: 16px; top: 64px; width: min(370px, calc(100vw - 32px)); max-height: calc(100dvh - 80px); overflow-y: auto; background: var(--panel); border-radius: 15px; box-shadow: var(--shadow); padding: 16px 18px; z-index: 30; }
     .settings[hidden] { display: none; }
-    .settings h3 { margin: 0 0 12px; font-size: 15px; }
-    .settings label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 5px; }
-    .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-    .seg button { flex: 1; border: 0; background: none; padding: 7px 6px; font-size: 13px; color: var(--muted); }
-    .seg button + button { border-left: 1px solid var(--line); }
-    .seg button.on { background: var(--soft); color: var(--text); font-weight: 600; }
-    .settings p { font-size: 12.5px; color: var(--faint); margin: 12px 0 0; line-height: 1.45; }
-    .back { position: absolute; top: 16px; left: 16px; padding: 6px 4px; font-size: 14px; color: var(--muted); } .back:hover { color: var(--text); } .back[hidden], body.searching .back { display: none; }
+    .settings h3 { margin: 0 0 12px; font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
+    .settings label { display: block; font-size: 15px; font-weight: 600; margin: 14px 0 7px; }
+    .seg { display: flex; gap: 3px; padding: 4px; border-radius: 12px; background: var(--soft); }
+    .seg button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 7px 6px; font-size: 15px; font-weight: 500; color: var(--text); }
+    .seg button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 0 var(--accent-edge); }
+    .settings p { font-size: 14px; color: var(--faint); margin: 12px 0 0; line-height: 1.45; }
+    .back { position: absolute; top: 16px; left: 16px; padding: 6px 4px; font-size: 16px; font-weight: 500; color: var(--muted); } .back:hover { color: var(--text); } .back[hidden], body.searching .back { display: none; }
     .home-set { position: fixed; top: 14px; right: 16px; }
     body.searching .home-set { display: none; }
 
@@ -169,13 +160,14 @@
     }
     @media (max-width: 560px) {
       .logo span { display: none; }
-      .top .box { height: 42px; }
+      .top .box { height: 46px; }
       .box .go { display: none; }
-      .brand { font-size: 42px; }
-      .brand .mark { width: 40px; height: 40px; }
-      .r h3 { font-size: 17.5px; }
+      .brand { font-size: 56px; }
+      .brand .mark { width: 56px; height: 56px; }
+      .home .box { height: 56px; padding: 0 8px 0 16px; }
+      .r h3 { font-size: 19px; }
       .vid .th { width: 150px; }
-      .vid b { font-size: 15px; }
+      .vid b { font-size: 16px; }
       .imgs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (prefers-reduced-motion: reduce) { .skeleton .bar { animation: none; } }
@@ -185,7 +177,7 @@
   <!-- Home -->
   <a class="back" id="back" href="../">← Back to Mikaeel's site</a>
   <section class="home" id="home" role="main">
-    <h1 class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="13.5" cy="13.5" r="8.5" fill="none" stroke="currentColor" stroke-width="3.6"/><path d="M20 20l7.5 7.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>Seek</h1>
+    <h1 class="brand"><img class="mark" src="../icons/search.svg" alt="">Seek</h1>
     <form class="box" id="home-form" role="search" autocomplete="off">
       <svg class="mag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input id="home-q" type="search" name="q" enterkeyhint="search" placeholder="Search the web" aria-label="Search the web" autofocus>
@@ -195,14 +187,14 @@
     <div class="kinds" id="home-kinds">
       <button type="button" data-kind="images">Images</button><button type="button" data-kind="videos">Videos</button><button type="button" data-kind="news">News</button>
     </div>
-    <p class="tag">Mikaeel's own search engine. It asks DuckDuckGo, Bing and Mojeek at the same time through an encrypted proxy and ranks what they find in one list.<br><small>The proxy servers are free ones run by other people, and suggestions use them while you type. Don't search for anything private.</small></p>
+    <p class="tag">Mikaeel's own search engine. It asks DuckDuckGo, Bing and Mojeek at the same time through an encrypted proxy and ranks what they find in one list.<small>The proxy servers are free ones run by other people, and suggestions use them while you type. Don't search for anything private.</small></p>
   </section>
   <button class="icon-btn home-set" id="home-set" type="button" aria-label="Search settings" title="Search settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
 
   <!-- Results -->
   <header class="top" id="top">
     <div class="top-row">
-      <a class="logo" href="./" id="logo"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="13.5" cy="13.5" r="8.5" fill="none" stroke="currentColor" stroke-width="3.6"/><path d="M20 20l7.5 7.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg><span>Seek</span></a>
+      <a class="logo" href="./" id="logo"><img class="mark" src="../icons/search.svg" alt=""><span>Seek</span></a>
       <form class="box" id="form" role="search" autocomplete="off">
         <input id="q" type="search" name="q" enterkeyhint="search" aria-label="Search the web">
         <button type="button" class="clear" aria-label="Clear"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M17 7 7 17M7 7l10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>

@@ -5,45 +5,50 @@
   const ROOT = new URL('./', document.currentScript.src).href;   // the site's home folder, wherever this page is
 
   // ✏️ EDIT: every page you can jump to: [emoji, name, address, search words, kind ('app' or 'game'; 'home' = not an app), icon color, a line about it]
+  // Its icon is icons/NAME.svg and its picture is previews/NAME.webp, where NAME is the last part of the address.
   const PAGES = [
-    ['🏠', 'Home', '', 'start main about projects', 'home', '#5b5bd6', 'Back to the start'],
-    ['🎵', 'Music Player', 'music-player/', 'songs audio play skins stickers', 'app', '#e0457b', 'Your songs, with skins, visualizers and stickers'],
-    ['📊', 'Dashboard', 'dashboard/', 'clock weather todo notes timer countdown', 'app', '#3b82f6', 'Clock, weather, to-dos, notes and a focus timer'],
-    ['📚', 'Study Buddy', 'study/', 'study learn flashcards quiz notes homework revise revision school test exam math maths history science geography practice research wikipedia', 'app', '#c026d3', 'Type any topic: notes, flashcards, a quiz and more'],
-    ['🌐', 'Browser', 'browser/', 'web browser internet proxy surf tabs bookmarks history search websites sites', 'app', '#0284c7', 'Browse the web through a proxy, with tabs and bookmarks'],
-    ['🔎', 'Seek', 'search/', 'search engine find look up web results images pictures videos news google duckduckgo bing define calculator', 'app', '#2563eb', 'Mikaeel\'s own search engine: web, images, videos and news'],
-    ['☢️', 'Nuke Sim', 'nuke-sim/', 'nuclear war simulation missile icbm nuke bomb blast map world fallout nukemap simulator', 'app', '#b91c1c', 'A nuclear war simulation on a world map'],
-    ['🛰️', 'World Watch', 'world-watch/', 'map news war conflicts earthquakes space live tv', 'app', '#0e9f9e', 'A live world map: news, earthquakes, storms, the space station'],
-    ['🛡️', 'Tank Armor Sim', 'armor-sim/', 'tank shell armor penetration ricochet heat sim sandbox physics particles vehicle builder destruction turret rocket missile rpg motor tail fins projectile maker make your own shell custom aim-9 sidewinder amraam air-to-air fighter jet challenges volley burst formulas ballistic limit plutonium dart cannonball musket pykrete tiger panther maus t-34 sherman kv-1 churchill pershing leopard abrams t-90 bmp merkava armata t-14 bob semple', 'app', '#64748b', 'Fire shells at armor and at tanks made of particles'],
-    ['🎮', 'Games Arcade', 'games/', 'all games play', 'app', '#8b5cf6', 'All the games in one place'],
-    ['🏅', 'Trophies', 'games/trophies/', 'achievements goals streak stats scores best progress', 'app', '#d4a017', 'Your trophies, daily goals and best scores'],
-    ['🧩', 'Block Pop', 'games/block-pop/', 'puzzle blocks', 'game', '#06b6d4', 'Fit the blocks, clear the lines'],
-    ['🪐', 'Merge Drop', 'games/merge-drop/', 'planets merge puzzle', 'game', '#6366f1', 'Drop and merge the planets'],
-    ['🔤', 'Word Hunt', 'games/word-hunt/', 'word daily guess', 'game', '#65a30d', 'Guess the word of the day'],
-    ['🌙', 'Night Swarm', 'games/night-swarm/', 'survive action', 'game', '#4338ca', 'Survive the swarm for as long as you can'],
-    ['🎈', 'Sky Hop', 'games/sky-hop/', 'tap fly arcade', 'game', '#0ea5e9', 'Tap to fly through the gaps'],
-    ['🐍', 'Snake', 'games/snake/', 'classic arcade', 'game', '#16a34a', 'The classic: eat and grow'],
-    ['🔢', '2048', 'games/2048/', 'tiles numbers puzzle', 'game', '#ca8a04', 'Slide the tiles to make 2048'],
-    ['⚡', 'Reaction Lab', 'games/reaction-lab/', 'reaction time aim memory', 'game', '#ea580c', 'Test your reactions, aim and memory'],
-    ['♟️', 'Chess', 'games/chess/', 'board strategy analysis puzzle puzzles checkmate mate pgn fen', 'game', '#78716c', 'Play the computer or a friend'],
-    ['⚔️', 'Modified Chess', 'games/modified-chess/', 'chess vs tanks aircraft planes helicopter drones bomber kaiju monster boss artillery howitzer sniper mortar night raid special forces dark engineers mines minefield trenches barbed wire flamethrower ww1 drones swarm jammer electronic warfare paratroopers airborne parachute mountains alpine avalanche snow rocks gas hazmat cbrn chemical navy ships battleship submarine carrier beach landing marines air defense missiles radar helicopters guerrillas jungle tunnels ambush spies double agents swarm bugs aliens infection robots ai core laser ufo saucer tripod castling castle en passant promotion check war army battle strategy shoot military modes', 'game', '#6e2229', 'Chess in 19 battle modes: tanks, aircraft, a Kaiju, the navy, spies, robots, aliens and more'],
-    ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#d97706', 'How fast can you type?'],
-    ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#dc2626', 'Rank anything from S to F'],
-    ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#22a35a', 'Can\'t decide? Let the wheel pick'],
-    ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5b5bd6', 'What\'s saved here: back it up or delete it'],
+    ['🏠', 'Home', '', 'start main about projects', 'home', '#1557ff', 'Back to the start'],
+    ['🎵', 'Music Player', 'music-player/', 'songs audio play skins stickers', 'app', '#f2356f', 'Your songs, with skins, visualizers and stickers'],
+    ['📊', 'Dashboard', 'dashboard/', 'clock weather todo notes timer countdown', 'app', '#1557ff', 'Clock, weather, to-dos, notes and a focus timer'],
+    ['📚', 'Study Buddy', 'study/', 'study learn flashcards quiz notes homework revise revision school test exam math maths history science geography practice research wikipedia', 'app', '#0f9f94', 'Type any topic: notes, flashcards, a quiz and more'],
+    ['🌐', 'Browser', 'browser/', 'web browser internet proxy surf tabs bookmarks history search websites sites', 'app', '#16a7c9', 'Browse the web through a proxy, with tabs and bookmarks'],
+    ['🔎', 'Seek', 'search/', 'search engine find look up web results images pictures videos news google duckduckgo bing define calculator', 'app', '#1577f2', 'Mikaeel\'s own search engine: web, images, videos and news'],
+    ['☢️', 'Nuke Sim', 'nuke-sim/', 'nuclear war simulation missile icbm nuke bomb blast map world fallout nukemap simulator', 'app', '#2b2f3d', 'A nuclear war simulation on a world map'],
+    ['🛰️', 'World Watch', 'world-watch/', 'map news war conflicts earthquakes space live tv', 'app', '#0b6f78', 'A live world map: news, earthquakes, storms, the space station'],
+    ['🛡️', 'Tank Armor Sim', 'armor-sim/', 'tank shell armor penetration ricochet heat sim sandbox physics particles vehicle builder destruction turret rocket missile rpg motor tail fins projectile maker make your own shell custom aim-9 sidewinder amraam air-to-air fighter jet challenges volley burst formulas ballistic limit plutonium dart cannonball musket pykrete tiger panther maus t-34 sherman kv-1 churchill pershing leopard abrams t-90 bmp merkava armata t-14 bob semple', 'app', '#5a6682', 'Fire shells at armor and at tanks made of particles'],
+    ['🎮', 'Games Arcade', 'games/', 'all games play', 'app', '#ff3d5e', 'All the games in one place'],
+    ['🏅', 'Trophies', 'games/trophies/', 'achievements goals streak stats scores best progress', 'app', '#2a3568', 'Your trophies, daily goals and best scores'],
+    ['🧩', 'Block Pop', 'games/block-pop/', 'puzzle blocks', 'game', '#2a3568', 'Fit the blocks, clear the lines'],
+    ['🪐', 'Merge Drop', 'games/merge-drop/', 'planets merge puzzle', 'game', '#3a37b8', 'Drop and merge the planets'],
+    ['🔤', 'Word Hunt', 'games/word-hunt/', 'word daily guess', 'game', '#0f8f6b', 'Guess the word of the day'],
+    ['🌙', 'Night Swarm', 'games/night-swarm/', 'survive action', 'game', '#232a6e', 'Survive the swarm for as long as you can'],
+    ['🎈', 'Sky Hop', 'games/sky-hop/', 'tap fly arcade', 'game', '#58bdf8', 'Tap to fly through the gaps'],
+    ['🐍', 'Snake', 'games/snake/', 'classic arcade', 'game', '#17794a', 'The classic: eat and grow'],
+    ['🔢', '2048', 'games/2048/', 'tiles numbers puzzle', 'game', '#f0a500', 'Slide the tiles to make 2048'],
+    ['⚡', 'Reaction Lab', 'games/reaction-lab/', 'reaction time aim memory', 'game', '#ff6a1a', 'Test your reactions, aim and memory'],
+    ['♟️', 'Chess', 'games/chess/', 'board strategy analysis puzzle puzzles checkmate mate pgn fen', 'game', '#1f9d5f', 'Play the computer or a friend'],
+    ['⚔️', 'Modified Chess', 'games/modified-chess/', 'chess vs tanks aircraft planes helicopter drones bomber kaiju monster boss artillery howitzer sniper mortar night raid special forces dark engineers mines minefield trenches barbed wire flamethrower ww1 drones swarm jammer electronic warfare paratroopers airborne parachute mountains alpine avalanche snow rocks gas hazmat cbrn chemical navy ships battleship submarine carrier beach landing marines air defense missiles radar helicopters guerrillas jungle tunnels ambush spies double agents swarm bugs aliens infection robots ai core laser ufo saucer tripod castling castle en passant promotion check war army battle strategy shoot military modes', 'game', '#9a2743', 'Chess in 19 battle modes: tanks, aircraft, a Kaiju, the navy, spies, robots, aliens and more'],
+    ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
+    ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
+    ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
+    ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
+
+  const slug = address => address.replace(/\/$/, '').split('/').pop() || 'home';
+  const icon = address => `${ROOT}icons/${slug(address)}.svg`;
 
   // ---------- Settings (changed on the home screen: ⚙️ Customize) ----------
   const DEFAULTS = {
     view: 'auto',            // home page: 'auto' (the app home screen when installed), 'app' or 'site'
-    accent: '',              // your own accent color ('' = the usual purple)
-    wall: 'aurora', dim: 35, // home screen background: 'aurora', 'gradient', 'dots', 'plain' or 'photo' (dim: how much darker your photo is made, %)
+    accent: '',              // your own accent color ('' = the usual blue)
+    wall: 'blocks', dim: 35, // home screen background: 'blocks', 'aurora', 'gradient', 'dots', 'plain' or 'photo' (dim: how much darker your photo is made, %)
     font: 'grotesk', text: 100,
     icon: 'm', shape: 'rounded', labels: true, layout: 'grid', group: true,
     name: '', clock: true, greeting: true, search: true, cont: true, recent: true, dock: true, hour: 'auto', seconds: false,
     start: '',               // the app that opens when you launch the installed app ('' = the home screen)
     homeBtn: 'auto', corner: 'bl',   // the 🏠 button on other pages: 'auto' (only in the app), 'always' or 'never', and which corner
     calm: false,             // turn off animations on every page
+    buzz: true,              // short vibrations in games, on phones
     xmas: 'auto',            // the Christmas theme: 'auto' (on in December), 'on' or 'off'
   };
   function settings() {
@@ -59,6 +64,9 @@
 
   const here = () => { const p = location.href.split(/[?#]/)[0].replace(/index\.html$/, ''); return PAGES.find(x => ROOT + x[2] === p); };
 
+  // Pages can be loaded ahead of time (see "Instant pages" below). Things that should only happen once you're really there wait for that
+  const whenShown = run => { if (document.prerendering) document.addEventListener('prerenderingchange', run, { once: true }); else run(); };
+
   // ---------- Offline support (only on the real website, not when opened as a file) ----------
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     addEventListener('load', () => navigator.serviceWorker.register(ROOT + 'sw.js').catch(() => {}));
@@ -66,7 +74,7 @@
 
   // ---------- Recently opened (for the home screen) ----------
   function recent() { try { const r = JSON.parse(localStorage.getItem('site-recent')); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
-  (function remember() {
+  whenShown(function remember() {
     const p = here(); if (!p || !p[2]) return;
     const list = [{ p: p[2], t: Date.now() }, ...recent().filter(r => r && r.p !== p[2])].slice(0, 12);
     try { localStorage.setItem('site-recent', JSON.stringify(list)); } catch (e) {}
@@ -74,32 +82,74 @@
       let v = JSON.parse(localStorage.getItem('site-visited')); if (!Array.isArray(v)) v = [];
       if (!v.includes(p[2])) localStorage.setItem('site-visited', JSON.stringify([...v, p[2]]));
     } catch (e) { try { localStorage.setItem('site-visited', JSON.stringify([p[2]])); } catch (er) {} }
+  });
+
+  // ---------- Favorites: the hearts on the home page, on Games and at the top of every page ----------
+  function favorites() { try { const l = JSON.parse(localStorage.getItem('site-favorites')); return Array.isArray(l) ? [...new Set(l)].filter(a => PAGES.some(p => p[2] && p[2] === a)) : []; } catch (e) { return []; } }
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500C5.600 15.900 3 12.500 3 9.100 3 6.300 5.100 4.300 7.600 4.300c1.800 0 3.500 1 4.400 2.700.9-1.700 2.600-2.700 4.400-2.700C18.900 4.300 21 6.300 21 9.100c0 3.400-2.600 6.800-9 11.400Z"/></svg>';
+  function hearts(box = document) {   // draws every heart: data-heart="address of the page", or empty for the page you're on
+    const mine = favorites();
+    box.querySelectorAll('[data-heart]').forEach(b => {
+      const p = b.dataset.heart ? PAGES.find(x => x[2] === b.dataset.heart) : here(); if (!p || !p[2]) { b.hidden = true; return; }
+      const on = mine.includes(p[2]); b.type = 'button';
+      if (!b.firstChild) b.innerHTML = HEART;
+      b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${p[1]}: favorite`); b.title = on ? 'Take it out of your favorites' : 'Keep it in your favorites';
+    });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-heart]'), p = b && (b.dataset.heart ? PAGES.find(x => x[2] === b.dataset.heart) : here()); if (!p) return;
+    e.preventDefault();
+    const mine = favorites(), on = !mine.includes(p[2]), first = on && !mine.length;
+    try { localStorage.setItem('site-favorites', JSON.stringify(on ? [...mine, p[2]] : mine.filter(a => a !== p[2]))); } catch (er) {}
+    hearts(); dispatchEvent(new Event('favorites'));
+    if (first) toast(`♥ ${p[1]} is a favorite now. You'll find it at the top of the home page.`, 4200); else toast(on ? `♥ ${p[1]} is a favorite` : `${p[1]} isn't a favorite anymore`, 1800);
+  });
+  addEventListener('storage', e => { if (e.key === 'site-favorites') { hearts(); dispatchEvent(new Event('favorites')); } });
+  addEventListener('pageshow', e => { if (e.persisted) hearts(); });
+
+  // A door: a page's picture, icon, name and heart (the home page has them written out; Games and "Play next" make them here)
+  const door = (p, o = {}) => `<div class="door${o.cls ? ' ' + o.cls : ''}"><div class="pic"><img src="${ROOT}previews/${slug(p[2])}.webp" width="640" height="400" alt=""${o.now ? '' : ' loading="lazy"'}></div>${o.flag ? `<span class="flag">${o.flag}</span>` : ''}
+    <div class="cap"><img src="${icon(p[2])}" width="34" height="34" alt=""><div class="name"><a href="${ROOT + p[2]}"><b>${p[1]}</b></a>${o.short ? '' : `<small>${o.text || p[6]}</small>`}</div><button class="heart" data-heart="${p[2]}"></button></div></div>`;
+
+  // ---------- Instant pages: a page starts loading while you point at its link (Chrome, Edge) ----------
+  // Pages that ask other websites for something (weather, news, maps, searches) only load once you really open them.
+  (function instant() {
+    if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) || location.protocol === 'file:') return;
+    const path = new URL(ROOT).pathname, not = ['browser/*', 'search/*', 'world-watch/*', 'nuke-sim/*', 'dashboard/*', 'study/*', 'armor-sim/*'].map(a => ({ not: { href_matches: path + a } }));
+    const s = document.createElement('script'); s.type = 'speculationrules';
+    s.textContent = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: path + '*' }, { not: { href_matches: path + '*\\?*' } }, ...not] }, eagerness: 'moderate' }] });
+    document.head.appendChild(s);
   })();
+  // The icon you pressed glides to the title of the page it opens
+  let pressedIcon = null;
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); pressedIcon = a ? (a.closest('.door, .fav, .a-tile, .cont') || a).querySelector('img[src*="icons/"]') : null; }, true);
+  addEventListener('pageswap', e => { if (!e.viewTransition || !pressedIcon) return; document.querySelectorAll('.h-ico').forEach(i => { i.style.viewTransitionName = 'none'; }); pressedIcon.style.viewTransitionName = 'page-icon'; });
+  addEventListener('pageshow', e => { if (e.persisted) { if (pressedIcon) pressedIcon.style.viewTransitionName = ''; document.querySelectorAll('.h-ico').forEach(i => { i.style.viewTransitionName = ''; }); } });
 
   // ---------- The app shell ----------
   const css = document.createElement('style');
   css.textContent = `
-    .site-home { position: fixed; z-index: 99990; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; line-height: 1;
-      text-decoration: none; background: rgba(18,22,34,.6); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 6px 18px rgba(0,0,0,.3);
-      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: .8; transition: opacity .15s, transform .15s; -webkit-tap-highlight-color: transparent;
+    .site-home { position: fixed; z-index: 99990; width: 46px; height: 46px; display: block; opacity: .85; transition: opacity .15s, transform .15s; -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35));
       -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-    .site-home:hover, .site-home:focus-visible { opacity: 1; transform: scale(1.06); text-decoration: none; }
-    .site-home:focus-visible { outline: 2px solid var(--site-accent, #8b8bf5); outline-offset: 2px; }
+    .site-home img { display: block; width: 100%; height: 100%; pointer-events: none; }
+    .site-home:hover, .site-home:focus-visible { opacity: 1; transform: translateY(-2px); }
+    .site-home:active { transform: translateY(2px); }
+    .site-home:focus-visible { outline: 3px solid var(--site-accent, #6a97ff); outline-offset: 2px; border-radius: 12px; }
     .site-home.tl, .site-home.tr { top: calc(10px + env(safe-area-inset-top, 0px)); }
     .site-home.bl, .site-home.br { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
     .site-home.tl, .site-home.bl { left: calc(10px + env(safe-area-inset-left, 0px)); }
     .site-home.tr, .site-home.br { right: calc(10px + env(safe-area-inset-right, 0px)); }
     .site-toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); z-index: 99995; max-width: calc(100% - 32px);
-      background: #151a26; color: #eef1f7; border: 1px solid #2c3550; border-radius: 999px; padding: 9px 16px; font: 14px/1.35 system-ui, sans-serif;
-      box-shadow: 0 10px 30px rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+      background: #10162b; color: #eef1fa; border-radius: 12px; padding: 12px 18px; font: 500 15px/1.35 "Site Icons", Rubik, system-ui, sans-serif;
+      box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 10px 30px rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
     .site-toast.show { opacity: 1; transform: translate(-50%, 0); }
-    .site-toast.has-btn.show { pointer-events: auto; } .site-toast.has-btn { display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 18px; width: max-content; }
-    .site-toast button { border: 0; border-radius: 999px; padding: 7px 14px; background: #eef1f7; color: #151a26; font: 600 14px/1.3 system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
-    .site-toast button:hover { background: #fff; } .site-toast button:focus-visible { outline: 2px solid #8b8bf5; outline-offset: 2px; }`;
+    .site-toast.has-btn.show { pointer-events: auto; } .site-toast.has-btn { display: flex; align-items: center; gap: 14px; padding: 9px 9px 12px 18px; width: max-content; }
+    .site-toast button { border: 0; border-radius: 9px; padding: 8px 14px; background: #fff; color: #10162b; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 0 #8f9ab5; }
+    .site-toast button:active { transform: translateY(3px); box-shadow: none; } .site-toast button:focus-visible { outline: 3px solid #6a97ff; outline-offset: 2px; }`;
   document.head.appendChild(css);
   function applyCalm(on) {   // calm mode: no animations or smooth scrolling on any page
     let st = document.getElementById('site-calm');
-    if (on && !st) { st = document.createElement('style'); st.id = 'site-calm'; st.textContent = '*, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }'; document.head.appendChild(st); }
+    if (on && !st) { st = document.createElement('style'); st.id = 'site-calm'; st.textContent = '*, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }'; document.head.appendChild(st); }
     if (!on && st) st.remove();
   }
   // The Christmas theme (xmas.js and xmas.css, only loaded while it's on). Pages about war stay as they are, and so does the Browser.
@@ -140,7 +190,7 @@
     const show = here() !== PAGES[0] && (s.homeBtn === 'always' || (s.homeBtn === 'auto' && inApp()));
     if (!show) { if (homeEl) { homeEl.remove(); homeEl = null; } return; }
     if (!homeEl) {
-      homeEl = document.createElement('a'); homeEl.href = ROOT; homeEl.textContent = '🏠'; homeEl.title = 'Home (hold it to jump anywhere)'; homeEl.setAttribute('aria-label', 'Home');
+      homeEl = document.createElement('a'); homeEl.href = ROOT; homeEl.innerHTML = `<img src="${icon('')}" alt="">`; homeEl.title = 'Home (hold it to jump anywhere)'; homeEl.setAttribute('aria-label', 'Home');
       let hold = 0, held = false;
       homeEl.addEventListener('pointerdown', () => { held = false; hold = setTimeout(() => { held = true; open(); }, 550); });
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => homeEl.addEventListener(t, () => clearTimeout(hold)));
@@ -154,7 +204,7 @@
   (function shell() {
     const s = settings();
     applyCalm(s.calm);
-    const go = () => { homeButton(s); christmas(s); };
+    const go = () => { homeButton(s); whenShown(() => christmas(s)); };
     if (document.body) go(); else addEventListener('DOMContentLoaded', go);
     if (inApp()) {
       addEventListener('offline', () => toast('📴 You\'re offline. Saved pages and games still work.'));
@@ -198,8 +248,8 @@
   const SMALL = new Set('a an the for my me to of and or in on i want need some with how do does is it please go open find play'.split(' '));
   function find(text) {
     const q = text.trim().toLowerCase(), cur = here();
-    const page = p => ({ e: p[0], label: p[1], note: p === cur ? 'you are here' : p[4] === 'game' ? 'game' : '', href: ROOT + p[2] });
-    if (!q) return PAGES.map(page);
+    const mine = favorites(), page = p => ({ img: icon(p[2]), label: p[1], note: p === cur ? 'you are here' : (mine.includes(p[2]) ? '♥ ' : '') + (p[4] === 'game' ? 'game' : ''), href: ROOT + p[2] });
+    if (!q) return [...PAGES.filter(p => mine.includes(p[2])), ...PAGES.filter(p => !mine.includes(p[2]))].map(page);   // (favorites first)
     const out = [], total = sum(q);
     if (total !== null) out.push({ e: '🧮', label: total.toLocaleString('en', { maximumFractionDigits: 10 }), note: 'copy the answer', run: () => { const t = String(total); navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast('Copied ' + t), () => toast(t)) : toast(t); close(); } });
     const all = q.split(/[^\p{L}\p{N}+#]+/u).filter(Boolean), words = all.filter(w => !SMALL.has(w)); if (!words.length) words.push(...all);
@@ -213,28 +263,28 @@
     out.push(...hits.map(x => x[1]));
     if (q.length > 1 && total === null) {
       const t = text.trim();
-      out.push({ e: '📚', label: `Study “${t}”`, note: 'notes, flashcards, quiz', href: `${ROOT}study/?topic=${encodeURIComponent(t)}` }, { e: '🔎', label: `Search the web for “${t}”`, note: 'Seek', href: `${ROOT}search/?q=${encodeURIComponent(t)}` });
+      out.push({ img: icon('study/'), label: `Study “${t}”`, note: 'notes, flashcards, quiz', href: `${ROOT}study/?topic=${encodeURIComponent(t)}` }, { img: icon('search/'), label: `Search the web for “${t}”`, note: 'Seek', href: `${ROOT}search/?q=${encodeURIComponent(t)}` });
     }
     return out;
   }
   function build() {
     const st = document.createElement('style');
     st.textContent = `
-      .sj-back { position: fixed; inset: 0; z-index: 99999; background: rgba(5,8,15,.5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); display: none; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px;
-        --b: #ffffff; --t: #16161a; --m: #5c5c66; --l: #e4e4df; --h: #ececfb; }
-      .sj-back.dark { --b: #1a1a1f; --t: #ededf0; --m: #a0a0ab; --l: #2f2f38; --h: #2a2a45; }
+      .sj-back { position: fixed; inset: 0; z-index: 99999; background: rgba(8,12,26,.6); display: none; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px;
+        --b: #ffffff; --t: #10162b; --m: #545d78; --l: #dbe1ee; --h: #e2eaff; }
+      .sj-back.dark { --b: #151c32; --t: #eef1fa; --m: #a3adc6; --l: #28324e; --h: #26376b; }
       .sj-back.open { display: flex; }
-      .sj { width: min(560px, 100%); background: var(--b); color: var(--t); border: 1px solid var(--l); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.4); overflow: hidden; font: 15px/1.4 "Space Grotesk", system-ui, sans-serif; text-align: left; }
-      .sj input { width: 100%; box-sizing: border-box; margin: 0; padding: 17px 20px; border: none; border-radius: 0; border-bottom: 1px solid var(--l); background: transparent; color: inherit; font: inherit; font-size: 18px; outline: none; box-shadow: none; }
-      .sj input::placeholder { color: var(--m); }
-      .sj ul { list-style: none; margin: 0; padding: 8px; max-height: min(54vh, 440px); overflow: auto; overscroll-behavior: contain; }
-      .sj li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 11px; cursor: pointer; }
+      .sj { width: min(580px, 100%); background: var(--b); color: var(--t); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.4); overflow: hidden; font: 16px/1.4 "Site Icons", Rubik, system-ui, sans-serif; text-align: left; }
+      .sj input { width: 100%; box-sizing: border-box; margin: 0; padding: 18px 20px; border: none; border-radius: 0; border-bottom: 2px solid var(--l); background: transparent; color: inherit; font: inherit; font-size: 19px; font-weight: 500; outline: none; box-shadow: none; }
+      .sj input::placeholder { color: var(--m); font-weight: 400; opacity: 1; }
+      .sj ul { list-style: none; margin: 0; padding: 8px; max-height: min(56vh, 470px); overflow: auto; overscroll-behavior: contain; }
+      .sj li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; cursor: pointer; min-height: 48px; }
       .sj li[aria-selected="true"] { background: var(--h); }
-      .sj li .e { font-size: 20px; width: 26px; flex: none; text-align: center; }
+      .sj li .e { font-size: 22px; line-height: 1; width: 32px; height: 32px; flex: none; display: grid; place-items: center; } .sj li .e img { display: block; width: 32px; height: 32px; }
       .sj li b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .sj li small { margin-left: auto; color: var(--m); font-size: 13px; flex: none; }
-      .sj .sj-foot { padding: 9px 16px; border-top: 1px solid var(--l); color: var(--m); font-size: 13px; }
-      .sj kbd { border: 1px solid var(--l); border-radius: 5px; padding: 0 5px; font: 11px ui-monospace, monospace; background: transparent; color: inherit; }
+      .sj li small { margin-left: auto; color: var(--m); font-size: 14px; flex: none; }
+      .sj .sj-foot { padding: 10px 18px; border-top: 2px solid var(--l); color: var(--m); font-size: 14px; }
+      .sj kbd { border: 0; border-radius: 5px; padding: 1px 6px; font: 500 12.5px "Site Icons", Rubik, sans-serif; background: var(--l); color: inherit; box-shadow: none; }
       @media (max-width: 520px) { .sj-back { padding: 10px; } .sj li small { display: none; } .sj .sj-foot { display: none; } }`;
     document.head.appendChild(st);
     box = document.createElement('div');
@@ -268,7 +318,7 @@
     shown.forEach((x, i) => {
       const li = document.createElement('li'); li.id = 'sj-' + i; li.dataset.i = i; li.setAttribute('role', 'option');
       const e = document.createElement('span'), b = document.createElement('b'), n = document.createElement('small');
-      e.className = 'e'; e.setAttribute('aria-hidden', 'true'); e.textContent = x.e; b.textContent = x.label; n.textContent = x.note || '';
+      e.className = 'e'; e.setAttribute('aria-hidden', 'true'); if (x.img) { const i = document.createElement('img'); i.src = x.img; i.alt = ''; e.append(i); } else e.textContent = x.e; b.textContent = x.label; n.textContent = x.note || '';
       li.append(e, b, n); list.appendChild(li);
     });
     mark();
@@ -280,5 +330,6 @@
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
     else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && document.body.dataset.noSlash === undefined) { e.preventDefault(); open(); }
   });
-  window.SiteJump = { open, close, pages: PAGES, root: ROOT, settings, saveSettings, DEFAULTS, inApp, standalone, recent, toast, undo, applyCalm, homeButton, christmas };
+  hearts();
+  window.SiteJump = { open, close, here, door, icon, hearts, favorites, whenShown, pages: PAGES, root: ROOT, settings, saveSettings, DEFAULTS, inApp, standalone, recent, toast, undo, applyCalm, homeButton, christmas };
 })();

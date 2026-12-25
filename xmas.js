@@ -10,9 +10,9 @@
 
   // ✏️ EDIT: which boxes snow settles on: [page address, boxes]. The last line is for every other page (the games).
   const BOXES = [
-    ['', 'header .btn, .shots a, .cont, .card, .a-search, .a-dock'],
-    ['games/', '.game'],
-    ['dashboard/', '.card'],
+    ['', '.door, #you, .goals a, .a-search, .a-dock, .a-cont .cont'],   // (the big sign draws its own snow: sign.js)
+    ['games/', '.door'],
+    ['dashboard/', '.box'],
     ['music-player/', '.panel'],
     ['study/', '#q, .set'],
     ['tier-list/', '.board'],
@@ -160,7 +160,7 @@
   const ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">${[0, 60, 120, 180, 240, 300].map(a => `<g transform="rotate(${a} 12 12)">${arm}</g>`).join('')}</svg>`;
   function buttons() {
     const mode = root.dataset.xmas, want = mode === 'snow' || mode === 'off', on = mode === 'snow';
-    const spots = path === '' ? [[document.body, 'corner site-only', null], [document.querySelector('.a-btns'), 'a-ibtn', '#a-edit']]
+    const spots = path === '' ? [[document.querySelector('.hero nav'), 'icon-btn', '[data-theme-toggle]'], [document.querySelector('.a-btns'), 'icon-btn a-ibtn', '#a-edit']]
       : [[document.querySelector('.nav-btns'), 'square-btn', ':scope > *'], [document.querySelector('.g-nav .right'), 'icon-btn', '[data-theme-toggle]']];
     for (const [spot, look, before] of spots) {
       if (!spot) continue;

@@ -5,125 +5,80 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard · Mikaeel</title>
   <meta name="description" content="A personal dashboard with clock, weather, to-dos, notes, focus timer, links and countdowns">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
-  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../fonts/fonts.css">
+  <link rel="icon" href="../icons/dashboard.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../look.css">
+  <script src="../look.js"></script>
+  <link rel="stylesheet" href="../games/shared.css">
   <style>
-    :root {
-      --bg: #fafaf7;
-      --surface: #ffffff;
-      --surface-2: #f2f2ee;
-      --text: #16161a;
-      --muted: #5c5c66;
-      --border: #e4e4df;
-      --accent: #5151cd;
-      --accent-soft: #ececfb;
-      --on-accent: #ffffff;
-      --danger: #e5484d;
-      --radius: 18px;
-      --font: "Space Grotesk";
-      --card-alpha: 100%;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --bg: #111114; --surface: #1a1a1f; --surface-2: #232329; --text: #ededf0; --muted: #a0a0ab;
-        --border: #2a2a31; --accent: #8b8bf5; --accent-soft: #23233a; --on-accent: #111114;
-      }
-    }
-    :root[data-theme="dark"] {
-      --bg: #111114; --surface: #1a1a1f; --surface-2: #232329; --text: #ededf0; --muted: #a0a0ab;
-      --border: #2a2a31; --accent: #8b8bf5; --accent-soft: #23233a; --on-accent: #111114;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: var(--font), system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; }
-    a { color: var(--accent); text-decoration: none; }
-    button, input, select, textarea { font: inherit; color: inherit; }
+    :root { --card-alpha: 100%; }
+    ul { list-style: none; }
     #bg, #bg-dim { position: fixed; inset: 0; pointer-events: none; }
     #bg { z-index: -2; background-size: cover; background-position: center; }
     #bg-dim { z-index: -1; background: #000; opacity: 0; }
+    .wrap { max-width: 1200px; padding-bottom: 56px; }
 
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px 48px; }
-    nav { display: flex; align-items: center; justify-content: space-between; height: 56px; }
-    nav a { color: var(--muted); font-size: 15px; }
-    nav a:hover { color: var(--text); }
     /* words right on the background: white on a dark one, dark on a light one, whatever the theme */
-    body.on-dark { --on-bg: #fff; --on-bg-glow: rgba(0, 0, 0, .55); } body.on-light { --on-bg: #16161a; --on-bg-glow: rgba(255, 255, 255, .55); }
-    body.has-bg nav a { color: var(--on-bg); text-shadow: 0 1px 8px var(--on-bg-glow); }
-    .nav-btns { display: flex; gap: 8px; }
-    .square-btn {
-      background: color-mix(in srgb, var(--surface) var(--card-alpha), transparent); border: 1px solid var(--border);
-      border-radius: 8px; width: 34px; height: 34px; cursor: pointer; font-size: 16px; display: grid; place-items: center;
-    }
+    body.on-dark { --on-bg: #fff; --on-bg-glow: rgba(0, 0, 0, .55); } body.on-light { --on-bg: #10162b; --on-bg-glow: rgba(255, 255, 255, .55); }
+    body.has-bg .g-nav .home { color: var(--on-bg) !important; text-shadow: 0 1px 8px var(--on-bg-glow); }
 
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* Hero: clock & greeting */
-    .hero { padding: 28px 4px 24px; }
+    .hero { padding: 26px 0 30px; }
     body.has-bg .hero { color: var(--on-bg); text-shadow: 0 2px 16px var(--on-bg-glow); }
     body.has-bg .date, body.has-bg .clock .sec, body.has-bg .clock .ampm, body.has-bg .greeting b { color: var(--on-bg); }
-    .clock { font-size: clamp(56px, 12vw, 112px); font-weight: 700; line-height: 1; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
-    .clock .sec { font-size: .4em; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
-    .clock .ampm { font-size: .3em; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
-    .date { color: var(--muted); font-size: 18px; margin-top: 8px; }
-    .greeting { font-size: clamp(22px, 4vw, 32px); font-weight: 500; margin-top: 12px; }
+    .clock { font-size: clamp(68px, 15vw, 148px); font-weight: 800; line-height: .95; letter-spacing: -.04em; font-variant-numeric: tabular-nums; margin-left: -.03em; }
+    .clock .sec { font-size: .36em; color: var(--muted); letter-spacing: 0; margin-left: 8px; font-weight: 700; }
+    .clock .ampm { font-size: .24em; color: var(--muted); margin-left: 10px; letter-spacing: 0; font-weight: 700; }
+    .date { color: var(--muted); font-size: 19px; margin-top: 12px; }
+    .greeting { font-size: clamp(24px, 4vw, 34px); font-weight: 700; letter-spacing: -.015em; margin-top: 4px; }
     .greeting b { color: var(--accent); }
 
     /* Widget grid */
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 20px; align-items: start; }
     .grid.packed { grid-auto-rows: 4px; row-gap: 0; }   /* small rows, so short cards don't leave holes under them (the script says how many rows each card takes) */
-    .card {
-      background: color-mix(in srgb, var(--surface) var(--card-alpha), transparent); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px 18px 16px; min-width: 0;
-    }
-    body.glass .card, body.glass .square-btn { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-    .card[hidden] { display: none; }
-    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-    .card-head h2 { font-size: 16px; display: flex; align-items: center; gap: 8px; }
-    .card-head .sub { color: var(--muted); font-size: 13px; font-weight: 400; }
-    .link-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 6px; border-radius: 6px; }
+    .box { background: color-mix(in srgb, var(--surface) var(--card-alpha), transparent); border-radius: var(--radius); padding: 18px 20px 20px; min-width: 0; box-shadow: 0 4px 0 var(--edge); }
+    body.glass .box { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: none; }
+    .box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 13px; min-height: 30px; }
+    .box-head h2 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 9px; }
+    .box-head .sub { color: var(--muted); font-size: 15px; font-weight: 400; letter-spacing: 0; }
+    .link-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 15px; font-weight: 500; padding: 4px 8px; margin-right: -8px; border-radius: 8px; }
     .link-btn:hover { color: var(--text); background: var(--surface-2); }
 
-    .field {
-      width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--surface-2); min-width: 0;
-    }
-    .field:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 10px;
-      font-weight: 500; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; white-space: nowrap;
-    }
-    .btn:hover { filter: brightness(1.08); }
-    .btn.ghost { background: transparent; color: var(--text); border-color: var(--border); }
+    .field { width: 100%; padding: 9px 13px; border-radius: 11px; border: 0; box-shadow: inset 0 0 0 2px var(--border); background: var(--bg); min-width: 0; }
+    .field:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--accent); }
     .row-form { display: flex; gap: 8px; }
-    .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 14px 0 6px; }
+    .empty { color: var(--muted); font-size: 15.5px; text-align: center; padding: 14px 0 6px; }
     .x-btn {
-      background: none; border: none; color: var(--muted); cursor: pointer; width: 26px; height: 26px; border-radius: 50%;
+      background: none; border: none; color: var(--muted); cursor: pointer; width: 30px; height: 30px; border-radius: 8px;
       flex: none; opacity: 0; font-size: 14px;
     }
     li:hover .x-btn, .x-btn:focus { opacity: 1; }
-    .x-btn:hover { color: var(--danger); background: var(--surface-2); }
+    .x-btn:hover { color: var(--bad); background: var(--surface-2); }
     @media (hover: none) { .x-btn { opacity: 1; } }
-    ul { list-style: none; }
 
     /* Weather */
-    .wx-now { display: flex; align-items: center; gap: 14px; }
-    .wx-icon { font-size: 52px; line-height: 1; }
-    .wx-temp { font-size: 44px; font-weight: 700; line-height: 1; }
-    .wx-desc { color: var(--muted); font-size: 14px; }
-    .wx-place { font-weight: 500; }
-    .wx-extra { display: flex; gap: 14px; color: var(--muted); font-size: 13px; margin-top: 12px; flex-wrap: wrap; }
-    .wx-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 14px; text-align: center; }
-    .wx-day { background: var(--surface-2); border-radius: 10px; padding: 6px 2px; font-size: 13px; }
-    .wx-day .d { color: var(--muted); }
-    .wx-day .i { font-size: 20px; }
+    .wx-now { display: flex; align-items: center; gap: 16px; }
+    .wx-icon { font-size: 60px; line-height: 1; color: var(--accent); }
+    .wx-temp { font-size: 50px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+    .wx-desc { color: var(--muted); }
+    .wx-place { font-weight: 500; color: var(--text); }
+    .wx-extra { display: flex; gap: 5px 16px; color: var(--muted); font-size: 15px; margin-top: 13px; flex-wrap: wrap; }
+    .wx-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 15px; text-align: center; }
+    .wx-day { background: var(--surface-2); border-radius: 11px; padding: 8px 2px; font-size: 14.5px; }
+    .wx-day .d { color: var(--muted); font-size: 14px; }
+    .wx-day .i { font-size: 23px; line-height: 1.5; }
     .wx-results { margin-top: 8px; }
-    .wx-results button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+    .wx-results button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 9px 11px; border-radius: 9px; cursor: pointer; }
     .wx-results button:hover { background: var(--surface-2); }
 
     /* To-do */
-    .todo li { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--border); }
+    .todo li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 2px solid var(--border); }
     .todo li:last-child { border-bottom: none; }
-    .todo input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex: none; }
+    /* the box you tick: a small key that turns gold */
+    .todo input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 25px; height: 25px; border-radius: 7px; background: var(--bg); box-shadow: inset 0 0 0 2.5px var(--edge); cursor: pointer; flex: none; display: grid; place-items: center; }
+    .todo input[type="checkbox"]:checked { background: var(--gold); box-shadow: inset 0 -3px 0 var(--gold-edge); }
+    .todo input[type="checkbox"]:checked::before { content: "✓"; color: var(--on-gold); font: 15px/1 "Site Icons"; margin-top: -3px; }
     .todo .t { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 3px 6px; margin: -3px 0; border-radius: 8px; cursor: text; }
     .todo .t:hover { background: var(--surface-2); }
     .todo .edit { flex: 1; min-width: 0; padding: 4px 8px; margin: -4px 0; }
@@ -132,105 +87,98 @@
     .todo li.drag { background: var(--accent-soft); border-radius: 10px; }
     .todo li.drag .grip { cursor: grabbing; }
     .todo li.done .t { text-decoration: line-through; color: var(--muted); }
-    .todo .when-due { position: relative; flex: none; display: inline-grid; place-items: center; min-width: 30px; min-height: 28px; margin: -3px 0; padding: 0 8px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; color: var(--muted); }
+    .todo .when-due { position: relative; flex: none; display: inline-grid; place-items: center; min-width: 32px; min-height: 30px; margin: -3px 0; padding: 0 9px; border-radius: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; color: var(--muted); }
     .todo .when-due.set { background: var(--surface-2); } .todo .when-due.soon { background: var(--accent-soft); color: var(--accent); }
-    .todo .when-due.late { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: color-mix(in srgb, var(--danger) 75%, var(--text)); }
+    .todo .when-due.late { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); color: color-mix(in srgb, var(--bad) 80%, var(--text)); }
     .todo li.done .when-due { background: none; color: var(--muted); font-weight: 400; }
-    .todo .when-due:not(.set) { opacity: .55; } .todo .when-due:hover, .todo .when-due:focus-within { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
+    .todo .when-due:not(.set) { opacity: .7; } .todo .when-due:hover, .todo .when-due:focus-within { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
     .todo .when-due input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-    .todo ul { margin-top: 8px; max-height: 320px; overflow: auto; }
-    .progress { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 10px; }
-    .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+    .todo ul { margin-top: 8px; max-height: 340px; overflow: auto; }
+    .progress { height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; margin-top: 12px; }
+    .progress > div { height: 100%; background: var(--gold); box-shadow: inset 0 -3px 0 var(--gold-edge); border-radius: 5px; width: 0; transition: width .3s; }
 
     /* Notes */
-    textarea.notes { width: 100%; min-height: 180px; resize: vertical; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); line-height: 1.55; }
-    textarea.notes:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    textarea.notes { display: block; width: 100%; min-height: 200px; resize: vertical; border: 0; box-shadow: inset 0 0 0 2px var(--border); border-radius: 12px; padding: 12px 14px; background: var(--bg); line-height: 1.55; }
+    textarea.notes:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--accent); }
 
     /* Focus timer */
-    .timer { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-    .ring { position: relative; width: 190px; height: 190px; }
+    .timer { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .timer .seg { flex-wrap: nowrap; } .timer .seg button { padding: 7px 11px; }
+    .ring { position: relative; width: 204px; height: 204px; }
     .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-    .ring circle { fill: none; stroke-width: 10; }
+    .ring circle { fill: none; stroke-width: 15; }
     .ring .track { stroke: var(--surface-2); }
     .ring .bar { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .4s linear; }
-    .ring.break .bar { stroke: #30a46c; }
+    .ring.break .bar { stroke: var(--good); }
     .ring-label { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
-    .ring-time { font-size: 42px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
-    .ring-mode { color: var(--muted); font-size: 13px; margin-top: 4px; }
-    .modes { display: flex; gap: 6px; }
-    .chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-size: 14px; }
-    .chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-    .sessions { color: var(--muted); font-size: 13px; }
-    .week { width: 100%; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 12px; }
-    .week p { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+    .ring-time { font-size: 48px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+    .ring-mode { color: var(--muted); font-size: 15px; margin-top: 4px; }
+    .sessions { color: var(--muted); font-size: 15px; }
+    .week { width: 100%; border-top: 2px solid var(--border); margin-top: 4px; padding-top: 13px; }
+    .week p { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; color: var(--muted); }
     .week p b { color: var(--text); }
-    .week ol { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 62px; margin-top: 8px; }
-    .week li { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: 100%; text-align: center; font-size: 11px; color: var(--muted); }
-    .week li i { display: block; min-height: 3px; border-radius: 4px; background: var(--surface-2); }
+    .week ol { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; align-items: end; height: 66px; margin-top: 8px; }
+    .week li { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: 100%; text-align: center; font-size: 13px; color: var(--muted); }
+    .week li i { display: block; min-height: 4px; border-radius: 5px; background: var(--surface-2); }
     .week li.some i { background: color-mix(in srgb, var(--accent) 55%, var(--surface-2)); } .week li.today i { background: var(--accent); } .week li.today:not(.some) i { opacity: .35; } .week li.today { color: var(--text); font-weight: 700; }
 
     /* Links */
-    .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+    .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; }
     .link {
-      position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px 10px;
-      border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 13px; text-align: center; min-width: 0;
+      position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 13px 6px 11px;
+      border-radius: 12px; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); color: var(--text); font-size: 14.5px; font-weight: 500; text-align: center; min-width: 0; transition: transform .08s, box-shadow .08s;
     }
-    .link:hover { background: var(--accent-soft); }
-    .link img, .link .letter { width: 32px; height: 32px; border-radius: 8px; }
-    .link .letter { display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 16px; }
+    .link:hover { background: color-mix(in srgb, var(--key) 93%, var(--accent)); } .link:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 1px var(--border); }
+    .link img, .link .letter { width: 34px; height: 34px; border-radius: 9px; }
+    .link .letter { display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 18px; }
     .link span.n { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .link-wrap { position: relative; min-width: 0; }
     .link-wrap .x-btn { position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; font-size: 12px; }
     .link-wrap:hover .x-btn, .link-wrap .x-btn:focus-visible { opacity: 1; }
-    .add-link { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; margin-top: 12px; }
+    .add-link { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; margin-top: 14px; }
 
     /* Countdowns */
-    .cd li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+    .cd li { display: flex; align-items: center; gap: 13px; padding: 9px 4px; border-bottom: 2px solid var(--border); }
     .cd li:last-child { border-bottom: none; }
-    .cd .days { min-width: 64px; text-align: center; background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 4px 6px; line-height: 1.1; }
-    .cd .days b { display: block; font-size: 22px; }
-    .cd .days small { font-size: 11px; }
-    .cd .info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .cd .info .when { color: var(--muted); font-size: 13px; }
-    .add-cd { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-top: 10px; }
+    .cd .days { min-width: 66px; text-align: center; background: var(--accent-soft); color: var(--accent); border-radius: 11px; padding: 6px 7px; line-height: 1.1; }
+    .cd .days b { display: block; font-size: 25px; font-weight: 800; letter-spacing: -.02em; }
+    .cd .days small { font-size: 13px; }
+    .cd .info { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+    .cd .info .when { color: var(--muted); font-size: 14.5px; font-weight: 400; }
+    .add-cd { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-top: 12px; }
 
     /* Quote */
-    .quote { font-size: 20px; line-height: 1.45; font-weight: 500; }
-    .quote::before { content: "“"; color: var(--accent); font-size: 40px; line-height: 0; vertical-align: -14px; margin-right: 4px; }
+    .quote { font-size: 22px; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
 
     /* Settings dialog */
     dialog {
-      margin: auto; width: min(560px, calc(100vw - 24px)); max-height: 88vh; border: 1px solid var(--border);
-      border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 0;
+      margin: auto; width: min(600px, calc(100vw - 24px)); max-height: 88vh; border: 0;
+      border-radius: 20px; background: var(--surface); color: var(--text); padding: 0;
     }
-    dialog::backdrop { background: rgba(0, 0, 0, .5); backdrop-filter: blur(3px); }
-    .dlg-head { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
-    .dlg-body { padding: 4px 20px 20px; }
-    .srow { padding: 12px 0; border-bottom: 1px solid var(--border); }
+    dialog::backdrop { background: rgba(5, 8, 20, .55); }
+    .dlg-head { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 12px; }
+    .dlg-head h2 { font-size: 25px; font-weight: 800; letter-spacing: -.02em; }
+    .dlg-body { padding: 0 22px 22px; }
+    .srow { padding: 15px 0; border-bottom: 2px solid var(--border); }
     .srow:last-child { border-bottom: none; }
-    .srow > .label, .srow > label { display: flex; justify-content: space-between; font-weight: 500; margin-bottom: 8px; gap: 8px; }
+    .srow > .label, .srow > label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 9px; gap: 8px; }
+    .srow .in { flex: 1; font-size: 15px; color: var(--muted); }
     .val { color: var(--muted); font-weight: 400; }
-    .seg { display: flex; flex-wrap: wrap; gap: 6px; }
-    .seg button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
-    .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-    .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+    .swatch { width: 36px; height: 38px; border-radius: 10px; border: 0; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .28); cursor: pointer; }
     .swatch.on { outline: 3px solid var(--text); outline-offset: 2px; }
-    .swatch.default { background: conic-gradient(#5b5bd6 0 50%, #8b8bf5 0); }
-    .color-input { width: 44px; height: 30px; border: 1px solid var(--border); border-radius: 8px; background: none; cursor: pointer; padding: 2px; }
-    .bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
-    .bg-opt { height: 52px; border-radius: 10px; border: 2px solid var(--border); cursor: pointer; font-size: 12px; font-weight: 500; display: flex; align-items: flex-end; padding: 4px 6px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); background-size: cover; background-position: center; }
+    .swatch.default { background: #1557ff; }
+    .color-input { width: 48px; height: 38px; border: 0; border-radius: 10px; background: var(--surface-2); cursor: pointer; padding: 5px; }
+    .bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; }
+    .bg-opt { height: 58px; border-radius: 11px; border: 0; box-shadow: inset 0 0 0 2px var(--border); cursor: pointer; font-size: 14px; font-weight: 600; display: flex; align-items: flex-end; padding: 6px 9px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); background-size: cover; background-position: center; }
     .bg-opt.on { outline: 3px solid var(--text); outline-offset: 2px; }
     input[type="range"] { width: 100%; accent-color: var(--accent); }
     .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-weight: 500; }
-    .toggle input { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex: none; }
-    .widget-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+    .widget-list li { display: flex; align-items: center; gap: 11px; padding: 6px 0; }
     .widget-list li .wname { flex: 1; }
-    .widget-list input { width: 18px; height: 18px; accent-color: var(--accent); }
-    .mini { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
-    .mini:disabled { opacity: .35; cursor: default; }
+    .widget-list input { width: 20px; height: 20px; accent-color: var(--accent); }
   </style>
-  <meta name="theme-color" content="#5b6cff">
+  <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="My Dashboard">
   <meta property="og:description" content="A personal dashboard with clock, weather, to-dos, notes, focus timer, links and countdowns">
   <meta property="og:type" content="website">
@@ -244,11 +192,12 @@
   <div id="bg-dim"></div>
 
   <div class="wrap">
-    <nav>
-      <a href="../">← Back to Mikaeel's site</a>
-      <div class="nav-btns">
-        <button class="square-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Light / dark">🌙</button>
-        <button class="square-btn" id="open-settings" aria-label="Customize" title="Customize">⚙️</button>
+    <nav class="g-nav">
+      <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mikaeel</a>
+      <div class="right">
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+        <button class="icon-btn" id="open-settings" aria-label="Customize" title="Customize">⚙️</button>
       </div>
     </nav>
 
@@ -261,83 +210,83 @@
 
     <main class="grid" id="grid">
       <!-- WEATHER -->
-      <section class="card" data-widget="weather">
-        <div class="card-head"><h2>🌤️ Weather</h2><button class="link-btn" id="wx-change">Change place</button></div>
+      <section class="box" data-widget="weather">
+        <div class="box-head"><h2>🌤️ Weather</h2><button class="link-btn" id="wx-change">Change place</button></div>
         <div id="wx-body"></div>
         <div id="wx-search" hidden>
           <div class="row-form">
             <input class="field" id="wx-q" placeholder="Type a city…" aria-label="City">
-            <button class="btn" id="wx-go">Search</button>
+            <button class="btn primary" id="wx-go">Search</button>
           </div>
-          <div class="row-form" style="margin-top:8px"><button class="btn ghost" id="wx-locate">📍 Use my location</button></div>
+          <div class="row-form" style="margin-top:8px"><button class="btn" id="wx-locate">📍 Use my location</button></div>
           <div class="wx-results" id="wx-results"></div>
         </div>
       </section>
 
       <!-- TODO -->
-      <section class="card todo" data-widget="todo">
-        <div class="card-head"><h2>✅ To-do <span class="sub" id="todo-count"></span></h2><button class="link-btn" id="todo-clear">Clear done</button></div>
+      <section class="box todo" data-widget="todo">
+        <div class="box-head"><h2>✅ To-do <span class="sub" id="todo-count"></span></h2><button class="link-btn" id="todo-clear">Clear done</button></div>
         <form class="row-form" id="todo-form">
           <input class="field" id="todo-input" placeholder="Add a task…" maxlength="200" aria-label="New task">
-          <button class="btn" type="submit">Add</button>
+          <button class="btn primary" type="submit">Add</button>
         </form>
         <div class="progress"><div id="todo-bar"></div></div>
         <ul id="todo-list"></ul>
       </section>
 
       <!-- FOCUS TIMER -->
-      <section class="card" data-widget="focus">
-        <div class="card-head"><h2>⏱️ Focus timer</h2><span class="sessions" id="sessions"></span></div>
+      <section class="box" data-widget="focus">
+        <div class="box-head"><h2>⏱️ Focus timer</h2><span class="sessions" id="sessions"></span></div>
         <div class="timer">
-          <div class="modes">
-            <button class="chip on" data-mode="focus">Focus</button>
-            <button class="chip" data-mode="short">Short break</button>
-            <button class="chip" data-mode="long">Long break</button>
+          <div class="seg" role="group" aria-label="Timer">
+            <button class="on" data-mode="focus">Focus</button>
+            <button data-mode="short">Short break</button>
+            <button data-mode="long">Long break</button>
           </div>
           <div class="ring" id="ring">
             <svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="88"/><circle class="bar" id="ring-bar" cx="100" cy="100" r="88"/></svg>
             <div class="ring-label"><div><div class="ring-time" id="ring-time">25:00</div><div class="ring-mode" id="ring-mode">Focus</div></div></div>
           </div>
           <div class="row-form">
-            <button class="btn" id="timer-start">▶ Start</button>
-            <button class="btn ghost" id="timer-reset">↺ Reset</button>
-            <button class="btn ghost" id="timer-skip" title="Skip to next" aria-label="Skip to next">⏭</button>
+            <button class="btn primary" id="timer-start">▶ Start</button>
+            <button class="btn" id="timer-reset">↺ Reset</button>
+            <button class="btn" id="timer-skip" title="Skip to next" aria-label="Skip to next">⏭</button>
           </div>
           <div class="week" id="week" hidden></div>
         </div>
       </section>
 
       <!-- NOTES -->
-      <section class="card" data-widget="notes">
-        <div class="card-head"><h2>📝 Notes</h2><span class="sub" id="notes-saved"></span></div>
+      <section class="box" data-widget="notes">
+        <div class="box-head"><h2>📝 Notes</h2><span class="sub" id="notes-saved"></span></div>
         <textarea class="notes" id="notes" placeholder="Write anything… it saves by itself." aria-label="Notes"></textarea>
       </section>
 
       <!-- LINKS -->
-      <section class="card" data-widget="links">
-        <div class="card-head"><h2>🔗 Quick links</h2></div>
+      <section class="box" data-widget="links">
+        <div class="box-head"><h2>🔗 Quick links</h2></div>
         <div class="links" id="links"></div>
         <form class="add-link" id="link-form">
           <input class="field" id="link-name" placeholder="Name" maxlength="30" aria-label="Link name">
           <input class="field" id="link-url" placeholder="youtube.com" aria-label="Link address">
-          <button class="btn" type="submit">＋</button>
+          <button class="btn primary" type="submit" aria-label="Add">➕</button>
         </form>
       </section>
 
       <!-- COUNTDOWNS -->
-      <section class="card cd" data-widget="countdowns">
-        <div class="card-head"><h2>📅 Countdowns</h2></div>
+      <section class="box cd" data-widget="countdowns">
+        <div class="box-head"><h2>📅 Countdowns</h2></div>
         <ul id="cd-list"></ul>
         <form class="add-cd" id="cd-form">
           <input class="field" id="cd-name" placeholder="Birthday, holiday…" maxlength="40" aria-label="Event name">
           <input class="field" type="date" id="cd-date" min="1000-01-01" max="9999-12-31" aria-label="Event date">
-          <button class="btn" type="submit">＋</button>
+          <button class="btn primary" type="submit" aria-label="Add">➕</button>
         </form>
       </section>
 
       <!-- QUOTE -->
-      <section class="card" data-widget="quote">
-        <div class="card-head"><h2>💡 Today's thought</h2><button class="link-btn" id="quote-next">Another one ↻</button></div>
+      <section class="box" data-widget="quote">
+        <div class="box-head"><h2>💡 Today's thought</h2><button class="link-btn" id="quote-next">Another one ↻</button></div>
         <p class="quote" id="quote"></p>
       </section>
     </main>
@@ -345,7 +294,7 @@
 
   <!-- ================= Settings ================= -->
   <dialog id="settings">
-    <div class="dlg-head"><h2>🎨 Customize</h2><button class="square-btn" id="close-settings" aria-label="Close">✕</button></div>
+    <div class="dlg-head"><h2>🎨 Customize</h2><button class="icon-btn" id="close-settings" aria-label="Close">✕</button></div>
     <div class="dlg-body">
       <div class="srow"><label for="s-name">Your name</label><input class="field" id="s-name" data-setting="name" maxlength="30" placeholder="Mikaeel"></div>
       <div class="srow"><div class="label">Theme</div>
@@ -353,7 +302,7 @@
       <div class="srow"><div class="label">Accent color</div><div class="swatches" id="swatches"></div></div>
       <div class="srow"><div class="label">Font</div><div class="seg" data-seg="font" id="font-seg"></div></div>
       <div class="srow"><div class="label">Background</div><div class="bg-grid" id="bg-grid"></div>
-        <div class="row-form" style="margin-top:10px"><button class="btn ghost" id="bg-upload">🖼️ Use my own picture</button><input type="file" id="bg-file" accept="image/*" hidden></div></div>
+        <div class="row-form" style="margin-top:10px"><button class="btn" id="bg-upload">🖼️ Use my own picture</button><input type="file" id="bg-file" accept="image/*" hidden></div></div>
       <div class="srow"><label for="s-bgDim">Darken background <span class="val" id="v-bgDim"></span></label><input type="range" id="s-bgDim" data-setting="bgDim" min="0" max="80"></div>
       <div class="srow"><label for="s-cardAlpha">Card see-through <span class="val" id="v-cardAlpha"></span></label><input type="range" id="s-cardAlpha" data-setting="cardAlpha" data-flip min="0" max="100"></div>
       <div class="srow"><label for="s-radius">Corner roundness <span class="val" id="v-radius"></span></label><input type="range" id="s-radius" data-setting="radius" min="0" max="32"></div>
@@ -364,14 +313,14 @@
         <div class="seg" data-seg="unit"><button data-v="c">°C</button><button data-v="f">°F</button></div></div>
       <div class="srow"><div class="label">Focus timer lengths (minutes)</div>
         <div class="row-form">
-          <label style="flex:1;font-size:13px;color:var(--muted)">Focus<input class="field" type="number" min="1" max="120" data-setting="focusMin"></label>
-          <label style="flex:1;font-size:13px;color:var(--muted)">Short break<input class="field" type="number" min="1" max="60" data-setting="shortMin"></label>
-          <label style="flex:1;font-size:13px;color:var(--muted)">Long break<input class="field" type="number" min="1" max="60" data-setting="longMin"></label>
+          <label class="in">Focus<input class="field" type="number" min="1" max="120" data-setting="focusMin"></label>
+          <label class="in">Short break<input class="field" type="number" min="1" max="60" data-setting="shortMin"></label>
+          <label class="in">Long break<input class="field" type="number" min="1" max="60" data-setting="longMin"></label>
         </div>
         <label class="toggle" style="margin-top:10px">Play a sound when time is up <input type="checkbox" data-setting="sound"></label>
         <label class="toggle" style="margin-top:10px">Show a notification if you're in another tab or app <input type="checkbox" data-setting="notify"></label></div>
       <div class="srow"><div class="label">Widgets <span class="val">show, hide &amp; reorder</span></div><ul class="widget-list" id="widget-list"></ul></div>
-      <div class="srow"><div class="row-form"><button class="btn ghost" id="reset">↺ Reset look</button></div></div>
+      <div class="srow"><div class="row-form"><button class="btn" id="reset">↺ Reset look</button></div></div>
     </div>
   </dialog>
 
@@ -388,12 +337,12 @@
     // ================= Settings =================
     const WIDGETS = { weather: '🌤️ Weather', todo: '✅ To-do', focus: '⏱️ Focus timer', notes: '📝 Notes', links: '🔗 Quick links', countdowns: '📅 Countdowns', quote: '💡 Today\'s thought' };
     const DEFAULTS = {
-      name: '', accent: null, font: 'Space Grotesk', bg: 'none', bgDim: 0, cardAlpha: 100, radius: 18,
+      name: '', accent: null, font: 'Rubik', bg: 'none', bgDim: 0, cardAlpha: 100, radius: 14,
       clock24: false, seconds: false, unit: 'c', focusMin: 25, shortMin: 5, longMin: 15, sound: true, notify: false,
       order: Object.keys(WIDGETS), hidden: [],
     };
-    const FONTS = [['Space Grotesk', 'Modern'], ['Poppins', 'Clean'], ['Comic Neue', 'Comic'], ['Playfair Display', 'Fancy'], ['JetBrains Mono', 'Code'], ['Orbitron', 'Sci-fi']];
-    // Space Grotesk and JetBrains Mono come with the site. The other fonts come from Google Fonts, only once you pick one (or open ⚙️ Customize to look at them).
+    const FONTS = [['Rubik', 'Usual'], ['Poppins', 'Clean'], ['Comic Neue', 'Comic'], ['Playfair Display', 'Fancy'], ['JetBrains Mono', 'Code'], ['Orbitron', 'Sci-fi']];
+    // Rubik and JetBrains Mono come with the site. The other fonts come from Google Fonts, only once you pick one (or open ⚙️ Customize to look at them).
     const WEB_FONTS = { 'Poppins': 'Poppins:wght@400;500;700', 'Comic Neue': 'Comic+Neue:wght@400;700', 'Playfair Display': 'Playfair+Display:ital,wght@0,400;0,700;1,700', 'Orbitron': 'Orbitron:wght@500;700;900' };
     function loadFont(name) {
       const q = WEB_FONTS[name]; if (!q || document.querySelector(`link[data-font="${name}"]`)) return;
@@ -412,6 +361,8 @@
     function loadS() {   // your settings, minus anything that isn't the right kind of thing
       const saved = store.get('settings', {}), s = structuredClone(DEFAULTS);
       for (const k in s) if (k in saved && (s[k] === null ? saved[k] === null || /^#[\da-f]{6}$/i.test(saved[k]) : fits(saved[k], s[k]))) s[k] = saved[k];
+      if (saved.font === 'Space Grotesk' && saved.radius === 18) s.radius = DEFAULTS.radius;   // (the look before December 2026, never changed: use the new corners)
+      if (!FONTS.some(f => f[0] === s.font)) s.font = DEFAULTS.font;   // (a font the site doesn't have anymore)
       for (const k of ['focusMin', 'shortMin', 'longMin']) if (!(s[k] >= 1 && s[k] <= 600)) s[k] = DEFAULTS[k];
       s.order = [...new Set([...s.order.filter(k => WIDGETS[k]), ...Object.keys(WIDGETS)])];   // (widgets added later join at the end)
       return s;
@@ -427,15 +378,11 @@
       return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
     }
 
-    function currentTheme() { try { return localStorage.getItem('theme') || 'auto'; } catch (e) { return 'auto'; } }
-    function applyTheme() {
-      const t = currentTheme();
-      if (t === 'auto') delete root.dataset.theme; else root.dataset.theme = t;
-      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-      $('theme-toggle').textContent = dark ? '☀️' : '🌙';
-      document.querySelectorAll('[data-seg="theme"] button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+    function applyTheme() {   // (light and dark itself is done by ../look.js)
+      document.querySelectorAll('[data-seg="theme"] button').forEach(b => b.classList.toggle('on', b.dataset.v === Look.theme));
       if (S) readable();
     }
+    document.addEventListener('themechange', applyTheme);
     // Keeps everything readable on a background: picks white or dark words for the top of the page, and stops the cards
     // from getting so see-through that the small grey words in them disappear
     let photoLight = null, solid = 100;   // (how light your own picture is · how solid the cards really are)
@@ -467,21 +414,11 @@
       };
       img.src = bgImage;
     }
-    function setTheme(t) { try { t === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', t); } catch (e) {} applyTheme(); }
-    $('theme-toggle').addEventListener('click', () => {
-      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-      setTheme(dark ? 'light' : 'dark');
-    });
-    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
-
     function applyAll() {
-      if (S.accent) {
-        root.style.setProperty('--accent', S.accent);
-        root.style.setProperty('--accent-soft', `color-mix(in srgb, ${S.accent} 18%, var(--surface))`);
-        root.style.setProperty('--on-accent', luminance(S.accent) > .4 ? '#111114' : '#fff');
-      } else ['--accent', '--accent-soft', '--on-accent'].forEach(p => root.style.removeProperty(p));
-      loadFont(S.font);
-      root.style.setProperty('--font', `"${S.font}"`);
+      // your own color and font for this page go on the body, so without one the page uses the ones picked for the whole site
+      const put = (k, v) => v ? document.body.style.setProperty(k, v) : document.body.style.removeProperty(k), c = S.accent;
+      put('--accent', c); put('--accent-soft', c && `color-mix(in srgb, ${c} 18%, var(--surface))`); put('--accent-edge', c && `color-mix(in srgb, ${c} 68%, #000)`); put('--on-accent', c && (luminance(c) > .4 ? '#10162b' : '#fff'));
+      loadFont(S.font); put('--font', S.font !== DEFAULTS.font && `"${S.font}"`);
       root.style.setProperty('--radius', S.radius + 'px');
       const bg = BACKGROUNDS[S.bg] ? S.bg : 'none';
       $('bg').style.background = bg === 'image' ? (bgImage ? `center / cover no-repeat url("${bgImage}")` : '') : BACKGROUNDS[bg][1];
@@ -517,8 +454,8 @@
       $('v-radius').textContent = S.radius + 'px';
       $('widget-list').innerHTML = S.order.map((k, i) => `<li><input type="checkbox" data-w="${k}" ${S.hidden.includes(k) ? '' : 'checked'} aria-label="Show ${WIDGETS[k]}">
         <span class="wname">${WIDGETS[k]}</span>
-        <button class="mini" data-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
-        <button class="mini" data-down="${i}" ${i === S.order.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button></li>`).join('');
+        <button class="icon-btn" data-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+        <button class="icon-btn" data-down="${i}" ${i === S.order.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button></li>`).join('');
       applyTheme();
     }
     function set(k, v) { S[k] = v; saveS(); applyAll(); syncControls(); }
@@ -573,7 +510,7 @@
     document.querySelectorAll('[data-seg]').forEach(seg => seg.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       const k = seg.dataset.seg, v = b.dataset.v;
-      if (k === 'theme') return setTheme(v);
+      if (k === 'theme') return Look.setTheme(v);
       set(k, v === 'true' ? true : v === 'false' ? false : v);
     }));
     $('widget-list').addEventListener('click', e => {
@@ -592,7 +529,7 @@
       if (!confirm('Reset the look back to default? Your to-dos, notes and links stay.')) return;
       const keep = { name: S.name, unit: S.unit, clock24: S.clock24 };
       S = { ...structuredClone(DEFAULTS), ...keep };
-      setTheme('auto'); saveS(); applyAll(); syncControls();
+      Look.setTheme('auto'); saveS(); applyAll(); syncControls();
     });
 
     // ================= Clock & greeting =================
@@ -727,7 +664,7 @@
     function renderTodos() {
       const list = $('todo-list');
       list.innerHTML = '';
-      if (!todos.length) list.innerHTML = '<li class="empty" style="border:none;display:block">Nothing to do. Nice! 🎉</li>';
+      if (!todos.length) list.innerHTML = '<li class="empty" style="border:none;display:block">Nothing to do. Nice!</li>';
       todos.forEach((t, i) => {
         const li = document.createElement('li');
         if (t.done) li.className = 'done';
@@ -841,7 +778,7 @@
       $('timer-start').textContent = running ? '⏸ Pause' : left < total ? '▶ Resume' : '▶ Start';
       document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-pressed', b.dataset.mode === mode); });
       const n = sessions.date === new Date().toDateString() ? sessions.count : 0;
-      $('sessions').textContent = n ? `🍅 ${n} today` : '';
+      $('sessions').textContent = n ? `${n} done today` : '';
       document.title = running ? `${fmt(left)} · ${MODE_LABEL[mode]}` : 'Dashboard · Mikaeel';
     }
     function drawWeek() {   // the last seven days of focus
@@ -916,8 +853,8 @@
           setMode(sessions.count % 4 === 0 ? 'long' : 'short');
         } else setMode('focus');
         drawWeek();
-        if (late) { if (done === 'focus') whenLoaded(() => SiteJump.toast(`🍅 Your focus session finished at ${when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. It counts!`, 6000)); return; }
-        beep(); notify(done === 'focus' ? '🍅 Focus session done' : '⏱️ Break over', done === 'focus' ? 'Time for a break.' : 'Ready for the next one?');
+        if (late) { if (done === 'focus') whenLoaded(() => SiteJump.toast(`⏱️ Your focus session finished at ${when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. It counts!`, 6000)); return; }
+        beep(); notify(done === 'focus' ? '⏱️ Focus session done' : '⏱️ Break over', done === 'focus' ? 'Time for a break.' : 'Ready for the next one?');
       };
       if (navigator.locks) navigator.locks.request('dash-timer', go); else go();
     }
@@ -1044,16 +981,15 @@
 
     // ================= Close the gaps between cards of different heights =================
     // The grid has thin rows, and every card takes as many as it needs
-    const GAP = 16, ROW = 4, fit = card => { card.style.gridRowEnd = card.hidden ? '' : `span ${Math.ceil((card.offsetHeight + GAP) / ROW)}`; };
+    const GAP = 20, ROW = 4, fit = card => { card.style.gridRowEnd = card.hidden ? '' : `span ${Math.ceil((card.offsetHeight + GAP) / ROW)}`; };
     if (window.ResizeObserver) {
       const ro = new ResizeObserver(all => all.forEach(x => fit(x.target)));
-      $('grid').classList.add('packed'); $('grid').querySelectorAll('.card').forEach(c => ro.observe(c));
+      $('grid').classList.add('packed'); $('grid').querySelectorAll('.box').forEach(c => ro.observe(c));
     }
 
     // ================= Several tabs open =================
     // What you change in one tab shows up in the others straight away, so they never overwrite each other
     addEventListener('storage', e => {
-      if (e.key === null || e.key === 'theme') applyTheme();
       const k = e.key && e.key.startsWith('dash-') ? e.key.slice(5) : e.key === null ? 'all' : '';
       if (!k) return;
       const all = k === 'all', editing = document.querySelector('.todo .edit, .todo li.drag');

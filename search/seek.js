@@ -22,8 +22,13 @@
   const site = (() => { try { return localStorage.getItem('theme'); } catch (e) { return null; } })(), picked = [site, look.theme].filter(t => t === 'light' || t === 'dark');
   const theme = inBrowser ? picked[picked.length - 1] : picked[0], dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  if (/^#[0-9a-f]{6}$/i.test(look.accent || '')) document.documentElement.style.setProperty('--accent', look.accent);
-  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = dark ? '#15171b' : '#ffffff';
+  // the Browser's own color when one is picked there, otherwise the whole site's (📱 app → Customize)
+  const HEX = /^#[0-9a-f]{6}$/i, accent = HEX.test(look.accent || '') && look.accent !== '#2563eb' ? look.accent : (read('app-settings', {}) || {}).accent;
+  if (HEX.test(accent || '')) {
+    const n = parseInt(accent.slice(1), 16), light = ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 150, st = document.documentElement.style;
+    st.setProperty('--accent', accent); st.setProperty('--on-accent', light ? '#10162b' : '#ffffff');
+  }
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = dark ? '#0b1020' : '#f3f5fb';
   if (inBrowser) $('#open-set').hidden = $('#back').hidden = true;   // in the Browser, results always open in the Browser
 
   // ---------- the proxy tunnel ----------
@@ -155,7 +160,7 @@
     const h = (host || '').replace(/^www\./, '');
     if (icons[h] || icons['www.' + h]) return `<span class="fav"><img src="${esc(icons[h] || icons['www.' + h])}" alt=""></span>`;
     let n = 0; for (const c of h) n = (n * 31 + c.charCodeAt(0)) >>> 0;
-    return `<span class="fav" style="background:hsl(${n % 360} 45% 46%);border-color:transparent">${esc((h[0] || '?').toUpperCase())}</span>`;
+    return `<span class="fav" style="background:hsl(${n % 360} 55% 35%);box-shadow:none">${esc((h[0] || '?').toUpperCase())}</span>`;
   }
   function crumbs(url) {
     try { const u = new URL(url); const parts = u.pathname.split('/').filter(Boolean).slice(0, 3).map(p => { try { return decodeURIComponent(p); } catch (e) { return p; } }); return u.hostname.replace(/^www\./, '') + (parts.length ? ' › ' + parts.join(' › ') : ''); } catch (e) { return url; }

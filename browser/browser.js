@@ -8,10 +8,10 @@
   const CFG = self.__uv$config;
   if (!CFG || !self.BareMux) {   // the proxy's files didn't load: no internet, or something blocked them
     document.querySelector('.app').innerHTML = `<div style="margin:auto;max-width:420px;padding:24px;text-align:center;line-height:1.5">
-      <div style="font-size:44px">📡</div><h2 style="margin:8px 0">The Browser needs the internet</h2>
+      <img src="../icons/browser.svg" alt="" width="64" height="64"><h2 style="margin:12px 0 8px;font-size:26px">The Browser needs the internet</h2>
       <p>Its proxy couldn't load. Check your connection and try again. The games, Dashboard and most other pages work offline.</p>
-      <p style="margin-top:18px"><button type="button" onclick="location.reload()" style="padding:10px 18px;border:0;border-radius:999px;background:#2563eb;color:#fff;font:inherit;cursor:pointer">↻ Try again</button>
-      <a href="../" style="display:inline-block;padding:10px 14px;color:inherit">🏠 Back to the site</a></p></div>`;
+      <p style="margin-top:18px"><button type="button" onclick="location.reload()" class="btn primary">Try again</button>
+      <a href="../" style="display:inline-block;padding:10px 14px;color:inherit">Back to the site</a></p></div>`;
     return;
   }
   const PREFIX = CFG.prefix;                               // pages through the proxy live here: /idk/browser/go/…
@@ -59,8 +59,8 @@
     ['DuckDuckGo', 'https://duckduckgo.com/'],
   ];
   // ✏️ EDIT: accent colors and new tab backgrounds to choose from (Settings → Appearance)
-  const ACCENTS = [['Blue', '#2563eb'], ['Indigo', '#4f46e5'], ['Violet', '#7c3aed'], ['Pink', '#db2777'], ['Red', '#dc2626'],
-    ['Orange', '#ea580c'], ['Green', '#16a34a'], ['Teal', '#0d9488'], ['Graphite', '#475569']];
+  const ACCENTS = [['The same as the rest of the site', ''], ['Pink', '#db2777'], ['Red', '#dc2626'], ['Orange', '#ea580c'], ['Green', '#16a34a'],
+    ['Teal', '#0d9488'], ['Light blue', '#0284c7'], ['Indigo', '#4f46e5'], ['Violet', '#7c3aed'], ['Graphite', '#475569']];
   const BGS = {   // [name, CSS background, is it dark?]
     none: ['Plain', '', false], paper: ['Paper', '#f3efe7', false], sage: ['Sage', '#dfe6da', false], sky: ['Sky', '#dbe6f2', false],
     dusk: ['Dusk', 'linear-gradient(160deg, #3b3f58, #6b5b7a 55%, #b0806f)', true], slate: ['Slate', '#1f2530', true],
@@ -89,12 +89,14 @@
   };
   const icon = (name, cls = '') => `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] || ICONS.globe}"/></svg>`;
   const SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock allow-presentation';
-  const COLORS = ['#5b5bd6', '#e0457b', '#0e9f9e', '#d97706', '#16a34a', '#3b82f6', '#c026d3', '#dc2626', '#64748b'];
+  const COLORS = ['#1557ff', '#c92f66', '#0b7a79', '#b45309', '#15803d', '#5b5bd6', '#b01fc4', '#cf1f3c', '#546178'];   // blocks with a letter, for websites without an icon
 
-  const LOOK = { theme: 'auto', accent: '#2563eb', tabs: 'classic', density: 'comfy', font: 'system', homeBtn: true, bmbar: 'ntp', bg: 'none', clock: true, shortcuts: true, lists: true };
+  const LOOK = { theme: 'auto', accent: '', tabs: 'classic', density: 'comfy', font: 'site', homeBtn: true, bmbar: 'ntp', bg: 'none', clock: true, shortcuts: true, lists: true };
   const prefs = Object.assign({ server: 'auto', custom: '', engine: 'seek', restore: true, core: 'sj', yt: 'auto' }, LOOK, load('prefs', {}));
   // Seek became the default search engine: people still on the old default (DuckDuckGo) are switched once
   if (!load('seek-default', false)) { if (prefs.engine === 'ddg') { prefs.engine = 'seek'; save('prefs', prefs); } save('seek-default', true); }
+  // The new look (December 2026): whoever had the old usual color and font gets the site's own ones, once
+  if (!load('look2', false)) { if (prefs.accent === '#2563eb') prefs.accent = ''; if (prefs.font === 'system') prefs.font = 'site'; if (load('prefs', null)) save('prefs', prefs); save('look2', true); }
   const isSeek = u => typeof u === 'string' && u.startsWith(SEEK);   // Seek's pages are part of this site: they open directly, not through the proxy
   if (!CORES[prefs.core]) prefs.core = 'sj';
   let bookmarks = load('bookmarks', []), visits = load('history', []);
@@ -116,19 +118,18 @@
   }
 
   // ---------- the look (Settings → Appearance) ----------
-  let fontLink = null;
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const siteAccent = () => { try { const c = JSON.parse(localStorage.getItem('app-settings')).accent; return HEX.test(c || '') ? c : ''; } catch (e) { return ''; } };   // the color picked for the whole site (📱 app → Customize)
   function applyLook() {
     const r = document.documentElement;
     let theme = prefs.theme;
     if (theme === 'auto') { let site = null; try { site = localStorage.getItem('theme'); } catch (e) {} theme = site || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
     r.dataset.theme = theme;
-    r.style.setProperty('--accent', /^#[0-9a-f]{6}$/i.test(prefs.accent) ? prefs.accent : LOOK.accent);
+    const c = HEX.test(prefs.accent) ? prefs.accent : siteAccent(), n = parseInt(c.slice(1), 16), light = c && ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 150;
+    c ? r.style.setProperty('--accent', c) : r.style.removeProperty('--accent');
+    c ? r.style.setProperty('--on-accent', light ? '#10162b' : '#ffffff') : r.style.removeProperty('--on-accent');   // (a light color needs dark words on it)
+    const bar = document.querySelector('meta[name="theme-color"]'); if (bar) bar.content = theme === 'dark' ? '#050917' : '#d5deef';
     r.dataset.tabs = prefs.tabs; r.dataset.density = prefs.density; r.dataset.font = prefs.font;
-    if (prefs.font === 'site' && !fontLink) {   // the site's own font, loaded only when it's picked
-      fontLink = document.createElement('link'); fontLink.rel = 'stylesheet';
-      fontLink.href = '../fonts/fonts.css';
-      document.head.appendChild(fontLink);
-    }
     $('#home').hidden = !prefs.homeBtn;
     // new tab page background
     const ntp = $('#ntp'), bg = prefs.bg === 'image' ? (load('bg-image', '') ? 'image' : 'none') : (BGS[prefs.bg] ? prefs.bg : 'none');
@@ -152,7 +153,7 @@
     const h = host(url), src = icons[h];
     if (src) return `<img src="${esc(src)}" alt="" width="${size}" height="${size}" loading="lazy">`;
     if (h && /^https?:/i.test(url)) { try { queueIcon(h, new URL(url).origin + '/favicon.ico'); } catch (e) {} }
-    return `<span class="mono">${esc((h[0] || '?'))}</span>`;
+    return `<span class="mono" style="--c:${color(h)}">${esc((h[0] || '?'))}</span>`;
   }
   function queueIcon(h, src, better) {
     if (icons[h]) return;
@@ -895,7 +896,7 @@
     $('#quick').innerHTML = quick.map((q, i) => `<button class="q" data-open="${esc(q.u)}" title="${esc(q.n)} · ${esc(host(q.u))}">
       <span class="ic">${siteIcon(q.u, 24)}</span><span class="n">${esc(q.n)}</span>
       <span class="del" data-del="${i}" role="button" aria-label="Remove ${esc(q.n)}">${icon('x')}</span></button>`).join('')
-      + (quick.length < 12 ? `<button class="q" id="q-add" title="Add a shortcut"><span class="ic add">${icon('plus')}</span><span class="n">Add shortcut</span></button>` : '');
+      + (quick.length < 12 ? `<button class="q" id="q-add" title="Add a shortcut"><span class="ic add">${icon('plus')}</span><span class="n">Add</span></button>` : '');
     $('#cols').hidden = !prefs.lists;
     $('#ntp-bm').innerHTML = bookmarks.slice(0, 5).map(b => linkRow(b, 'bm')).join('') || '<div class="empty">Pages you bookmark show up here.</div>';
     $('#ntp-hist').innerHTML = visits.slice(0, 5).map(h => linkRow(h, 'hist')).join('') || '<div class="empty">Nothing yet.</div>';
@@ -911,7 +912,7 @@
     bar.hidden = !on;
     if (!on) return;
     bar.innerHTML = (bookmarks.length ? bookmarks.slice(0, 30).map(b => `<button data-open="${esc(b.u)}" title="${esc(b.t || b.u)}">${siteIcon(b.u)}<span>${esc(b.t || host(b.u))}</span></button>`).join('')
-      : '<span class="empty">Bookmark pages with the star in the address bar and they show up here.</span>') + `<button class="all" data-all title="All bookmarks">All bookmarks</button>`;
+      : '<span class="empty">Press the star to keep a page. It shows up here.</span>') + `<button class="all" data-all title="All bookmarks">All</button>`;
   }
   function focusSearch() {
     if (active && !active.url) { const q = $('#ntp-q'); if (innerWidth > 640) q.focus(); }
@@ -986,11 +987,11 @@
         <div class="group">
           <div class="set"><span class="lab">Theme</span>${seg('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</div>
           <div class="set" style="display:block"><span class="lab">Accent color</span>
-            <div class="swatches">${ACCENTS.map(([n, c]) => `<button type="button" class="swatch${!custom && prefs.accent.toLowerCase() === c ? ' on' : ''}" data-accent="${c}" style="--c:${c}" title="${n}" aria-label="${n}"></button>`).join('')}
-              <label class="swatch custom${custom ? ' on' : ''}" style="--c:${esc(prefs.accent)}" title="Pick any color"><input type="color" id="accent-pick" value="${esc(prefs.accent)}" aria-label="Pick any color"></label></div></div>
-          <div class="set"><span class="lab">Tabs</span>${seg('tabs', [['classic', 'Classic'], ['pills', 'Rounded']])}</div>
+            <div class="swatches">${ACCENTS.map(([n, c]) => `<button type="button" class="swatch${!custom && prefs.accent.toLowerCase() === c ? ' on' : ''}" data-accent="${c}" style="--c:${c || siteAccent() || '#1557ff'}" title="${n}" aria-label="${n}"></button>`).join('')}
+              <label class="swatch custom${custom ? ' on' : ''}" style="--c:${esc(prefs.accent)}" title="Pick any color"><input type="color" id="accent-pick" value="${esc(prefs.accent || '#1557ff')}" aria-label="Pick any color"></label></div></div>
+          <div class="set"><span class="lab">Tabs</span>${seg('tabs', [['classic', 'Classic'], ['pills', 'Blocks']])}</div>
           <div class="set"><span class="lab">Density</span>${seg('density', [['comfy', 'Comfortable'], ['compact', 'Compact']])}</div>
-          <div class="set"><label for="font-pick" class="lab">Font</label><select id="font-pick" style="width:auto;flex:none">${[['system', 'System'], ['site', 'Space Grotesk'], ['serif', 'Serif'], ['mono', 'Monospace']].map(([v, n]) => `<option value="${v}" ${prefs.font === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          <div class="set"><label for="font-pick" class="lab">Font</label><select id="font-pick" style="width:auto;flex:none">${[['site', 'Rubik'], ['system', 'System'], ['serif', 'Serif'], ['mono', 'Monospace']].map(([v, n]) => `<option value="${v}" ${prefs.font === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
           <div class="set"><span class="lab">Bookmarks bar</span>${seg('bmbar', [['always', 'Always'], ['ntp', 'New tab'], ['never', 'Never']])}</div>
           ${sw('homeBtn', 'Home button', 'Back to the main site, next to the tabs')}
         </div>

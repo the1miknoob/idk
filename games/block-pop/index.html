@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Block Pop · Mikaeel</title>
   <meta name="description" content="Drag blocks onto the board and clear rows and columns">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
-  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../../fonts/fonts.css">
+  <link rel="icon" href="../../icons/block-pop.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
     :root { --cell: min((100vw - 48px) / 8, 50px, max(24px, (100dvh - 292px) / 10.9)); --board-bg: #1f2340; --empty: #2b3057; }
@@ -15,7 +17,7 @@
     .stage { border-radius: 16px; }
     .board {
       display: grid; grid-template-columns: repeat(8, var(--cell)); grid-template-rows: repeat(8, var(--cell)); gap: 3px;
-      padding: 8px; background: var(--board-bg); border-radius: 16px; box-shadow: 0 14px 30px rgba(0,0,0,.25); touch-action: none;
+      padding: 8px; background: var(--board-bg); border-radius: 16px; box-shadow: 0 6px 0 var(--edge); touch-action: none;
     }
     .cell { border-radius: 7px; background: var(--empty); position: relative; }
     .cell.fill, .mini .b, .float .b { background: var(--c); box-shadow: inset 0 -4px 0 rgba(0,0,0,.22), inset 0 3px 0 rgba(255,255,255,.28); }
@@ -28,7 +30,7 @@
 
     .tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: calc(var(--cell) * 8 + 37px); }
     .slot {
-      height: calc(var(--cell) * 2.9); border-radius: 14px; background: var(--surface); border: 1px solid var(--border);
+      height: calc(var(--cell) * 2.9); border-radius: 14px; background: var(--surface);
       display: grid; place-items: center; touch-action: none; cursor: grab;
     }
     .slot.used { cursor: default; }
@@ -49,11 +51,11 @@
     .pop-text.combo { font-size: 32px; color: #ffd23f; }
     @keyframes rise { from { opacity: 0; transform: translate(-50%, -30%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } to { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
     .cell.bad { box-shadow: inset 0 0 0 3px #ff5c5c; }
-    .slot.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+    .slot.picked { box-shadow: inset 0 0 0 3px var(--accent); }
     @media (orientation: landscape) and (max-height: 520px) { :root { --cell: max(24px, (100dvh - 130px) / 8); } .tray { width: 100%; } .slot { height: calc(var(--cell) * 2.4); } }
     .combo-bar { height: 22px; font-weight: 700; color: var(--warn); }
   </style>
-  <meta name="theme-color" content="#5b6cff">
+  <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Block Pop · Mikaeel">
   <meta property="og:description" content="Drag blocks onto the board and clear rows and columns">
   <meta property="og:type" content="website">
@@ -65,14 +67,17 @@
 <body>
   <main class="wrap">
     <nav class="g-nav">
-      <a href="../">← All games</a>
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mikaeel's site: home"></a>
+      <a href="../">← Games</a>
       <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
         <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
         <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
       </div>
     </nav>
     <div class="g-title">
-      <h1>🧩 Block Pop</h1>
+      <h1><img class="h-ico" src="../../icons/block-pop.svg" width="36" height="36" alt="">Block Pop</h1>
       <div class="hud">
         <div class="chip"><small>Score</small><b id="score">0</b></div>
         <div class="chip"><small>Best</small><b id="best">0</b></div>

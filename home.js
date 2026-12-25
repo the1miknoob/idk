@@ -1,5 +1,5 @@
-// The home page: the app home screen (shown when the site runs as an installed app, or when you pick it in ⚙️ Customize),
-// ⚙️ Customize itself, "Jump back in" (on both the app home screen and the website), and installing the app.
+// The home page. The website: the block sign and its game, "Jump back in", your favorites, today's goals and "Surprise me".
+// The app home screen: shown when the site runs as an installed app, or when you pick it in ⚙️ Customize. And ⚙️ Customize itself, and installing the app.
 // Your choices are kept in this browser: app-settings (see site.js: DEFAULTS), app-home (your home screen) and app-wallpaper (your photo).
 (function () {
   'use strict';
@@ -14,11 +14,10 @@
   let set = S.settings();
 
   // ✏️ Options in ⚙️ Customize
-  const COLOR_NAMES = { '#5b5bd6': 'Purple', '#e0457b': 'Raspberry', '#ef4444': 'Red', '#f97316': 'Orange', '#eab308': 'Yellow', '#22c55e': 'Green', '#14b8a6': 'Teal', '#0ea5e9': 'Sky blue', '#3b82f6': 'Blue', '#8b5cf6': 'Violet', '#ec4899': 'Pink', '#64748b': 'Grey' };
-  const ACCENTS = ['#5b5bd6', '#e0457b', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#0ea5e9', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b'];
-  const FONTS = { grotesk: ['Grotesk', '"Space Grotesk", system-ui, sans-serif'], system: ['System', 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'],
-    rounded: ['Rounded', '"Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif'], serif: ['Serif', 'ui-serif, Georgia, "Times New Roman", serif'], mono: ['Mono', 'ui-monospace, "SF Mono", Menlo, Consolas, monospace'] };
-  const WALLS = { aurora: '🌌 Aurora', gradient: '🌅 Glow', dots: '⠿ Dots', plain: '⬜ Plain', photo: '🖼️ Your photo' };
+  const COLOR_NAMES = { '#1557ff': 'Blue', '#e0457b': 'Raspberry', '#ef4444': 'Red', '#f97316': 'Orange', '#eab308': 'Yellow', '#22c55e': 'Green', '#14b8a6': 'Teal', '#0ea5e9': 'Sky blue', '#3b82f6': 'Soft blue', '#5b5bd6': 'Purple', '#8b5cf6': 'Violet', '#ec4899': 'Pink', '#64748b': 'Grey' };
+  const ACCENTS = Object.keys(COLOR_NAMES);   // (the first one is the site's own color)
+  const FONTS = { grotesk: ['Rubik', 'Rubik, system-ui, sans-serif'], system: ['System', Look.FONTS.system], rounded: ['Rounded', Look.FONTS.rounded], serif: ['Serif', Look.FONTS.serif], mono: ['Mono', Look.FONTS.mono] };
+  const WALLS = { blocks: 'Blocks', plain: 'Plain', dots: 'Dots', gradient: 'Glow', aurora: 'Aurora', photo: '🖼️ Your photo' };
   const EMOJIS = ['⭐', '🔥', '💜', '🎯', '🚀', '🧠', '🎲', '🌈', '🍕', '⚽', '🐱', '👾'];
   const DOCK_MAX = 5;
 
@@ -46,41 +45,22 @@
   const look = a => ({ ...a, ...(L.custom[a.id] || {}) });   // an app with your own name, icon and color
 
   // ---------- the look: theme, accent, font, background ----------
-  function themeNow() { try { return localStorage.getItem('theme') || 'auto'; } catch (e) { return 'auto'; } }
-  function setTheme(t) {
-    try { t === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', t); } catch (e) {}
-    if (t === 'auto') delete root.dataset.theme; else root.dataset.theme = t;
-    const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches), tb = $('#theme-toggle');
-    if (tb) tb.textContent = dark ? '☀️' : '🌙';
-    tintBar();
-  }
-  function tintBar() {   // the phone's status bar takes the page's color
-    const m = $('meta[name="theme-color"]'); if (!m) return;
-    requestAnimationFrame(() => { m.content = getComputedStyle(document.body).backgroundColor || m.content; });
-  }
-  function applyLook() {
-    if (HEX.test(set.accent)) {
-      const n = parseInt(set.accent.slice(1), 16), light = ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 150;
-      root.style.setProperty('--accent', set.accent); root.style.setProperty('--accent-soft', `color-mix(in srgb, ${set.accent} 16%, var(--surface))`);
-      root.style.setProperty('--on-accent', light ? '#111114' : '#ffffff');   // (words on it)
-    } else ['--accent', '--accent-soft', '--on-accent'].forEach(p => root.style.removeProperty(p));
-    if (FONTS[set.font] && set.font !== 'grotesk') root.style.setProperty('--font', FONTS[set.font][1]); else root.style.removeProperty('--font');
-    if (set.font === 'rounded' && !$('#font-nunito')) { const l = document.createElement('link'); l.id = 'font-nunito'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap'; document.head.appendChild(l); }
+  function applyLook() {   // (the colors and the font are done by look.js)
+    Look.refresh();
     S.applyCalm(set.calm); S.christmas(set);
     const v = $('#app-view'); if (!v) return;
-    v.dataset.wall = set.wall === 'photo' && !wallpaper() ? 'aurora' : set.wall;
+    v.dataset.wall = set.wall === 'photo' && !wallpaper() ? 'blocks' : set.wall;
     v.dataset.icon = set.icon; v.dataset.shape = set.shape; v.dataset.labels = set.labels ? 'on' : 'off'; v.dataset.calm = calmNow() ? 'on' : 'off';
     v.style.setProperty('--text-scale', (set.text || 100) / 100);
     v.style.setProperty('--dim', Math.max(0, Math.min(80, +set.dim || 0)) / 100);
     const w = wallpaper(); v.style.setProperty('--wall-img', w ? `url("${w}")` : 'none');
-    tintBar();
   }
   const wallpaper = () => { try { return localStorage.getItem('app-wallpaper') || ''; } catch (e) { return ''; } };
   function chooseView() {
     const app = set.view === 'app' || (set.view === 'auto' && S.inApp());
-    root.dataset.view = app ? 'app' : 'site';
+    root.dataset.view = app ? 'app' : 'site'; if (!app) dispatchEvent(new Event('site-view'));
     if (app) buildApp();
-    tintBar();
+    Look.refresh();
   }
   function change(key, value, redraw = true) {   // one setting changed in ⚙️ Customize: save it and show it straight away
     set[key] = value; S.saveSettings(set);
@@ -94,37 +74,37 @@
   function continueCards() {
     const cards = [];
     const now = read('mp-now', null);
-    if (now && now.name) cards.push({ href: 'music-player/', art: '🎵', k: '<span class="eq-bars"><i></i><i></i><i></i></span>Last played', v: now.name, s: now.artist || 'Open your music player', track: now.id });
+    if (now && now.name) cards.push({ href: 'music-player/', v: now.name, s: now.artist ? `Last played · ${now.artist}` : 'Last played', track: now.id });
     const studied = read('study-index', null);   // the topic you studied last (Study Buddy)
     if (Array.isArray(studied) && studied[0] && typeof studied[0].title === 'string') {
       const s = studied[0], p = read('study-prog:' + s.key, {}) || {}, k = Object.keys(p.known || {}).length;
-      cards.push({ href: `study/?${s.lang === 'own' ? 'own' : 'topic'}=${encodeURIComponent(s.title)}${s.lang === 'simple' ? '&lang=simple' : ''}#cards`, art: '📚', k: 'Studying', v: s.title, s: s.cards ? `${Math.min(k, s.cards)} of ${s.cards} cards known` : 'Tap to keep studying' });
+      cards.push({ href: `study/?${s.lang === 'own' ? 'own' : 'topic'}=${encodeURIComponent(s.title)}${s.lang === 'simple' ? '&lang=simple' : ''}#cards`, app: 'study/', v: s.title, s: s.cards ? `${Math.min(k, s.cards)} of ${s.cards} cards known` : 'Tap to keep studying' });
     }
     const todos = read('dash-todos', null);
     if (Array.isArray(todos) && todos.some(t => t && typeof t.text === 'string')) {
       const left = todos.filter(t => t && typeof t.text === 'string' && !t.done);
       const now = new Date(), iso = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
       const due = left.filter(t => typeof t.due === 'string' && /^20\d\d-\d\d-\d\d$/.test(t.due)).sort((a, b) => a.due < b.due ? -1 : 1), next = due[0] || left[0];   // (the one that's due first)
-      cards.push({ href: 'dashboard/', art: left.length ? '✅' : '🎉', k: 'To-do', v: left.length ? `${left.length} task${left.length === 1 ? '' : 's'} left` : 'All done!', s: next ? (next.due && next.due < iso ? 'Late: ' : next.due === iso ? 'Today: ' : 'Next: ') + next.text : 'Nice work.' });
+      cards.push({ href: 'dashboard/', v: left.length ? `${left.length} task${left.length === 1 ? '' : 's'} left` : 'All done!', s: next ? (next.due && next.due < iso ? 'Late: ' : next.due === iso ? 'Today: ' : 'Next: ') + next.text : 'Nice work.' });
     }
     const cds = read('dash-countdowns', null);
     if (Array.isArray(cds) && cds.length) {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const up = cds.filter(c => c && typeof c.date === 'string').map(c => { const [y, m, d] = c.date.split('-').map(Number); return { ...c, n: Math.round((new Date(y, m - 1, d) - today) / 86400000) }; })
         .filter(c => c.n >= 0).sort((a, b) => a.n - b.n)[0];
-      if (up) cards.push({ href: 'dashboard/', art: '📅', k: 'Coming up', v: up.name, s: up.n === 0 ? 'Today! 🎉' : `in ${up.n} day${up.n === 1 ? '' : 's'}` });
+      if (up) cards.push({ href: 'dashboard/', v: up.name, s: up.n === 0 ? 'Today! 🎉' : `in ${up.n} day${up.n === 1 ? '' : 's'}` });
     }
     const chess = read('chess-game', null);
     if (chess && Array.isArray(chess.moves) && chess.moves.length && !chess.over) {
       const n = Math.ceil(chess.moves.length / 2), vs = chess.mode === 'ai' ? `vs computer (${chess.level})` : 'vs a friend';
-      cards.push({ href: 'games/chess/', art: '♟️', k: 'Chess game in progress', v: `Move ${n} ${vs}`, s: chess.status || 'Tap to keep playing' });
+      cards.push({ href: 'games/chess/', v: 'Your chess game', s: `Move ${n} ${vs}${chess.status ? ` · ${chess.status}` : ''}` });
     }
-    const GAME = { blockpop: 'games/block-pop/', mergedrop: 'games/merge-drop/', wordhunt: 'games/word-hunt/', nightswarm: 'games/night-swarm/', skyhop: 'games/sky-hop/', snake: 'games/snake/', 2048: 'games/2048/', reactionlab: 'games/reaction-lab/', armor: 'armor-sim/' };
+    const GAME = { blockpop: 'games/block-pop/', mergedrop: 'games/merge-drop/', wordhunt: 'games/word-hunt/', nightswarm: 'games/night-swarm/', skyhop: 'games/sky-hop/', snake: 'games/snake/', 2048: 'games/2048/', reactionlab: 'games/reaction-lab/', armor: 'armor-sim/', chessvstanks: 'games/modified-chess/', typing: 'typing-test/' };
     const last = read('games-last', null), plays = read('games-played', {}) || {};
     if (last && GAME[last.id] && byId[GAME[last.id]]) {
       const a = look(byId[GAME[last.id]]), n = plays[last.id] || 1;
-      cards.push({ href: a.id, art: a.emoji, k: 'Last game', v: a.name, s: `Played ${n} time${n === 1 ? '' : 's'} · tap to play again` });
-    } else if (last && last.id === 'typing') cards.push({ href: 'typing-test/', art: '⌨️', k: 'Typing Test', v: 'Beat your speed', s: 'Tap to take another test' });
+      cards.unshift({ href: a.id, v: a.name, s: `Played ${n} time${n === 1 ? '' : 's'} · play again` });
+    }
     return cards;
   }
   function fillContinue(box, cards) {
@@ -132,7 +112,7 @@
     for (const c of cards) {
       const a = document.createElement('a');
       a.className = 'cont'; a.href = c.href;
-      a.innerHTML = `<div class="art">${esc(c.art)}</div><div class="txt"><div class="k">${c.k}</div><div class="v">${esc(c.v)}</div><div class="s">${esc(c.s || '')}</div></div>`;
+      a.innerHTML = `<div class="art"><img src="${S.icon(c.app || c.href)}" alt=""></div><div class="txt"><div class="v">${esc(c.v)}</div><div class="s">${esc(c.s || '')}</div></div>`;
       if (c.track != null) cover(c.track, a.querySelector('.art'));
       box.appendChild(a);
     }
@@ -149,11 +129,44 @@
       };
     } catch (e) {}
   }
-  if (window.Goals && $('#today')) { Goals.render($('#today')); Goals.check(); }
-  (function siteContinue() {   // the website's own "Jump back in"
-    const grid = $('#cont-grid'), cards = continueCards();
-    if (grid && cards.length) { fillContinue(grid, cards); $('#continue').classList.add('show'); }
-  })();
+  // ---------- the website ----------
+  const back = root.dataset.back === '1';   // (you've been here before: see the script at the top of index.html)
+  if (window.Goals && $('#today')) { Goals.render($(back ? '#you-today' : '#today'), back); Goals.check(); }
+  function yours() {   // "Jump back in" and your favorites
+    if (!back || !$('#you')) return;
+    let cards = continueCards().slice(0, 4);
+    if (!cards.length) cards = S.recent().map(r => r && byId[r.p]).filter(Boolean).slice(0, 4).map(a => ({ href: a.id, v: a.name, s: a.blurb }));
+    fillContinue($('#cont-grid'), cards);
+    if (!cards.length) $('#cont-grid').innerHTML = '<p class="none" style="margin:0 10px">What you were last playing, studying or listening to shows up here.</p>';
+    const mine = S.favorites().map(id => byId[id]).filter(Boolean);
+    $('#favs').innerHTML = mine.length ? mine.map(a => `<a class="fav" href="${esc(a.id)}"><img src="${S.icon(a.id)}" alt="">${esc(a.name)}</a>`).join('') : '<p class="none" style="grid-column:1/-1;margin:0 8px">Tap the ♥ on a game or app, and it stays right here.</p>';
+  }
+  yours(); addEventListener('favorites', yours); addEventListener('pageshow', e => { if (e.persisted) yours(); });
+
+  const signBox = $('#sign');
+  if (signBox && window.Sign) {   // ✏️ EDIT: the name in blocks (and how it's split in two while you play on a phone)
+    const start = () => {
+      const sign = Sign({ canvas: signBox, spot: $('#sign-spot'), hud: $('#sign-hud'), text: 'MIKAEEL', two: ['MIKA', 'EEL'] });
+      $('#eat-btn').addEventListener('click', e => sign.play(e.currentTarget));
+      let been = false; try { been = sessionStorage.getItem('sign-seen') === '1'; sessionStorage.setItem('sign-seen', '1'); } catch (e) {}
+      if (!been) sign.dropIn();
+    };
+    if (root.dataset.view === 'site') start(); else addEventListener('site-view', start, { once: true });
+  }
+
+  const dice = $('#surprise');
+  if (dice) dice.addEventListener('click', e => {   // a random game: its picture rolls by first
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
+    const games = S.pages.filter(p => p[4] === 'game'), pick = games[Math.floor(Math.random() * games.length)], pic = $('#dice-pic');
+    if (calmNow()) { location.href = pick[2]; return; }
+    let n = 0; const roll = () => { const p = n > 7 ? pick : games[(games.indexOf(pick) + 8 - n) % games.length]; pic.innerHTML = `<img src="${p[2].replace(/^.*?([^/]+)\/$/, 'previews/$1.webp')}" alt="">`; if (n++ > 7) setTimeout(() => { location.href = pick[2]; pic.innerHTML = '<span class="d">🎲</span>'; }, 260); else setTimeout(roll, 55 + n * 9); };
+    roll();
+  });
+  const find = $('#jump-btn'); if (find) find.addEventListener('click', () => S.open());
+  if (find && /Mac|iPhone|iPad/.test(navigator.platform)) find.querySelector('kbd').textContent = '⌘ K';
+  const year = $('#year'); if (year) year.textContent = new Date().getFullYear();
+  const top = $('#to-top');
+  if (top) { addEventListener('scroll', () => top.classList.toggle('show', scrollY > 700), { passive: true }); top.addEventListener('click', () => scrollTo({ top: 0, behavior: calmNow() ? 'auto' : 'smooth' })); }
 
   // ---------- the app home screen ----------
   let built = false, editing = false, query = '';
@@ -168,10 +181,10 @@
         <div class="a-top">
           <div class="a-date" id="a-date"></div>
           <div class="a-btns">
-            <button class="a-done" id="a-done" hidden>✓ Done</button>
-            <button class="a-ibtn" id="a-web" aria-label="Back to the website" title="Back to the website">🌐</button>
-            <button class="a-ibtn" id="a-edit" aria-label="Edit your home screen" title="Edit your home screen">✏️</button>
-            <button class="a-ibtn" id="a-set" aria-label="Customize" title="Customize">⚙️</button>
+            <button class="btn primary a-done" id="a-done" hidden>✓ Done</button>
+            <button class="icon-btn a-ibtn" id="a-web" aria-label="Back to the website" title="Back to the website">🌐</button>
+            <button class="icon-btn a-ibtn" id="a-edit" aria-label="Edit your home screen" title="Edit your home screen">✏️</button>
+            <button class="icon-btn a-ibtn" id="a-set" aria-label="Customize" title="Customize">⚙️</button>
           </div>
         </div>
         <div class="a-clock" id="a-clock" aria-live="off"></div>
@@ -229,9 +242,14 @@
     const day = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     if ($('#a-date').textContent !== day) $('#a-date').textContent = day;
   }
+  // Every app has its own drawn icon. Once you pick an emoji or a color for one, it becomes a key in that color with your emoji on it
+  const iconHTML = (a, id = '') => {
+    const c = look(a), own = L.custom[a.id] && (L.custom[a.id].emoji || L.custom[a.id].color);
+    return own ? `<span class="a-ico own"${id} style="--c:${esc(c.color)}"><span class="emoji">${esc(c.emoji)}</span></span>` : `<span class="a-ico"${id} style="--c:${esc(a.color)}"><img src="${S.icon(a.id)}" alt="" draggable="false"></span>`;
+  };
   const tileHTML = (a, extra = '') => {
     const c = look(a);
-    return `<a class="a-tile" href="${esc(a.id)}" data-id="${esc(a.id)}" draggable="false" aria-label="${esc(c.name)}"><span class="a-ico" style="--c:${esc(c.color)}">${esc(c.emoji)}</span>`
+    return `<a class="a-tile" href="${esc(a.id)}" data-id="${esc(a.id)}" draggable="false" aria-label="${esc(c.name)}">${iconHTML(a)}`
       + `<span class="a-txt"><span class="a-lbl">${esc(c.name)}</span><span class="a-desc">${esc(a.blurb)}</span></span>${extra}</a>`;
   };
   const xBadge = (act, label) => `<span class="a-x" data-act="${act}" role="button" aria-label="${esc(label)}">${act === 'show' ? '+' : '✕'}</span>`;
@@ -329,7 +347,7 @@
     closeSheet();
     lastFocus = document.activeElement;
     sheetBack = document.createElement('div'); sheetBack.className = 'a-sheet-back';
-    sheetBack.innerHTML = `<div class="a-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="a-sheet-top"><h2>${esc(title)}</h2><button class="a-ibtn" data-close aria-label="Close">✕</button></div><div class="a-sheet-body">${html}</div></div>`;
+    sheetBack.innerHTML = `<div class="a-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="a-sheet-top"><h2>${esc(title)}</h2><button class="icon-btn a-ibtn" data-close aria-label="Close">✕</button></div><div class="a-sheet-body">${html}</div></div>`;
     document.body.appendChild(sheetBack);
     sheetBack.addEventListener('click', e => { if (e.target === sheetBack || e.target.closest('[data-close]')) closeSheet(); });
     wire($('.a-sheet-body', sheetBack));
@@ -348,10 +366,10 @@
   function openTile(id) {
     const a = byId[id], c = look(a), docked = L.dock.includes(id), hidden = L.hidden.includes(id);
     sheet(`Change “${c.name}”`, `
-      <div class="a-preview"><span class="a-ico" id="t-ico" style="--c:${esc(c.color)};--radius:${{ circle: '50%', square: '12%' }[set.shape] || '23%'}">${esc(c.emoji)}</span></div>
+      <div class="a-preview" id="t-pre" data-shape="${esc(set.shape)}">${iconHTML(a)}</div>
       <label class="a-field">Name <input type="text" id="t-name" maxlength="24" value="${esc(c.name)}" autocomplete="off"></label>
       <label class="a-field">Icon <input type="text" id="t-emoji" value="${esc(c.emoji)}" autocomplete="off" aria-describedby="t-emoji-help"></label>
-      <div class="a-emojis" id="t-emojis">${[a.emoji, ...EMOJIS.filter(e => e !== a.emoji)].map(e => `<button type="button" data-e="${esc(e)}">${esc(e)}</button>`).join('')}</div>
+      <div class="a-emojis emoji" id="t-emojis">${[a.emoji, ...EMOJIS.filter(e => e !== a.emoji)].map(e => `<button type="button" data-e="${esc(e)}">${esc(e)}</button>`).join('')}</div>
       <p class="a-help" id="t-emoji-help">Type or paste any emoji, or pick one.</p>
       <div class="a-label">Color</div>
       <div class="a-swatches" id="t-colors">${[a.color, ...ACCENTS.filter(x => x !== a.color)].map(x => `<button type="button" class="a-sw" data-c="${x}" style="--c:${x}" aria-label="${COLOR_NAMES[x] || 'Its usual color'}" aria-pressed="${x === c.color}"></button>`).join('')}<label class="a-sw a-sw-pick" title="Any color" aria-label="Any color"><input type="color" id="t-pick" value="${esc(c.color)}">🎨</label></div>
@@ -368,7 +386,7 @@
         for (const k of Object.keys(cur)) if (!cur[k] || cur[k] === a[k]) delete cur[k];
         if (Object.keys(cur).length) L.custom[id] = cur; else delete L.custom[id];
         saveLayout(); drawGrids();
-        const n = look(a), ico = $('#t-ico', body); ico.textContent = n.emoji; ico.style.setProperty('--c', n.color);
+        const n = look(a); $('#t-pre', body).innerHTML = iconHTML(a);
         body.querySelectorAll('.a-sw[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === n.color));
       };
       $('#t-name', body).addEventListener('input', e => save({ name: e.target.value.trim().slice(0, 24) }));
@@ -403,10 +421,10 @@
     const acc = HEX.test(set.accent) ? set.accent : '';
     return `
       <h3>🎨 Look</h3>
-      <div class="a-label">Theme</div>${chips('theme', [['auto', '🌓 Auto'], ['light', '☀️ Light'], ['dark', '🌙 Dark']], themeNow())}
+      <div class="a-label">Theme</div>${chips('theme', [['auto', '🌓 Auto'], ['light', '☀️ Light'], ['dark', '🌙 Dark']], Look.theme)}
       <div class="a-label">🎄 Christmas theme</div>${chips('xmas', [['auto', 'In December'], ['on', 'Always on'], ['off', 'Off']])}
       <div class="a-label">Accent color</div>
-      <div class="a-swatches" data-key="accent"><button type="button" class="a-sw a-sw-def" data-c="" aria-label="The usual purple" aria-pressed="${!acc}">↺</button>${ACCENTS.slice(1).map(x => `<button type="button" class="a-sw" data-c="${x}" style="--c:${x}" aria-label="${COLOR_NAMES[x] || 'Its usual color'}" aria-pressed="${acc === x}"></button>`).join('')}<label class="a-sw a-sw-pick" title="Any color" aria-label="Any color"><input type="color" id="s-accent" value="${acc || '#5b5bd6'}">🎨</label></div>
+      <div class="a-swatches" data-key="accent"><button type="button" class="a-sw a-sw-def" data-c="" aria-label="The usual blue" aria-pressed="${!acc}">↺</button>${ACCENTS.slice(1).map(x => `<button type="button" class="a-sw" data-c="${x}" style="--c:${x}" aria-label="${COLOR_NAMES[x] || 'Its usual color'}" aria-pressed="${acc === x}"></button>`).join('')}<label class="a-sw a-sw-pick" title="Any color" aria-label="Any color"><input type="color" id="s-accent" value="${acc || '#5b5bd6'}">🎨</label></div>
       <div class="a-label">Home screen background</div>${chips('wall', Object.entries(WALLS))}
       <div id="s-photo" ${set.wall === 'photo' ? '' : 'hidden'}>
         <div class="a-actions"><label class="a-btn">🖼️ Choose a photo<input type="file" class="a-file" id="s-photo-file" accept="image/*"></label>${wallpaper() ? '<button type="button" class="a-btn" id="s-photo-del">🗑 Remove it</button>' : ''}</div>
@@ -436,7 +454,7 @@
       <div class="a-label">🏠 Home button on the other pages</div>${chips('homeBtn', [['auto', 'In the app'], ['always', 'Always'], ['never', 'Never']])}
       ${chips('corner', [['tl', '↖ Top left'], ['tr', '↗ Top right'], ['bl', '↙ Bottom left'], ['br', '↘ Bottom right']])}
       <p class="a-help">Hold the home button to jump to any page.</p>
-      <div class="a-switches">${toggle('calm', '🧘 Calm mode: no animations anywhere')}</div>
+      <div class="a-switches" style="grid-template-columns:1fr">${toggle('calm', '🧘 Calm mode: no animations anywhere')}${'vibrate' in navigator ? toggle('buzz', '📳 Vibrate in games (on phones)') : ''}</div>
 
       <h3>💾 Your stuff</h3>
       <p class="a-help">Everything you've saved here (scores, to-dos, tier lists, your tanks, these settings…) lives in this browser. Back it up to move it to another device. (Songs in the music player aren't included: they're too big.)</p>
@@ -462,7 +480,7 @@
       const b = e.target.closest('.a-chips button');
       if (b) {
         const key = b.parentElement.dataset.key, raw = b.dataset.v, v = key === 'text' ? +raw : raw;
-        if (key === 'theme') setTheme(v);
+        if (key === 'theme') Look.setTheme(v);
         else if (key === 'wall' && v === 'photo' && !wallpaper()) { change('wall', v); redraw(); $('#s-photo-file', body).click(); return; }
         else change(key, v);
         redraw(); return;
@@ -470,13 +488,13 @@
       const sw = e.target.closest('[data-key="accent"] .a-sw[data-c]');
       if (sw) { change('accent', sw.dataset.c); redraw(); return; }
       if (e.target.closest('#s-edit')) { closeSheet(); setEditing(true); return; }
-      if (e.target.closest('#s-photo-del')) { try { localStorage.removeItem('app-wallpaper'); } catch (er) {} change('wall', 'aurora'); redraw(); return; }
+      if (e.target.closest('#s-photo-del')) { try { localStorage.removeItem('app-wallpaper'); } catch (er) {} change('wall', 'blocks'); redraw(); return; }
       if (e.target.closest('#s-backup')) { SiteData.backup(); return; }
       if (e.target.closest('#s-wipe')) { SiteData.wipe(); return; }
       if (e.target.closest('#s-reset-home') && confirm('Put every app back where it started, and undo your names, icons and colors?')) { try { localStorage.removeItem('app-home'); } catch (er) {} L = loadLayout(); drawHome(); S.toast('Home screen reset'); return; }
       if (e.target.closest('#s-reset-look') && confirm('Reset all these settings (and remove your wallpaper photo)? Your home screen and everything else you saved stays.')) {
         set = { ...S.DEFAULTS }; S.saveSettings(set); try { localStorage.removeItem('app-wallpaper'); } catch (er) {}
-        setTheme('auto'); applyLook(); chooseView(); S.homeButton(set); drawHome(); redraw(); S.toast('Settings reset');
+        Look.setTheme('auto'); applyLook(); chooseView(); S.homeButton(set); drawHome(); redraw(); S.toast('Settings reset');
       }
     });
     body.addEventListener('change', e => {
@@ -501,7 +519,7 @@
         c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
         let ok = false; try { localStorage.setItem('app-wallpaper', c.toDataURL('image/jpeg', 0.82)); ok = true; } catch (e) {}
-        if (ok) { change('wall', 'photo'); S.toast('🖼️ New background'); } else { change('wall', 'aurora'); S.toast('That picture is too big to keep, sorry. Try a smaller one.'); }
+        if (ok) { change('wall', 'photo'); S.toast('🖼️ New background'); } else { change('wall', 'blocks'); S.toast('That picture is too big to keep, sorry. Try a smaller one.'); }
         res();
       };
       img.onerror = () => { URL.revokeObjectURL(url); S.toast('That file doesn\'t look like a picture.'); res(); };
@@ -526,7 +544,6 @@
   // ---------- start ----------
   const toApp = $('#app-btn');
   if (toApp) toApp.addEventListener('click', () => change('view', 'app'));
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themeNow() === 'auto') setTheme('auto'); });
   addEventListener('storage', e => { if (e.key === 'app-settings') { set = S.settings(); applyLook(); if (built) drawHome(); } });
   addEventListener('site-settings', () => { set = S.settings(); applyLook(); if (built) drawHome(); });   // (the ❄ button)
   addEventListener('pageshow', e => { if (e.persisted && built) drawHome(); });   // (coming back from an app: fresh "Jump back in" and recents)
