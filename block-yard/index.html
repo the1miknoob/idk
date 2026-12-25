@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Block Yard · Mishmash</title>
+  <meta name="description" content="Build anything you like in 3D, block by block. Paint it, light it up, walk around in it and share it.">
+  <link rel="icon" href="../icons/block-yard.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../look.css">
+  <script src="../look.js"></script>
+  <link rel="stylesheet" href="../games/shared.css">
+  <style>
+    /* the picture fills the whole page, and all keys lie on top of it */
+    html, body { height: 100%; overscroll-behavior: none; } body { min-height: 0; overflow: hidden; }
+    .yard { max-width: none; height: 100dvh; display: flex; flex-direction: column; padding: 0 12px 12px; }
+    .g-nav { flex: none; height: 56px; } .g-nav h1 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+    .g-nav .home { padding-right: 12px !important; border-right: 2px solid var(--border); border-radius: 0; }
+    #name { min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 500; padding: 8px 10px; border-radius: 9px; cursor: pointer; } #name:hover { background: var(--surface-2); color: var(--text); }
+    .stage { flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; background: #a9d8f8; isolation: isolate; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline-offset: -4px; border-radius: 18px; } canvas#c.turning { cursor: grabbing; }
+
+    .ui { position: absolute; inset: 0; padding: 10px; pointer-events: none; display: grid; gap: 8px; grid-template: "tl tip tr" auto "tools . tr" 1fr "tools opts tr" auto "bar bar bar" auto / auto minmax(0, 1fr) auto; }
+    .ui > * { pointer-events: auto; } .ui.off > :not(.keep) { display: none; }
+    .tl { grid-area: tl; } .tr { grid-area: tr; } .tools { grid-area: tools; align-self: start; } .opts { grid-area: opts; justify-self: center; } .bar { grid-area: bar; justify-self: center; }
+    .tray { display: flex; gap: 5px; padding: 5px 5px 8px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 86%, transparent); width: max-content; max-width: 100%; height: max-content; }
+    .tr { display: grid; justify-items: center; align-content: start; gap: 8px; } .tr .tray { flex-direction: column; }
+    .k { flex: none; position: relative; min-width: 44px; height: 42px; padding: 0 6px; border: 0; border-radius: 11px; display: grid; place-items: center; background: var(--key); color: var(--text); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; font-size: 18px; line-height: 1; transition: transform .08s, box-shadow .08s, background .12s; }
+    .k svg { width: 23px; height: 23px; display: block; } .k small { font-size: 11.5px; font-weight: 600; line-height: 1; letter-spacing: -.01em; } .k.two { height: 48px; min-width: 52px; align-content: center; gap: 4px; } .k.two svg { width: 21px; height: 21px; }
+    @media (hover: hover) { .k:hover { background: color-mix(in srgb, var(--key) 90%, var(--accent)); } }
+    .k:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 1px var(--border); } .k.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); } .k:disabled { opacity: .4; cursor: default; }
+    .tools { display: grid; gap: 8px; } .tools .tray { display: grid; grid-template-columns: 1fr 1fr; } #verbs { grid-template-columns: 1fr; } #verbs .k { width: 100%; } #verbs .k.add.on { background: var(--good); color: var(--surface); box-shadow: 0 3px 0 color-mix(in srgb, var(--good) 68%, #000); } #verbs .k.remove.on { background: var(--bad); color: var(--surface); box-shadow: 0 3px 0 color-mix(in srgb, var(--bad) 68%, #000); }
+    .small-only { display: none !important; }
+    .bar .tray { align-items: center; } .slot { width: 48px; height: 48px; padding: 0; } .slot canvas, .cell canvas { width: 38px; height: 38px; display: block; pointer-events: none; } .slot.on { background: var(--key); box-shadow: 0 3px 0 var(--accent-edge), inset 0 0 0 3.5px var(--accent); } .slot i { position: absolute; left: 5px; top: 3px; font: 600 10.5px/1.2 Rubik, sans-serif; color: var(--muted); }
+    .line { width: 2px; height: 32px; border-radius: 1px; background: var(--border); }
+    .opts .tray { align-items: center; padding: 6px 8px 9px; flex-wrap: wrap; justify-content: center; } .opts b { font-weight: 600; font-size: 15px; padding: 0 4px; white-space: nowrap; } .opts .k { font-size: 15px; font-weight: 600; min-width: 40px; height: 40px; padding: 0 11px; display: inline-flex; align-items: center; gap: 7px; } .opts .n { min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; }
+    .tip { grid-area: tip; justify-self: center; align-self: start; display: flex; align-items: center; gap: 8px; background: var(--text); color: var(--bg); padding: 9px 8px 9px 16px; border-radius: 13px; font-weight: 500; font-size: 15.5px; line-height: 1.35; max-width: 480px; margin-top: 4px; animation: card-in .25s; } .tip:empty { display: none; } .tip button { flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; } .tip button:hover { background: color-mix(in srgb, var(--bg) 20%, transparent); } .tip button:focus-visible { outline-color: var(--bg); }
+    #big { position: absolute; left: 50%; top: 50%; pointer-events: none; transform: translate(14px, 14px); background: var(--text); color: var(--bg); border-radius: 9px; padding: 4px 10px; font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* the little cube that shows from where you look: drag it to turn, tap a side to look from there */
+    #cube { width: 66px; height: 66px; border: 0; background: none; padding: 0; cursor: grab; touch-action: none; perspective: 240px; border-radius: 16px; } #cube div { position: relative; width: 38px; height: 38px; margin: 14px; transform-style: preserve-3d; } #cube span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 10.5px/1 Rubik, sans-serif; color: #10162b; background: #fff; box-shadow: inset 0 0 0 1.5px #b5c1da; border-radius: 5px; backface-visibility: hidden; } #cube span:nth-child(1) { background: #ffd659; }
+
+    /* what opens above the keys: all blocks, the tools, the light, the layers */
+    .pop { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); width: min(640px, calc(100% - 20px)); max-height: calc(100% - 150px); overflow: auto; background: var(--surface); border-radius: 18px; box-shadow: 0 5px 0 var(--edge), 0 14px 40px rgba(10, 18, 48, .25); padding: 14px; overscroll-behavior: contain; pointer-events: auto; animation: card-in .18s; }
+    .pop.side { left: auto; right: 78px; bottom: auto; top: 10px; transform: none; width: min(320px, calc(100% - 96px)); max-height: calc(100% - 20px); } .pop h2 { font-size: 17px; font-weight: 700; margin: 0 0 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; } .pop h2:not(:first-child) { margin-top: 14px; } .pop p { font-size: 14.5px; color: var(--muted); margin-bottom: 10px; }
+    .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 9px 6px; } .cell { min-width: 0; border: 0; border-radius: 11px; padding: 6px 2px 7px; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); display: grid; justify-items: center; gap: 3px; cursor: pointer; font-size: 12px; font-weight: 500; line-height: 1.15; text-align: center; } .cell:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); } .cell.on { box-shadow: 0 3px 0 var(--accent-edge), inset 0 0 0 3px var(--accent); } .cell svg { width: 26px; height: 26px; margin: 5px 0; } @media (hover: hover) { .cell:hover { background: color-mix(in srgb, var(--key) 92%, var(--accent)); } }
+    .tabs { display: flex; gap: 4px; overflow-x: auto; padding: 4px; margin: 0 0 12px; background: var(--surface-2); border-radius: 13px; scrollbar-width: none; } .tabs button { flex: none; border: 0; border-radius: 9px; background: none; padding: 8px 12px; min-height: 40px; font-size: 14.5px; font-weight: 500; cursor: pointer; } .tabs button.on { background: var(--accent); color: var(--on-accent); }
+    input[type=range] { width: 100%; height: 40px; accent-color: var(--accent); cursor: pointer; } .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .quick .btn { padding: 9px 4px; font-size: 14.5px; } .pop .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; font-weight: 500; }
+
+    #start { background: none; place-items: end start; padding: 22px; } #start .card { margin: 0; max-width: 360px; text-align: left; padding: 20px 20px 24px; } #start .card p { margin: 4px 0 14px; } #start .btn.gold { width: 100%; font-size: 18px; min-height: 52px; margin-bottom: 14px; } #start .more { display: grid; gap: 11px; } #start .big-key { padding: 9px 12px; }
+    dialog .list { display: grid; gap: 11px; }
+
+    @media (max-width: 760px) and (min-height: 521px) {   /* a phone held upright, a small window */
+      .yard { padding: 0; } .g-nav { padding: 0 10px; } .stage, canvas#c { border-radius: 16px 16px 0 0; } .ui { padding: 8px 8px max(8px, env(safe-area-inset-bottom)); gap: 7px; grid-template: "tl tr" auto "tip tr" auto ". tr" 1fr "opts opts" auto "tools tools" auto "bar bar" auto / minmax(0, 1fr) auto; }
+      .tools { display: flex; justify-self: center; gap: 6px; max-width: 100%; } #verbs, #small { display: flex; } #all { display: none; } .small-only { display: grid !important; } .big-only { display: none !important; } .k.two { min-width: 46px; padding: 0 3px; } .bar, .bar .tray { width: 100%; } .bar .tray { justify-content: space-between; } .slot { flex: 1 1 0; min-width: 38px; max-width: 54px; } .slot i { display: none; }
+      .pop { left: 8px; right: 8px; width: auto; transform: none; bottom: 138px; max-height: min(56%, 430px); } .pop.side { left: 8px; right: 72px; width: auto; bottom: auto; } .tip { justify-self: start; font-size: 15px; } #start { place-items: end center; padding: 12px; } #start .card { max-width: 420px; }
+    }
+    @media (max-height: 520px) {   /* a phone on its side */
+      .yard { padding: 0 8px 6px; } .g-nav { height: 44px; } .g-nav h1 { font-size: 17px; } .ui { padding: 6px; gap: 6px; grid-template: "tl tip tr" auto "tools . tr" 1fr "tools opts tr" auto "tools bar tr" auto / auto minmax(0, 1fr) auto; } #all { display: none; } .small-only { display: grid !important; } .big-only { display: none !important; } .tools { grid-template-columns: auto auto; gap: 6px; } #verbs, #small { grid-template-columns: 1fr; } .k.two { height: 43px; min-width: 46px; } .tr { gap: 4px; } .tr .k { height: 40px; } .tr .tray { gap: 6px; } #cube { width: 48px; height: 48px; } #cube div { margin: 8px; width: 32px; height: 32px; }
+      .slot { width: 42px; height: 42px; } .slot canvas { width: 34px; height: 34px; } .slot i { display: none; } .bar .tray { padding: 4px 4px 7px; gap: 4px; } .pop { bottom: 62px; max-height: calc(100% - 70px); padding: 10px; } .pop.side { right: 66px; top: 6px; max-height: calc(100% - 12px); } .tip { font-size: 14px; padding: 5px 5px 5px 12px; margin: 0; } #start { padding: 8px; } #start .card { padding: 12px 14px 16px; max-width: 420px; } #start .more { grid-template-columns: 1fr 1fr; gap: 9px; } #start .more small { display: none; } #start .btn.gold { min-height: 44px; margin-bottom: 9px; }
+    }
+    @media (max-width: 480px) { .g-nav h1 { font-size: 18px; } #name { display: none; } }
+  </style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Block Yard · Mishmash">
+  <meta property="og:description" content="Build anything you like in 3D, block by block. Paint it, light it up, walk around in it and share it.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/block-yard.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <script src="../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide yard">
+    <nav class="g-nav">
+      <a class="home" href="../" aria-label="Mishmash: home"><img src="../icons/home.svg" width="34" height="34" alt=""><span class="long">Mishmash</span></a>
+      <h1><img class="h-ico" src="../icons/block-yard.svg" width="36" height="36" alt="">Block Yard</h1>
+      <button id="name" title="Give it a name"></button>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="stage" id="stage">
+      <canvas id="c" tabindex="0" role="application" aria-label="Your build in 3D. The arrow keys move the block cursor, Page up and Page down move it higher and lower, Enter puts a block, Delete takes it away. Press H for all keys."></canvas>
+      <div class="ui off" id="ui">
+        <div class="tl tray"><button class="k" id="menu" aria-label="Menu" title="Menu">☰</button><button class="k" id="undo" aria-label="Undo" title="Undo (Ctrl Z)">↺</button><button class="k" id="redo" aria-label="Do it again" title="Do it again (Ctrl Y)">↻</button></div>
+        <div class="tip" id="tip" role="status"></div>
+        <div class="tr"><button id="cube" aria-label="Turn the view. Drag it, or use the arrow keys" title="Drag to turn, tap a side to look from there"><div><span data-v="top">Top</span><span data-v="0">Front</span><span data-v="1">Right</span><span data-v="2">Back</span><span data-v="3">Left</span><span data-v="low">Below</span></div></button>
+          <div class="tray" id="eyes"><button class="k" id="fit" aria-label="Show everything" title="Show everything (F)">🔎</button><button class="k" id="light" aria-label="Sun and night" title="Sun and night (N)" aria-expanded="false">☀</button><button class="k" id="layers" aria-label="Layers" title="Layers (L)" aria-expanded="false">▦</button></div></div>
+        <div class="tools"><div class="tray" id="verbs"></div><div class="tray small-only" id="small"></div><div class="tray" id="all"></div></div>
+        <div class="opts" id="opts"></div>
+        <div class="bar"><div class="tray" id="bar"></div></div>
+      </div>
+      <div class="pop" id="pop" hidden></div>
+      <div id="big" hidden></div>
+      <div class="overlay" id="start"></div>
+    </div>
+  </main>
+
+  <script src="../games/shared.js"></script>
+  <script src="blocks.js"></script>
+  <script src="world.js"></script>
+  <script src="gl.js"></script>
+  <script src="land.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
