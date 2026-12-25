@@ -17,7 +17,7 @@
     .top h1 { font-size: clamp(38px, 6vw, 54px); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
     .top p { color: var(--muted); font-size: 18px; margin-top: 8px; max-width: 52ch; }
     .tools { display: flex; align-items: center; gap: 12px; }
-    .find { display: flex; align-items: center; gap: 9px; width: 220px; padding: 0 13px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--rim); } .find:focus-within { box-shadow: inset 0 0 0 3px var(--accent); }
+    .find { display: flex; align-items: center; gap: 9px; width: 220px; min-width: 0; padding: 0 13px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--rim); } .find:focus-within { box-shadow: inset 0 0 0 3px var(--accent); }
     .find input { flex: 1; min-width: 0; height: 45px; border: 0; outline: 0; background: none; font-size: 16px; } .find span { color: var(--muted); }
     #today { margin: 0 0 34px; } #today h2 { font-size: 23px; font-weight: 700; letter-spacing: -.01em; }
     .filters { align-self: flex-start; margin: 0 0 20px; scroll-margin-top: 12px; }
@@ -38,7 +38,7 @@
       .c2 b { font-size: 20px; font-weight: 700; } .c2 small { font-size: 15px; } .c2 .cap { padding: 12px 8px 14px 12px; gap: 12px; } .c2 .cap > img { width: 44px; height: 44px; }
       .door:not(.c2, .all) .cap { gap: 8px; padding: 9px 2px 10px 10px; } .door:not(.c2, .all) .cap > img { width: 28px; height: 28px; } .door:not(.c2, .all) b { font-size: 15.5px; }
       .door:not(.c2, .all) small:not(.best) { display: none; } .door:not(.c2) .heart { width: 34px; height: 34px; } .door.all { padding: 16px 12px; } .door.all b { font-size: 17px; }
-      .top { gap: 14px; padding-bottom: 18px; } .top p { font-size: 17px; } .tools { width: 100%; } .tools .btn { flex: 1; } .find { width: auto; flex: 1.2; }
+      .top { gap: 14px; padding-bottom: 18px; } .top p { font-size: 17px; } .tools { width: 100%; flex-wrap: wrap; } .tools .btn { flex: 1 0 auto; max-width: 100%; } .find { width: auto; flex: 1 1 130px; }
       .filters { align-self: stretch; display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; border-radius: 13px 0 0 13px; } .filters::-webkit-scrollbar { display: none; } .filters button { flex: none; min-height: 40px; }
       #today { order: 5; margin: 40px 0 0; }   /* (on a phone the games come first) */
     }

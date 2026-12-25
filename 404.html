@@ -47,8 +47,9 @@
       <h1>This page got lost</h1>
       <div class="sign" id="sign-spot"></div>
       <div class="lead">
-        <p>There's nothing at this address. Maybe the page moved, or there's a typo in the link.</p>
+        <p id="why">There's nothing at this address. Maybe the page moved, or there's a typo in the link.</p>
         <div class="btns">
+          <button class="btn gold" id="again" hidden>↻ Try again</button>
           <a href="/idk/" class="btn gold">🏠 Go home</a>
           <button class="btn eat" id="eat-btn">🐍 Eat the 404</button>
         </div>
@@ -67,6 +68,13 @@
   <script>
     addEventListener('DOMContentLoaded', () => {
       const S = window.SiteJump, $ = id => document.getElementById(id);
+      // The address is right, but there's no internet and this page isn't saved yet (sw.js shows this page then)
+      const real = S.pages.find(p => p[2] && S.root + p[2] === location.href.split(/[?#]/)[0].replace(/index\.html$/, ''));
+      if (real) {
+        document.title = 'No internet · Mishmash'; document.querySelector('h1').textContent = 'No internet right now';
+        $('why').textContent = `${real[1]} isn't saved on this device yet, so it opens when you're online again. These ones work now:`;
+        $('again').hidden = false; $('again').onclick = () => location.reload(); addEventListener('online', () => location.reload());
+      }
       const sign = Sign({ canvas: $('sign'), spot: $('sign-spot'), hud: $('sign-hud'), text: '404', best: 'game-best-404', done: 'You ate the 404' }); sign.dropIn();
       $('eat-btn').addEventListener('click', e => sign.play(e.currentTarget));
       $('jump-btn').addEventListener('click', () => S.open());
@@ -80,8 +88,8 @@
       const usual = ['games/modified-chess/', 'games/word-hunt/', 'study/', 'music-player/', 'world-watch/', 'games/snake/'];
       const near = p => Math.min(...[p[2].split('/').slice(-2)[0], p[1]].map(plain).filter(Boolean).map(n => end.length > 2 && (n.includes(end) || end.includes(n)) ? .2 : steps(end, n) / Math.max(end.length, n.length, 1)));
       const pages = S.pages.filter(p => p[2]), close = pages.map(p => [near(p), p]).filter(x => x[0] < .5).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-      const show = [...new Set([...close, ...usual.map(u => pages.find(p => p[2] === u))])].slice(0, 5);
-      $('wall').innerHTML = show.map((p, i) => S.door(p, { short: true, flag: i === 0 && close.length ? 'Did you mean this?' : '' })).join(''); S.hearts($('wall'));
+      const saved = (S.offline.note() || { pages: [] }).pages, works = p => (real ? saved.includes(p[2]) : S.offline.works(p[2])), show = [...new Set([...(real ? [] : close), ...usual.map(u => pages.find(p => p[2] === u)), ...(real ? pages.filter(p => p[4] === 'game') : [])])].filter(p => p && works(p)).slice(0, 5);
+      $('wall').innerHTML = show.map((p, i) => S.door(p, { short: true, flag: i === 0 && close.length && !real ? 'Did you mean this?' : '' })).join(''); S.hearts($('wall'));
     });
   </script>
 </body>

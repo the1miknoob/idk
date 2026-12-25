@@ -75,6 +75,8 @@ body, dialog { font-family: "Site Icons", var(--font, Rubik), system-ui, sans-se
 .door small { display: block; color: var(--muted); font-size: 14px; line-height: 1.35; margin-top: 1px; }
 .door .flag { position: absolute; left: 8px; top: 8px; z-index: 1; padding: 3px 9px; border-radius: 7px; background: var(--gold); color: var(--on-gold); font-size: 13px; font-weight: 600; line-height: 1.35; }
 .door.away .pic img { filter: grayscale(1); opacity: .45; }   /* you're offline, and this one isn't saved yet */
+/* "38 of 47 pages work without internet" (data.js) */
+.o-box { display: grid; gap: 11px; justify-items: start; } .o-box .bar { width: 100%; height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; } .o-box .bar i { display: block; height: 100%; width: var(--w); border-radius: 5px; background: var(--accent); transition: width .3s; } .o-box small { color: var(--muted); font-size: 14.5px; line-height: 1.45; }
 @media (hover: hover) { .door:hover { transform: translateY(-3px); box-shadow: 0 7px 0 var(--edge); } }
 .door:active { transform: translateY(4px); box-shadow: 0 0 0 var(--edge); }
 
