@@ -154,13 +154,15 @@
   }
   // The Christmas theme (xmas.js and xmas.css, only loaded while it's on). Pages about war stay as they are, and so does the Browser.
   const XMAS_SNOW = ['', 'games/', 'dashboard/', 'music-player/', 'study/', 'tier-list/', 'spin-wheel/'], XMAS_NEVER = ['nuke-sim/', 'world-watch/', 'armor-sim/', 'browser/'];
+  let snowComing = false;
   function christmas(s = settings()) {
     const d = document.documentElement, p = here(), page = !p ? 'snow' : XMAS_NEVER.includes(p[2]) ? '' : XMAS_SNOW.includes(p[2]) ? 'snow' : 'still';   // still: snow lies on the boxes, but nothing moves
     const season = s.xmas === 'on' || new Date().getMonth() === 11;   // (month 11 is December)
     const mode = !page ? '' : season && s.xmas !== 'off' ? page : page === 'snow' && (season || d.dataset.xmas) ? 'off' : '';   // off: only the ❄ button, to turn it back on
     if (mode) d.dataset.xmas = mode; else delete d.dataset.xmas;
     if (window.Xmas) { Xmas.update(); return; }
-    if (!mode || document.getElementById('xmas-js')) return;
+    if (!mode || snowComing) return;
+    snowComing = true;
     const j = document.createElement('script'); j.id = 'xmas-js'; j.src = ROOT + 'xmas.js';
     if (document.querySelector('link[href$="xmas.css"]')) { document.head.appendChild(j); return; }
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'xmas.css'; l.onload = () => document.head.appendChild(j);   // (the look first, then the snow)
@@ -245,6 +247,19 @@
     const plus = () => { let v = times(); while (/[+-]/.test(s[i] || '')) { const o = s[i++], w = times(); v = o === '+' ? v + w : v - w; } return v; };
     try { const v = plus(); return i === s.length && Number.isFinite(v) ? +v.toPrecision(12) : null; } catch (e) { return null; }
   }
+  // how many letters two words differ by: a wrong, missing or extra letter counts as 1, and so do two swapped ones
+  function differ(a, b) {
+    let before = [], row = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) {
+        next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
+      }
+      before = row; row = next;
+    }
+    return row[b.length];
+  }
   const SMALL = new Set('a an the for my me to of and or in on i want need some with how do does is it please go open find play'.split(' '));
   function find(text) {
     const q = text.trim().toLowerCase(), cur = here();
@@ -260,6 +275,18 @@
       return t + (n === q ? 10 : 0);
     };
     const hits = [...PAGES.map(p => [score(p[1], p[3] + ' ' + p[6]), page(p)]), ...ACTIONS.map(a => [score(a[1], a[2]), { e: a[0], label: a[1], note: a[3], run: a[4] }])].filter(x => x[0]).sort((x, y) => y[0] - x[0]);
+    if (!hits.length && total === null) {   // nothing? then maybe it's a typo: look for nearly the same name (or, for a long word, nearly the same search word)
+      const near = (name, more) => {
+        const inName = name.toLowerCase().split(' '), inMore = more.toLowerCase().split(' '); let t = 0;
+        for (const w of words) {
+          if (w.length < 3) return 0;
+          const d = Math.min(...inName.map(x => differ(w, x))), long = w.length > 5;
+          if (d <= (long ? 2 : 1)) t += 5 - d; else if (long && inMore.some(x => differ(w, x) < 2)) t += 1; else return 0;
+        }
+        return t;
+      };
+      hits.push(...PAGES.map(p => [near(p[1], p[3]), { ...page(p), note: 'did you mean this?' }]).filter(x => x[0]).sort((x, y) => y[0] - x[0]).slice(0, 3));
+    }
     out.push(...hits.map(x => x[1]));
     if (q.length > 1 && total === null) {
       const t = text.trim();

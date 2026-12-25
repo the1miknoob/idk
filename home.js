@@ -130,8 +130,15 @@
     } catch (e) {}
   }
   // ---------- the website ----------
-  const back = root.dataset.back === '1';   // (you've been here before: see the script at the top of index.html)
-  if (window.Goals && $('#today')) { Goals.render($(back ? '#you-today' : '#today'), back); Goals.check(); }
+  let back = root.dataset.back === '1';   // (you've been here before: see the script at the top of index.html)
+  const today = () => { if (window.Goals && $('#today')) Goals.render($(back ? '#you-today' : '#today'), back); };
+  today(); if (window.Goals && $('#today')) Goals.check();
+  function welcome() {   // your first favorite on your first visit: the part at the top shows up right away, and what you're looking at stays where it is
+    if (back || !$('#you') || !S.favorites().length) return;
+    const mid = document.elementFromPoint(innerWidth / 2, innerHeight / 2), el = mid && mid.closest('.door') || $('#apps'), y = el.getBoundingClientRect().top;
+    back = true; root.style.overflowAnchor = 'none'; root.dataset.back = '1'; $('#today').innerHTML = ''; today(); yours();
+    scrollBy({ top: el.getBoundingClientRect().top - y, behavior: 'instant' }); setTimeout(() => { root.style.overflowAnchor = ''; }, 300);
+  }
   function yours() {   // "Jump back in" and your favorites
     if (!back || !$('#you')) return;
     let cards = continueCards().slice(0, 4);
@@ -141,7 +148,7 @@
     const mine = S.favorites().map(id => byId[id]).filter(Boolean);
     $('#favs').innerHTML = mine.length ? mine.map(a => `<a class="fav" href="${esc(a.id)}"><img src="${S.icon(a.id)}" alt="">${esc(a.name)}</a>`).join('') : '<p class="none" style="grid-column:1/-1;margin:0 8px">Tap the ♥ on a game or app, and it stays right here.</p>';
   }
-  yours(); addEventListener('favorites', yours); addEventListener('pageshow', e => { if (e.persisted) yours(); });
+  yours(); addEventListener('favorites', () => { welcome(); yours(); }); addEventListener('pageshow', e => { if (e.persisted) yours(); });
 
   const signBox = $('#sign');
   if (signBox && window.Sign) {   // ✏️ EDIT: the name in blocks (and how it's split in two while you play on a phone)

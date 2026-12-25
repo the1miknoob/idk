@@ -80,7 +80,7 @@
   let run = null;   // the last score that was made here
   const dare = (() => { const m = /[?&]beat=([\w-]{1,40})\.(\d{1,9})(?:&|$)/.exec(location.search); return m && +m[2] > 0 ? { id: m[1], score: +m[2], beaten: false } : null; })();
   // ✏️ EDIT: how a score is written, for games where it isn't just a number of points
-  const SHOW = { nightswarm: v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`, reaction: v => v + ' ms', aim: v => v + ' ms', memory: v => v + ' digits' };
+  const SHOW = { nightswarm: v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`, reaction: v => v + ' ms', aim: v => v + ' ms', memory: v => v + (v === 1 ? ' digit' : ' digits') };
   const written = (id, v) => (SHOW[id] || (id.startsWith('typing') ? n => n + ' words a minute' : n => n.toLocaleString('en')))(v);
   function dareBar() {
     if (!dare) return;

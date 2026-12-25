@@ -13,8 +13,8 @@
 :root[data-theme="dark"] { --xm-flake: #e9ebee; --xm-snow: #eeeff0; --xm-shade: #c3c9d1; --xm-line: #c3c9d1; --xm-size: 1; }
 
 /* in light mode the page turns into a pale winter sky, so white snow shows up on it */
-@media (prefers-color-scheme: light) { :root[data-xmas="snow"]:not([data-theme="dark"]) { --bg: #d3e2f3; --surface-2: #e4edf8; --border: #c2d2e8; --edge: #a7bcda; --muted: #465069; --xm-line: #ffffff; } }
-:root[data-xmas="snow"][data-theme="light"] { --bg: #d3e2f3; --surface-2: #e4edf8; --border: #c2d2e8; --edge: #a7bcda; --muted: #465069; --xm-line: #ffffff; }
+@media (prefers-color-scheme: light) { :root[data-xmas="snow"]:not([data-theme="dark"]) { --bg: #d3e2f3; --surface-2: #e4edf8; --border: #c2d2e8; --edge: #a7bcda; --muted: #465069; --accent: #104be2; --good: #0a6e43; --bad: #bd1b36; --xm-line: #ffffff; } }
+:root[data-xmas="snow"][data-theme="light"] { --bg: #d3e2f3; --surface-2: #e4edf8; --border: #c2d2e8; --edge: #a7bcda; --muted: #465069; --accent: #104be2; --good: #0a6e43; --bad: #bd1b36; --xm-line: #ffffff; }
 
 /* falling snow, behind the page */
 .xm-sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; color: var(--xm-flake); animation: xm-in 1.6s ease-out; transition: opacity .7s; }

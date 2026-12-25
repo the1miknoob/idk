@@ -136,13 +136,13 @@
     .goals a:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
     .goals img { flex: none; width: 40px; height: 40px; }
     .goals .g-t { min-width: 0; flex: 1; line-height: 1.3; } .goals .g-t b { display: block; font-weight: 600; font-size: 16px; } .goals .g-t small { display: block; margin-top: 2px; font-size: 14.5px; color: var(--muted); }
-    .goals .g-c { flex: none; width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 2.5px var(--edge); display: grid; place-items: center; font-size: 16px; }
+    .goals .g-c { flex: none; width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--text) 30%, var(--surface)); display: grid; place-items: center; font-size: 16px; }
     .goals .done .g-c { background: var(--gold); color: var(--on-gold); box-shadow: inset 0 -3px 0 var(--gold-edge); }
     .goals-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 16px; }
     .goals-head h2 { margin: 0; } .goals-head > a { margin-left: auto; font-weight: 600; }
     .week { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; } .week ol { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
     .week li { width: 24px; height: 26px; border-radius: 7px; display: grid; place-items: center; padding-bottom: 2px; font-size: 12.5px; font-weight: 600; background: var(--surface-2); color: var(--muted); }
-    .week .done { background: var(--gold); color: var(--on-gold); box-shadow: inset 0 -3px 0 var(--gold-edge); } .week .off { background: none; box-shadow: inset 0 0 0 2px var(--gold-edge); } .week .today { background: none; box-shadow: inset 0 0 0 2px var(--edge); color: var(--text); }
+    .week .done { background: var(--gold); color: var(--on-gold); box-shadow: inset 0 -3px 0 var(--gold-edge); } .week .off { background: none; box-shadow: inset 0 0 0 2px var(--gold-edge); } .week .today { background: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 30%, var(--surface)); color: var(--text); }
     .g-small .goals { grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0 -10px; } .g-small .goals a { padding: 7px 10px; border-radius: 12px; background: none; box-shadow: none; transform: none; } .g-small .goals img { width: 36px; height: 36px; } .g-small .goals .g-t b { font-size: 15.5px; } .g-small .goals .g-t small { font-size: 14px; margin: 0; }
     .g-small .goals-head { gap: 4px 14px; margin-bottom: 8px; } .g-small .goals-head > a { font-size: 15px; } .g-small .week { margin-top: 10px; flex-wrap: wrap; gap: 6px 12px; font-size: 14.5px; }
     @media (hover: hover) { .goals a:hover { background: color-mix(in srgb, var(--surface) 92%, var(--accent)); } .g-small .goals a:hover { background: var(--surface-2); } }

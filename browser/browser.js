@@ -125,9 +125,7 @@
     let theme = prefs.theme;
     if (theme === 'auto') { let site = null; try { site = localStorage.getItem('theme'); } catch (e) {} theme = site || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
     r.dataset.theme = theme;
-    const c = HEX.test(prefs.accent) ? prefs.accent : siteAccent(), n = parseInt(c.slice(1), 16), light = c && ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 150;
-    c ? r.style.setProperty('--accent', c) : r.style.removeProperty('--accent');
-    c ? r.style.setProperty('--on-accent', light ? '#10162b' : '#ffffff') : r.style.removeProperty('--on-accent');   // (a light color needs dark words on it)
+    Look.paint(HEX.test(prefs.accent) ? prefs.accent : siteAccent());   // (makes sure any color stays easy to read)
     const bar = document.querySelector('meta[name="theme-color"]'); if (bar) bar.content = theme === 'dark' ? '#050917' : '#d5deef';
     r.dataset.tabs = prefs.tabs; r.dataset.density = prefs.density; r.dataset.font = prefs.font;
     $('#home').hidden = !prefs.homeBtn;
@@ -149,7 +147,7 @@
   const iconQueue = new Map(), iconTried = new Map();   // site → [address, from the page itself?] / what was tried
   let iconBusy = false;
   function siteIcon(url, size = 16) {
-    if (isSeek(url)) return `<svg viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true" style="color:var(--accent)"><circle cx="13.5" cy="13.5" r="8.5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M20 20l7.5 7.5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`;   // Seek's own icon
+    if (isSeek(url)) return `<svg viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true" style="color:var(--link)"><circle cx="13.5" cy="13.5" r="8.5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M20 20l7.5 7.5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`;   // Seek's own icon
     const h = host(url), src = icons[h];
     if (src) return `<img src="${esc(src)}" alt="" width="${size}" height="${size}" loading="lazy">`;
     if (h && /^https?:/i.test(url)) { try { queueIcon(h, new URL(url).origin + '/favicon.ico'); } catch (e) {} }
@@ -882,8 +880,8 @@
       const fav = t.loading ? '<span class="spin"></span>' : !t.url && !t.pending ? icon('globe')
         : t.icon ? `<img src="${esc(t.icon)}" alt="">` : siteIcon(t.url || t.pending);
       const name = !t.url && !t.pending ? 'New tab' : t.title || host(t.url || t.pending);
-      return `<div class="tab${t === active ? ' on' : ''}" data-id="${t.id}" role="tab" aria-selected="${t === active}" tabindex="0" title="${esc(name)}">
-        <span class="fav">${fav}</span><span class="tt">${esc(name)}</span><button class="x" aria-label="Close tab" title="Close tab (Alt+W)">${icon('x')}</button></div>`;
+      return `<div class="tab${t === active ? ' on' : ''}" data-id="${t.id}" role="tab" aria-selected="${t === active}" aria-keyshortcuts="Delete" tabindex="0" title="${esc(name)}">
+        <span class="fav">${fav}</span><span class="tt">${esc(name)}</span><span class="x" title="Close tab (Alt+W)">${icon('x')}</span></div>`;
     }).join('');
   }
   const linkRow = (x, rm) => `<div class="link" role="button" tabindex="0" data-open="${esc(x.u)}">${siteIcon(x.u, 18)}
@@ -1114,6 +1112,7 @@
     const t = active;
     if (a !== 'zoom+' && a !== 'zoom-') closeMenus();
     if (a === 'newtab') newTab();
+    else if (a === 'close') closeTab(t);
     else if (a === 'reopen') { const c = closed.pop(); if (c) newTab(c.url, { title: c.title }); else toast('No closed tabs to reopen'); }
     else if (a === 'fwd') fwd();
     else if (a === 'bookmarks' || a === 'history' || a === 'settings') openSheet(a);
@@ -1198,7 +1197,15 @@
       if (e.target.closest('.x')) closeTab(t); else if (t !== active) select(t);
     });
     tabsEl.addEventListener('auxclick', e => { const el = e.target.closest('.tab'); if (el && e.button === 1) { e.preventDefault(); closeTab(tabs.find(x => x.id === +el.dataset.id)); } });
-    tabsEl.addEventListener('keydown', e => { const el = e.target.closest('.tab'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(tabs.find(x => x.id === +el.dataset.id)); } });
+    tabsEl.addEventListener('keydown', e => {   // Enter opens a tab, Delete closes it, and the arrow keys go along them
+      const el = e.target.closest('.tab'); if (!el || e.altKey || e.ctrlKey || e.metaKey) return;
+      const all = [...tabsEl.children], i = all.indexOf(el), t = tabs.find(x => x.id === +el.dataset.id), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key];
+      if (to !== undefined) all[(to + all.length) % all.length].focus();
+      else if (e.key === 'Enter' || e.key === ' ') { select(t); tabsEl.children[i].focus(); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { closeTab(t); (tabsEl.children[Math.min(i, tabsEl.children.length - 1)] || tabsEl).focus(); }
+      else return;
+      e.preventDefault();
+    });
     tabsEl.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tabsEl.scrollLeft += e.deltaY; } }, { passive: true });
 
     // address bar

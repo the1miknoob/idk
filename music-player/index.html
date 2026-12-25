@@ -109,7 +109,7 @@
     }
     .cover-img {
       width: 100%; height: 100%; display: grid; place-items: center; background: center / cover no-repeat;
-      font-size: calc(var(--cs) * .4); color: var(--accent); position: relative;
+      font-size: calc(var(--cs) * .4); color: var(--link); position: relative;
     }
     .cover.round { border-radius: 50%; }
     .cover.vinyl { border-radius: 50%; background: repeating-radial-gradient(circle, #111 0 2px, #1e1e1e 2px 4px); }
@@ -145,11 +145,11 @@
     .title.t-outline { color: transparent; -webkit-text-stroke: 1.5px var(--accent); }
     .title.t-gradient { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .title.t-glow { color: var(--text); text-shadow: 0 0 6px var(--accent), 0 0 18px var(--accent); }
-    .title.t-retro { color: var(--accent); text-shadow: 3px 3px 0 var(--accent2); }
+    .title.t-retro { color: var(--link); text-shadow: 3px 3px 0 var(--accent2); }
     .now-text.bar { border-left: 4px solid var(--accent); padding-left: 12px; }
     .subtitle { color: var(--muted); font-size: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .artist { color: var(--text); font-weight: 500; } .artist:empty { display: none; }
-    .badge { background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 1px 8px; font-size: 14px; font-weight: 600; }
+    .badge { background: var(--accent-soft); color: var(--link); border-radius: 6px; padding: 1px 8px; font-size: 14px; font-weight: 600; }
 
     .logo-text {
       justify-self: end; font-family: var(--title-font), var(--font, Rubik), sans-serif; font-style: italic; font-weight: 900;
@@ -199,7 +199,7 @@
     }
     @media (hover: hover) { .ctl:hover { background: color-mix(in srgb, var(--key) 92%, var(--accent)); } }
     .ctl:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 1px var(--border); }
-    .ctl.active { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--key)); }
+    .ctl.active { color: var(--link); background: color-mix(in srgb, var(--accent) 14%, var(--key)); }
     .ctl svg { width: calc(22px * var(--ctl)); height: calc(22px * var(--ctl)); fill: currentColor; }
     .ctl.big { width: calc(76px * var(--ctl)); height: calc(60px * var(--ctl)); background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 0 var(--accent-edge); }
     .ctl.big:active { transform: translateY(4px); box-shadow: 0 0 0 var(--accent-edge); }
@@ -240,14 +240,14 @@
     }
     li:hover { background: var(--surface-2); }
     li.playing { background: var(--accent-soft); }
-    li.playing .name { color: var(--accent); font-weight: 700; }
+    li.playing .name { color: var(--link); font-weight: 700; }
     li.drag-above { border-top-color: var(--accent); }
-    li.drag-below { border-bottom-color: var(--accent); }
+    li.drag-below { border-bottom-color: var(--link); }
     li.dragging { opacity: .4; }
     li .num { width: 22px; text-align: right; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; flex: none; }
     li .thumb {
       width: 42px; height: 42px; border-radius: 9px; flex: none; background: var(--accent-soft) center / cover no-repeat;
-      display: grid; place-items: center; color: var(--accent); font-size: 18px;
+      display: grid; place-items: center; color: var(--link); font-size: 18px;
     }
     li .meta { background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
     li .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -290,7 +290,7 @@
       width: 30px; height: 30px; border-radius: 8px; border: 0; background: var(--key); box-shadow: 0 2px 0 var(--edge), inset 0 0 0 1px var(--border);
       cursor: pointer; font-size: 14px; display: grid; place-items: center;
     }
-    body.sticker-edit .sticker { pointer-events: auto; cursor: grab; outline: 2px dashed var(--accent); outline-offset: 2px; }
+    body.sticker-edit .sticker { pointer-events: auto; cursor: grab; outline: 2px dashed var(--link); outline-offset: 2px; }
     body.sticker-edit .sticker:active { cursor: grabbing; }
     body.sticker-edit .sticker.picked .tools { display: flex; }   /* only the sticker you picked, so the buttons never pile up */
     body.sticker-edit .sticker.picked { z-index: 1; outline-style: solid; }
@@ -381,7 +381,7 @@
 <body>
   <div id="bg"></div>
   <div id="bg-dim"></div>
-  <canvas id="fx"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
   <div id="stickers"></div>
   <div class="watermark" id="watermark"></div>
   <div class="edit-bar"><span>✋ Tap a sticker, then drag it or use its buttons</span><button class="btn primary" id="stickers-done">Done</button></div>
@@ -1029,11 +1029,6 @@
       const n = parseInt(m[1], 16);
       return [n >> 16, (n >> 8) & 255, n & 255];
     }
-    function luminance(hex) {
-      const c = hexToRgb(hex); if (!c) return 0.5;
-      const l = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
-      return .2126 * l[0] + .7152 * l[1] + .0722 * l[2];
-    }
     function hslToHex(h, s, l) {
       s /= 100; l /= 100;
       const f = n => { const k = (n + h / 30) % 12; const c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(c * 255).toString(16).padStart(2, '0'); };
@@ -1087,7 +1082,7 @@
 
     // ================= Applying settings =================
     function applyTheme() { document.querySelectorAll('[data-seg="theme"] button').forEach(b => b.classList.toggle('on', b.dataset.v === Look.theme)); }   // (light and dark itself is done by ../look.js)
-    document.addEventListener('themechange', applyTheme);
+    document.addEventListener('themechange', () => { applyTheme(); if (S) Look.paint(S.accent, document.body); });
 
     function applyAll() {
       const body = document.body;
@@ -1097,8 +1092,8 @@
 
       // Colors
       // (all of this goes on the body: what you pick for the whole site is on the page itself, and shows when nothing is picked here)
-      const put = (k, v) => v ? body.style.setProperty(k, v) : body.style.removeProperty(k), c = S.accent;
-      put('--accent', c); put('--accent-soft', c && `color-mix(in srgb, ${c} 18%, var(--surface))`); put('--accent-edge', c && `color-mix(in srgb, ${c} 68%, #000)`); put('--on-accent', c && (luminance(c) > 0.4 ? '#10162b' : '#ffffff'));
+      const put = (k, v) => v ? body.style.setProperty(k, v) : body.style.removeProperty(k);
+      Look.paint(S.accent, body);
       put('--accent2', S.accent2);
 
       // Fonts, sizes & shapes

@@ -32,7 +32,7 @@
     .clock .ampm { font-size: .24em; color: var(--muted); margin-left: 10px; letter-spacing: 0; font-weight: 700; }
     .date { color: var(--muted); font-size: 19px; margin-top: 12px; }
     .greeting { font-size: clamp(24px, 4vw, 34px); font-weight: 700; letter-spacing: -.015em; margin-top: 4px; }
-    .greeting b { color: var(--accent); }
+    .greeting b { color: var(--link); }
 
     /* Widget grid */
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 20px; align-items: start; }
@@ -59,7 +59,7 @@
 
     /* Weather */
     .wx-now { display: flex; align-items: center; gap: 16px; }
-    .wx-icon { font-size: 60px; line-height: 1; color: var(--accent); }
+    .wx-icon { font-size: 60px; line-height: 1; color: var(--link); }
     .wx-temp { font-size: 50px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
     .wx-desc { color: var(--muted); }
     .wx-place { font-weight: 500; color: var(--text); }
@@ -88,7 +88,7 @@
     .todo li.drag .grip { cursor: grabbing; }
     .todo li.done .t { text-decoration: line-through; color: var(--muted); }
     .todo .when-due { position: relative; flex: none; display: inline-grid; place-items: center; min-width: 32px; min-height: 30px; margin: -3px 0; padding: 0 9px; border-radius: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; color: var(--muted); }
-    .todo .when-due.set { background: var(--surface-2); } .todo .when-due.soon { background: var(--accent-soft); color: var(--accent); }
+    .todo .when-due.set { background: var(--surface-2); } .todo .when-due.soon { background: var(--accent-soft); color: var(--link); }
     .todo .when-due.late { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); color: color-mix(in srgb, var(--bad) 80%, var(--text)); }
     .todo li.done .when-due { background: none; color: var(--muted); font-weight: 400; }
     .todo .when-due:not(.set) { opacity: .7; } .todo .when-due:hover, .todo .when-due:focus-within { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
@@ -140,7 +140,7 @@
     /* Countdowns */
     .cd li { display: flex; align-items: center; gap: 13px; padding: 9px 4px; border-bottom: 2px solid var(--border); }
     .cd li:last-child { border-bottom: none; }
-    .cd .days { min-width: 66px; text-align: center; background: var(--accent-soft); color: var(--accent); border-radius: 11px; padding: 6px 7px; line-height: 1.1; }
+    .cd .days { min-width: 66px; text-align: center; background: var(--accent-soft); color: var(--link); border-radius: 11px; padding: 6px 7px; line-height: 1.1; }
     .cd .days b { display: block; font-size: 25px; font-weight: 800; letter-spacing: -.02em; }
     .cd .days small { font-size: 13px; }
     .cd .info { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
@@ -371,16 +371,9 @@
     const saveS = () => store.set('settings', S);
     let bgImage = store.get('bg-image', null);   // data URL of the person's own picture
 
-    function luminance(hex) {
-      const m = /^#?([\da-f]{6})$/i.exec(hex || ''); if (!m) return .5;
-      const n = parseInt(m[1], 16);
-      const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
-      return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
-    }
-
     function applyTheme() {   // (light and dark itself is done by ../look.js)
       document.querySelectorAll('[data-seg="theme"] button').forEach(b => b.classList.toggle('on', b.dataset.v === Look.theme));
-      if (S) readable();
+      if (S) { readable(); Look.paint(S.accent, document.body); }
     }
     document.addEventListener('themechange', applyTheme);
     // Keeps everything readable on a background: picks white or dark words for the top of the page, and stops the cards
@@ -416,8 +409,8 @@
     }
     function applyAll() {
       // your own color and font for this page go on the body, so without one the page uses the ones picked for the whole site
-      const put = (k, v) => v ? document.body.style.setProperty(k, v) : document.body.style.removeProperty(k), c = S.accent;
-      put('--accent', c); put('--accent-soft', c && `color-mix(in srgb, ${c} 18%, var(--surface))`); put('--accent-edge', c && `color-mix(in srgb, ${c} 68%, #000)`); put('--on-accent', c && (luminance(c) > .4 ? '#10162b' : '#fff'));
+      const put = (k, v) => v ? document.body.style.setProperty(k, v) : document.body.style.removeProperty(k);
+      Look.paint(S.accent, document.body);
       loadFont(S.font); put('--font', S.font !== DEFAULTS.font && `"${S.font}"`);
       root.style.setProperty('--radius', S.radius + 'px');
       const bg = BACKGROUNDS[S.bg] ? S.bg : 'none';

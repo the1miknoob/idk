@@ -8,6 +8,7 @@
   <link rel="icon" href="../icons/search.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../look.css">
+  <script src="../look.js" data-own></script>
   <meta name="theme-color" content="#f3f5fb">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -22,7 +23,7 @@
     button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
     svg { display: block; }
-    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+    :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 6px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
     /* ---------- The search box ---------- */
@@ -68,7 +69,7 @@
     .tabs button { border: 0; background: none; padding: 9px 12px 10px; font-size: 16px; font-weight: 500; color: var(--muted); border-bottom: 4px solid transparent; margin-bottom: -2px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
     .tabs button svg { width: 18px; height: 18px; }
     .tabs button:hover { color: var(--text); }
-    .tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+    .tabs button[aria-selected="true"] { color: var(--link); border-bottom-color: var(--link); font-weight: 600; }
     main.res { display: none; padding: 16px 24px 60px calc(24px + 124px); max-width: 1180px; }
     body.searching main.res { display: block; }
     .status { color: var(--faint); font-size: 14.5px; margin: 2px 0 18px; min-height: 22px; display: flex; flex-wrap: wrap; gap: 4px 13px; align-items: center; }
@@ -175,7 +176,7 @@
 </head>
 <body>
   <!-- Home -->
-  <a class="back" id="back" href="../">← Back to Mikaeel's site</a>
+  <nav aria-label="Site"><a class="back" id="back" href="../">← Back to Mikaeel's site</a></nav>
   <section class="home" id="home" role="main">
     <h1 class="brand"><img class="mark" src="../icons/search.svg" alt="">Seek</h1>
     <form class="box" id="home-form" role="search" autocomplete="off">

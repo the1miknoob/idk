@@ -16,6 +16,7 @@
   --edge: #c3cce0;
   --accent: #1557ff;     /* links, main buttons, whatever is switched on */
   --accent-soft: #e2eaff;
+  --link: var(--accent); /* words in the accent color. (When someone picks their own color, look.js makes this one dark or light enough to read) */
   --on-accent: #ffffff;  /* words on the accent color */
   --accent-edge: color-mix(in srgb, var(--accent) 68%, #000);
   --gold: #ffc21a; --gold-edge: #c98d00; --on-gold: #10162b;   /* "play" buttons and things you've won */
@@ -63,7 +64,7 @@ body, dialog { font-family: "Site Icons", var(--font, Rubik), system-ui, sans-se
 .door { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: 0 4px 0 var(--edge); transition: transform .12s, box-shadow .12s; }
 .door a { color: inherit; text-decoration: none; outline-offset: 3px; }
 .door a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
-.door a:focus-visible { outline: none; } .door:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+.door a:focus-visible { outline: none; } .door:has(a:focus-visible) { outline: 3px solid var(--link); outline-offset: 3px; }
 .door .pic { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; background: var(--surface-2); }
 .door .pic img, .door .pic video { display: block; width: 100%; height: 100%; aspect-ratio: 1.6; object-fit: cover; }
 .door .pic video { position: absolute; inset: 0; opacity: 0; transition: opacity .2s; } .door .pic video.on { opacity: 1; }
@@ -80,7 +81,7 @@ body, dialog { font-family: "Site Icons", var(--font, Rubik), system-ui, sans-se
 .toggle input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 9px; background: var(--rim); cursor: pointer; transition: background .15s; }
 .toggle input[type="checkbox"]::before { content: ""; position: absolute; left: 4px; top: 4px; width: 18px; height: 20px; border-radius: 5px; background: #fff; box-shadow: inset 0 -3px 0 rgba(16, 22, 43, .16); transition: transform .15s; }
 .toggle input[type="checkbox"]:checked { background: var(--accent); } .toggle input[type="checkbox"]:checked::before { transform: translateX(20px); }
-.toggle input[type="checkbox"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 9px; }
+.toggle input[type="checkbox"]:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 9px; }
 @media (forced-colors: active) { .toggle input[type="checkbox"] { appearance: auto; -webkit-appearance: auto; width: 20px; } .toggle input[type="checkbox"]::before { content: none; } }
 
 /* The heart: keeps a page in your favorites (site.js) */
@@ -89,6 +90,6 @@ body, dialog { font-family: "Site Icons", var(--font, Rubik), system-ui, sans-se
 [data-heart]:active svg { transform: scale(.7); }
 .heart { position: relative; z-index: 2; flex: none; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) { .heart:hover { color: #ff3d5e; background: color-mix(in srgb, #ff3d5e 12%, transparent); } }
-.heart:focus-visible { outline: 3px solid var(--accent); outline-offset: -1px; }
+.heart:focus-visible { outline: 3px solid var(--link); outline-offset: -1px; }
 
 @media (prefers-reduced-motion: reduce) { .door, [data-heart] svg { transition: none; } }

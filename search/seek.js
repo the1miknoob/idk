@@ -24,10 +24,7 @@
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   // the Browser's own color when one is picked there, otherwise the whole site's (📱 app → Customize)
   const HEX = /^#[0-9a-f]{6}$/i, accent = HEX.test(look.accent || '') && look.accent !== '#2563eb' ? look.accent : (read('app-settings', {}) || {}).accent;
-  if (HEX.test(accent || '')) {
-    const n = parseInt(accent.slice(1), 16), light = ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 150, st = document.documentElement.style;
-    st.setProperty('--accent', accent); st.setProperty('--on-accent', light ? '#10162b' : '#ffffff');
-  }
+  Look.paint(accent);
   const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = dark ? '#0b1020' : '#f3f5fb';
   if (inBrowser) $('#open-set').hidden = $('#back').hidden = true;   // in the Browser, results always open in the Browser
 
