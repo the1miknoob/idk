@@ -1,5 +1,5 @@
 'use strict';
-/* Block Yard, part 3: drawing with WebGL 2, all by hand. First the shadow map (the world as the sun sees it), then the blocks, the sky, see-through things, the glow around lamps, and lines and little boxes on top */
+/* Chunkworks, part 3: drawing with WebGL 2, all by hand. First the shadow map (the world as the sun sees it), then the blocks, the sky, see-through things, the glow around lamps, and lines and little boxes on top */
 {
 const Y = globalThis.Y, { MAT, LAY, TEX, NORMALS } = Y;
 const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[r + 4] * b[c * 4 + 1] + a[r + 8] * b[c * 4 + 2] + a[r + 12] * b[c * 4 + 3]; return o; };
@@ -15,7 +15,7 @@ Y.camera = (eye, yaw, pitch, fov, aspect, o = {}) => {
 };
 
 /* The light for every hour of the day (0…24). ✏️ EDIT: the colors of noon, evening and night: [the sun, light from the sky, light from the ground, sky above, sky at the horizon, sky below] */
-const NOON = [[2.35, 2.2, 1.92], [.62, .78, 1.02], [.42, .4, .4], [.13, .4, .92], [.62, .86, 1.08], [.42, .66, .95]], EVE = [[2.2, 1.05, .42], [.5, .44, .66], [.34, .26, .27], [.16, .2, .5], [1.15, .55, .3], [.5, .32, .42]], NIGHT = [[.2, .28, .56], [.1, .14, .32], [.05, .06, .12], [.008, .014, .05], [.04, .065, .17], [.015, .022, .07]];
+const NOON = [[2.35, 2.2, 1.92], [.62, .78, 1.02], [.42, .4, .4], [.07, .36, 1.7], [.72, 1.4, 2.7], [.3, .78, 2.3]], EVE = [[2.2, 1.05, .42], [.5, .44, .66], [.34, .26, .27], [.13, .2, .62], [1.7, .72, .34], [.62, .36, .55]], NIGHT = [[.2, .28, .56], [.1, .14, .32], [.05, .06, .12], [.008, .016, .07], [.035, .07, .24], [.013, .024, .1]];
 Y.light = h => {
   const day = h >= 6 && h <= 20, e = day ? Math.sin((h - 6) / 14 * Math.PI) : -Math.min(1, Math.min(Math.abs(h - 20), h < 6 ? 6 - h : 99) * .5), a = (h - 6) / 14 * Math.PI, el = .16 + Math.max(0, e) * .82, moon = e < -.02;
   const night = 1 - step(-.3, .16, e), warm = 1 - step(.16, .62, e), c = NOON.map((n, i) => mix(mix(n, EVE[i], warm), NIGHT[i], night)), pow = moon ? step(.02, .4, -e) : step(-.02, .14, e); c[0] = (moon ? NIGHT[0] : mix(NOON[0], EVE[0], warm)).map(v => v * pow);
@@ -48,7 +48,7 @@ void main() {
   vec3 c = alb * ((amb + lamp) * vA + uSunC * max(nl, 0.) * sh * (.55 + .45 * vA)); float gl = vM.x * mask;
   if (gl > .02) {
     vec3 v = normalize(uEye - vP), r = reflect(-v, n); float fr = pow(1. - max(dot(n, v), 0.), 4.), k = gl * mix(.07 + .8 * fr, .4 + .5 * fr, vM.w), s = nl > 0. ? pow(max(dot(r, uSun), 0.), 10. + 150. * gl * gl) * sh * gl : 0.;
-    vec3 env = (r.y > 0. ? mix(uHor, uTop, sqrt(r.y)) : mix(uHor, uGnd, min(1., -r.y * 3.))) * (.12 + .88 * sky) + lamp * .25; c = mix(c, env * mix(vec3(1), alb * 1.7 + .1, vM.w), k) + uSunC * s * mix(vec3(.8), alb * 1.6, vM.w); add = s + fr * .3 * gl;
+    vec3 env = (r.y > 0. ? mix(uHor, uTop, sqrt(r.y)) : mix(uHor, uGnd, min(1., -r.y * 3.))) * (.12 + .88 * sky) * .62 + lamp * .25; c = mix(c, env * mix(vec3(1), alb * 1.7 + .1, vM.w), k) + uSunC * s * mix(vec3(.8), alb * 1.6, vM.w); add = s + fr * .3 * gl;
   }
   c += alb * vM.y * mask * (1.25 + 1.5 * uNight); c += vec3(1.25, .74, .3) * (.45 + .75 * t.g) * vM.z * mask * uNight * 1.25;
   c = mix(c, uHor, uFog.z * smoothstep(uFog.x, uFog.y, distance(uEye, vP)));

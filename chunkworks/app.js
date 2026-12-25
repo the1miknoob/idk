@@ -1,7 +1,7 @@
 'use strict';
-/* Block Yard, part 5: the page. The camera, fingers, mouse and keys, the tools, and the keys on the screen */
+/* Chunkworks, part 5: the page. The camera, fingers, mouse and keys, the tools, and the keys on the screen */
 {
-const Y = globalThis.Y, { MAT, K, SHAPES, NORMALS } = Y, $ = id => document.getElementById(id), stage = $('stage'), canvas = $('c'), ui = $('ui'), KEY = 'block-yard';
+const Y = globalThis.Y, { MAT, K, SHAPES, NORMALS } = Y, $ = id => document.getElementById(id), stage = $('stage'), canvas = $('c'), ui = $('ui'), KEY = 'chunkworks';
 /* ✏️ EDIT: how it feels: turning, zooming, how softly the camera follows, how long it coasts, how wide it sees */
 const FEEL = { turn: .0056, wheel: .0014, ease: 16, coast: 5, fov: 36, near: 2.5, far: 240 };
 
@@ -299,6 +299,6 @@ A.begin = f => {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); canvas.addEventListener('webglcontextrestored', () => { lost = false; A.view.start(); A.view.colors(A.world.mine); A.scene.parts = []; A.world.dirty.fill(1); one = null; oneV = -1; if (A.stamp) useStamp({ ...A.stamp, scene: null }); if (A.hook && A.hook.renew) A.hook.renew(); need(); });
   let wide = 0; new ResizeObserver(() => { const k = (innerWidth < 761) + 2 * (innerHeight < 521); if (k !== wide) { wide = k; bar(); } need(); }).observe(stage); document.addEventListener('visibilitychange', () => { last = 0; if (!document.hidden) need(); }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', need); f();
 };
-if (!A.later) A.begin(() => { setWorld(Y.island(), { snap: true }); A.idle = true; const s = $('start'); s.classList.add('show'); s.replaceChildren(el('div', { cls: 'card' }, el('h2', { text: 'Block Yard' }), el('p', { text: 'Build anything you like, block by block, in 3D.' }), el('button', { cls: 'btn gold', text: '▶ Start building', onclick: () => { s.classList.remove('show'); A.showUi(true); A.idle = false; fit(); showTip(); canvas.focus(); } }))); });
+if (!A.later) A.begin(() => { setWorld(Y.island(), { snap: true }); A.idle = true; const s = $('start'); s.classList.add('show'); s.replaceChildren(el('div', { cls: 'card' }, el('h2', { text: 'Chunkworks' }), el('p', { text: 'Build anything you like, block by block, in 3D.' }), el('button', { cls: 'btn gold', text: '▶ Start building', onclick: () => { s.classList.remove('show'); A.showUi(true); A.idle = false; fit(); showTip(); canvas.focus(); } }))); });
 globalThis.__t = A;
 }

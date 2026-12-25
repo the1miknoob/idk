@@ -1,5 +1,5 @@
 'use strict';
-/* Block Yard, part 1: every block there is. First the materials (what a block is made of), then the shapes (what form it has), then the pictures painted on them.
+/* Chunkworks, part 1: every block there is. First the materials (what a block is made of), then the shapes (what form it has), then the pictures painted on them.
    One cell of a world is one number: material + 256 * shape, and 0 is air. Saved builds and links use these numbers, so never change an old one, only add new ones. */
 {
 const Y = globalThis.Y = globalThis.Y || {};

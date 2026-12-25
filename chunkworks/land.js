@@ -1,5 +1,5 @@
 'use strict';
-/* Block Yard, part 4: a pen that draws with blocks, trees, whole landscapes, and the island you start on. No page in here, so it runs in Node too */
+/* Chunkworks, part 4: a pen that draws with blocks, trees, whole landscapes, and the island you start on. No page in here, so it runs in Node too */
 {
 const Y = globalThis.Y, { K, World } = Y;
 /* short names for shapes: hb = half (bottom), ht = half (top), xp = slope that goes up towards +x, zm = towards -z …, cpp = corner that is highest at +x +z, p… = poles, l… = thin plates, s… = small blocks, o… = round */
@@ -15,7 +15,7 @@ class Pen {
   walls(x, y, z, w, h, d, m) { this.box(x, y, z, w, h, 1, m); this.box(x, y, z + d - 1, w, h, 1, m); this.box(x, y, z, 1, h, d, m); return this.box(x + w - 1, y, z, 1, h, d, m); }
   /* a ball or an egg: middle, three radiuses. f(x, y, z) can pick the material */
   egg(cx, cy, cz, rx, ry, rz, m, only) { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let z = Math.floor(cz - rz); z <= cz + rz; z++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2 <= 1) { if (only && !only(x, y, z)) continue; this.put(x, y, z, typeof m === 'function' ? m(x, y, z) : m); } return this; }
-  disc(cx, y, cz, r, m, h = 1) { for (let b = 0; b < h; b++) for (let z = Math.floor(cz - r); z <= cz + r; z++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if ((x - cx) ** 2 + (z - cz) ** 2 <= r * r) this.put(x, y + b, z, m); return this; }
+  disc(cx, y, cz, r, m, h = 1, s = 0) { for (let b = 0; b < h; b++) for (let z = Math.floor(cz - r); z <= cz + r; z++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if ((x - cx) ** 2 + (z - cz) ** 2 <= r * r) this.put(x, y + b, z, m, s); return this; }
   line(a, b, m, s = 0) { const n = Math.max(1, ...[0, 1, 2].map(i => Math.abs(b[i] - a[i]))); for (let k = 0; k <= n; k++) this.put(...[0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * k / n)), m, s); return this; }
   /* a roof of slopes over w x d blocks: pointed on all sides, or on two (two = 'x': the slopes look to -x and +x). fill = the material inside */
   roof(x, y, z, w, d, m, two, fill) { for (const [a, b, c, v] of Y.roofCells(x, y, z, w, d, two, !fill)) this.put(a, b, c, v === 0 ? fill : m, v); return this; }

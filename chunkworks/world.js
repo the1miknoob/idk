@@ -1,5 +1,5 @@
 'use strict';
-/* Block Yard, part 2: a world. It's a box full of cells (see blocks.js), with the light in every cell, undo, "what am I pointing at", turning blocks into triangles,
+/* Chunkworks, part 2: a world. It's a box full of cells (see blocks.js), with the light in every cell, undo, "what am I pointing at", turning blocks into triangles,
    and packing a build into very few bytes. There's no page and no WebGL in here, so it also runs in Node for tests. */
 {
 const Y = globalThis.Y, { MAT, SHAPES, NORMALS, LAY, PLATE } = Y, OUT = 0xFFFF;   // OUT: the cells around the world. They're air you can't build in
