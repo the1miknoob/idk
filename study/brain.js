@@ -27,11 +27,11 @@
   }
   async function article(title, lang, fetchFn) {
     const j = await wiki(lang, { action: 'query', prop: 'extracts|pageimages|description|pageprops|info', titles: title, redirects: 1, explaintext: 1, exsectionformat: 'wiki',
-      piprop: 'thumbnail', pithumbsize: 480, ppprop: 'disambiguation', inprop: 'url' }, fetchFn);
+      piprop: 'thumbnail', pithumbsize: 500, ppprop: 'disambiguation|wikibase_item', inprop: 'url' }, fetchFn);
     const p = j.query && j.query.pages && j.query.pages[0];
     if (!p || p.missing || p.invalid) return null;
     return { title: p.title, text: p.extract || '', description: p.description || '', image: p.thumbnail ? p.thumbnail.source : '', url: p.fullurl || `https://${HOST[lang]}/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`,
-      disambiguation: !!(p.pageprops && 'disambiguation' in p.pageprops) };
+      disambiguation: !!(p.pageprops && 'disambiguation' in p.pageprops), qid: (p.pageprops && p.pageprops.wikibase_item) || '' };
   }
   async function links(title, lang, fetchFn) {   // every article this one links to
     const out = []; let cont = {};
@@ -245,6 +245,7 @@
       const pick = s.i % 3 === 2 && alt ? alt : opts[0];   // (now and then a year or a name instead, for variety)
       const at = t.indexOf(pick.answer, Math.max(0, pick.at - 1));
       if (at < 0) continue;
+      if (new RegExp(`\\b${pick.answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/e?s$/, '')}`, 'i').test(t.slice(0, at) + ' ' + t.slice(at + pick.answer.length))) continue;   // (the answer is still somewhere else in the sentence)
       facts.push({ id: 'f' + s.i, text: t, answer: pick.answer, type: pick.type, before: t.slice(0, at), after: t.slice(at + pick.answer.length), sec: s.sec, score: s.score, i: s.i });
       perSec.set(s.si, (perSec.get(s.si) || 0) + 1);
     }
@@ -324,6 +325,7 @@
   }
   const placeish = (text, p) => new RegExp(`\\b(in|at|to|from|across|near|into|of)\\s(the\\s)?${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text);
   function distractors(f, set, r, n = 3) {   // wrong answers of the same kind
+    if (f.wrong) return shuffle(f.wrong, r).slice(0, n);   // (some facts bring their own, like another element's symbol)
     const ans = f.answer.toLowerCase(), uniq = new Set([ans]), out = [];
     const add = x => { const k = String(x).toLowerCase(); if (!uniq.has(k) && String(x).trim()) { uniq.add(k); out.push(String(x)); } };
     if (f.type === 'year') {
@@ -364,6 +366,15 @@
     const pool = [];
     for (const t of T) pool.push({ src: 't', t });
     for (const f of F) pool.push({ src: 'f', f });
+    // questions teachers wrote for a real textbook: the best ones there are, so up to half of the quiz
+    const asks = shuffle((set.asks || []).filter(q => kinds.includes(q.o.length === 2 ? 'tf' : 'mc')), r), gaps = kinds.includes('type') ? shuffle((set.open || []).filter(q => q.blank && q.a.split(' ').length <= 3), r) : [];
+    const share = Math.max(Math.ceil(n / 2), n - Math.floor(pool.length * .6));
+    for (const q of asks.concat(gaps)) {
+      if (qs.length >= share) break;
+      if (q.blank) qs.push({ kind: 'type', prompt: 'Fill in the blank', quote: q.q, answer: q.a, explain: q.q.replace('_____', q.a), s: q.s });
+      else if (q.o.length === 2) qs.push({ kind: 'tf', prompt: 'True or false?', quote: q.q, answer: q.o[q.a], options: q.o, explain: q.why || '', s: q.s });
+      else qs.push({ kind: 'mc', prompt: q.q, answer: q.o[q.a], options: q.o.some(o => /\b(?:above|both|neither|all of|none of|[a-d] and [a-d]|only)\b/i.test(o)) ? q.o : shuffle(q.o, r), explain: q.why || '', s: q.s });   // ("all of the above" has to stay at the bottom)
+    }
     for (const item of shuffle(pool, r)) {
       if (qs.length >= n) break;
       const kind = kinds[Math.floor(r() * kinds.length)];
@@ -390,8 +401,9 @@
           qs.push({ kind: 'tf', prompt: 'True or false?', quote: lie ? `${f.before}${wrong[0]}${f.after}` : f.text, answer: lie ? 'False' : 'True', options: ['True', 'False'], explain: f.text });
         } else if (wrong.length >= 3) qs.push({ kind: 'mc', prompt: 'Fill in the blank', quote: blankText, answer: f.answer, options: shuffle([f.answer, ...wrong], r), explain: f.text });
       }
+      if (qs.length && !qs[qs.length - 1].s) qs[qs.length - 1].s = (item.t || item.f).s;
     }
-    return qs;
+    return (set.asks || []).length || gaps.length ? shuffle(qs, r) : qs;
   }
 
   // ---------- checking a typed answer (forgiving about capitals, accents, "the" and small typos) ----------
@@ -413,10 +425,12 @@
     return b.length >= 5 && lev(a, b) <= Math.max(1, Math.floor(b.length / 7));
   }
 
-  // flashcards: every term, then the best facts as fill-in-the-blank cards
+  // flashcards: every term, then the best facts as fill-in-the-blank cards, then the textbooks' own questions
   function cards(set) {
-    return set.terms.map(t => ({ id: 't:' + t.term, front: t.term, back: t.def, more: t.more, kind: 'term' }))
-      .concat(set.facts.slice().sort((a, b) => b.score - a.score).slice(0, 20).map(f => ({ id: f.id, front: `${f.before}_____${f.after}`, back: f.answer, more: f.text, kind: 'fact' })));
+    const F = set.facts.some(f => f.c) ? set.facts.filter(f => f.c).sort((a, b) => a.c - b.c) : set.facts.slice().sort((a, b) => b.score - a.score).slice(0, 20);   // (c: picked as a card, by sources.js)
+    return set.terms.map(t => ({ id: 't:' + t.term, front: t.term, back: t.def, more: t.more, kind: 'term', s: t.s }))
+      .concat(F.map(f => ({ id: f.id, front: `${f.before}_____${f.after}`, back: f.answer, more: f.text, kind: 'fact', s: f.s })))
+      .concat((set.open || []).concat(set.drill || []).map(q => ({ id: q.id, front: q.q, back: q.a, more: '', kind: 'ask', s: q.s })));
   }
 
   return { research, search, suggest, article, links, definitions, sections, sentences, clean, latex, read, candidates, terms, blanks, notes, mask, quiz, distractors, check, cards, rng, shuffle, HOST };
