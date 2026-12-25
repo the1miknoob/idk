@@ -12,9 +12,21 @@
   const savePrefs = () => store.set('study-prefs', prefs);
   const shuffle = arr => B.shuffle(arr, Math.random);
 
-  // ✏️ Ideas on the start screen
-  const EXAMPLES = [['🌱', 'Photosynthesis'], ['🏰', 'French Revolution'], ['📐', 'Pythagorean theorem'], ['🪐', 'Solar System'], ['🦖', 'Dinosaur'], ['🌋', 'Volcano'],
-    ['🏛️', 'Ancient Egypt'], ['🍕', 'Fractions'], ['⚛️', 'Atom'], ['🗽', 'American Revolution'], ['🫀', 'Human heart'], ['🧮', 'Quadratic equation']];
+  // ✏️ EDIT: the ideas on the start page: [icon, topic, its color, a quick question about it, the right answer, two wrong ones, what to say after]
+  const EXAMPLES = [
+    ['🌱', 'Photosynthesis', '#168a43', 'Which gas do plants take in to make their food?', 'Carbon dioxide', ['Oxygen', 'Nitrogen'], 'Plants take in carbon dioxide and give off oxygen.'],
+    ['🏰', 'French Revolution', '#b3242c', 'What did a crowd in Paris storm on 14 July 1789?', 'The Bastille', ['The Louvre', 'The Eiffel Tower'], 'It was a fortress used as a prison. France still celebrates that day.'],
+    ['📐', 'Pythagorean theorem', '#1557ff', 'The two short sides of a right triangle are 3 and 4. How long is the long side?', '5', ['6', '7'], '3² + 4² = 25, and 5² = 25.'],
+    ['🪐', 'Solar System', '#2c2f80', 'Which planet is the biggest?', 'Jupiter', ['Saturn', 'Neptune'], 'All the other planets together would fit inside it.'],
+    ['🦖', 'Dinosaur', '#5f7016', 'Which of these are living dinosaurs?', 'Birds', ['Crocodiles', 'Lizards'], 'Birds come from small dinosaurs with feathers.'],
+    ['🌋', 'Volcano', '#d2470f', 'What is melted rock called while it is still under the ground?', 'Magma', ['Lava', 'Ash'], 'Once it comes out, it\'s called lava.'],
+    ['🏛️', 'Ancient Egypt', '#9a6a0c', 'What were the great pyramids?', 'Tombs for kings', ['Palaces', 'Grain stores'], 'The biggest one was built for King Khufu, about 4,500 years ago.'],
+    ['🥧', 'Fractions', '#0b7f97', 'Which is bigger?', '1/3', ['1/4', 'They\'re the same'], 'A pizza cut in 3 has bigger slices than one cut in 4.'],
+    ['⚛️', 'Atom', '#b52a70', 'What is in the middle of an atom?', 'The nucleus', ['An electron', 'Nothing'], 'It\'s tiny, but nearly all of an atom\'s weight is in there.'],
+    ['🚩', 'American Revolution', '#23479c', 'When did the United States declare independence?', '1776', ['1492', '1865'], 'On 4 July 1776. That\'s why the Fourth of July is a holiday.'],
+    ['🫀', 'Human heart', '#cc1f3f', 'How many chambers does your heart have?', '4', ['2', '3'], 'Two atria at the top and two ventricles below.'],
+    ['🧮', 'Quadratic equation', '#0c7a68', 'x² = 9. What can x be?', '3 or −3', ['Only 3', '4.5'], 'Because −3 × −3 is 9 too.'],
+  ];
   const STEPS = [['search', '🔎', 'Finding the best article'], ['read', '📖', 'Reading it'], ['terms', '🏷️', 'Looking up the key words'], ['facts', '🧠', 'Picking out facts and writing questions']];
   const TABS = [['notes', '📝 Notes'], ['cards', '🃏 Flashcards'], ['quiz', '❓ Quiz'], ['match', '🎯 Match'], ['write', '✍️ Write'], ['practice', '🧮 Practice'], ['read', '📖 Read']];
 
@@ -132,16 +144,33 @@
   function renderRecent() {
     const list = index(), due = dueCards().length;
     $('#recent-wrap').hidden = !list.length;
-    if (list.length) $('#home').append($('#examples')); else $('.own-line').before($('#examples'));   // (your own sets come before the ideas)
     $('#due').hidden = !due; $('#due-n').textContent = `${due} card${due === 1 ? '' : 's'} to review today`;
     $('#recent').innerHTML = list.map(x => {
       const p = progOf(x.key), k = Object.keys(p.known).length, pct = x.cards ? Math.round(100 * Math.min(k, x.cards) / x.cards) : 0;
       return `<div class="setcard" role="button" tabindex="0" data-key="${esc(x.key)}">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'📘'}))">` : '<span class="ph">📘</span>'}
-        <span class="txt"><b>${esc(x.title)}${x.lang === 'simple' ? ' 🧒' : x.lang === 'own' ? ' ✏️' : ''}</b><small>${k} of ${x.cards || '?'} cards known${p.quizBest != null ? ` · best quiz ${p.quizBest}%` : ''}</small><span class="bar"><i style="width:${pct}%"></i></span></span>
+        <span class="txt"><b>${esc(x.title)}${x.lang === 'own' ? ' ✏️' : ''}</b><small>${x.lang === 'simple' ? 'Simpler words · ' : ''}${k} of ${x.cards || '?'} cards known${p.quizBest != null ? ` · best quiz ${p.quizBest}%` : ''}</small><span class="bar"><i style="width:${pct}%"></i></span></span>
         <button class="x" data-forget="${esc(x.key)}" aria-label="Remove ${esc(x.title)}" title="Remove">✕</button></div>`;
     }).join('');
   }
-  $('#examples').innerHTML = '<span class="muted" style="align-self:center;font-size:14px">Try:</span>' + EXAMPLES.map(([e, t]) => `<button data-try="${esc(t)}">${e} ${esc(t)}</button>`).join('');
+  $('#examples').innerHTML = EXAMPLES.map(([e, t, c]) => `<button data-try="${esc(t)}" style="--c:${c}"><i aria-hidden="true">${e}</i><span>${esc(t).replace('Photosyn', 'Photo&shy;syn')}</span></button>`).join('');
+  // the quick question: a different one every day, and more if you like them
+  let askNo = dayNow();
+  function drawAsk(focus) {
+    const [, topic, , ask, right, wrong, why] = EXAMPLES[askNo % EXAMPLES.length], list = shuffle([right, ...wrong]), el = $('#ask');
+    el.innerHTML = `<h2 id="ask-h">Quick question</h2><p class="q">${esc(ask)}</p><div class="answers">${list.map(a => `<button data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div><div aria-live="polite"></div>`;
+    if (focus) el.querySelector('[data-a]').focus();
+    el.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.study) { $('#q').value = topic; study(topic); return; }
+      if (b.dataset.more) { askNo++; drawAsk(true); return; }
+      if (!b.dataset.a) return;
+      const ok = b.dataset.a === right; GS.sfx(ok ? 'pop' : 'error');
+      el.querySelectorAll('[data-a]').forEach(x => { x.disabled = true; if (x.dataset.a === right) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+      el.lastElementChild.innerHTML = `<p class="say"><b>${ok ? 'Right!' : `The answer: ${esc(right)}.`}</b> ${esc(why)}</p><div class="row"><button class="btn primary" data-study="1">Study this topic</button><button class="btn" data-more="1">Another question</button></div>`;
+      el.querySelector('[data-more]').focus({ preventScroll: true });
+    };
+  }
+  drawAsk();
   $('#examples').addEventListener('click', e => { const b = e.target.closest('[data-try]'); if (b) { $('#q').value = b.dataset.try; study(b.dataset.try); } });
   $('#recent').addEventListener('click', e => {
     const x = e.target.closest('[data-forget]');
@@ -458,8 +487,8 @@
         <p class="count">Card ${FC.pos + 1} of ${FC.list.length}<span class="keys"> · <kbd>Space</kbd> turn · <kbd>←</kbd> <kbd>→</kbd> move · <kbd>1</kbd> still learning · <kbd>2</kbd> know it</span> · <button class="linkbtn" data-act="hide">${c.own ? 'Delete this card' : 'Hide this card'}</button></p>`;
     }
     el.innerHTML = `<div class="deckbar"><div class="seg" id="decks">${DECKS.map(([k, l]) => `<button data-deck="${k}" class="${prefs.deck === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <div class="row"><button class="btn" data-act="add" style="padding:6px 12px">＋ ${mineN || own ? 'My cards' : 'Add my own'}</button><button class="btn" data-act="shuffle" style="padding:6px 12px">🔀 Shuffle</button><button class="btn" data-act="swap" style="padding:6px 12px" aria-pressed="${prefs.defsFirst}">⇄ ${prefs.defsFirst ? 'Words first' : 'Meanings first'}</button></div></div>
-      <div class="bar" style="height:8px;margin:0 0 6px" title="Cards you know"><i style="width:${Math.round(100 * known / Math.max(1, cur.cards.length))}%"></i></div>
+      <div class="row"><button class="btn" data-act="add">＋ ${mineN || own ? 'My cards' : 'Add my own'}</button><button class="btn" data-act="shuffle" aria-label="Shuffle">🔀<span class="long"> Shuffle</span></button><button class="btn" data-act="swap" aria-pressed="${prefs.defsFirst}">⇄ ${prefs.defsFirst ? 'Words first' : 'Meanings first'}</button></div></div>
+      <div class="bar" style="margin:0 0 6px" title="Cards you know"><i style="width:${Math.round(100 * known / Math.max(1, cur.cards.length))}%"></i></div>
       <p class="count" style="margin:0 0 14px">${known} of ${cur.cards.length} known</p>${card}`;
     const flip = $('#flip', el);
     if (flip) { flip.addEventListener('click', turn); GS.onSwipe(flip, d => { if (d === 'left') mark(false); else if (d === 'right') mark(true); }); }
@@ -647,7 +676,7 @@
       ${ids.length > 1 ? `<div class="seg" id="pskill" style="margin-bottom:10px">${ids.map(id => { const s = P.SKILLS.find(x => x.id === id); return `<button data-s="${id}" class="${id === PR.skill ? 'on' : ''}">${s.emoji} ${esc(s.name)}</button>`; }).join('')}</div>` : ''}
       <div class="deckbar"><div class="seg" id="plevel">${LV.map(([v, l]) => `<button data-l="${v}" class="${prefs.level === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="hud" id="phud">${chips()}</div></div>
-      <div class="prompt" style="font-size:24px;margin-top:6px">${esc(q.q)}</div>
+      <div class="prompt" style="font-size:27px;margin-top:10px">${esc(q.q)}</div>
       <form class="typein" id="pform"><input id="pin" inputmode="text" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="btn primary">Check</button></form>
       <div id="pfb" aria-live="polite"></div>
       <div class="next"><button type="button" class="btn" id="psteps">💡 How to solve it</button><button type="button" class="btn" id="pskip">New question →</button></div>

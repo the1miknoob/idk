@@ -1,0 +1,95 @@
+/* The look of the whole site: its colors, its fonts and its icons. Every page loads this file, so a color you change here changes everywhere.
+   The idea behind it: everything is built from blocks. Things you can press are keys (they have an edge underneath and go down when you press them);
+   things you can't press are flat. */
+
+/* ✏️ EDIT: the colors, first for light mode and then for dark mode (the dark ones are in here twice: for "follow my device" and for the ☀/🌙 button).
+   They're inside :where( ), which means: a page with colors of its own (Nuke Sim, World Watch…) always wins. */
+:where(:root) {
+  --bg: #f3f5fb;         /* the page */
+  --surface: #ffffff;    /* boxes on it */
+  --surface-2: #e8ecf6;  /* quieter parts inside boxes */
+  --text: #10162b;
+  --muted: #545d78;      /* small and less important words */
+  --border: #dbe1ee;
+  --rim: color-mix(in srgb, var(--text) 46%, var(--surface));   /* the line around things you type in, and a switch that's off */
+  --key: #ffffff;        /* a key (button) and its lower edge */
+  --edge: #c3cce0;
+  --accent: #1557ff;     /* links, main buttons, whatever is switched on */
+  --accent-soft: #e2eaff;
+  --link: var(--accent); /* words in the accent color. (When someone picks their own color, look.js makes this one dark or light enough to read) */
+  --on-accent: #ffffff;  /* words on the accent color */
+  --accent-edge: color-mix(in srgb, var(--accent) 68%, #000);
+  --gold: #ffc21a; --gold-edge: #c98d00; --on-gold: #10162b;   /* "play" buttons and things you've won */
+  --good: #0b7f4d; --warn: #ffb31a; --bad: #cf1f3c;
+  --board: #1557ff; --board-2: #1f5fff; --on-board: #ffffff; --on-board-2: #d5e1ff; --block: #ffffff; --block-edge: #a9c0ff;   /* the big sign on the home page */
+  --radius: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme="light"])) {
+    --bg: #0b1020; --surface: #151c32; --surface-2: #202945; --text: #eef1fa; --muted: #a3adc6; --border: #28324e; --key: #28335a; --edge: #1a2240;
+    --accent: #6a97ff; --accent-soft: #1b2a55; --on-accent: #0b1020; --good: #3dd68c; --bad: #ff7584;
+    --board: #122a78; --board-2: #152f84; --on-board-2: #c3d1fa; --block: #f4f7ff; --block-edge: #7f9be6; color-scheme: dark;
+  }
+}
+:where(:root[data-theme="dark"]) {
+  --bg: #0b1020; --surface: #151c32; --surface-2: #202945; --text: #eef1fa; --muted: #a3adc6; --border: #28324e; --key: #28335a; --edge: #1a2240;
+  --accent: #6a97ff; --accent-soft: #1b2a55; --on-accent: #0b1020; --good: #3dd68c; --bad: #ff7584;
+  --board: #122a78; --board-2: #152f84; --on-board-2: #c3d1fa; --block: #f4f7ff; --block-edge: #7f9be6; color-scheme: dark;
+}
+
+/* The fonts are the site's own copies, so pages load without asking Google for them (and work offline). Rubik was first drawn for an exhibition about
+   the Rubik's Cube: rounded square letters, like the blocks. JetBrains Mono is for code and numbers. Both are free to use (see the OFL files in fonts/). */
+@font-face { font-family: Rubik; font-weight: 300 900; font-display: swap; src: url("fonts/rubik-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Rubik; font-weight: 300 900; font-display: swap; src: url("fonts/rubik.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400 700; font-display: swap; src: url("fonts/jetbrains-mono-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400 700; font-display: swap; src: url("fonts/jetbrains-mono.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* The icons: wherever the code has one of these emoji, this font draws the site's own icon for it, in the color of the words around it.
+   So you can keep typing emoji. For the real, colorful emoji (someone's list, a sticker), put class="emoji" on it. How to add an icon: fonts/make-icons.py */
+@font-face { font-family: "Site Icons"; font-display: block; src: url("fonts/icons.woff2") format("woff2"); unicode-range: U+2190-2194, U+2196-2199, U+21A9, U+21B6, U+21BA-21BB, U+21C4-21C5, U+21CB, U+2328, U+232B, U+23E9, U+23ED-23EF, U+23F1, U+23F3, U+23F8-23F9, U+25A6, U+25B2, U+25B6, U+25B8, U+25BC, U+25BE, U+25C0, U+2600-2601, U+2605, U+2620, U+2622-2623, U+2630, U+265A-265F, U+2665, U+266A, U+2693-2694, U+2696, U+2699, U+269B, U+26A0-26A1, U+26AA-26AB, U+26C5, U+26C8, U+26D3, U+26F0, U+26F6, U+26FD, U+2702, U+2705, U+2708, U+270B, U+270D, U+270F, U+2713, U+2715-2717, U+2728, U+2744, U+274C, U+2753, U+2764, U+2795-2797, U+27A1, U+2B05-2B07, U+2B50, U+1F0CF, U+1F300, U+1F305-1F306, U+1F30A-1F30B, U+1F30D, U+1F310-1F311, U+1F313, U+1F317, U+1F319, U+1F31F, U+1F321, U+1F324, U+1F326-1F328, U+1F32B-1F32C, U+1F331, U+1F334, U+1F33F, U+1F356, U+1F381, U+1F384, U+1F388-1F389, U+1F393, U+1F396, U+1F3A1, U+1F3A7-1F3A8, U+1F3AD-1F3AF, U+1F3B2, U+1F3B5, U+1F3C1, U+1F3C5-1F3C6, U+1F3D4, U+1F3D6, U+1F3DB-1F3DC, U+1F3E0, U+1F3ED-1F3EE, U+1F3F0, U+1F3F7, U+1F409, U+1F40D, U+1F415, U+1F422, U+1F440-1F441, U+1F446, U+1F449, U+1F44B, U+1F44D, U+1F44F, U+1F451, U+1F45F, U+1F465, U+1F47B, U+1F47D, U+1F480, U+1F48E, U+1F494, U+1F4A1, U+1F4A3-1F4A5, U+1F4A7-1F4A8, U+1F4AA-1F4AC, U+1F4AF, U+1F4B1, U+1F4BB, U+1F4BE-1F4BF, U+1F4C2, U+1F4C4-1F4C5, U+1F4C8, U+1F4CA-1F4CD, U+1F4CF-1F4D0, U+1F4D6, U+1F4D8, U+1F4DA, U+1F4DD, U+1F4E1, U+1F4E4-1F4E6, U+1F4F0-1F4F4, U+1F4FA-1F4FB, U+1F500-1F501, U+1F504, U+1F507, U+1F50A, U+1F50D-1F50E, U+1F510, U+1F512, U+1F517, U+1F522, U+1F524-1F525, U+1F527-1F529, U+1F52B-1F52C, U+1F52E, U+1F532, U+1F534, U+1F552, U+1F558, U+1F573, U+1F576, U+1F579, U+1F5A5, U+1F5A8, U+1F5BC, U+1F5D1, U+1F5D3, U+1F5FA, U+1F605, U+1F608, U+1F60A, U+1F615, U+1F621, U+1F62E, U+1F635, U+1F637, U+1F642, U+1F648, U+1F680, U+1F69C, U+1F6A9, U+1F6D1, U+1F6DE, U+1F6E0-1F6E1, U+1F6F0, U+1F6F8, U+1F7E2, U+1F7F0, U+1F914, U+1F916, U+1F91D, U+1F947-1F949, U+1F967, U+1F97E, U+1F996, U+1F9A0, U+1F9B6, U+1F9CA, U+1F9D1, U+1F9D7-1F9D8, U+1F9E0, U+1F9E8-1F9EA, U+1F9ED-1F9EE, U+1F9F0-1F9F2, U+1F9F7, U+1FA79-1FA7A, U+1FA82, U+1FA90, U+1FA96, U+1FA99, U+1FAC0; }
+body, dialog { font-family: "Site Icons", var(--font, Rubik), system-ui, sans-serif; }
+.emoji { font-family: var(--font, Rubik), system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-variant-emoji: emoji; }
+
+/* Going from page to page: a short fade instead of a flash, and a project's icon glides to its new place (site.js) */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+::view-transition-group(*) { animation-duration: .22s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+.h-ico { view-transition-name: page-icon; }
+
+/* ---------- parts that more than one page uses ---------- */
+.h-ico { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: .32em; }   /* a project's own icon in front of its title */
+
+/* A door: a picture of a project with its icon and name. The whole thing is one link; the heart sits on top of it */
+.door { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: 0 4px 0 var(--edge); transition: transform .12s, box-shadow .12s; }
+.door a { color: inherit; text-decoration: none; outline-offset: 3px; }
+.door a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
+.door a:focus-visible { outline: none; } .door:has(a:focus-visible) { outline: 3px solid var(--link); outline-offset: 3px; }
+.door .pic { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; background: var(--surface-2); }
+.door .pic img, .door .pic video { display: block; width: 100%; height: 100%; aspect-ratio: 1.6; object-fit: cover; }
+.door .pic video { position: absolute; inset: 0; opacity: 0; transition: opacity .2s; } .door .pic video.on { opacity: 1; }
+.door .cap { display: flex; align-items: center; gap: 11px; padding: 11px 8px 12px 12px; }
+.door .cap img { width: 34px; height: 34px; flex: none; }
+.door .name { flex: 1; min-width: 0; }
+.door b { display: block; font-size: 16px; font-weight: 600; line-height: 1.25; }
+.door small { display: block; color: var(--muted); font-size: 14px; line-height: 1.35; margin-top: 1px; }
+.door .flag { position: absolute; left: 8px; top: 8px; z-index: 1; padding: 3px 9px; border-radius: 7px; background: var(--gold); color: var(--on-gold); font-size: 13px; font-weight: 600; line-height: 1.35; }
+@media (hover: hover) { .door:hover { transform: translateY(-3px); box-shadow: 0 7px 0 var(--edge); } }
+.door:active { transform: translateY(4px); box-shadow: 0 0 0 var(--edge); }
+
+/* A switch: a checkbox in a <label class="toggle">. The little block sits left when it's off, and right (in color) when it's on */
+.toggle input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 9px; background: var(--rim); cursor: pointer; transition: background .15s; }
+.toggle input[type="checkbox"]::before { content: ""; position: absolute; left: 4px; top: 4px; width: 18px; height: 20px; border-radius: 5px; background: #fff; box-shadow: inset 0 -3px 0 rgba(16, 22, 43, .16); transition: transform .15s; }
+.toggle input[type="checkbox"]:checked { background: var(--accent); } .toggle input[type="checkbox"]:checked::before { transform: translateX(20px); }
+.toggle input[type="checkbox"]:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 9px; }
+@media (forced-colors: active) { .toggle input[type="checkbox"] { appearance: auto; -webkit-appearance: auto; width: 20px; } .toggle input[type="checkbox"]::before { content: none; } }
+
+/* The heart: keeps a page in your favorites (site.js) */
+[data-heart] svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linejoin: round; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+[data-heart][aria-pressed="true"] { color: #ff3d5e; } [data-heart][aria-pressed="true"] svg { fill: currentColor; }
+[data-heart]:active svg { transform: scale(.7); }
+.heart { position: relative; z-index: 2; flex: none; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .heart:hover { color: #ff3d5e; background: color-mix(in srgb, #ff3d5e 12%, transparent); } }
+.heart:focus-visible { outline: 3px solid var(--link); outline-offset: -1px; }
+
+@media (prefers-reduced-motion: reduce) { .door, [data-heart] svg { transition: none; } }

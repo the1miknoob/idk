@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Mikaeel</title>
   <meta name="description" content="Free games, study tools, handy apps and simulators made by Mikaeel. No account and nothing to install.">
-  <meta name="theme-color" content="#5b5bd6">
+  <meta name="theme-color" content="#1557ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Mikaeel">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script>
-    // Before anything is drawn: your theme, accent color and font (⚙️ Customize), which home page to show, and "start in" an app
+    // Before anything is drawn: which home page to show (the website or the app home screen), "start in" an app, and whether you've been here before
     (function () {
-      var r = document.documentElement, s = {};
+      var r = document.documentElement, s = {}, seen = [];
       try { s = JSON.parse(localStorage.getItem('app-settings')) || {}; } catch (e) {}
-      try { var t = localStorage.getItem('theme'); if (t) r.dataset.theme = t; } catch (e) {}
+      try { seen = (JSON.parse(localStorage.getItem('site-visited')) || []).concat(JSON.parse(localStorage.getItem('site-favorites')) || []); } catch (e) {}
       var launched = /[?&]source=app\b/.test(location.search), inApp = launched;
       try { inApp = inApp || sessionStorage.getItem('in-app') === '1'; } catch (e) {}
       inApp = inApp || navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)').matches;
@@ -23,242 +23,33 @@
       if (s.xmas === 'on' || (s.xmas !== 'off' && new Date().getMonth() === 11)) r.dataset.xmas = 'snow';   // the Christmas theme (site.js, xmas.js)
       var v = s.view || 'auto';
       r.dataset.view = v === 'app' || (v === 'auto' && inApp) ? 'app' : 'site';
-      if (/^#[0-9a-f]{6}$/i.test(s.accent || '')) { r.style.setProperty('--accent', s.accent); r.style.setProperty('--accent-soft', 'color-mix(in srgb, ' + s.accent + ' 16%, var(--surface))'); }
-      var F = { system: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', rounded: '"Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif', serif: 'ui-serif, Georgia, "Times New Roman", serif', mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace' };
-      if (F[s.font]) r.style.setProperty('--font', F[s.font]);
+      var busy = false; try { busy = ['games-last', 'chess-game', 'study-index', 'dash-todos', 'dash-countdowns', 'mp-now'].some(function (k) { return localStorage.getItem(k); }); } catch (e) {}   // (something to go on with: a game, a study set, a to-do, a song)
+      if (seen.length > 1 || busy) r.dataset.back = '1';   // you've opened something before: your own things come first
     })();
   </script>
   <meta property="og:type" content="website">
   <meta property="og:title" content="Mikaeel">
   <meta property="og:description" content="Free games, study tools, handy apps and simulators made by Mikaeel. No account and nothing to install.">
   <meta property="og:url" content="https://the1miknoob.github.io/idk/">
-  <meta name="twitter:card" content="summary">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👋</text></svg>">
-  <link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts/fonts.css">
-  <style>
-    :root {
-      --bg: #fafaf7;
-      --surface: #ffffff;
-      --text: #16161a;
-      --muted: #5c5c66;
-      --border: #e4e4df;
-      --accent: #5151cd;
-      --accent-soft: #ececfb;
-      --on-accent: #ffffff;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --bg: #111114;
-        --surface: #1a1a1f;
-        --text: #ededf0;
-        --muted: #a0a0ab;
-        --border: #2a2a31;
-        --accent: #8b8bf5;
-        --accent-soft: #23233a;
-        --on-accent: #111114;
-      }
-    }
-    :root[data-theme="dark"] {
-      --bg: #111114;
-      --surface: #1a1a1f;
-      --text: #ededf0;
-      --muted: #a0a0ab;
-      --border: #2a2a31;
-      --accent: #8b8bf5;
-      --accent-soft: #23233a;
-      --on-accent: #111114;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: var(--font, "Space Grotesk", system-ui, sans-serif);
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      transition: background .2s, color .2s;
-    }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-    .skip { position: fixed; z-index: 100; left: 12px; top: -60px; padding: 10px 16px; border-radius: 10px; background: var(--text); color: var(--bg); }
-    .skip:focus { top: 8px; }
-
-    /* Nav */
-    nav {
-      position: sticky; top: 0; z-index: 10;
-      background: color-mix(in srgb, var(--bg) 85%, transparent);
-      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-    }
-    nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; }
-    .logo { font-weight: 700; font-size: 18px; color: var(--text); }
-    .logo:hover { text-decoration: none; }
-    .nav-links { display: flex; gap: 4px; align-items: center; }
-    .nav-links a { color: var(--muted); font-size: 15px; font-weight: 500; padding: 8px 12px; border-radius: 10px; }
-    .nav-links a:hover { color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); text-decoration: none; }
-    .nav-tools { display: flex; gap: 8px; align-items: center; margin-left: 10px; }
-    .nav-btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; min-width: 38px; padding: 0 10px;
-      border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; cursor: pointer;
-    }
-    .nav-btn:hover { border-color: var(--accent); }
-    .nav-btn .lbl { color: var(--muted); font-size: 14px; }
-    .nav-btn kbd { font: 11px ui-monospace, monospace; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; }
-
-    /* Hero */
-    header { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: 72px 0 72px; }
-    .wave { display: inline-block; animation: wave 2.4s ease-in-out infinite; transform-origin: 70% 70%; }
-    @keyframes wave {
-      0%, 60%, 100% { transform: rotate(0); }
-      10%, 30% { transform: rotate(14deg); }
-      20% { transform: rotate(-8deg); }
-      40% { transform: rotate(-4deg); }
-      50% { transform: rotate(10deg); }
-    }
-    h1 { font-size: clamp(38px, 5.4vw, 60px); line-height: 1.08; letter-spacing: -.02em; margin-bottom: 18px; }
-    h1 .me { color: var(--accent); }
-    .tagline { font-size: 19px; color: var(--muted); max-width: 32em; }
-    .tagline b { color: var(--text); font-weight: 700; }
-    .buttons { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font-weight: 600;
-      border: 1px solid var(--border); color: var(--text); background: var(--surface); transition: transform .15s, border-color .15s;
-    }
-    button.btn { font: inherit; font-weight: 600; cursor: pointer; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-    .btn:hover { text-decoration: none; transform: translateY(-1px); border-color: var(--accent); }
-
-    /* Hero pictures: a little stack of real screenshots */
-    .shots { position: relative; aspect-ratio: 1.12; }
-    .shots a { position: absolute; width: 66%; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 22px 50px rgba(10, 14, 30, .28); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
-    .shots img { display: block; width: 100%; height: auto; aspect-ratio: 1.6; object-fit: cover; border-radius: 15px 15px 0 0; }
-    .shots span { display: block; padding: 8px 14px; font-weight: 600; font-size: 14px; color: var(--text); }
-    .shots a:nth-child(1) { left: 0; top: 0; transform: rotate(-4deg); }
-    .shots a:nth-child(2) { right: 0; top: 23%; transform: rotate(3deg); z-index: 1; }
-    .shots a:nth-child(3) { left: 7%; bottom: 0; transform: rotate(-1.5deg); z-index: 2; }
-    .shots a:hover, .shots a:focus-visible { transform: rotate(0) scale(1.03); z-index: 3; text-decoration: none; }
-
-    /* Sections */
-    section { padding: 0 0 72px; scroll-margin-top: 84px; }
-    h2 { font-size: 30px; line-height: 1.2; letter-spacing: -.01em; }
-    .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
-    .sec-head p { color: var(--muted); }
-    .sec-head > div { max-width: 40em; }
-    .more { font-weight: 600; white-space: nowrap; padding: 6px 0; }
-    p + p { margin-top: 12px; }
-
-    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-    .tag { background: var(--accent-soft); color: var(--accent); padding: 4px 12px; border-radius: 999px; font-size: 14px; }
-
-    /* Cards with a picture of the real thing */
-    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
-    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .card {
-      display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      color: var(--text); transition: transform .18s, border-color .18s, box-shadow .18s; min-width: 0;
-    }
-    .card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 14px 30px rgba(10, 14, 30, .13); text-decoration: none; }
-    .card img { display: block; width: 100%; height: auto; aspect-ratio: 1.6; object-fit: cover; border-radius: 15px 15px 0 0; background: var(--accent-soft); }
-    .card .txt { padding: 14px 16px 16px; }
-    .card h3 { font-size: 17px; line-height: 1.3; }
-    .card p { color: var(--muted); font-size: 14.5px; line-height: 1.45; margin-top: 4px; }
-    .card.wide { grid-column: span 2; }
-    .card.wide img { aspect-ratio: 2.25; }
-    .card.wide h3 { font-size: 21px; }
-    .card.all { align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 20px; border-style: dashed; background: transparent; font-weight: 600; }
-    .card.all .n { font-size: 40px; line-height: 1; font-weight: 700; color: var(--accent); }
-
-    /* What's new, about */
-    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
-    .news { list-style: none; margin-top: 18px; }
-    .news li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); }
-    .news time { color: var(--muted); font-size: 14px; padding-top: 2px; }
-    .news a { font-weight: 600; }
-    #about p { margin-top: 18px; }
-
-    /* Typing effect */
-    .typing { color: var(--text); font-weight: 500; }
-    .typing .word { color: var(--accent); }
-    .typing .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--accent); vertical-align: -3px; margin-left: 2px; animation: blink 1s steps(1) infinite; }
-    @keyframes blink { 50% { opacity: 0; } }
-
-    /* Jump back in */
-    #continue { display: none; }
-    #continue.show { display: block; }
-    .cont-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-    .cont {
-      display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px; color: var(--text); transition: transform .15s, border-color .15s; min-width: 0;
-    }
-    .cont:hover { transform: translateY(-3px); border-color: var(--accent); text-decoration: none; }
-    .cont .art {
-      width: 56px; height: 56px; border-radius: 10px; flex: none; background: var(--accent-soft) center / cover no-repeat;
-      display: grid; place-items: center; font-size: 26px;
-    }
-    .cont .txt { min-width: 0; }
-    .cont .k { color: var(--muted); font-size: 13px; }
-    .cont .v { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cont .s { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .eq-bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; margin-right: 6px; vertical-align: -1px; }
-    .eq-bars i { width: 3px; background: var(--accent); border-radius: 1px; animation: eqb 1s ease-in-out infinite; }
-    .eq-bars i:nth-child(2) { animation-delay: -.3s; } .eq-bars i:nth-child(3) { animation-delay: -.6s; }
-    @keyframes eqb { 0%, 100% { height: 30%; } 50% { height: 100%; } }
-
-    /* Back to top */
-    #to-top {
-      position: fixed; right: 18px; bottom: 18px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
-      background: var(--surface); color: var(--text); font-size: 18px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.15);
-      opacity: 0; pointer-events: none; transform: translateY(10px); transition: opacity .2s, transform .2s;
-    }
-    #to-top.show { opacity: 1; pointer-events: auto; transform: none; }
-
-    footer { padding: 36px 0 56px; color: var(--muted); font-size: 14.5px; border-top: 1px solid var(--border); }
-    footer .wrap { display: grid; gap: 10px; }
-    footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-    footer .links a { color: var(--text); }
-
-    @media (max-width: 980px) {
-      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      header { gap: 32px; padding: 56px 0 56px; }
-    }
-    @media (max-width: 760px) {
-      header { grid-template-columns: minmax(0, 1fr); padding: 44px 0 48px; }
-      .shots { aspect-ratio: 1.3; max-width: 460px; width: 100%; margin: 4px auto 0; }
-      .shots a { width: 62%; }
-      .shots span { font-size: 13px; padding: 6px 12px; }
-      .grid, .grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-      .card .txt { padding: 10px 12px 14px; }
-      .card h3 { font-size: 16px; }
-      .card p { font-size: 14px; }
-      .card.wide img { aspect-ratio: 1.8; }
-      .grid.three .card:first-child { grid-column: span 2; }
-      .two { grid-template-columns: minmax(0, 1fr); gap: 56px; }
-      .nav-links .hide-sm, .nav-btn .lbl, .nav-btn kbd { display: none; }
-      .nav-links a { padding: 8px 9px; }
-      .nav-tools { margin-left: 2px; }
-      h2 { font-size: 26px; }
-      .buttons { gap: 10px; } .buttons .btn { padding: 12px 14px; font-size: 15px; }
-      section { padding-bottom: 56px; }
-    }
-    @media (max-width: 380px) { .wrap { padding: 0 14px; } .nav-links a { padding: 8px 6px; font-size: 14px; } .nav-tools { gap: 5px; } }
-    @media (prefers-reduced-motion: reduce) {
-      .wave, .typing .caret, .eq-bars i { animation: none; }
-      .shots a, .card, .btn { transition: none; }
-      html { scroll-behavior: auto; }
-    }
-  </style>
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/home.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icons/home.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="look.css">
+  <script src="look.js"></script>
+  <link rel="stylesheet" href="games/shared.css">
+  <link rel="stylesheet" href="home.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="home.css">
-  <link rel="stylesheet" href="xmas.css">
   <script src="site.js" defer></script>
-  <script src="games/goals.js" defer></script>
   <script src="data.js" defer></script>
+  <script src="games/goals.js" defer></script>
+  <script src="sign.js" defer></script>
   <script src="home.js" defer></script>
+  <noscript><style>.hero h1 .name { position: static !important; clip-path: none !important; width: auto !important; height: auto !important; } .hero .sign, .hero .eat, .heart { display: none; }</style></noscript>
 </head>
 <body>
 
@@ -266,112 +57,117 @@
   <div id="app-view"></div>
 
   <a class="skip site-only" href="#main">Skip to the page</a>
-  <nav class="site-only" aria-label="Main">
+
+  <!-- The big sign. The name in blocks is drawn by sign.js. ✏️ EDIT: a short intro -->
+  <header class="hero site-only" id="top">
+    <canvas id="sign" aria-hidden="true"></canvas>
     <div class="wrap">
-      <a href="#" class="logo">Mikaeel</a>
-      <div class="nav-links">
-        <a href="games/">Games</a>
-        <a href="#apps">Apps</a>
-        <a href="#simulators" class="hide-sm">Simulators</a>
-        <a href="#about" class="hide-sm">About</a>
-        <div class="nav-tools">
-          <button id="jump-btn" class="nav-btn" aria-label="Search the site (Ctrl+K)" title="Search the site (Ctrl+K)">🔎<span class="lbl">Search</span><kbd>Ctrl K</kbd></button>
-          <button id="app-btn" class="nav-btn" aria-label="Switch to the app home screen" title="App home screen: your apps like on a phone, and ⚙️ Customize">📱</button>
-          <button id="theme-toggle" class="nav-btn" aria-label="Light or dark">🌙</button>
+      <nav aria-label="Main">
+        <a href="#top" class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect class="e" y="8" width="96" height="88" rx="22"/><rect class="f" width="96" height="88" rx="22"/><path class="m" d="M19 16h17v8h8v8h8v-8h8v-8h17v56H60V48h-8v8h-8v-8h-8v24H19z"/></svg>Mikaeel</a>
+        <a href="games/" class="link">Games</a>
+        <a href="#apps" class="link">Apps</a>
+        <a href="#simulators" class="link wide">Simulators</a>
+        <a href="#about" class="link wide">About</a>
+        <button id="jump-btn" class="btn find" title="Search the site (Ctrl+K)" aria-label="Search the site">🔎<span class="lbl">Search</span><kbd>Ctrl K</kbd></button>
+        <button id="app-btn" class="icon-btn" aria-label="Switch to the app home screen" title="App home screen: your apps like on a phone, and ⚙️ Customize">📱</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </nav>
+      <h1><span class="xm-not">Hey, I'm</span><span class="xm-only">Happy holidays! I'm</span> <span class="name">Mikaeel</span></h1>
+      <div class="sign" id="sign-spot"></div>
+      <div class="lead">
+        <p>I'm learning to code, and this is everything I've built so far: <b>games, study tools, apps and simulators</b>. All free, no account.</p>
+        <div class="btns">
+          <a href="games/" class="btn gold" id="play-btn">🎮 Play something</a>
+          <a href="study/" class="btn white">📚 Study something</a>
+          <button class="btn eat" id="eat-btn">🐍 Eat my name</button>
         </div>
       </div>
+      <div class="s-hud" id="sign-hud"></div>
     </div>
-  </nav>
+  </header>
 
   <main class="wrap site-only" id="main">
 
-    <!-- ✏️ EDIT: your name and a short intro -->
-    <header>
-      <div>
-        <h1><span class="xm-not">Hey,</span><span class="xm-only">Happy holidays!<br></span> I'm <span class="me">Mikaeel</span> <span class="wave" aria-hidden="true">👋</span></h1>
-        <p class="tagline">I'm learning to code, and this is everything I've built so far: <b>games, study tools, handy apps and simulators</b>. It's all free, with nothing to install and no account.</p>
-        <p class="tagline typing" aria-hidden="true">I build <span class="word" id="typed">music players</span><span class="caret"></span></p>
-        <div class="buttons">
-          <a href="games/" class="btn primary" id="play-btn">🎮 Play something</a>
-          <a href="study/" class="btn">📚 Study something</a>
-          <button id="install-btn" class="btn" hidden>📲 Install app</button>
-        </div>
+    <!-- Only for people who've been here before (home.js fills it): what you were doing, your favorites and today's goals. It all comes from your own browser -->
+    <section id="you" aria-label="Welcome back">
+      <div id="continue"><h2>Jump back in</h2><div class="cont-grid" id="cont-grid"></div></div>
+      <div id="favorites"><h2>Favorites</h2><div class="favs" id="favs"></div></div>
+      <div id="you-today"></div>
+    </section>
+
+    <!-- ✏️ EDIT: your games, apps and simulators. Copy a door to add one: its picture goes in previews/ (800 × 500) and its icon in icons/.
+         "wide" takes two places next to each other and "big" takes four. -->
+    <section id="games">
+      <div class="sec-head"><h2>Games</h2><p>They work on phones too, and remember your best scores.</p><a class="more" href="games/">All games →</a></div>
+      <div class="wall">
+        <div class="door big"><div class="pic"><img src="previews/modified-chess.webp" width="800" height="500" alt="" fetchpriority="high"></div><span class="flag">Start here</span>
+          <div class="cap"><img src="icons/modified-chess.svg" width="34" height="34" alt=""><div class="name"><a href="games/modified-chess/"><b>Modified Chess</b></a><small>Your chess army against tanks, planes, robots and a giant Kaiju. 19 battles, each with its own rules.</small></div><button class="heart" data-heart="games/modified-chess/"></button></div></div>
+        <div class="door wide"><div class="pic"><img src="previews/word-hunt.webp" width="800" height="500" alt="" loading="lazy" style="object-position: top"></div><span class="flag">Daily</span>
+          <div class="cap"><img src="icons/word-hunt.svg" width="34" height="34" alt=""><div class="name"><a href="games/word-hunt/"><b>Word Hunt</b></a><small>Guess the 5-letter word. A new one every day.</small></div><button class="heart" data-heart="games/word-hunt/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/merge-drop.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/merge-drop.svg" width="34" height="34" alt=""><div class="name"><a href="games/merge-drop/"><b>Merge Drop</b></a><small>Merge planets</small></div><button class="heart" data-heart="games/merge-drop/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/night-swarm.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/night-swarm.svg" width="34" height="34" alt=""><div class="name"><a href="games/night-swarm/"><b>Night Swarm</b></a><small>Survive the night</small></div><button class="heart" data-heart="games/night-swarm/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/block-pop.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/block-pop.svg" width="34" height="34" alt=""><div class="name"><a href="games/block-pop/"><b>Block Pop</b></a><small>Clear the lines</small></div><button class="heart" data-heart="games/block-pop/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/chess.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/chess.svg" width="34" height="34" alt=""><div class="name"><a href="games/chess/"><b>Chess</b></a><small>And 481 puzzles</small></div><button class="heart" data-heart="games/chess/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/sky-hop.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/sky-hop.svg" width="34" height="34" alt=""><div class="name"><a href="games/sky-hop/"><b>Sky Hop</b></a><small>Mind the gaps</small></div><button class="heart" data-heart="games/sky-hop/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/snake.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/snake.svg" width="34" height="34" alt=""><div class="name"><a href="games/snake/"><b>Snake</b></a><small>Eat, grow, repeat</small></div><button class="heart" data-heart="games/snake/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/2048.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/2048.svg" width="34" height="34" alt=""><div class="name"><a href="games/2048/"><b>2048</b></a><small>Slide the tiles</small></div><button class="heart" data-heart="games/2048/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/reaction-lab.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/reaction-lab.svg" width="34" height="34" alt=""><div class="name"><a href="games/reaction-lab/"><b>Reaction Lab</b></a><small>Are you fast?</small></div><button class="heart" data-heart="games/reaction-lab/"></button></div></div>
+        <a class="door dice" id="surprise" href="games/"><span class="pic" id="dice-pic"><span class="d">🎲</span></span><span class="cap"><span class="name"><b>Surprise me</b><small>A random game</small></span></span></a>
       </div>
-      <div class="shots">
-        <a href="dashboard/"><img src="previews/dashboard.webp" width="640" height="400" alt=""><span>📊 Dashboard</span></a>
-        <a href="armor-sim/"><img src="previews/armor-sim.webp" width="640" height="400" alt=""><span>🛡️ Tank Armor Sim</span></a>
-        <a href="games/merge-drop/"><img src="previews/merge-drop.webp" width="640" height="400" alt=""><span>🪐 Merge Drop</span></a>
-      </div>
-    </header>
+    </section>
 
     <!-- Three small goals a day, a streak and trophies (games/goals.js) -->
     <section id="today" aria-label="Today's goals"></section>
 
-    <!-- Shows what you were last doing in your apps (only in your own browser) -->
-    <section id="continue" aria-label="Jump back in">
-      <div class="sec-head"><h2>Jump back in</h2></div>
-      <div class="cont-grid" id="cont-grid"></div>
-    </section>
-
-    <!-- ✏️ EDIT: your games, apps and simulators (copy a card to add more; the picture goes in previews/, 640 × 400) -->
-    <section id="games">
-      <div class="sec-head"><div><h2>🎮 Games</h2><p>They work on phones too, and remember your best scores.</p></div><a class="more" href="games/">All games →</a></div>
-      <div class="grid">
-        <a class="card wide" href="games/modified-chess/"><img src="previews/modified-chess.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>⚔️ Modified Chess</h3><p>Your chess army against tanks, aircraft, a giant Kaiju, robots and more. 19 battle modes, each with its own rules and tutorial.</p></div></a>
-        <a class="card" href="games/chess/"><img src="previews/chess.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>♟️ Chess</h3><p>Four computer levels or a friend, with hints and full game analysis.</p></div></a>
-        <a class="card" href="games/night-swarm/"><img src="previews/night-swarm.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🌙 Night Swarm</h3><p>Survive 10 minutes against an endless swarm. Level up and pick upgrades.</p></div></a>
-        <a class="card" href="games/word-hunt/"><img src="previews/word-hunt.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🔤 Word Hunt</h3><p>Guess the 5-letter word. A new one every day.</p></div></a>
-        <a class="card" href="games/merge-drop/"><img src="previews/merge-drop.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🪐 Merge Drop</h3><p>Drop planets and merge them into bigger ones.</p></div></a>
-        <a class="card" href="games/block-pop/"><img src="previews/block-pop.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🧩 Block Pop</h3><p>Fit the blocks, clear the lines, chain combos.</p></div></a>
-        <a class="card all" href="games/"><span class="n">10</span><span>See all the games →</span></a>
-      </div>
-    </section>
-
     <section id="apps">
-      <div class="sec-head"><div><h2>🧰 Apps</h2><p>Small tools for school and every day.</p></div></div>
-      <div class="grid">
-        <a class="card" href="study/"><img src="previews/study.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>📚 Study Buddy</h3><p>Type any topic and get notes, flashcards and a quiz.</p></div></a>
-        <a class="card" href="dashboard/"><img src="previews/dashboard.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>📊 Dashboard</h3><p>Weather, to-dos, notes and a focus timer on one page.</p></div></a>
-        <a class="card" href="music-player/"><img src="previews/music-player.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🎵 Music Player</h3><p>Play your own songs, with skins and visualizers.</p></div></a>
-        <a class="card" href="typing-test/"><img src="previews/typing-test.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>⌨️ Typing Test</h3><p>How fast can you type? Track your best.</p></div></a>
-        <a class="card" href="tier-list/"><img src="previews/tier-list.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🏆 Tier List Maker</h3><p>Rank anything from S to F and save it as a picture.</p></div></a>
-        <a class="card" href="spin-wheel/"><img src="previews/spin-wheel.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🎡 Spin the Wheel</h3><p>Can't decide? Let the wheel pick.</p></div></a>
-        <a class="card" href="search/"><img src="previews/search.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🔎 Seek</h3><p>My own search engine: web, images, videos and news.</p></div></a>
-        <a class="card" href="browser/"><img src="previews/browser.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🌐 Browser</h3><p>A web browser inside the site, with tabs and bookmarks.</p></div></a>
+      <div class="sec-head"><h2>Apps</h2><p>Small tools for school and every day.</p></div>
+      <div class="wall">
+        <div class="door wide"><div class="pic"><img src="previews/study.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/study.svg" width="34" height="34" alt=""><div class="name"><a href="study/"><b>Study Buddy</b></a><small>Type any topic and get notes, flashcards and a quiz.</small></div><button class="heart" data-heart="study/"></button></div></div>
+        <div class="door wide"><div class="pic"><img src="previews/music-player.webp" width="800" height="500" alt="" loading="lazy" style="object-position: top"></div>
+          <div class="cap"><img src="icons/music-player.svg" width="34" height="34" alt=""><div class="name"><a href="music-player/"><b>Music Player</b></a><small>Your own songs, with skins and visualizers.</small></div><button class="heart" data-heart="music-player/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/dashboard.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/dashboard.svg" width="34" height="34" alt=""><div class="name"><a href="dashboard/"><b>Dashboard</b></a><small>Plan your day</small></div><button class="heart" data-heart="dashboard/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/typing-test.webp" width="800" height="500" alt="" loading="lazy" style="object-position: left"></div>
+          <div class="cap"><img src="icons/typing-test.svg" width="34" height="34" alt=""><div class="name"><a href="typing-test/"><b>Typing Test</b></a><small>Test your speed</small></div><button class="heart" data-heart="typing-test/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/tier-list.webp" width="800" height="500" alt="" loading="lazy" style="object-position: left"></div>
+          <div class="cap"><img src="icons/tier-list.svg" width="34" height="34" alt=""><div class="name"><a href="tier-list/"><b>Tier List Maker</b></a><small>Rank anything</small></div><button class="heart" data-heart="tier-list/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/spin-wheel.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/spin-wheel.svg" width="34" height="34" alt=""><div class="name"><a href="spin-wheel/"><b>Spin the Wheel</b></a><small>Can't decide?</small></div><button class="heart" data-heart="spin-wheel/"></button></div></div>
+        <div class="door late"><div class="pic"><img src="previews/search.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/search.svg" width="34" height="34" alt=""><div class="name"><a href="search/"><b>Seek</b></a><small>Search the web</small></div><button class="heart" data-heart="search/"></button></div></div>
+        <div class="door late"><div class="pic"><img src="previews/browser.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/browser.svg" width="34" height="34" alt=""><div class="name"><a href="browser/"><b>Browser</b></a><small>My web browser</small></div><button class="heart" data-heart="browser/"></button></div></div>
       </div>
     </section>
 
     <section id="simulators">
-      <div class="sec-head"><div><h2>🧪 Simulators</h2><p>Bigger projects to explore and learn from.</p></div></div>
-      <div class="grid three">
-        <a class="card" href="armor-sim/"><img src="previews/armor-sim.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🛡️ Tank Armor Sim</h3><p>Fire shells and missiles at armor made of thousands of particles, or at whole tanks. Then build your own.</p></div></a>
-        <a class="card" href="world-watch/"><img src="previews/world-watch.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>🛰️ World Watch</h3><p>A live world map: earthquakes, storms, the space station, news and live TV.</p></div></a>
-        <a class="card" href="nuke-sim/"><img src="previews/nuke-sim.webp" width="640" height="400" alt="" loading="lazy">
-          <div class="txt"><h3>☢️ Nuke Sim</h3><p>What a nuclear war would do, shown on a map, and why it must never happen.</p></div></a>
+      <div class="sec-head"><h2>Simulators</h2><p>Bigger projects to explore and learn from.</p></div>
+      <div class="wall sims">
+        <div class="door wide"><div class="pic"><img src="previews/armor-sim.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/armor-sim.svg" width="34" height="34" alt=""><div class="name"><a href="armor-sim/"><b>Tank Armor Sim</b></a><small>Fire shells at armor made of thousands of particles, or at whole tanks.</small></div><button class="heart" data-heart="armor-sim/"></button></div></div>
+        <div class="door wide"><div class="pic"><img src="previews/world-watch.webp" width="800" height="500" alt="" loading="lazy" style="object-position: bottom"></div>
+          <div class="cap"><img src="icons/world-watch.svg" width="34" height="34" alt=""><div class="name"><a href="world-watch/"><b>World Watch</b></a><small>Earthquakes, storms, news and the space station, live on a map.</small></div><button class="heart" data-heart="world-watch/"></button></div></div>
+        <div class="door"><div class="pic"><img src="previews/nuke-sim.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/nuke-sim.svg" width="34" height="34" alt=""><div class="name"><a href="nuke-sim/"><b>Nuke Sim</b></a><small>Why it must never happen</small></div><button class="heart" data-heart="nuke-sim/"></button></div></div>
       </div>
     </section>
 
     <div class="two">
       <!-- ✏️ EDIT: what's new (newest first) -->
       <section id="new">
-        <h2>✨ What's new</h2>
+        <h2>What's new</h2>
         <ul class="news">
+          <li><time>Dec 2026</time><span><b>A whole new look.</b> Everything is made of blocks now: buttons you can really press, new icons for every project, and light and dark versions of it all.</span></li>
+          <li><time>Dec 2026</time><span><b>Favorites and challenges.</b> Tap a heart to keep something at the top of this page, and send a friend your score to beat.</span></li>
           <li><time>Dec 2026</time><span><a href="games/trophies/">Trophies and daily goals</a>: three small goals every day, a streak to keep, and trophies to win.</span></li>
           <li><time>Dec 2026</time><span><a href="your-data/">Your data</a>: see what's saved in your browser, back it up or delete it.</span></li>
           <li><time>Dec 2026</time><span><a href="games/chess/">Chess</a> got 481 puzzles, hints, game analysis and drag and drop.</span></li>
@@ -386,78 +182,20 @@
         <h2>About me</h2>
         <p>I just started my coding journey, and I use this site to track what I learn and show what I make.</p>
         <p>When I'm not working, you'll probably find me playing games, listening to music, or playing chess.</p>
-        <div class="tags">
-          <span class="tag">HTML</span>
-          <span class="tag">CSS</span>
-          <span class="tag">JavaScript</span>
-          <span class="tag">Learning more every day</span>
-        </div>
-        <div class="buttons" id="contact"><a href="https://github.com/the1miknoob" class="btn" target="_blank" rel="noopener">Say hi on GitHub ↗</a></div>
+        <p>So far I'm using HTML, CSS and JavaScript, and learning more every day.</p>
+        <div class="btns" id="contact"><a href="https://github.com/the1miknoob" class="btn" target="_blank" rel="noopener">Say hi on GitHub ↗</a><button id="install-btn" class="btn" hidden>📲 Install this site as an app</button></div>
       </section>
     </div>
 
   </main>
 
-  <button id="to-top" class="site-only" aria-label="Back to top" title="Back to top">↑</button>
+  <button id="to-top" class="icon-btn site-only" aria-label="Back to top" title="Back to top">↑</button>
 
   <footer class="site-only">
     <div class="wrap">
-      <p>🔒 No account, no ads, no tracking. Your scores, notes and settings stay in your own browser: <a href="your-data/" style="text-decoration:underline">see, back up or delete them</a>.</p>
-      <div class="links"><a href="games/">All games</a><a href="your-data/">Your data</a><a href="https://github.com/the1miknoob/idk" target="_blank" rel="noopener">How this site is made ↗</a></div>
-      <p>© <span id="year"></span> Mikaeel · Made with HTML, CSS and JavaScript.</p>
+      <p>🔒 No account, no ads, no tracking. Your scores, notes and settings stay in your own browser: <a href="your-data/">see, back up or delete them</a>.</p>
+      <p class="links"><a href="games/">All games</a><a href="games/trophies/">Trophies</a><a href="your-data/">Your data</a><a href="https://github.com/the1miknoob/idk" target="_blank" rel="noopener">How this site is made ↗</a><span>© <span id="year">2026</span> Mikaeel</span></p>
     </div>
   </footer>
-
-  <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
-
-    const root = document.documentElement;
-    const btn = document.getElementById('theme-toggle');
-    const isDark = () => root.dataset.theme
-      ? root.dataset.theme === 'dark'
-      : matchMedia('(prefers-color-scheme: dark)').matches;
-    const setIcon = () => { btn.textContent = isDark() ? '☀️' : '🌙'; };
-
-    try {
-      const saved = localStorage.getItem('theme');
-      if (saved) root.dataset.theme = saved;
-    } catch (e) {}
-    setIcon();
-
-    btn.addEventListener('click', () => {
-      root.dataset.theme = isDark() ? 'light' : 'dark';
-      try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
-      setIcon();
-    });
-
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // ---------- Typing effect (✏️ EDIT: change the words) ----------
-    const WORDS = ['games', 'music players', 'study tools', 'web browsers', 'simulations', 'dashboards', 'world maps', 'armor simulators', 'chess engines', 'tier lists', 'websites', 'cool stuff', 'things I\'m proud of'];
-    const typed = document.getElementById('typed');
-    if (!reduceMotion) {
-      let w = 0, i = WORDS[0].length, deleting = true;
-      const step = () => {
-        const word = WORDS[w];
-        i += deleting ? -1 : 1;
-        typed.textContent = word.slice(0, i);
-        let delay = deleting ? 45 : 90;
-        if (!deleting && i === word.length) { deleting = true; delay = 1800; }
-        else if (deleting && i === 0) { deleting = false; w = (w + 1) % WORDS.length; delay = 300; }
-        setTimeout(step, delay);
-      };
-      setTimeout(step, 2200);
-    }
-
-    // ("Jump back in", installing the app and the app home screen are in home.js)
-
-    // ---------- Quick jump ----------
-    document.getElementById('jump-btn').addEventListener('click', () => window.SiteJump && SiteJump.open());
-
-    // ---------- Back to top ----------
-    const toTop = document.getElementById('to-top');
-    addEventListener('scroll', () => toTop.classList.toggle('show', scrollY > 500), { passive: true });
-    toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
-  </script>
 </body>
 </html>

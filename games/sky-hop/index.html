@@ -5,28 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sky Hop · Mikaeel</title>
   <meta name="description" content="Tap to fly Blip through the crystal pillars">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
-  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../../fonts/fonts.css">
+  <link rel="icon" href="../../icons/sky-hop.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
     .game { display: flex; flex-direction: column; align-items: center; gap: 14px; }
     .stage { width: min(100%, 400px, max(180px, (100dvh - 240px) * .667)); aspect-ratio: 2 / 3; border-radius: 18px; }
-    canvas { width: 100%; height: 100%; display: block; border-radius: 18px; touch-action: none; cursor: pointer; box-shadow: 0 14px 30px rgba(0,0,0,.22); }
-    .skins { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-    .skin { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface); cursor: pointer; padding: 2px; position: relative; }
-    .skin.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-    .skin.locked { opacity: .75; filter: grayscale(.7); cursor: not-allowed; }
-    .skin canvas { width: 100%; height: 100%; box-shadow: none; border-radius: 8px; }
-    .skin .lock { position: absolute; right: -6px; bottom: -6px; font-size: 11px; background: var(--surface); border-radius: 999px; padding: 0 4px; border: 1px solid var(--border); }
-    .medal { font-size: 42px; }
+    canvas { width: 100%; height: 100%; display: block; border-radius: 18px; touch-action: none; cursor: pointer; box-shadow: 0 6px 0 var(--edge); }
+    .skins { display: flex; gap: 9px; justify-content: center; width: 100%; max-width: 420px; margin-top: 5px; }
+    .skin { flex: 0 1 46px; min-width: 0; padding: 3px 3px 4px; border: 0; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; transition: transform .08s, box-shadow .08s, background .12s; border-radius: 12px; }
+    .skin.on { background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent); }
+    .skin.locked { cursor: not-allowed; box-shadow: none; background: var(--surface-2); }
+    .skin canvas { width: 100%; height: auto; box-shadow: none; border-radius: 8px; } .skin.locked canvas { opacity: .55; filter: grayscale(.8); }
+    .skin .lock { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; color: var(--muted); white-space: nowrap; }
+    .medal { display: inline-grid; place-items: center; width: 62px; height: 66px; margin: 4px 0; padding-bottom: 6px; border-radius: 15px; font-size: 34px; background: var(--m); color: #10162b; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .22); }
     @media (orientation: landscape) and (max-height: 520px) { .stage { width: max(180px, (100dvh - 100px) * .667); } }
   </style>
-  <meta name="theme-color" content="#5b6cff">
+  <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Sky Hop · Mikaeel">
   <meta property="og:description" content="Tap to fly Blip through the crystal pillars">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://the1miknoob.github.io/idk/icon-512.png">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/sky-hop.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
   <script src="../../site.js" defer></script>
@@ -34,14 +39,17 @@
 <body>
   <main class="wrap">
     <nav class="g-nav">
-      <a href="../">← All games</a>
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mikaeel's site: home"></a>
+      <a href="../">← Games</a>
       <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
         <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
         <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
       </div>
     </nav>
     <div class="g-title">
-      <h1>🎈 Sky Hop</h1>
+      <h1><img class="h-ico" src="../../icons/sky-hop.svg" width="36" height="36" alt="">Sky Hop</h1>
       <div class="hud"><div class="chip"><small>Best</small><b id="best">0</b></div></div>
     </div>
     <div class="game">
@@ -121,11 +129,11 @@
     function crash() {
       state = 'over'; flash = 1; shake = 10; GS.sfx('hit');
       const res = GS.best('skyhop', score);
-      const medal = score >= 100 ? '💎' : score >= 50 ? '🥇' : score >= 25 ? '🥈' : score >= 10 ? '🥉' : '';
+      const medal = score >= 100 ? ['💎', '#7fdcff', 'Diamond'] : score >= 50 ? ['🏅', '#ffc21a', 'Gold'] : score >= 25 ? ['🏅', '#c3cce0', 'Silver'] : score >= 10 ? ['🏅', '#d9935a', 'Bronze'] : null;
       const unlocked = SKINS.filter(s => s[3] <= score && s[3] > (res.isNew ? prevBest : Infinity));
       if (res.isNew) GS.confetti();
       setTimeout(() => {
-        $('card').innerHTML = `<h2>${score >= 10 ? 'Nice flying!' : 'Ouch!'}</h2>${medal ? `<div class="medal">${medal}</div>` : ''}
+        $('card').innerHTML = `<h2>${score >= 10 ? 'Nice flying!' : 'Ouch!'}</h2>${medal ? `<div class="medal" style="--m:${medal[1]}" role="img" aria-label="${medal[2]} medal">${medal[0]}</div>` : ''}
           <div class="big">${score}</div>${res.isNew ? '<div class="new-best">🏆 New best!</div>' : `<p>Best: ${res.best}</p>`}
           ${unlocked.length ? `<p>🎨 Unlocked: ${unlocked.map(s => s[2]).join(', ')}</p>` : ''}
           <div class="row" style="margin-top:12px"><button class="btn primary" id="go">Fly again</button></div>`;
@@ -163,7 +171,7 @@
     }
 
     function drawWorld(t) {
-      const dark = GS.isDark();
+      const dark = Look.isDark();
       // sky gets darker (sunset → night) as the score goes up
       const night = Math.min(1, score / 60) * 0.7 + (dark ? 0.3 : 0);
       const sky = ctx.createLinearGradient(0, 0, 0, H);
@@ -221,7 +229,7 @@
       drawBlip(ctx, blip.x, blip.y, blip.rot, skin, t);
       ctx.restore();
       if (state !== 'ready') {
-        ctx.font = '700 56px "Space Grotesk", sans-serif'; ctx.textAlign = 'center';
+        ctx.font = '700 56px Rubik, sans-serif'; ctx.textAlign = 'center';
         ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.strokeText(score, W / 2, 90);
         ctx.fillStyle = '#fff'; ctx.fillText(score, W / 2, 90);
       }

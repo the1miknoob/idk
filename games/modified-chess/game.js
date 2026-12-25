@@ -623,7 +623,7 @@
     if (T.big) {
       stats.push(`❤️ ${u.hp}/${T.hp} health`, '🦶 stomps 1, crushing pawns', '🔥 breath: 4 squares', '🌀 tail swipe');
       stats.push(u.cd ? `⟳ recharging: ${u.cd} turn${u.cd > 1 ? 's' : ''}` : '✅ breath and tail ready');
-      stats.push(angry(u) ? '😡 angry: no more resting' : '😮‍💨 slow: you move twice');
+      stats.push(angry(u) ? '😡 angry: no more resting' : '💤 slow: you move twice');
     } else {
       stats.push(T.foot ? `❤️ ${u.hp}/${T.hp} health` : `🛡️ ${u.hp}/${T.hp} armor`, T.fly ? `✈️ flies ${T.move}, over everything` : T.naval ? `⚓ sails ${T.move}` : T.foot ? `🥾 moves ${T.move}` : `🛞 drives ${T.move}`);
       if (T.spot && T.gun) stats.push(`📻 spots ${T.spot} squares around it`);
@@ -639,7 +639,7 @@
       if (T.special && T.special.kind === 'repair') stats.push('🔧 repairs a robot next to it');
       if (T.special && T.special.kind === 'turn') stats.push(`🕶️ turns a piece ${T.special.range} squares away`);
       if (T.spot && !T.gun && !T.foot) stats.push(`📡 sees ${T.spot} squares around it`);
-      if (T.naval) stats.push(T.sub ? '🫧 underwater: hit it from right next to it' : '🌊 stays at sea');
+      if (T.naval) stats.push(T.sub ? '🌊 underwater: hit it from right next to it' : '🌊 stays at sea');
       if (T.amphib) stats.push('🌊 swims and drives');
       if (T.gasproof) stats.push('😷 walks through gas');
       if (T.gun && T.gun.gas) stats.push('☣️ fires gas clouds');
@@ -1291,10 +1291,10 @@
     } else {
       $('card').innerHTML = `${back}<h2>${at.icon} ${at.title}</h2><p>${at.blurb}</p>
         <div class="sides">
-          <button data-side="c" class="${S[at.tutKey] ? 'first' : ''}"><span class="emo">♟</span><span><b>Play the chess army</b><small>${at.chessSub}</small></span></button>
-          <button data-side="t"><span class="emo">${at.icon}</span><span><b>Play ${at.the}</b><small>${at.enemySub}</small></span></button>
-          <button data-side="tut" class="${S[at.tutKey] ? '' : 'first'}"><span class="emo">🎓</span><span><b>Learn to play</b><small>${S[at.tutKey] ? 'The tutorial again:' : 'New to this battle? Start here:'} ${lessons} short lessons.</small></span></button>
-          <button data-side="2p"><span class="emo">👥</span><span><b>Two players</b><small>Take turns on this device.</small></span></button>
+          <button data-side="c" class="big-key${S[at.tutKey] ? ' first' : ''}"><span class="ic">♟</span><span><b>Play the chess army</b><small>${at.chessSub}</small></span></button>
+          <button data-side="t" class="big-key"><span class="ic">${at.icon}</span><span><b>Play ${at.the}</b><small>${at.enemySub}</small></span></button>
+          <button data-side="tut" class="big-key${S[at.tutKey] ? '' : ' first'}"><span class="ic">🎓</span><span><b>Learn to play</b><small>${S[at.tutKey] ? 'The tutorial again:' : 'New to this battle? Start here:'} ${lessons} short lessons.</small></span></button>
+          <button data-side="2p" class="big-key"><span class="ic">👥</span><span><b>Two players</b><small>Take turns on this device.</small></span></button>
         </div>
         <button class="btn other" id="other">🗺️ ${all.length - 1} other battles${won.length ? ` (${won.length} won)` : ''}</button>`;
       $('card').scrollTop = 0;

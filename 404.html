@@ -4,63 +4,85 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Page not found · Mikaeel</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
-  <link rel="preload" href="/idk/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/idk/fonts/fonts.css">
-  <style>
-    :root { --bg: #fafaf7; --surface: #fff; --text: #16161a; --muted: #5c5c66; --border: #e4e4df; --accent: #5151cd; }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) { --bg: #111114; --surface: #1a1a1f; --text: #ededf0; --muted: #a0a0ab; --border: #2a2a31; --accent: #8b8bf5; --on: #111114; }
-    }
-    :root[data-theme="dark"] { --bg: #111114; --surface: #1a1a1f; --text: #ededf0; --muted: #a0a0ab; --border: #2a2a31; --accent: #8b8bf5; --on: #111114; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: "Space Grotesk", system-ui, sans-serif; background: var(--bg); color: var(--text);
-      min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; text-align: center;
-    }
-    .big { font-size: clamp(90px, 22vw, 180px); font-weight: 700; line-height: 1; color: var(--accent); letter-spacing: -4px; }
-    .big span { display: inline-block; animation: spin 6s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    h1 { font-size: 26px; margin: 16px 0 8px; }
-    p { color: var(--muted); max-width: 420px; margin: 0 auto; }
-    .links { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
-    a {
-      padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
-      color: var(--text); text-decoration: none; font-weight: 500;
-    }
-    a.primary { background: var(--accent); border-color: var(--accent); color: var(--on, #fff); }
-    a:hover { transform: translateY(-1px); }
-    @media (prefers-reduced-motion: reduce) { .big span { animation: none; } }
-  </style>
   <script>
     // A page from the 🌐 Browser (…/browser/go/…) opened while its proxy wasn't running: open it in the Browser instead
     (function () { var p = location.pathname, i = p.indexOf('/browser/go/'); if (i >= 0) location.replace(p.slice(0, i) + '/browser/?go=' + encodeURIComponent(p.slice(i + 12) + location.search)); })();
   </script>
-  <meta name="description" content="That page doesn&#x27;t exist, but there&#x27;s lots more to explore on Mikaeel&#x27;s site.">
-  <meta name="theme-color" content="#5b6cff">
+  <!-- (all addresses here start with /idk/, because this page shows up at every address that doesn't exist) -->
+  <link rel="icon" href="/idk/icons/home.svg" type="image/svg+xml">
+  <link rel="preload" href="/idk/fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/idk/fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/idk/look.css">
+  <script src="/idk/look.js"></script>
+  <link rel="stylesheet" href="/idk/games/shared.css">
+  <link rel="stylesheet" href="/idk/home.css">
+  <style>
+    .sign { height: calc(min(34px, 100cqw / 22) * 7.6); }
+  </style>
+  <meta name="description" content="That page doesn't exist, but there's lots more to explore on Mikaeel's site.">
+  <meta name="theme-color" content="#1557ff">
   <meta property="og:title" content="Page not found · Mikaeel">
-  <meta property="og:description" content="That page doesn&#x27;t exist, but there&#x27;s lots more to explore on Mikaeel&#x27;s site.">
+  <meta property="og:description" content="That page doesn't exist, but there's lots more to explore on Mikaeel's site.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://the1miknoob.github.io/idk/icon-512.png">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/home.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="/idk/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/idk/apple-touch-icon.png">
   <script src="/idk/site.js" defer></script>
+  <script src="/idk/sign.js" defer></script>
 </head>
 <body>
-  <main>
-    <div class="big">4<span>🧭</span>4</div>
-    <h1>This page got lost</h1>
-    <p>The page you're looking for doesn't exist or was moved. Try one of these instead:</p>
-    <div class="links">
-      <a class="primary" href="/idk/">🏠 Home</a>
-      <a href="/idk/music-player/">🎵 Music Player</a>
-      <a href="/idk/dashboard/">📊 Dashboard</a>
-      <a href="/idk/games/">🎮 Games</a>
-      <a href="/idk/world-watch/">🛰️ World Watch</a>
+  <header class="hero site-only">
+    <canvas id="sign" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <nav aria-label="Main">
+        <a href="/idk/" class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect class="e" y="8" width="96" height="88" rx="22"/><rect class="f" width="96" height="88" rx="22"/><path class="m" d="M19 16h17v8h8v8h8v-8h8v-8h17v56H60V48h-8v8h-8v-8h-8v24H19z"/></svg>Mikaeel</a>
+        <a href="/idk/games/" class="link">Games</a>
+        <a href="/idk/#apps" class="link">Apps</a>
+        <button id="jump-btn" class="btn find" title="Search the site (Ctrl+K)" aria-label="Search the site">🔎<span class="lbl">Search</span><kbd>Ctrl K</kbd></button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </nav>
+      <h1>This page got lost</h1>
+      <div class="sign" id="sign-spot"></div>
+      <div class="lead">
+        <p>There's nothing at this address. Maybe the page moved, or there's a typo in the link.</p>
+        <div class="btns">
+          <a href="/idk/" class="btn gold">🏠 Go home</a>
+          <button class="btn eat" id="eat-btn">🐍 Eat the 404</button>
+        </div>
+      </div>
+      <div class="s-hud" id="sign-hud"></div>
     </div>
+  </header>
+
+  <main class="wrap site-only" id="main">
+    <section>
+      <div class="wall" id="wall"></div>
+      <noscript><p><a href="/idk/">Go to the home page</a></p></noscript>
+    </section>
   </main>
+
   <script>
-    try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    addEventListener('DOMContentLoaded', () => {
+      const S = window.SiteJump, $ = id => document.getElementById(id);
+      const sign = Sign({ canvas: $('sign'), spot: $('sign-spot'), hud: $('sign-hud'), text: '404', best: 'game-best-404', done: 'You ate the 404' }); sign.dropIn();
+      $('eat-btn').addEventListener('click', e => sign.play(e.currentTarget));
+      $('jump-btn').addEventListener('click', () => S.open());
+
+      // Did you mean…? Compares the end of the address with every page: how many letters would have to change to get there?
+      const steps = (a, b) => { let row = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1])); row = next; } return row[b.length]; };
+      const plain = t => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+      let end = location.pathname.replace(/\/(index\.html)?$/, '').split('/').pop(); try { end = decodeURIComponent(end); } catch (e) {}
+      end = plain(end.replace(/\.html?$/, ''));
+      // ✏️ EDIT: the pages to show when there's no good guess
+      const usual = ['games/modified-chess/', 'games/word-hunt/', 'study/', 'music-player/', 'world-watch/', 'games/snake/'];
+      const near = p => Math.min(...[p[2].split('/').slice(-2)[0], p[1]].map(plain).filter(Boolean).map(n => end.length > 2 && (n.includes(end) || end.includes(n)) ? .2 : steps(end, n) / Math.max(end.length, n.length, 1)));
+      const pages = S.pages.filter(p => p[2]), close = pages.map(p => [near(p), p]).filter(x => x[0] < .5).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+      const show = [...new Set([...close, ...usual.map(u => pages.find(p => p[2] === u))])].slice(0, 5);
+      $('wall').innerHTML = show.map((p, i) => S.door(p, { short: true, flag: i === 0 && close.length ? 'Did you mean this?' : '' })).join(''); S.hearts($('wall'));
+    });
   </script>
 </body>
 </html>

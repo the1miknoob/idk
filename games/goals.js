@@ -1,4 +1,5 @@
-// Daily goals and trophies. Three small goals a day (the same for everyone), a streak for finishing them, and trophies to collect.
+// Daily goals and trophies. Three small goals a day (the same for everyone), a streak for finishing them
+// (missing one day a week doesn't break it), and trophies to collect.
 // Games report every result through GS.best() in shared.js; this file remembers today's results and checks what they're worth.
 // Everything stays in this browser: games-today, goals-done and trophies. Used by shared.js, the home page, Games and Trophies.
 (function () {
@@ -44,12 +45,20 @@
       return { page, emoji, text, done, got: Number.isFinite(got) ? (show || (v => v.toLocaleString('en')))(got) : '', simple: need === 1 };
     });
   }
-  function streak() {   // days in a row with all three done (today only counts once it's finished)
-    const days = new Set(read('goals-done', [])), d = new Date(); let n = 0;
-    if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
-    while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
-    return n;
+  // Days in a row with all three done. Today only counts once it's finished, and one day off a week is fine: life happens.
+  function week() {   // the last 7 days, oldest first: 'done', 'off' (a day off that didn't break your streak), 'missed' or 'today'; and the streak
+    const done = new Set(read('goals-done', [])), d = new Date(), at = new Map(); let n = 0, since = 7, gap = '';
+    if (!done.has(dayKey(d))) { at.set(dayKey(d), 'today'); d.setDate(d.getDate() - 1); }
+    for (;;) {
+      const k = dayKey(d);
+      if (done.has(k)) { if (gap) { at.set(gap, 'off'); gap = ''; since = 1; } else since++; n++; at.set(k, 'done'); }
+      else if (gap || since < 7) break; else gap = k;
+      d.setDate(d.getDate() - 1);
+    }
+    const days = Array.from({ length: 7 }, (_, i) => { const x = new Date(); x.setDate(x.getDate() - 6 + i); return { name: x.toLocaleDateString(undefined, { weekday: 'short' }), is: at.get(dayKey(x)) || (done.has(dayKey(x)) ? 'done' : 'missed') }; });
+    return { n, days };
   }
+  const streak = () => week().n;
   let talk = msg => { if (window.GS) GS.toast(msg, 3200); else if (window.SiteJump) SiteJump.toast(msg, 3600); }, queue = [], busy = false;
   function announce(msg) {   // one message after the other
     queue.push(msg); if (busy) return; busy = true;
@@ -65,7 +74,7 @@
     now.forEach((g, i) => { if (g.done && !before[i]) announce(`✅ Daily goal done! ${n} of 3`); });
     if (n === 3 && before.includes(false)) {
       const days = read('goals-done', []); if (!days.includes(dayKey())) { days.push(dayKey()); write('goals-done', days.slice(-400)); }
-      const s = streak(); announce(s > 1 ? `🔥 All three goals: ${s} days in a row!` : '🎉 All three daily goals done!');
+      const s = streak(); announce(s > 1 ? `🔥 All three goals: a ${s}-day streak!` : '🎉 All three daily goals done!');
       if (window.GS) GS.confetti(120);
     }
     check();
@@ -79,38 +88,39 @@
   const known = () => { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('study-prog:')) n += Object.keys(read(k, {}).known || {}).length; } } catch (e) {} return n; };
   // a record where lower is better: how close you are, as a fraction
   const under = (k, goal) => { const v = num(k); return [v ? (v <= goal ? 1 : 0) : 0, 1]; };
-  // ✏️ EDIT: [id, emoji, name, how to get it, your progress: [have, need]]
+  // ✏️ EDIT: [id, emoji, name, how to get it, your progress: [have, need], the page where you can win it]
   const TROPHIES = [
-    ['first', '🎮', 'Player one', 'Play your first game', () => [played(), 1]],
-    ['five', '🕹️', 'All-rounder', 'Play 5 different games', () => [played(), 5]],
-    ['explore', '🧭', 'Explorer', 'Open 12 different pages of the site', () => [read('site-visited', []).length, 12]],
-    ['goal1', '✅', 'Goal getter', 'Finish all three daily goals', () => [read('goals-done', []).length, 1]],
-    ['goal3', '🔥', 'On fire', 'Finish the daily goals 3 days in a row', () => [streak(), 3]],
-    ['goal7', '🌋', 'Unstoppable', 'Finish the daily goals 7 days in a row', () => [streak(), 7]],
-    ['2048', '🔢', 'The big one', 'Make the 2048 tile', () => [num('game-best-2048-tile'), 2048]],
-    ['snake25', '🐍', 'Long snake', 'Score 25 in Snake', () => [snakeBest(), 25]],
-    ['snake50', '🐉', 'Dragon', 'Score 50 in Snake', () => [snakeBest(), 50]],
-    ['block', '🧩', 'Block star', 'Score 1,500 in Block Pop', () => [num('game-best-blockpop'), 1500]],
-    ['merge', '🪐', 'Planet maker', 'Score 3,000 in Merge Drop', () => [num('game-best-mergedrop'), 3000]],
-    ['hop', '🎈', 'High flyer', 'Score 25 in Sky Hop', () => [num('game-best-skyhop'), 25]],
-    ['swarm5', '🌙', 'Night owl', 'Survive 5 minutes in Night Swarm', () => [num('game-best-nightswarm'), 300]],
-    ['swarm10', '🌅', 'Sunrise', 'Survive the whole night in Night Swarm', () => [num('game-best-nightswarm'), 600]],
-    ['react', '⚡', 'Lightning', 'Average 250 ms or less in the reaction test', () => under('game-best-reaction', 250)],
-    ['memory', '🧠', 'Elephant', 'Remember a 10-digit number', () => [num('game-best-memory'), 10]],
-    ['word3', '🔤', 'Wordsmith', 'Solve the daily word 3 days in a row', () => [num('game-best-wordhunt'), 3]],
-    ['word10', '📖', 'Dictionary', 'Solve the daily word 10 days in a row', () => [num('game-best-wordhunt'), 10]],
-    ['type50', '⌨️', 'Fast fingers', 'Type 50 words a minute', () => [num('game-best-typing'), 50]],
-    ['chess1', '♟️', 'Checkmate', 'Beat the computer at chess', () => [['easy', 'medium', 'hard', 'expert'].reduce((s, l) => s + wins(l), 0), 1]],
-    ['chess3', '👑', 'Grandmaster', 'Beat the hard computer at chess', () => [wins('hard') + wins('expert'), 1]],
-    ['puzzle10', '🧩', 'Puzzler', 'Solve 10 chess puzzles', () => [read('chess-puzzles', []).length, 10]],
-    ['battle1', '⚔️', 'General', 'Win a battle in Modified Chess', () => [num('game-best-chessvstanks'), 1]],
-    ['battle5', '🎖️', 'War hero', 'Win battles in 5 different Modified Chess modes', () => [read('cvt-modes', []).length, 5]],
-    ['study', '📚', 'Bookworm', 'Learn 50 flashcards in Study Buddy', () => [known(), 50]],
-    ['armor', '🛡️', 'Tank buster', 'Destroy 5 targets in Armor Sim', () => [num('game-best-armor'), 5]],
+    ['first', '🎮', 'Player one', 'Play your first game', () => [played(), 1], 'games/'],
+    ['five', '🕹️', 'All-rounder', 'Play 5 different games', () => [played(), 5], 'games/'],
+    ['explore', '🧭', 'Explorer', 'Open 12 different pages of the site', () => [read('site-visited', []).length, 12], ''],
+    ['name', '🧱', 'Name eater', 'Eat the whole name on the home page', () => [num('game-best-name') > 0 ? 1 : 0, 1], ''],
+    ['goal1', '✅', 'Goal getter', 'Finish all three daily goals', () => [read('goals-done', []).length, 1], 'games/trophies/#today'],
+    ['goal3', '🔥', 'On fire', 'Get a 3-day streak on the daily goals', () => [streak(), 3], 'games/trophies/#today'],
+    ['goal7', '🌋', 'Unstoppable', 'Get a 7-day streak on the daily goals', () => [streak(), 7], 'games/trophies/#today'],
+    ['2048', '🔢', 'The big one', 'Make the 2048 tile', () => [num('game-best-2048-tile'), 2048], 'games/2048/'],
+    ['snake25', '🐍', 'Long snake', 'Score 25 in Snake', () => [snakeBest(), 25], 'games/snake/'],
+    ['snake50', '🐉', 'Dragon', 'Score 50 in Snake', () => [snakeBest(), 50], 'games/snake/'],
+    ['block', '🧩', 'Block star', 'Score 1,500 in Block Pop', () => [num('game-best-blockpop'), 1500], 'games/block-pop/'],
+    ['merge', '🪐', 'Planet maker', 'Score 3,000 in Merge Drop', () => [num('game-best-mergedrop'), 3000], 'games/merge-drop/'],
+    ['hop', '🎈', 'High flyer', 'Score 25 in Sky Hop', () => [num('game-best-skyhop'), 25], 'games/sky-hop/'],
+    ['swarm5', '🌙', 'Night owl', 'Survive 5 minutes in Night Swarm', () => [num('game-best-nightswarm'), 300], 'games/night-swarm/'],
+    ['swarm10', '🌅', 'Sunrise', 'Survive the whole night in Night Swarm', () => [num('game-best-nightswarm'), 600], 'games/night-swarm/'],
+    ['react', '⚡', 'Lightning', 'Average 250 ms or less in the reaction test', () => under('game-best-reaction', 250), 'games/reaction-lab/'],
+    ['memory', '🧠', 'Elephant', 'Remember a 10-digit number', () => [num('game-best-memory'), 10], 'games/reaction-lab/'],
+    ['word3', '🔤', 'Wordsmith', 'Solve the daily word 3 days in a row', () => [num('game-best-wordhunt'), 3], 'games/word-hunt/'],
+    ['word10', '📖', 'Dictionary', 'Solve the daily word 10 days in a row', () => [num('game-best-wordhunt'), 10], 'games/word-hunt/'],
+    ['type50', '⌨️', 'Fast fingers', 'Type 50 words a minute', () => [num('game-best-typing'), 50], 'typing-test/'],
+    ['chess1', '♟️', 'Checkmate', 'Beat the computer at chess', () => [['easy', 'medium', 'hard', 'expert'].reduce((s, l) => s + wins(l), 0), 1], 'games/chess/'],
+    ['chess3', '👑', 'Grandmaster', 'Beat the hard computer at chess', () => [wins('hard') + wins('expert'), 1], 'games/chess/'],
+    ['puzzle10', '🧩', 'Puzzler', 'Solve 10 chess puzzles', () => [read('chess-puzzles', []).length, 10], 'games/chess/#puzzles'],
+    ['battle1', '⚔️', 'General', 'Win a battle in Modified Chess', () => [num('game-best-chessvstanks'), 1], 'games/modified-chess/'],
+    ['battle5', '🎖️', 'War hero', 'Win battles in 5 different Modified Chess modes', () => [read('cvt-modes', []).length, 5], 'games/modified-chess/'],
+    ['study', '📚', 'Bookworm', 'Learn 50 flashcards in Study Buddy', () => [known(), 50], 'study/'],
+    ['armor', '🛡️', 'Tank buster', 'Destroy 5 targets in Armor Sim', () => [num('game-best-armor'), 5], 'armor-sim/'],
   ];
   function trophies() {
     const have = read('trophies', {});
-    return TROPHIES.map(([id, emoji, name, how, at]) => { let p = [0, 1]; try { p = at(); } catch (e) {} return { id, emoji, name, how, have: Math.min(p[0], p[1]), need: p[1], since: have[id] || '' }; });
+    return TROPHIES.map(([id, emoji, name, how, at, page]) => { let p = [0, 1]; try { p = at(); } catch (e) {} return { id, emoji, name, how, page, have: Math.min(p[0], p[1]), need: p[1], since: have[id] || '' }; });
   }
   function check(quiet) {   // hands out new trophies (once you have one, you keep it)
     const have = read('trophies', {}), fresh = trophies().filter(t => !t.since && t.have >= t.need);
@@ -120,28 +130,38 @@
     if (!quiet) for (const t of fresh.slice(0, 3)) announce(`🏆 New trophy: ${t.emoji} ${t.name}!`);
   }
 
-  // ---------- the "Today" strip (home page and Games) ----------
-  const css = `.goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
-    .goals a { display: flex; align-items: center; gap: 12px; height: 100%; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
-    .goals a:hover { border-color: var(--accent); transform: translateY(-2px); text-decoration: none; }
-    .goals .g-e { font-size: 26px; line-height: 1; flex: none; }
-    .goals .g-t { min-width: 0; flex: 1; font-weight: 600; font-size: 15px; line-height: 1.35; }
-    .goals .g-t small { display: block; margin-top: 2px; font-weight: 400; font-size: 13px; color: var(--muted); }
-    .goals .g-c { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; font-size: 14px; font-weight: 700; color: #fff; }
-    .goals .done .g-c { background: #1f8f56; border-color: #1f8f56; }
-    .goals .done .g-t b { font-weight: 600; opacity: .75; }
-    .goals-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
-    .goals-head h2 { margin: 0; } .goals-head p { color: var(--muted); font-size: 15px; margin: 0; } .goals-head a { font-weight: 600; }
-    @media (max-width: 760px) { .goals { grid-template-columns: minmax(0, 1fr); gap: 8px; } .goals a { padding: 11px 14px; } }`;
-  function render(el) {
+  // ---------- "Today's goals" (home page, Games and Trophies) ----------
+  const css = `.goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; list-style: none; margin: 0; padding: 0; }
+    .goals a { display: flex; align-items: center; gap: 13px; height: 100%; padding: 13px 15px; border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; box-shadow: 0 3px 0 var(--edge); transition: transform .08s, box-shadow .08s, background .12s; }
+    .goals a:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
+    .goals img { flex: none; width: 40px; height: 40px; }
+    .goals .g-t { min-width: 0; flex: 1; line-height: 1.3; } .goals .g-t b { display: block; font-weight: 600; font-size: 16px; } .goals .g-t small { display: block; margin-top: 2px; font-size: 14.5px; color: var(--muted); }
+    .goals .g-c { flex: none; width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--text) 30%, var(--surface)); display: grid; place-items: center; font-size: 16px; }
+    .goals .done .g-c { background: var(--gold); color: var(--on-gold); box-shadow: inset 0 -3px 0 var(--gold-edge); }
+    .goals-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 16px; }
+    .goals-head h2 { margin: 0; } .goals-head > a { margin-left: auto; font-weight: 600; }
+    .week { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; } .week ol { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .week li { width: 24px; height: 26px; border-radius: 7px; display: grid; place-items: center; padding-bottom: 2px; font-size: 12.5px; font-weight: 600; background: var(--surface-2); color: var(--muted); }
+    .week .done { background: var(--gold); color: var(--on-gold); box-shadow: inset 0 -3px 0 var(--gold-edge); } .week .off { background: none; box-shadow: inset 0 0 0 2px var(--gold-edge); } .week .today { background: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 30%, var(--surface)); color: var(--text); }
+    .g-small .goals { grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0 -10px; } .g-small .goals a { padding: 7px 10px; border-radius: 12px; background: none; box-shadow: none; transform: none; } .g-small .goals img { width: 36px; height: 36px; } .g-small .goals .g-t b { font-size: 15.5px; } .g-small .goals .g-t small { font-size: 14px; margin: 0; }
+    .g-small .goals-head { gap: 4px 14px; margin-bottom: 8px; } .g-small .goals-head > a { font-size: 15px; } .g-small .week { margin-top: 10px; flex-wrap: wrap; gap: 6px 12px; font-size: 14.5px; }
+    @media (hover: hover) { .goals a:hover { background: color-mix(in srgb, var(--surface) 92%, var(--accent)); } .g-small .goals a:hover { background: var(--surface-2); } }
+    @media (max-width: 760px) { .goals { grid-template-columns: minmax(0, 1fr); gap: 10px; } .goals a { padding: 11px 13px; } .goals-head .week { order: 3; width: 100%; } }`;
+  const picture = page => `${ROOT}icons/${page.split('#')[0].replace(/\/$/, '').split('/').pop()}.svg`;
+  function render(el, small) {   // small: a narrow list, without a card around every goal
     if (!document.getElementById('goals-css')) { const s = document.createElement('style'); s.id = 'goals-css'; s.textContent = css; document.head.appendChild(s); }
+    el.classList.toggle('g-small', !!small);
+    const here = location.pathname.includes('/games/trophies/');   // (no link to the page you're on)
+    const NAME = { done: 'done', off: 'day off', missed: 'not done', today: 'not done yet' };
     const draw = () => {
-      const list = goals(), n = list.filter(g => g.done).length, s = streak(), t = trophies(), have = t.filter(x => x.since).length;
-      el.innerHTML = `<div class="goals-head"><h2>🎯 Today's goals</h2><p>${n === 3 ? 'All done. New ones tomorrow!' : `${n} of 3 done`}${s ? ` · 🔥 ${s} day${s === 1 ? '' : 's'} in a row` : ''} · <a href="${ROOT}games/trophies/">🏆 ${have} of ${t.length} trophies</a></p></div>
-        <ul class="goals">${list.map(g => `<li><a class="${g.done ? 'done' : ''}" href="${ROOT}${g.page}"><span class="g-e" aria-hidden="true">${g.emoji}</span><span class="g-t"><b>${g.text}</b><small>${g.done ? (g.simple ? 'Done!' : `Done with ${g.got}`) : g.got && !g.simple ? `Best today: ${g.got}` : 'Tap to play'}</small></span><span class="g-c" aria-hidden="true">${g.done ? '✓' : ''}</span></a></li>`).join('')}</ul>`;
+      const list = goals(), n = list.filter(g => g.done).length, w = week(), t = trophies(), have = t.filter(x => x.since).length;
+      const text = n === 3 ? (w.n > 1 ? `${w.n}-day streak. New goals tomorrow!` : 'All done. New goals tomorrow!') : w.n ? `${w.n}-day streak${w.days.some(d => d.is === 'off') ? '. One day off a week is fine' : ''}` : 'Do all three to start a streak';
+      const days = `<div class="week"><ol aria-label="The last 7 days">${w.days.map(d => `<li class="${d.is}" aria-label="${d.name}: ${NAME[d.is]}">${[...d.name][0].toUpperCase()}</li>`).join('')}</ol><span>${text}</span></div>`;
+      el.innerHTML = `<div class="goals-head"><h2>Today's goals</h2>${small ? '' : days}${here ? '' : `<a href="${ROOT}games/trophies/">${have} of ${t.length} trophies</a>`}</div>
+        <ul class="goals">${list.map(g => `<li><a class="${g.done ? 'done' : ''}" href="${ROOT}${g.page}"><img src="${picture(g.page)}" alt=""><span class="g-t"><b>${g.text}</b><small>${g.done ? (g.simple ? 'Done!' : `Done with ${g.got}`) : g.got && !g.simple ? `Best today: ${g.got}` : 'Not done yet'}</small></span><span class="g-c" aria-hidden="true">${g.done ? '✓' : ''}</span></a></li>`).join('')}</ul>${small ? days : ''}`;
     };
     draw();
     document.addEventListener('goalschange', draw); addEventListener('storage', e => { if (/^(games-today|goals-done|trophies)$/.test(e.key || '')) draw(); }); addEventListener('pageshow', e => { if (e.persisted) draw(); });
   }
-  window.Goals = { goals, streak, record, trophies, check, render, root: ROOT };
+  window.Goals = { goals, streak, week, record, trophies, check, render, root: ROOT };
 })();

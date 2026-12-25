@@ -5,35 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trophies · Mikaeel</title>
   <meta name="description" content="Your trophies, daily goals and best scores from the games on Mikaeel's site. Kept in your own browser.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏅</text></svg>">
-  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../../fonts/fonts.css">
+  <meta property="og:title" content="Trophies · Mikaeel">
+  <meta property="og:description" content="Your trophies, daily goals and best scores from the games on Mikaeel's site. Kept in your own browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/games.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../icons/trophies.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
-    h2 { font-size: 22px; margin: 34px 0 14px; }
-    #today h2 { margin: 0; }
-    .total { display: flex; align-items: center; gap: 16px; margin: 0 0 28px; }
-    .total b { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
-    .total b small { font-size: 20px; color: var(--muted); font-weight: 500; }
-    .bar { flex: 1; height: 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
-    .bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
-    .shelf { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px; }
-    .shelf li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
-    .shelf .cup { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: var(--surface-2); filter: grayscale(1); opacity: .55; }
-    .shelf .got .cup { background: linear-gradient(145deg, #ffe08a, #e0a021); filter: none; opacity: 1; box-shadow: 0 4px 12px rgba(190, 130, 10, .3); }
-    .shelf h3 { font-size: 16px; line-height: 1.25; }
-    .shelf p { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
-    .shelf .bar { height: 6px; margin-top: 7px; border: 0; }
-    .shelf .when { color: var(--good); font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; border-spacing: 0; border-collapse: separate; }
-    th, td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--border); font-weight: 400; }
+    h2 { font-size: 22px; margin: 40px 0 14px; }
+    #today h2 { margin: 0; } #today { scroll-margin-top: 20px; }
+    .total { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin: 0 0 34px; }
+    .total p { font-size: 17px; color: var(--muted); } .total b { display: block; font-size: 46px; line-height: 1.05; color: var(--text); font-variant-numeric: tabular-nums; }
+    /* one block for every trophy: gold once you've won it */
+    .wall { flex: 1; min-width: 240px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .wall i { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font: inherit; font-size: 18px; color: transparent; box-shadow: inset 0 0 0 2.5px var(--border); }
+    .wall .on { background: var(--gold); color: var(--on-gold); box-shadow: inset 0 -4px 0 var(--gold-edge); padding-bottom: 3px; }
+    .shelf { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 13px; }
+    .shelf li > * { display: flex; align-items: center; gap: 14px; height: 100%; padding: 13px 15px; border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; }
+    .shelf a { box-shadow: 0 3px 0 var(--edge); transition: transform .08s, box-shadow .08s, background .12s; } .shelf a:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
+    @media (hover: hover) { .shelf a:hover { background: color-mix(in srgb, var(--surface) 92%, var(--accent)); } }
+    .shelf .cup { flex: none; width: 50px; height: 50px; border-radius: 12px; display: grid; place-items: center; font-size: 26px; background: var(--surface-2); color: var(--muted); }
+    .shelf .got .cup { background: var(--gold); color: var(--on-gold); box-shadow: inset 0 -5px 0 var(--gold-edge); padding-bottom: 4px; }
+    .shelf div { min-width: 0; flex: 1; }
+    .shelf h3 { font-size: 16.5px; line-height: 1.25; }
+    .shelf p { color: var(--muted); font-size: 15px; line-height: 1.4; }
+    .shelf .so { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-top: 4px; white-space: nowrap; } .shelf .so i { flex: 1; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; } .shelf .so i::before { content: ""; display: block; height: 100%; width: var(--w); background: var(--gold); }
+    .shelf .when { color: var(--good); font-weight: 500; }
+    table { width: 100%; background: var(--surface); border-radius: 14px; border-spacing: 0; border-collapse: separate; }
+    th, td { text-align: left; padding: 9px 16px; border-bottom: 1px solid var(--border); font-weight: 400; }
     tr:last-child > * { border-bottom: 0; }
-    thead th { color: var(--muted); font-size: 13.5px; }
-    td { font-variant-numeric: tabular-nums; font-weight: 700; }
+    thead th { color: var(--muted); font-size: 14.5px; }
+    td { font-variant-numeric: tabular-nums; font-weight: 600; }
     td.n { font-weight: 400; color: var(--muted); }
-    tbody th a { color: var(--text); font-weight: 600; } tbody th a:hover { color: var(--accent); }
+    tbody th a { display: inline-flex; align-items: center; gap: 12px; min-height: 36px; color: var(--text); font-weight: 500; text-decoration: none; } tbody th img { flex: none; } tbody th a:hover { color: var(--link); }
+    main:has(#scores:empty) > .total ~ * { visibility: hidden; }   /* (still loading: nothing jumps) */
   </style>
-  <meta name="theme-color" content="#5b5bd6">
+  <meta name="theme-color" content="#f3f5fb">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
   <script src="../../site.js" defer></script>
@@ -41,17 +55,18 @@
 <body>
   <main class="wrap wide">
     <nav class="g-nav">
-      <a href="../">← All games</a>
-      <div class="right"><button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button></div>
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mikaeel's site: home"></a>
+      <a href="../">← Games</a>
+      <div class="right"><button class="icon-btn" data-heart aria-label="Keep in your favorites"></button><button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button></div>
     </nav>
-    <div class="g-title"><h1>🏅 Trophies</h1></div>
-    <div class="total"><b id="have"></b><div class="bar" aria-hidden="true"><i id="bar"></i></div></div>
+    <div class="g-title"><h1><img class="h-ico" src="../../icons/trophies.svg" width="36" height="36" alt="">Trophies</h1></div>
+    <div class="total"><p><b id="have"></b><span id="of"></span></p><div class="wall" id="wall" aria-hidden="true"></div></div>
     <section id="today" aria-label="Today's goals"></section>
-    <h2>Your collection</h2>
-    <ul class="shelf" id="shelf"></ul>
+    <section id="won" hidden><h2>Won</h2><ul class="shelf"></ul></section>
+    <section id="left" hidden><h2>Still to win</h2><ul class="shelf"></ul></section>
     <h2>Your best scores</h2>
     <table><thead><tr><th scope="col">Game</th><th scope="col">Best</th><th scope="col">Played</th></tr></thead><tbody id="scores"></tbody></table>
-    <p class="help">All of this is kept in this browser. To move it to another device, use ⚙️ Customize → Back up everything on the app home screen.</p>
+    <p class="help">All of this is kept in this browser. To take it to another device, make a backup on <a href="../../your-data/">Your data</a>.</p>
   </main>
 
   <script src="../shared.js"></script>
@@ -63,20 +78,23 @@
     const wins = Object.values(GS.store.get('chess-stats', {})).reduce((s, x) => s + (x && +x.w || 0), 0);
     const n = (v, unit = '') => v ? v.toLocaleString('en') + unit : '';
     const SCORES = [
-      ['../block-pop/', '🧩 Block Pop', n(num('blockpop')), 'blockpop'], ['../merge-drop/', '🪐 Merge Drop', n(num('mergedrop')), 'mergedrop'], ['../2048/', '🔢 2048', n(num('2048')), '2048'],
-      ['../snake/', '🐍 Snake', n(snake), 'snake'], ['../sky-hop/', '🎈 Sky Hop', n(num('skyhop')), 'skyhop'], ['../night-swarm/', '🌙 Night Swarm', num('nightswarm') ? time(num('nightswarm')) : '', 'nightswarm'],
-      ['../word-hunt/', '🔤 Word Hunt', n(num('wordhunt'), '-day streak'), 'wordhunt'], ['../reaction-lab/', '⚡ Reaction Lab', n(num('reaction'), ' ms'), 'reactionlab'],
-      ['../chess/', '♟️ Chess', wins ? `${wins} win${wins === 1 ? '' : 's'}` : '', 'chess'], ['../modified-chess/', '⚔️ Modified Chess', num('chessvstanks') ? `${num('chessvstanks')} win${num('chessvstanks') === 1 ? '' : 's'}` : '', 'chessvstanks'],
-      ['../../typing-test/', '⌨️ Typing Test', n(num('typing'), ' wpm'), 'typing'], ['../../armor-sim/', '🛡️ Tank Armor Sim', n(num('armor'), ' targets'), 'armor'],
+      ['../block-pop/', 'Block Pop', n(num('blockpop')), 'blockpop'], ['../merge-drop/', 'Merge Drop', n(num('mergedrop')), 'mergedrop'], ['../2048/', '2048', n(num('2048')), '2048'],
+      ['../snake/', 'Snake', n(snake), 'snake'], ['../sky-hop/', 'Sky Hop', n(num('skyhop')), 'skyhop'], ['../night-swarm/', 'Night Swarm', num('nightswarm') ? time(num('nightswarm')) : '', 'nightswarm'],
+      ['../word-hunt/', 'Word Hunt', n(num('wordhunt'), '-day streak'), 'wordhunt'], ['../reaction-lab/', 'Reaction Lab', n(num('reaction'), ' ms'), 'reactionlab'],
+      ['../chess/', 'Chess', wins ? `${wins} win${wins === 1 ? '' : 's'}` : '', 'chess'], ['../modified-chess/', 'Modified Chess', num('chessvstanks') ? `${num('chessvstanks')} win${num('chessvstanks') === 1 ? '' : 's'}` : '', 'chessvstanks'],
+      ['../../typing-test/', 'Typing Test', n(num('typing'), ' wpm'), 'typing'], ['../../armor-sim/', 'Tank Armor Sim', n(num('armor'), ' targets'), 'armor'],
     ];
+    const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    const card = t => t.since ? `<li class="got"><div><span class="cup" aria-hidden="true">${t.emoji}</span><div><h3>${t.name}</h3><p>${t.how}</p><p class="when">✓ ${day(t.since)}</p></div></div></li>`
+      : `<li><a href="${t.page.startsWith('games/trophies/') ? '#today' : Goals.root + t.page}"><span class="cup" aria-hidden="true">${t.emoji}</span><div><h3>${t.name}</h3><p>${t.how}</p>${t.need > 1 && t.have ? `<p class="so"><i style="--w:${t.have / t.need * 100}%"></i>${t.have.toLocaleString('en')} of ${t.need.toLocaleString('en')}</p>` : ''}</div></a></li>`;
     function draw() {
-      const all = Goals.trophies().sort((a, b) => !!b.since - !!a.since || b.have / b.need - a.have / a.need), got = all.filter(t => t.since).length;
-      $('have').innerHTML = `${got}<small> of ${all.length}</small>`; $('bar').style.width = got / all.length * 100 + '%';
-      $('shelf').innerHTML = all.map(t => `<li class="${t.since ? 'got' : ''}"><span class="cup" aria-hidden="true">${t.emoji}</span><div><h3>${t.name}</h3><p>${t.how}</p>${t.since ? `<p class="when">✓ ${new Date(t.since + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}</p>`
-        : t.need > 1 ? `<div class="bar"><i style="width:${t.have / t.need * 100}%"></i></div><p>${t.have.toLocaleString('en')} of ${t.need.toLocaleString('en')}</p>` : ''}</div></li>`).join('');
+      const all = Goals.trophies(), won = all.filter(t => t.since).sort((a, b) => b.since.localeCompare(a.since)), left = all.filter(t => !t.since).sort((a, b) => b.have / b.need - a.have / a.need);   // (the newest first, and the ones you've nearly got)
+      $('have').textContent = won.length; $('of').textContent = `of ${all.length} won`;
+      $('wall').innerHTML = [...won, ...left].map(t => `<i class="${t.since ? 'on' : ''}">${t.since ? t.emoji : ''}</i>`).join('');
+      for (const [id, list] of [['won', won], ['left', left]]) { $(id).hidden = !list.length; $(id).querySelector('ul').innerHTML = list.map(card).join(''); }
     }
     const plays = GS.store.get('games-played', {});
-    $('scores').innerHTML = SCORES.map(([href, name, best, id]) => `<tr><th scope="row"><a href="${href}">${name}</a></th><td>${best || '–'}</td><td class="n">${Number.isFinite(plays[id]) ? plays[id] + '×' : 'Not yet'}</td></tr>`).join('');
+    $('scores').innerHTML = SCORES.map(([href, name, best, id]) => `<tr><th scope="row"><a href="${href}"><img src="../../icons/${href.split('/').at(-2)}.svg" width="32" height="32" alt="">${name}</a></th><td>${best || '–'}</td><td class="n">${Number.isFinite(plays[id]) ? plays[id] + '×' : 'Not yet'}</td></tr>`).join('');
     Goals.check(true); draw(); Goals.render($('today'));
     document.addEventListener('goalschange', draw);
   </script>

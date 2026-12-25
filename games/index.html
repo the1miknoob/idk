@@ -5,125 +5,123 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Games · Mikaeel</title>
   <meta name="description" content="Free browser games made by Mikaeel: puzzles, arcade games, word games and chess">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
-  <link rel="preload" href="../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../fonts/fonts.css">
+  <link rel="icon" href="../icons/games.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../look.css">
+  <script src="../look.js"></script>
   <link rel="stylesheet" href="shared.css">
   <style>
-    header { padding: 28px 0 18px; }
-    header h1 { font-size: clamp(34px, 6vw, 48px); line-height: 1.1; }
-    header p { color: var(--muted); font-size: 18px; margin-top: 8px; }
-    .filters { margin: 8px 0 20px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
-    .game {
-      display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-      color: var(--text); transition: transform .15s, border-color .15s, box-shadow .15s;
+    .top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; padding: 14px 0 26px; }
+    .top h1 { font-size: clamp(38px, 6vw, 54px); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
+    .top p { color: var(--muted); font-size: 18px; margin-top: 8px; max-width: 52ch; }
+    #today { margin: 0 0 34px; } #today h2 { font-size: 23px; font-weight: 700; letter-spacing: -.01em; }
+    .filters { margin: 0 0 20px; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 18px; }
+    .door b { font-size: 17px; }
+    .grid .big { grid-column: span 2; grid-row: span 2; } .big b { font-size: 25px; font-weight: 700; letter-spacing: -.01em; } .big small { font-size: 16px; }
+    .big .cap { gap: 14px; padding: 15px 14px 17px 16px; } .big .cap > img { width: 52px; height: 52px; }
+    .grid .wide { grid-column: span 2; } .wide .pic { aspect-ratio: 2.4; } .wide .pic img { position: absolute; inset: 0; aspect-ratio: auto; }
+    .door small.best { color: var(--text); font-weight: 500; }
+    .empty { grid-column: 1 / -1; color: var(--muted); text-align: center; padding: 30px; }
+    @media (max-width: 1000px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grid .wide:not(:last-child) { grid-column: auto; } .wide .pic { aspect-ratio: auto; } }
+    @media (max-width: 700px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; } .grid .big { grid-row: auto; } .big .pic img { aspect-ratio: 2; }
+      .grid .wide { grid-column: auto; } .wide .pic img { position: static; aspect-ratio: 1.6; }
+      .big b { font-size: 20px; } .big small { font-size: 15px; } .big .cap { padding: 12px 8px 14px 12px; gap: 12px; } .big .cap > img { width: 44px; height: 44px; }
+      .door:not(.big) .cap { gap: 8px; padding: 9px 2px 10px 10px; } .door:not(.big) .cap > img { width: 28px; height: 28px; } .door:not(.big) b { font-size: 15.5px; }
+      .door:not(.big) small:not(.best) { display: none; } .door:not(.big) .heart { width: 34px; height: 34px; }
+      .top { padding-bottom: 20px; } .top p { font-size: 17px; } #surprise { width: 100%; }
+      .filters { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; border-radius: 13px 0 0 13px; } .filters::-webkit-scrollbar { display: none; } .filters button { flex: none; }
     }
-    .game:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 14px 30px rgba(0,0,0,.12); }
-    .art { border-radius: 17px 17px 0 0; aspect-ratio: 1.75; position: relative; overflow: hidden; background: var(--surface-2); }
-    .art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
-    .game:hover .art img { transform: scale(1.04); }
-    #today { margin: 0 0 30px; } #today h2 { font-size: 20px; }
-    @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .body { padding: 10px 12px 12px; } .body h2 { font-size: 16px; } .body p { display: none; } .badge { top: 7px; left: 7px; font-size: 11px; } #surprise .lbl { display: none; } }
-    .badge { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
-    .body { padding: 14px 16px 16px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
-    .body h2 { font-size: 19px; }
-    .body p { color: var(--muted); font-size: 14px; }
-    .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 8px; }
-    .pill { background: var(--surface-2); color: var(--muted); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 500; }
-    .pill.best { background: var(--accent-soft); color: var(--accent); }
-    .pill.live { background: #30a46c22; color: var(--good); }
-    .empty { color: var(--muted); text-align: center; padding: 30px; }
   </style>
-  <meta name="theme-color" content="#5b6cff">
+  <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Games · Mikaeel">
   <meta property="og:description" content="Free browser games made by Mikaeel: puzzles, arcade games, word games and chess">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://the1miknoob.github.io/idk/icon-512.png">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/games.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-  <script src="../site.js" defer></script>
+  <link rel="preload" href="../site.js" as="script">
 </head>
 <body>
   <div class="wrap wide">
     <nav class="g-nav">
-      <a href="../">← Back to Mikaeel's site</a>
-      <div class="right"><button class="icon-btn" id="surprise" title="Play a random game" aria-label="Surprise me: play a random game" style="width:auto;padding:0 12px;font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;display:flex;gap:6px">🎲<span class="lbl">Surprise me</span></button><a class="icon-btn" href="trophies/" title="Trophies" aria-label="Trophies">🏅</a><button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button></div>
+      <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mikaeel</a>
+      <div class="right"><button class="icon-btn" data-heart aria-label="Keep in your favorites"></button><a class="icon-btn" href="trophies/" title="Trophies" aria-label="Trophies">🏅</a><button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button></div>
     </nav>
-    <header>
-      <h1>🎮 Games</h1>
-      <p>Games I've built. They run right in your browser, work on phones, and remember your best scores.</p>
+    <header class="top">
+      <div><h1><img class="h-ico" src="../icons/games.svg" width="56" height="56" alt="">Games</h1>
+      <p>Free, no sign-up, no ads. They work on phones and remember your best scores.</p></div>
+      <button class="btn gold" id="surprise">🎲 Surprise me</button>
     </header>
     <section id="today" aria-label="Today's goals"></section>
     <nav class="seg filters" id="filters" aria-label="Kinds of games"></nav>
     <main class="grid" id="grid"></main>
   </div>
 
+  <script src="../site.js"></script>
+  <script src="goals.js"></script>
   <script src="shared.js"></script>
   <script>
-    // ✏️ EDIT: add a game here and it shows up on the page
+    // ✏️ EDIT: the games on this page. "page" is the address, the same as in ../site.js (its name, icon and line of text come from there).
+    // tags: which buttons at the top show it. best: the word in front of your best score. flag: a small sign on the picture.
     const GAMES = [
-      { id: 'chessvstanks', href: 'modified-chess/', emoji: '⚔️', title: 'Modified Chess', tags: ['Strategy', 'Action'], badge: '⭐ Start here', bestLabel: 'Wins',
-        text: 'Chess pieces against tanks, aircraft, a giant Kaiju, robots, aliens and more: 19 battles to win. Command either side, against the computer or a friend.' },
-      { id: 'blockpop', href: 'block-pop/', emoji: '🧩', title: 'Block Pop', tags: ['Puzzle'], 
-        text: 'Drag blocks onto the board and clear rows and columns. Chain clears for big combos.' },
-      { id: 'mergedrop', href: 'merge-drop/', emoji: '🪐', title: 'Merge Drop', tags: ['Puzzle', 'Arcade'], 
-        text: 'Drop planets, merge matching ones into bigger ones, and don\'t overflow. Fruit and animal themes too.' },
-      { id: 'wordhunt', href: 'word-hunt/', emoji: '🔤', title: 'Word Hunt', tags: ['Word', 'Daily'], badge: '📅 Daily',
-        text: 'Guess the 5-letter word in 6 tries. A new puzzle every day, plus unlimited practice.', bestLabel: 'Streak' },
-      { id: 'nightswarm', href: 'night-swarm/', emoji: '🌙', title: 'Night Swarm', tags: ['Arcade', 'Action'], 
-        text: 'Survive 10 minutes against an endless swarm. Level up, pick upgrades and face the Shadow King.', bestLabel: 'Best time', fmt: s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` },
-      { id: 'skyhop', href: 'sky-hop/', emoji: '🎈', title: 'Sky Hop', tags: ['Arcade'],
-        text: 'Tap to fly Blip through the crystal pillars. Unlock new colors as you beat your best.' },
-      { id: 'snake', href: 'snake/', emoji: '🐍', title: 'Snake', tags: ['Arcade'],
-        text: 'The classic: eat apples, grow longer, don\'t bite yourself. Three speeds and a no-walls mode.' },
-      { id: '2048', href: '2048/', emoji: '🔢', title: '2048', tags: ['Puzzle'],
-        text: 'Slide tiles, merge matching numbers and reach 2048. Try 5×5 and 6×6 boards too.' },
-      { id: 'reaction', href: 'reaction-lab/', emoji: '⚡', title: 'Reaction Lab', tags: ['Arcade', 'Brain'],
-        text: 'Test your reaction time, aim and number memory. How do you compare to your friends?', playKey: 'reactionlab', bestLabel: 'Reaction', fmt: v => v + ' ms' },
-      { id: 'armor', href: '../armor-sim/', emoji: '🛡️', title: 'Tank Armor Sim', tags: ['Sim', 'Strategy'], 
-        text: 'Smash shells, rockets and missiles into armor and whole tanks made of particles. Blow turrets off, and build your own vehicles.', bestLabel: 'Targets destroyed' },
-      { id: 'chess', href: 'chess/', emoji: '♟️', title: 'Chess', tags: ['Strategy'],
-        text: 'Play the computer on four levels or a friend. Hints, undo, and full game analysis.' },
+      { id: 'chessvstanks', page: 'games/modified-chess/', tags: ['Strategy', 'Action', '2 players'], flag: 'Start here', best: 'Battles won' },
+      { id: 'blockpop', page: 'games/block-pop/', tags: ['Puzzle', 'Relaxing'] },
+      { id: 'mergedrop', page: 'games/merge-drop/', tags: ['Puzzle', 'Relaxing'] },
+      { id: 'wordhunt', page: 'games/word-hunt/', tags: ['Puzzle'], flag: 'Daily', best: 'Streak' },
+      { id: 'nightswarm', page: 'games/night-swarm/', tags: ['Action'], best: 'Best time', fmt: s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` },
+      { id: 'skyhop', page: 'games/sky-hop/', tags: ['Quick', 'Action'] },
+      { id: 'snake', page: 'games/snake/', tags: ['Quick', 'Action'] },
+      { id: '2048', page: 'games/2048/', tags: ['Puzzle', 'Relaxing'] },
+      { id: 'reaction', page: 'games/reaction-lab/', tags: ['Quick'], playKey: 'reactionlab', best: 'Fastest', fmt: v => v + '\u00a0ms' },
+      { id: 'armor', page: 'armor-sim/', tags: ['Action', 'Strategy'], best: 'Targets destroyed' },
+      { id: 'chess', page: 'games/chess/', tags: ['Strategy', '2 players'] },
     ];
-
-    const tags = ['All', ...new Set(GAMES.flatMap(g => g.tags))];
-    let filter = 'All';
+    const FAVORITES = '♥ Favorites', tags = ['All', ...new Set(GAMES.flatMap(g => g.tags))];
     const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-    const plays = read('games-played') || {}, last = read('games-last');
-
-    function metaFor(g) {
-      const out = [];
-      if (g.id === 'chess') {
-        const game = read('chess-game');
-        if (game && game.moves && game.moves.length && !game.over) out.push(`<span class="pill live">▶ Game in progress</span>`);
-        const st = read('chess-stats');
-        const wins = st ? Object.values(st).reduce((s, x) => s + (x.w || 0), 0) : 0;
-        if (wins) out.push(`<span class="pill best">🏆 ${wins} win${wins === 1 ? '' : 's'}</span>`);
-      } else {
-        const best = g.id === 'snake' ? Math.max(0, ...['chill', 'normal', 'fast'].flatMap(a => ['walls', 'wrap'].map(b => +read(`game-best-snake-${a}-${b}`) || 0))) : read('game-best-' + g.id);
-        if (best) out.push(`<span class="pill best">🏆 ${g.bestLabel || 'Best'}: ${g.fmt ? g.fmt(best) : best}</span>`);
-      }
-      const n = plays[g.playKey || g.id];
-      if (n) out.push(`<span class="pill">▶ ${n}×</span>`);
-      out.push(...g.tags.map(t => `<span class="pill">${t}</span>`));
-      return out.join('');
-    }
-
-    function render() {
-      $filters.innerHTML = tags.map(t => `<button data-t="${t}" class="${t === filter ? 'on' : ''}">${t}</button>`).join('');
-      const list = GAMES.filter(g => filter === 'All' || g.tags.includes(filter));
-      $grid.innerHTML = list.map((g, i) => `<a class="game" href="${g.href}">
-        <div class="art"><img src="../previews/${g.href.replace(/\.\.|\//g, '')}.webp" width="640" height="400" alt="" ${i > 5 ? 'loading="lazy"' : ''}>${last && last.id === (g.playKey || g.id) ? '<span class="badge">⏱ Last played</span>' : g.badge ? `<span class="badge">${g.badge}</span>` : ''}</div>
-        <div class="body"><h2>${g.emoji} ${g.title}</h2><p>${g.text}</p><div class="meta">${metaFor(g)}</div></div></a>`).join('') || '<p class="empty">No games here yet.</p>';
-    }
+    const plays = read('games-played') || {}, last = read('games-last'), key = g => g.playKey || g.id;
     const $filters = document.getElementById('filters'), $grid = document.getElementById('grid');
-    $filters.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { filter = b.dataset.t; render(); } });
+    let filter = 'All';
+
+    // Your best score, or how often you've played it (null: never)
+    function mine(g) {
+      if (g.id === 'chess') {
+        const game = read('chess-game'), st = read('chess-stats') || {}, wins = Object.values(st).reduce((n, x) => n + (x && x.w || 0), 0);
+        if (game && game.moves && game.moves.length && !game.over) return '▶ Your game is waiting';
+        if (wins) return `🏆 ${wins} win${wins === 1 ? '' : 's'}`;
+      } else {
+        const best = g.id === 'snake' ? Math.max(0, ...['chill', 'normal', 'fast'].flatMap(a => ['walls', 'wrap'].map(b => +read(`game-best-snake-${a}-${b}`) || 0))) : +read('game-best-' + g.id) || 0;
+        if (best) return `🏆 ${g.best || 'Best'}: ${g.fmt ? g.fmt(best) : best.toLocaleString('en')}`;
+      }
+      const n = +plays[key(g)] || 0; return n ? `Played ${n === 1 ? 'once' : n + ' times'}` : null;
+    }
+    function render() {
+      const favorites = SiteJump.favorites(), liked = GAMES.filter(g => favorites.includes(g.page));
+      if (filter === FAVORITES && !liked.length) filter = 'All';
+      $filters.innerHTML = tags.concat(liked.length ? FAVORITES : []).map(t => `<button data-t="${t}" class="${t === filter ? 'on' : ''}" aria-pressed="${t === filter}">${t}</button>`).join('');
+      const list = filter === FAVORITES ? liked : GAMES.filter(g => filter === 'All' || g.tags.includes(filter));
+      $grid.innerHTML = list.map((g, i) => {
+        const p = SiteJump.pages.find(x => x[2] === g.page), got = mine(g);
+        // all together: the first one big and the last two wide, so every row is full
+        const tile = SiteJump.door(p, { cls: filter !== 'All' ? '' : i === 0 ? 'big' : i >= list.length - 2 ? 'wide' : '', now: i < 5, flag: last && last.id === key(g) ? 'Last played' : g.flag });
+        return got ? tile.replace(/<small>.*?<\/small>/, `<small class="best">${got}</small>`) : tile;
+      }).join('');
+      SiteJump.hearts($grid);
+    }
+    $filters.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.t; render(); $filters.querySelector('.on').focus({ preventScroll: true }); });
+    addEventListener('favorites', () => { if (filter === FAVORITES || SiteJump.favorites().length < 2) render(); });
+    addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // (back from a game: show the new best score)
     render();
-    (function goals() { if (window.Goals) Goals.render(document.getElementById('today')); else setTimeout(goals, 60); })();
+    Goals.render(document.getElementById('today'));
+    SiteJump.whenShown(() => Goals.check());
     document.getElementById('surprise').addEventListener('click', () => {
-      const pool = GAMES.filter(g => !last || (g.playKey || g.id) !== last.id);   // something different from last time
-      location.href = pool[Math.floor(Math.random() * pool.length)].href;
+      const pool = GAMES.filter(g => !last || key(g) !== last.id);   // something different from last time
+      location.href = SiteJump.root + pool[Math.floor(Math.random() * pool.length)].page;
     });
   </script>
 </body>

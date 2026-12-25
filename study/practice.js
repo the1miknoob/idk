@@ -86,7 +86,7 @@
         const rule = op === '+' || op === '−' ? 'Subtracting a negative is the same as adding; adding a negative is the same as subtracting.' : 'Same signs give a positive answer; different signs give a negative one.';
         return { q: `${q} = ?`, a: fmt(v), check: exact(v), steps: [rule, `${q} = ${fmt(v)}`] };
       } },
-    { id: 'frac', name: 'Fractions', emoji: '🍕', words: ['fraction', 'fractions', 'numerator', 'denominator', 'simplifying fractions', 'equivalent fractions'], weak: [],
+    { id: 'frac', name: 'Fractions', emoji: '½', words: ['fraction', 'fractions', 'numerator', 'denominator', 'simplifying fractions', 'equivalent fractions'], weak: [],
       make(L, r) {
         if (L === 1) { const d0 = ri(r, 2, 9), n0 = ri(r, 1, d0 - 1), [n, d] = frac(n0, d0), k = ri(r, 2, 6); return { q: `Simplify ${n * k}/${d * k}`, a: `${n}/${d}`, check: simplest(n, d), steps: [`Find the biggest number that divides both ${n * k} and ${d * k}: it's ${k}.`, `Divide top and bottom by it: ${n * k}/${d * k} = ${n}/${d}.`] }; }
         const b = ri(r, 2, 9), a = ri(r, 1, b - 1), d = ri(r, 2, 9), c = ri(r, 1, d - 1);   // (proper fractions)
@@ -97,27 +97,27 @@
         const times = r() < 0.5, [n, m] = times ? frac(a * c, b * d) : frac(a * d, b * c);
         return { q: `${a}/${b} ${times ? '×' : '÷'} ${c}/${d} = ? (simplest form)`, a: fracText([n, m]), check: simplest(n, m), steps: times ? [`Multiply the tops and the bottoms: ${a * c}/${b * d}.`, `Simplify: ${fracText([n, m])}.`] : [`Dividing by ${c}/${d} is multiplying by ${d}/${c}.`, `${a}/${b} × ${d}/${c} = ${a * d}/${b * c} = ${fracText([n, m])}.`] };
       } },
-    { id: 'dec', name: 'Decimals', emoji: '🔟', words: ['decimal', 'decimals', 'decimal point'], weak: [],
+    { id: 'dec', name: 'Decimals', emoji: '0.5', words: ['decimal', 'decimals', 'decimal point'], weak: [],
       make(L, r) {
         if (L === 1) { const a = ri(r, 11, 99) / 10, b = ri(r, 11, 99) / 10, v = +(a + b).toFixed(1); return { q: `${a} + ${b} = ?`, a: fmt(v), check: within(v, 1e-6), steps: ['Line up the decimal points and add.', `${a} + ${b} = ${fmt(v)}`] }; }
         if (L === 2) { const a = ri(r, 11, 99) / 10, b = ri(r, 2, 9), v = +(a * b).toFixed(2); return { q: `${a} × ${b} = ?`, a: fmt(v), check: within(v, 1e-6), steps: [`Ignore the point: ${Math.round(a * 10)} × ${b} = ${Math.round(a * 10) * b}.`, `Put one decimal place back: ${fmt(v)}.`] }; }
         const d = pick(r, [4, 5, 8, 20, 25, 40]), n = ri(r, 1, d - 1), v = n / d;
         return { q: `Write ${n}/${d} as a decimal`, a: fmt(v), check: within(v, 1e-6), steps: [`Divide the top by the bottom: ${n} ÷ ${d}.`, `${n} ÷ ${d} = ${fmt(v)}`] };
       } },
-    { id: 'pct', name: 'Percentages', emoji: '💯', words: ['percent', 'percentage', 'percentages', 'per cent'], weak: [],
+    { id: 'pct', name: 'Percentages', emoji: '%', words: ['percent', 'percentage', 'percentages', 'per cent'], weak: [],
       make(L, r) {
         if (L === 3) { const whole = pick(r, [20, 25, 40, 50, 80, 120, 200]), p = pick(r, [5, 10, 15, 20, 25, 30, 40, 45, 60, 75]), part = whole * p / 100; return { q: `What percent of ${whole} is ${fmt(part)}?`, a: `${p}%`, check: t => exact(p)(String(t).replace('%', '')), steps: [`Divide the part by the whole: ${fmt(part)} ÷ ${whole} = ${p / 100}.`, `Times 100: ${p}%.`] }; }
         const p = L === 1 ? pick(r, [10, 25, 50, 20, 75]) : pick(r, [5, 12, 15, 35, 40, 65, 80]), w = L === 1 ? ri(r, 1, 20) * 4 : ri(r, 2, 40) * 20, v = p * w / 100;
         return { q: `${p}% of ${w} = ?`, a: fmt(v), check: within(v, 1e-6), steps: [`${p}% means ${p} out of 100, so multiply by ${p / 100}.`, `${w} × ${p / 100} = ${fmt(v)}`] };
       } },
-    { id: 'ratio', name: 'Ratios', emoji: '⚖️', words: ['ratio', 'ratios', 'proportion', 'unitary method'], weak: [],
+    { id: 'ratio', name: 'Ratios', emoji: '3:2', words: ['ratio', 'ratios', 'proportion', 'unitary method'], weak: [],
       make(L, r) {
         if (L === 1) { const a = ri(r, 1, 5), b0 = ri(r, 1, 5), b = b0 === a ? a + 1 : b0, g = gcd(a, b), k = ri(r, 2, 6); return { q: `Simplify the ratio ${a / g * k * g}:${b / g * k * g}`, a: `${a / g}:${b / g}`, check: t => { const m = String(t).match(/(\d+)\s*[:to/]+\s*(\d+)/); return !!m && +m[1] === a / g && +m[2] === b / g; }, steps: [`Divide both sides by ${k * g}.`, `${a / g * k * g}:${b / g * k * g} = ${a / g}:${b / g}`] }; }
         if (L === 2) { const a = ri(r, 1, 5), b0 = ri(r, 1, 6), b = b0 === a ? a + 1 : b0, unit = ri(r, 3, 15), total = (a + b) * unit, big = Math.max(a, b) * unit; return { q: `Share ${total} in the ratio ${a}:${b}. How big is the bigger share?`, a: fmt(big), check: exact(big), steps: [`There are ${a} + ${b} = ${a + b} parts.`, `One part is ${total} ÷ ${a + b} = ${unit}.`, `The bigger share is ${Math.max(a, b)} × ${unit} = ${big}.`] }; }
         const n = ri(r, 2, 6), each = ri(r, 3, 40) / 4, m0 = ri(r, 3, 12), m = m0 === n ? n + 1 : m0, cost = +(n * each).toFixed(2), v = +(m * each).toFixed(2);
         return { q: `${n} pens cost $${cost.toFixed(2)}. How much do ${m} pens cost?`, a: `$${v.toFixed(2)}`, check: t => within(v, 0.005)(String(t).replace(/[$£€]/g, '')), steps: [`One pen costs $${cost.toFixed(2)} ÷ ${n} = $${each.toFixed(2)}.`, `${m} pens cost ${m} × $${each.toFixed(2)} = $${v.toFixed(2)}.`] };
       } },
-    { id: 'pow', name: 'Exponents & powers', emoji: '⚡', words: ['exponent', 'exponents', 'exponentiation', 'powers of', 'indices', 'square number', 'cube number'], weak: ['power', 'powers'],
+    { id: 'pow', name: 'Exponents & powers', emoji: 'x²', words: ['exponent', 'exponents', 'exponentiation', 'powers of', 'indices', 'square number', 'cube number'], weak: ['power', 'powers'],
       make(L, r) {
         if (L === 1) { const a = ri(r, 2, 12), n = a > 5 ? 2 : ri(r, 2, 3), v = a ** n; return { q: `${a}${n === 2 ? '²' : '³'} = ?`, a: fmt(v), check: exact(v), steps: [`${a}${n === 2 ? '²' : '³'} means ${Array(n).fill(a).join(' × ')}.`, `= ${fmt(v)}`] }; }
         if (L === 2) { const a = pick(r, [2, 3, 10]), n = a === 10 ? ri(r, 3, 6) : ri(r, 4, a === 2 ? 10 : 5), v = a ** n; return { q: `${a} to the power ${n} = ?`, a: fmt(v), check: exact(v), steps: [`Multiply ${a} by itself ${n} times.`, `${a}^${n} = ${fmt(v)}`] }; }
@@ -133,7 +133,7 @@
         const v = Math.sqrt(n), lo = Math.floor(v);
         return { q: `√${n} = ? (to 1 decimal place)`, a: v.toFixed(1), check: within(+v.toFixed(1), 0.051), steps: [`${lo}² = ${lo * lo} and ${lo + 1}² = ${(lo + 1) ** 2}, so √${n} is between ${lo} and ${lo + 1}.`, `Try decimals: √${n} ≈ ${v.toFixed(3)}, which rounds to ${v.toFixed(1)}.`] };
       } },
-    { id: 'lin', name: 'Linear equations', emoji: '🟰', words: ['linear equation', 'linear equations', 'solving equations', 'solve for x', 'algebra', 'elementary algebra', 'equation'], weak: [],
+    { id: 'lin', name: 'Linear equations', emoji: 'x =', words: ['linear equation', 'linear equations', 'solving equations', 'solve for x', 'algebra', 'elementary algebra', 'equation'], weak: [],
       make(L, r) {
         const x = ri(r, -9, 12) || 5, a = ri(r, 2, 9), b = ri(r, -15, 15) || 7, sb = b < 0 ? `− ${-b}` : `+ ${b}`;
         if (L === 1) { if (r() < 0.5) return { q: `x ${sb} = ${x + b}. What is x?`, a: fmt(x), check: exact(x), steps: [`${b < 0 ? 'Add' : 'Subtract'} ${Math.abs(b)} on both sides.`, `x = ${x + b} ${b < 0 ? '+' : '−'} ${Math.abs(b)} = ${x}`] }; return { q: `${a}x = ${a * x}. What is x?`, a: fmt(x), check: exact(x), steps: [`Divide both sides by ${a}.`, `x = ${a * x} ÷ ${a} = ${x}`] }; }
@@ -158,7 +158,7 @@
         const x = ri(r, 2, 15), y = ri(r, 2, 15), h = Math.sqrt(x * x + y * y);
         return { q: `A right triangle has legs ${x} and ${y}. How long is the hypotenuse? (to 1 decimal place)`, a: h.toFixed(1), check: within(+h.toFixed(1), 0.051), steps: ['a² + b² = c²', `${x}² + ${y}² = ${x * x + y * y}`, `c = √${x * x + y * y} ≈ ${h.toFixed(1)}`] };
       } },
-    { id: 'area', name: 'Area & perimeter', emoji: '🟦', words: ['perimeter', 'circumference', 'area of a circle', 'area of a triangle', 'area of a rectangle'], weak: ['area', 'circle', 'rectangle'],
+    { id: 'area', name: 'Area & perimeter', emoji: '🔲', words: ['perimeter', 'circumference', 'area of a circle', 'area of a triangle', 'area of a rectangle'], weak: ['area', 'circle', 'rectangle'],
       make(L, r) {
         const w = ri(r, 2, 20), h = ri(r, 2, 20);
         const forms = L === 1 ? ['rect-area', 'rect-per'] : L === 2 ? ['tri-area', 'rect-per', 'circle-c'] : ['circle-a', 'circle-c', 'tri-area'];

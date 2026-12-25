@@ -5,52 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chess · Mikaeel</title>
   <meta name="description" content="Play chess against the computer or a friend">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♟️</text></svg>">
-  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../../fonts/fonts.css">
+  <link rel="icon" href="../../icons/chess.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
+  <link rel="stylesheet" href="../shared.css">
   <style>
-    :root {
-      --bg: #fafaf7; --surface: #ffffff; --surface-2: #f2f2ee; --text: #16161a; --muted: #5c5c66; --border: #e4e4df;
-      --accent: #5b5bd6; --accent-soft: #ececfb; --on-accent: #fff;
-      --light: #f0d9b5; --dark: #b58863; --hl: rgba(255, 214, 10, .45); --sel: rgba(91, 91, 214, .55);
-    }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) { --bg: #111114; --surface: #1a1a1f; --surface-2: #232329; --text: #ededf0; --muted: #a0a0ab; --border: #2a2a31; --accent: #8b8bf5; --accent-soft: #23233a; --on-accent: #111114; }
-    }
-    :root[data-theme="dark"] { --bg: #111114; --surface: #1a1a1f; --surface-2: #232329; --text: #ededf0; --muted: #a0a0ab; --border: #2a2a31; --accent: #8b8bf5; --accent-soft: #23233a; --on-accent: #111114; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: "Space Grotesk", system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; }
-    a { color: var(--accent); text-decoration: none; }
-    button, select { font: inherit; color: inherit; }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
-    nav { display: flex; align-items: center; justify-content: space-between; height: 56px; }
-    nav a { color: var(--muted); font-size: 15px; }
-    nav a:hover { color: var(--text); }
-    .square-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; font-size: 16px; display: grid; place-items: center; }
-    h1 { font-size: 28px; margin: 4px 0 16px; }
-
+    :root { --light: #f0d9b5; --dark: #b58863; --hl: rgba(255, 214, 10, .45); --sel: rgba(21, 87, 255, .5); }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
     @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
     /* the board stays in view while you read the moves and the analysis */
     @media (min-width: 861px) { .layout .board-wrap { position: sticky; top: 10px; } }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-    .toast { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -10px); opacity: 0; pointer-events: none; z-index: 60; background: var(--text); color: var(--bg); padding: 9px 18px; border-radius: 999px; font-weight: 500; transition: opacity .2s, transform .2s; }
-    .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
     /* Board */
     .board-wrap { position: relative; width: min(100%, 620px, max(270px, 100dvh - 206px)); margin: 0 auto; }
     .player-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 2px; height: 42px; }
     .player-bar .who { font-weight: 700; display: flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
-    .player-bar .turn { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
-    .player-bar .dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--muted); }
+    .player-bar .turn { font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 7px; background: var(--accent); color: var(--on-accent); }
+    .player-bar .dot { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--muted); }
+    .side { display: inline-block; width: 15px; height: 15px; margin-right: 8px; border-radius: 5px; background: #fff; box-shadow: 0 0 0 1.5px #7b849c; vertical-align: -2px; } .side.b { background: #16181f; } td .side { margin: 0; }
     .caps { color: var(--muted); font-size: 18px; letter-spacing: -2px; display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; padding-right: 6px; white-space: nowrap; }
     .caps > span:first-child { display: flex; min-width: 0; }
     @media (max-width: 480px) { .caps svg.pc { margin-right: -8px !important; } }
     .caps .adv { font-size: 13px; letter-spacing: 0; font-weight: 700; color: var(--text); }
     .board {
       display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); aspect-ratio: 1; border-radius: 10px; overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0,0,0,.18); user-select: none; -webkit-user-select: none; touch-action: manipulation;
+      user-select: none; -webkit-user-select: none; touch-action: manipulation;
     }
     .sq { position: relative; border: none; padding: 0; cursor: pointer; display: grid; place-items: center; background: var(--light); min-width: 0; min-height: 0; overflow: hidden; }
     .sq.dark { background: var(--dark); }
@@ -82,7 +63,7 @@
     .pc.w { color: #fbfbfb; text-shadow: 0 0 1px #000, 0 0 1px #000, 0 0 1px #000, 0 2px 3px rgba(0,0,0,.45); }
     .pc.b { color: #1c1c22; text-shadow: 0 0 1px rgba(255,255,255,.6), 0 2px 3px rgba(0,0,0,.35); }
     .letters .pc {
-      font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: min(5vw, 30px); width: 72%; aspect-ratio: 1; border-radius: 50%;
+      font-family: Rubik, sans-serif; font-weight: 700; font-size: min(5vw, 30px); width: 72%; aspect-ratio: 1; border-radius: 50%;
       display: grid; place-items: center; text-shadow: none;
     }
     .letters .pc.w { background: #fbfbfb; color: #1c1c22; box-shadow: 0 2px 4px rgba(0,0,0,.4), inset 0 0 0 2px #1c1c22; }
@@ -137,7 +118,6 @@
     .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
     .evalbar {
       position: relative; width: 24px; flex: none; border-radius: 6px; overflow: hidden; background: #26262e;
-      box-shadow: 0 10px 30px rgba(0,0,0,.18);
     }
     .evalbar[hidden] { display: none; }
     .evalbar .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: #f4f4f4; transition: height .45s ease; }
@@ -153,113 +133,108 @@
     /* Review / analysis */
     .review-banner {
       display: none; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 8px 10px;
-      border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 500;
+      border-radius: 10px; background: var(--accent-soft); color: var(--link); font-size: 14px; font-weight: 500;
     }
     .review-banner.show { display: flex; }
-    .review-banner button { border: none; background: var(--accent); color: var(--on-accent); border-radius: 8px; padding: 4px 10px; cursor: pointer; font-weight: 500; }
-    .nav-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
-    .nav-row button { padding: 6px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-size: 15px; }
-    .nav-row button:disabled { opacity: .4; cursor: default; }
+    .review-banner button { border: none; background: var(--accent); color: var(--on-accent); border-radius: 9px; padding: 6px 12px; cursor: pointer; font-weight: 600; box-shadow: 0 2px 0 var(--accent-edge); }
+    .nav-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 12px; }
+    .nav-row .btn { padding: 8px 0; min-height: 40px; }
     .moves span[data-ply] { cursor: pointer; display: flex; align-items: center; gap: 4px; }
     .moves span[data-ply]:hover { background: var(--surface-2); }
-    .moves span.viewing { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .moves span.viewing { outline: 2px solid var(--link); outline-offset: -2px; }
     .cls { display: inline-grid; place-items: center; min-width: 18px; height: 16px; padding: 0 3px; border-radius: 5px; font-size: 10px; font-weight: 700; color: #fff; line-height: 1; }
-    .progress { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+    .progress { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
     .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
     .acc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
     .acc div { border-radius: 12px; padding: 8px; text-align: center; }
     .acc .aw { background: #f4f4f4; color: #1c1c22; border: 1px solid var(--border); }
     .acc .ab { background: #26262e; color: #f4f4f4; }
     .acc b { display: block; font-size: 26px; line-height: 1.1; }
-    .acc small { font-size: 12px; opacity: .8; }
+    .acc small { font-size: 14px; opacity: .85; }
     .graph { width: 100%; height: 90px; display: block; border-radius: 10px; cursor: pointer; margin: 6px 0 4px; }
     .cls-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 6px; }
     .cls-table td { padding: 3px 4px; }
     .cls-table td:first-child, .cls-table td:last-child { text-align: center; width: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .moments { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    .moment { text-align: left; border: 1px solid var(--border); background: var(--surface-2); border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 14px; }
-    .moment:hover { border-color: var(--accent); }
+    .moment { text-align: left; border: 0; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; transition: transform .08s, box-shadow .08s, background .12s; border-radius: 10px; padding: 8px 11px; font-size: 14.5px; }
+    .moment:hover { background: color-mix(in srgb, var(--key) 91%, var(--accent)); } .moment:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
     .moment b { font-variant-numeric: tabular-nums; }
     .explain { font-size: 14px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); display: none; }
     .explain.show { display: block; }
 
-    .overlay {
-      position: absolute; inset: 40px 0; z-index: 10; display: none; place-items: center; background: rgba(0,0,0,.45);
-      border-radius: 10px; backdrop-filter: blur(2px);
-    }
-    .overlay.show { display: grid; }
-    .overlay .box { background: var(--surface); border-radius: 16px; padding: 22px 24px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.4); max-width: 86%; }
-    .overlay h2 { font-size: 26px; }
-    .overlay p { color: var(--muted); margin: 4px 0 14px; }
-    .overlay .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .overlay { inset: 42px 0; z-index: 10; border-radius: 10px; }
+    .overlay .box { background: var(--surface); border-radius: 18px; padding: 24px; text-align: center; box-shadow: 0 6px 0 var(--edge); max-width: 88%; }
+    .overlay h2 { font-size: 27px; font-weight: 800; letter-spacing: -.02em; }
+    .overlay p { color: var(--muted); margin: 6px 0 16px; }
+    .overlay .row { justify-content: center; }
     .promo { display: flex; gap: 8px; justify-content: center; }
-    .promo button { width: 64px; height: 64px; border-radius: 12px; border: 1px solid var(--border); background: var(--light); cursor: pointer; display: grid; place-items: center; }
+    .promo button { width: 64px; height: 64px; border-radius: 12px; border: 0; box-shadow: 0 3px 0 var(--dark); background: var(--light); cursor: pointer; display: grid; place-items: center; }
     .promo button:hover { background: var(--dark); }
     .promo .pc { font-size: 44px; }
 
     /* Side panel */
-    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
     .panel + .panel { margin-top: 14px; }
     .status { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; min-height: 28px; }
     .thinking { width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .8s linear infinite; display: none; }
     .thinking.on { display: inline-block; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .label { font-size: 13px; color: var(--muted); margin: 12px 0 6px; font-weight: 500; }
-    .seg { display: flex; flex-wrap: wrap; gap: 6px; }
-    .seg button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-size: 14px; }
-    .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-    .btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 14px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; border-radius: 10px; font-weight: 500; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-    .btn:hover { filter: brightness(1.06); }
-    .btn:disabled { opacity: .45; cursor: default; }
+    .label { font-size: 14px; color: var(--muted); margin: 14px 0 7px; font-weight: 500; }
+    aside .seg button { padding: 7px 11px; }
+    .btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 14px; }
     .moves { max-height: 220px; overflow: auto; font-variant-numeric: tabular-nums; font-size: 14px; display: grid; grid-template-columns: 38px 1fr 1fr; row-gap: 2px; }
     .moves .n { color: var(--muted); }
     .moves span { padding: 1px 6px; border-radius: 6px; }
-    .moves span.cur { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .moves span.cur { background: var(--accent-soft); color: var(--link); font-weight: 700; }
     .moves-empty { color: var(--muted); font-size: 14px; }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
     .stats div { background: var(--surface-2); border-radius: 10px; padding: 6px 4px; }
     .stats b { display: block; font-size: 20px; }
-    .stats small { color: var(--muted); font-size: 12px; }
+    .stats small { color: var(--muted); font-size: 13px; }
     .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .theme { height: 34px; border-radius: 8px; border: 2px solid var(--border); cursor: pointer; background-size: 50% 50%; }
+    .theme { height: 36px; border-radius: 9px; border: 0; cursor: pointer; background-size: 50% 50%; }
     .theme.on { outline: 3px solid var(--text); outline-offset: 1px; }
-    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; padding: 4px 0; cursor: pointer; }
-    .toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; padding: 4px 0; cursor: pointer; }
     details summary { cursor: pointer; font-weight: 700; }
-    dialog { margin: auto; width: min(520px, calc(100% - 24px)); border: 1px solid var(--border); border-radius: 18px; padding: 20px; background: var(--surface); color: var(--text); }
-    dialog::backdrop { background: rgba(5, 8, 15, .5); }
+    dialog { width: min(520px, calc(100% - 24px)); }
     .load-as { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 4px; } .load-as .label { margin: 0; }
-    dialog h2 { font-size: 20px; margin-bottom: 6px; }
-    dialog p { color: var(--muted); font-size: 14px; }
-    dialog textarea { width: 100%; min-height: 150px; margin: 12px 0 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
-    .err { color: #d13b40; min-height: 1.5em; font-weight: 500; }
-    :root[data-theme="dark"] .err { color: #ff8b8f; }
+    dialog h2 { margin-bottom: 6px; }
+    dialog p { color: var(--muted); font-size: 15px; }
+    dialog textarea { width: 100%; min-height: 150px; margin: 12px 0 6px; padding: 10px 12px; border: 0; box-shadow: inset 0 0 0 1.5px var(--rim); border-radius: 12px; background: var(--bg); color: var(--text); font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+    .err { color: var(--bad); min-height: 1.5em; font-weight: 500; }
     .puzzle-now { display: none; margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); font-size: 15px; }
     body[data-puzzle] .puzzle-now { display: block; }
     .puzzle-now b { display: block; font-size: 16px; }
     .puzzle-now .btn { margin: 10px 8px 0 0; }
     body[data-puzzle] .not-puzzle { display: none; }
-    kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--border); border-radius: 5px; padding: 0 5px; }
     details[open] summary { margin-bottom: 6px; }
+    /* (iPhones zoom the page in when you tap a text box with small letters, so on a touch screen they get 16px) */
+    @media (pointer: coarse) { dialog textarea { font-size: 16px; } }
   </style>
-  <meta name="theme-color" content="#5b6cff">
+  <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Chess · Mikaeel">
   <meta property="og:description" content="Play chess against the computer or a friend">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://the1miknoob.github.io/idk/icon-512.png">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/chess.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
   <script src="../../site.js" defer></script>
 </head>
 <body>
-  <main class="wrap">
-    <nav>
-      <a href="../">← All games</a>
-      <button class="square-btn" id="theme-toggle" aria-label="Toggle dark mode">🌙</button>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mikaeel's site: home"></a>
+      <a href="../">← Games</a>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
     </nav>
-    <h1>♟️ Chess</h1>
+    <div class="g-title"><h1><img class="h-ico" src="../../icons/chess.svg" width="36" height="36" alt="">Chess</h1></div>
 
     <div class="layout">
       <div class="board-wrap" id="board-wrap">
@@ -293,10 +268,10 @@
           <div class="label" style="margin-top:0">Moves <span style="font-weight:400">(click one to look back)</span></div>
           <div class="moves" id="moves"></div>
           <div class="nav-row">
-            <button id="nav-first" title="Start" aria-label="Go to start">⏮</button>
-            <button id="nav-prev" title="Previous move (←)" aria-label="Previous move">◀</button>
-            <button id="nav-next" title="Next move (→)" aria-label="Next move">▶</button>
-            <button id="nav-last" title="Current position" aria-label="Go to current position">⏭</button>
+            <button class="btn" id="nav-first" title="Start" aria-label="Go to start">⏮</button>
+            <button class="btn" id="nav-prev" title="Previous move (←)" aria-label="Previous move">◀</button>
+            <button class="btn" id="nav-next" title="Next move (→)" aria-label="Next move">▶</button>
+            <button class="btn" id="nav-last" title="Current position" aria-label="Go to current position">⏭</button>
           </div>
           <div class="review-banner" id="review-banner"><span id="review-text">Looking back</span><button id="back-live">Back to game</button></div>
           <div class="explain" id="explain"></div>
@@ -328,9 +303,9 @@
           <div class="seg" data-seg="mode"><button data-v="ai">🤖 Computer</button><button data-v="friend">👥 A friend</button></div>
           <div id="ai-opts">
             <div class="label">Computer level</div>
-            <div class="seg" data-seg="level"><button data-v="easy">😊 Easy</button><button data-v="medium">🙂 Medium</button><button data-v="hard">😈 Hard</button><button data-v="expert">🧠 Expert</button></div>
+            <div class="seg" data-seg="level"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button><button data-v="expert">Expert</button></div>
             <div class="label">I play as</div>
-            <div class="seg" data-seg="side"><button data-v="w">⚪ White</button><button data-v="b">⚫ Black</button><button data-v="random">🎲 Random</button></div>
+            <div class="seg" data-seg="side"><button data-v="w"><i class="side"></i>White</button><button data-v="b"><i class="side b"></i>Black</button><button data-v="random">🎲 Random</button></div>
           </div>
           <p class="label" style="margin-bottom:0">Level and side start with your next new game.</p>
         </div>
@@ -363,11 +338,10 @@
             <label class="toggle">Show who's winning bar while playing <input type="checkbox" data-opt="evalBar"></label>
             <label class="toggle">Show best-move arrows when looking back <input type="checkbox" data-opt="arrows"></label>
             <label class="toggle">Show a–h / 1–8 labels <input type="checkbox" data-opt="coords"></label>
-            <label class="toggle">Sounds <input type="checkbox" data-opt="sound"></label>
             <label class="toggle">Flip board each turn (friend mode) <input type="checkbox" data-opt="autoFlip"></label>
           </details>
         </div>
-        <a class="panel" href="../modified-chess/" style="display:flex;align-items:center;gap:12px;margin-top:14px"><span style="font-size:26px" aria-hidden="true">⚔️</span><span><b style="color:var(--text)">Modified Chess →</b><br><span class="moves-empty">Your chess army against tanks, planes, a Kaiju and more: 19 modes.</span></span></a>
+        <a class="panel" href="../modified-chess/" style="display:flex;align-items:center;gap:12px;margin-top:14px"><img src="../../icons/modified-chess.svg" width="40" height="40" alt=""><span><b style="color:var(--text)">Modified Chess →</b><br><span class="moves-empty">Your chess army against tanks, planes, a Kaiju and more: 19 modes.</span></span></a>
       </aside>
     </div>
   </main>
@@ -409,6 +383,7 @@
     const DEF = { mode: 'ai', level: 'easy', side: 'w', theme: 'green', pieces: 'classic', tanks: 'off', showMoves: true, coords: true, sound: true, autoFlip: false, evalBar: false, arrows: true };
     let S = { ...DEF, ...store.get('chess-settings', {}) };
     const saveS = () => store.set('chess-settings', S);
+    if (S.sound === false) { GS.setMuted(true); S.sound = true; saveS(); }   // (chess used to have its own sound switch; now it's the 🔊 at the top, like in every game)
     let stats = store.get('chess-stats', {});
 
     let puzzle = null; // the puzzle on the board, if there is one: { k, n, left, side, tries, done, daily }
@@ -1067,7 +1042,7 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
       $('acc-b').textContent = review.acc.b == null ? '–' : review.acc.b.toFixed(1) + '%';
       // counts
       const order = ['best', 'excellent', 'good', 'forced', 'inaccuracy', 'mistake', 'blunder'];
-      $('cls-table').innerHTML = `<tr><td>⚪</td><td></td><td>⚫</td></tr>` + order.map(c => {
+      $('cls-table').innerHTML = `<tr><td><i class="side" role="img" aria-label="White"></i></td><td></td><td><i class="side b" role="img" aria-label="Black"></i></td></tr>` + order.map(c => {
         const w = review.moves.filter(r => r.cls === c && r.mover === 'w').length, b = review.moves.filter(r => r.cls === c && r.mover === 'b').length;
         if (!w && !b && c === 'forced') return '';
         return `<tr><td>${w}</td><td><span class="cls" style="background:${CLASSES[c].color}">${CLASSES[c].icon}</span> ${CLASSES[c].label}</td><td>${b}</td></tr>`;
@@ -1205,7 +1180,7 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
     // ---------- Sounds ----------
     let ac;
     function sound(kind, check) {
-      if (!S.sound) return;
+      if (GS.muted) return;
       try {
         ac = ac || new (window.AudioContext || window.webkitAudioContext)();
         const tone = (f, t0, dur, vol, type = 'triangle') => {
@@ -1233,20 +1208,6 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
         if (kind === 'end') { tone(523, 0, 0.2, 0.2, 'sine'); tone(659, 0.15, 0.2, 0.2, 'sine'); tone(784, 0.3, 0.35, 0.2, 'sine'); }
       } catch (e) {}
     }
-
-    // ---------- Theme (light/dark) shared with the site ----------
-    function applyTheme() {
-      let t = null; try { t = localStorage.getItem('theme'); } catch (e) {}
-      if (t) root.dataset.theme = t; else delete root.dataset.theme;
-      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-      $('theme-toggle').textContent = dark ? '☀️' : '🌙';
-    }
-    $('theme-toggle').addEventListener('click', () => {
-      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-      try { localStorage.setItem('theme', dark ? 'light' : 'dark'); } catch (e) {}
-      applyTheme();
-    });
-    applyTheme();
 
     // ---------- Save and load games (PGN and FEN, the formats every chess site uses) ----------
     function pgn() {

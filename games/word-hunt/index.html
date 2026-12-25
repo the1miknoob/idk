@@ -5,68 +5,75 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Word Hunt · Mikaeel</title>
   <meta name="description" content="Guess the hidden 5-letter word in 6 tries. A new puzzle every day.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>">
-  <link rel="preload" href="../../fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../../fonts/fonts.css">
+  <link rel="icon" href="../../icons/word-hunt.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
-    :root { --hit: #3fa45b; --near: #d4a72c; --miss: #6b6b75; --tile-border: #d0d0cb; }
-    body.cb { --hit: #f5793a; --near: #85c0f9; }
-    :root[data-theme="dark"] { --tile-border: #3a3a44; }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tile-border: #3a3a44; } }
-    .game { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-    .modes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
-    .board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; width: min(100%, 330px); }
+    /* ✏️ EDIT: the colors of a guess, and of the letters on them */
+    :root { --hit: #15834a; --on-hit: #fff; --near: #ffc21a; --on-near: #10162b; --miss: #66708c; }
+    body.cb { --hit: #ff8b3d; --on-hit: #10162b; --near: #7fc4ff; }
+    .g-title { flex-wrap: nowrap; } .g-title .modes { display: flex; align-items: center; gap: 12px; }
+    .game { display: flex; flex-direction: column; align-items: center; gap: 13px; }
+    .board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; width: min(100%, 340px, max(210px, (100dvh - 372px) / 1.2)); container-type: inline-size; }   /* (small enough that the keyboard fits under it) */
     .line { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .line.shake { animation: shake .45s; }
     @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
     .tile {
-      aspect-ratio: 1; display: grid; place-items: center; font-size: clamp(24px, 8vw, 32px); font-weight: 700; text-transform: uppercase;
-      border: 2px solid var(--tile-border); border-radius: 8px; background: var(--surface); user-select: none;
+      aspect-ratio: 1; display: grid; place-items: center; font-size: 26px; font-size: min(33px, 9.8cqw); font-weight: 800; text-transform: uppercase; line-height: 1; font-style: normal;
+      border-radius: 10px; background: var(--surface); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 20%, var(--surface)); user-select: none;
     }
-    .tile.typed { border-color: var(--muted); animation: tap .1s; }
+    .tile.typed { box-shadow: inset 0 0 0 2.5px var(--rim); animation: tap .1s; }
     @keyframes tap { 50% { transform: scale(1.1); } }
-    .tile.hit, .tile.near, .tile.miss { color: #fff; border-color: transparent; }
-    .tile.hit { background: var(--hit); } .tile.near { background: var(--near); } .tile.miss { background: var(--miss); }
+    .tile.hit, .tile.near, .tile.miss { padding-bottom: 5%; box-shadow: inset 0 -5px 0 rgba(8, 12, 30, .22); }
+    .tile.hit { background: var(--hit); color: var(--on-hit); } .tile.near { background: var(--near); color: var(--on-near); } .tile.miss { background: var(--miss); color: #fff; }
     .tile.flip { animation: flip .5s ease both; }
     @keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
     .tile.dance { animation: dance .5s ease; }
     @keyframes dance { 30% { transform: translateY(-14px); } 60% { transform: translateY(4px); } }
+    .tip { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; min-height: 24px; color: var(--muted); font-size: 15px; text-align: center; } .tip[hidden] { display: none; }
+    .tip span { display: inline-flex; align-items: center; gap: 7px; } .tip .tile { width: 20px; border-radius: 6px; padding: 0; } .tip .tile.hit, .tip .tile.near, .tip .tile.miss { box-shadow: inset 0 -3px 0 rgba(8, 12, 30, .22); }
 
-    .keyboard { display: flex; flex-direction: column; gap: 7px; width: min(100%, 500px); user-select: none; }
+    .keyboard { display: flex; flex-direction: column; gap: 9px; width: min(100%, 500px); user-select: none; }
     .krow { display: flex; gap: 5px; justify-content: center; }
-    .key {
-      flex: 1; height: 54px; border: none; border-radius: 8px; background: var(--surface-2); font-weight: 700; font-size: 15px;
-      text-transform: uppercase; cursor: pointer; max-width: 44px; touch-action: manipulation;
-    }
-    .key.wide { max-width: 68px; flex: 1.5; font-size: 12px; }
-    .key.hit { background: var(--hit); color: #fff; } .key.near { background: var(--near); color: #fff; } .key.miss { background: var(--miss); color: #fff; opacity: .75; }
+    .key { flex: 1; height: 52px; padding: 0; border: 0; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; transition: transform .08s, box-shadow .08s, background .12s; border-radius: 9px; font-weight: 600; font-size: 17px; text-transform: uppercase; max-width: 44px; touch-action: manipulation; }
+    .key:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
+    .key.wide { max-width: 68px; flex: 1.5; font-size: 14px; text-transform: none; }
+    .key.hit, .key.near, .key.miss { box-shadow: inset 0 -4px 0 rgba(8, 12, 30, .24); padding-bottom: 4px; }
+    .key.hit { background: var(--hit); color: var(--on-hit); } .key.near { background: var(--near); color: var(--on-near); } .key.miss { background: color-mix(in srgb, var(--miss) 45%, var(--bg)); color: color-mix(in srgb, var(--text) 82%, var(--bg)); box-shadow: none; }
     .spacer { flex: .5; max-width: 22px; }
+    /* a small laptop: lower keys, so the board can be bigger */
+    @media (min-width: 700px) and (max-height: 780px) { .key { height: 42px; } .keyboard { gap: 8px; } .board { width: min(100%, 340px, max(210px, (100dvh - 340px) / 1.2)); } }
+    /* a phone on its side: the board on the left, the keys next to it */
+    @media (orientation: landscape) and (max-height: 520px) { main > .game { grid-template-columns: auto minmax(0, 480px); } main > .game > .board { grid-column: 1; grid-row: 1 / span 3; width: max(180px, (100dvh - 112px) / 1.2); } }
 
-    dialog { margin: auto; width: min(400px, calc(100vw - 24px)); border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); padding: 22px; }
-    dialog::backdrop { background: rgba(0,0,0,.5); }
-    dialog h2 { font-size: 22px; margin-bottom: 10px; text-align: center; }
+    dialog { width: min(410px, calc(100vw - 24px)); } dialog h2 { text-align: center; }
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 4px; margin-bottom: 16px; }
     .stats b { display: block; font-size: 28px; line-height: 1.1; }
-    .stats small { font-size: 11px; color: var(--muted); }
+    .stats small { font-size: 14px; color: var(--muted); }
     .dist { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 16px; }
     .dist div { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; }
-    .dist span.bar { background: var(--miss); color: #fff; padding: 1px 8px; border-radius: 4px; min-width: 22px; text-align: right; }
-    .dist span.bar.now { background: var(--hit); }
+    .dist span.bar { background: var(--miss); color: #fff; padding: 1px 8px; border-radius: 5px; min-width: 22px; text-align: right; }
+    .dist span.bar.now { background: var(--hit); color: var(--on-hit); }
     .answer { text-align: center; font-size: 18px; margin-bottom: 10px; }
-    .answer b { letter-spacing: 3px; text-transform: uppercase; color: var(--hit); }
-    .countdown { text-align: center; color: var(--muted); font-size: 14px; margin-top: 10px; }
+    .answer b { letter-spacing: .08em; text-transform: uppercase; }
+    .countdown { text-align: center; color: var(--muted); font-size: 15px; margin-top: 12px; }
     .how .ex { display: flex; gap: 4px; margin: 6px 0; }
-    .how .ex .tile { width: 36px; font-size: 18px; }
-    .how p { font-size: 15px; margin-bottom: 8px; }
-    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
-    .toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
+    .how .ex .tile { width: 40px; font-size: 20px; }
+    .how p { margin-bottom: 8px; }
+    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--border); cursor: pointer; line-height: 1.35; }
+    @media (max-width: 480px) { .g-nav [data-full] { display: none !important; } #puzzle-no { display: none; } }   /* (there's no room for it, and the board fits anyway) */
   </style>
-  <meta name="theme-color" content="#5b6cff">
+  <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Word Hunt · Mikaeel">
   <meta property="og:description" content="Guess the hidden 5-letter word in 6 tries. A new puzzle every day.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://the1miknoob.github.io/idk/icon-512.png">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/word-hunt.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
   <script src="../../site.js" defer></script>
@@ -74,22 +81,24 @@
 <body>
   <main class="wrap">
     <nav class="g-nav">
-      <a href="../">← All games</a>
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mikaeel's site: home"></a>
+      <a href="../">← Games</a>
       <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
         <button class="icon-btn" id="help" aria-label="How to play" title="How to play">❓</button>
         <button class="icon-btn" id="stats-btn" aria-label="Stats" title="Stats">📊</button>
         <button class="icon-btn" id="settings-btn" aria-label="Settings" title="Settings">⚙️</button>
         <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
       </div>
     </nav>
-    <div class="g-title" style="justify-content:center"><h1>🔤 Word Hunt</h1></div>
+    <div class="g-title"><h1><img class="h-ico" src="../../icons/word-hunt.svg" width="36" height="36" alt="">Word Hunt</h1>
+      <div class="modes"><span class="muted" id="puzzle-no"></span><div class="seg" id="mode"><button data-v="daily">Daily</button><button data-v="practice">Practice</button></div></div>
+    </div>
 
     <div class="game">
-      <div class="modes">
-        <div class="seg" id="mode"><button data-v="daily">📅 Daily</button><button data-v="practice">🔁 Practice</button></div>
-        <span class="muted" id="puzzle-no"></span>
-      </div>
       <div class="board" id="board"></div>
+      <p class="tip" id="tip" hidden></p>
       <div class="keyboard" id="keyboard"></div>
     </div>
   </main>
@@ -178,7 +187,7 @@
         const saved = GS.store.get('wordhunt-practice', null);
         if (keepProgress && saved && saved.answer && !saved.done) { answer = saved.answer; guesses = saved.guesses; }
         else { answer = ANSWERS[Math.floor(Math.random() * ANSWERS.length)]; guesses = []; }
-        $('puzzle-no').textContent = 'Practice';
+        $('puzzle-no').textContent = '';
       }
       current = ''; won = guesses.includes(answer); done = won || guesses.length >= 6;
       document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
@@ -210,6 +219,14 @@
         }
       }
       document.querySelectorAll('.key[data-k]').forEach(k => { k.className = 'key' + (k.dataset.k.length > 1 ? ' wide' : '') + (keyState[k.dataset.k] ? ' ' + keyState[k.dataset.k] : ''); });
+      if (animateRow < 0) tip();
+    }
+
+    // Your first game explains itself: how to start, and what the colors mean once you see them (❓ has the full rules)
+    let knows = stats.played > 0 || GS.store.get('wordhunt-seen-help', false);
+    function tip() {
+      $('tip').hidden = knows; if (knows) return;
+      $('tip').innerHTML = guesses.length ? '<span><i class="tile hit"></i>right spot</span><span><i class="tile near"></i>in the word, other spot</span><span><i class="tile miss"></i>not in it</span>' : 'Find the hidden word. Type any 5-letter word and press Enter.';
     }
 
     // ---------- Typing ----------
@@ -257,9 +274,10 @@
     }
 
     function finish() {
+      if (!GS.store.get('wordhunt-seen-help', false)) GS.store.set('wordhunt-seen-help', true);
       if (won) {
         GS.result('word-solved', 1); GS.result('word-guesses', guesses.length, true);
-        const praise = ['Genius! 🤯', 'Amazing! 🔥', 'Great job! 🎉', 'Nice! 👏', 'Good one! 🙂', 'Phew! 😅'][guesses.length - 1];
+        const praise = ['First try! 🧠', 'Amazing! 🔥', 'Great job! 🎉', 'Nice! 👏', 'Good one! 🙂', 'Phew! 😅'][guesses.length - 1];
         GS.toast(praise, 2200); GS.sfx('win');
         for (let i = 0; i < 5; i++) setTimeout(() => { tiles[(guesses.length - 1) * 5 + i].classList.add('dance'); }, i * 100);
         if (guesses.length <= 3) GS.confetti();
@@ -338,8 +356,7 @@
 
     applySettings();
     start(mode);
-    if (!GS.store.get('wordhunt-seen-help', false)) { GS.store.set('wordhunt-seen-help', true); $('how').showModal(); }
-    else if (done && mode === 'daily') setTimeout(showStats, 400);
+    if (done && mode === 'daily') setTimeout(showStats, 400);
   </script>
 </body>
 </html>
