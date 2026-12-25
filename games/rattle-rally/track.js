@@ -52,7 +52,7 @@
       else if (k === 'P') solid(x + b / 2, -a - c, b, c, { kind: 'block' });
       else if (k === 'C') for (let r = 0; r < b; r++) for (let i = 0; i < a; i++) w.body({ x: x + i * .94, y: y - .46 - r * .915, m: .5, i: .07, ps: [box(-.45, -.45, .45, .45)], mu: .6, e: .1, gx: x, fl: 1.8, kind: 'crate', w0: .9, h0: .9 });
       else if (k === 'T') w.body({ x, y: y - .46, m: .8, i: .11, ps: [box(-.45, -.45, .45, .45)], mu: .8, gx: x, fl: 1.8, kind: 'tnt', w0: .9, h0: .9 });
-      else if (k === 'K') { const y1 = -base(h, x + a); for (let i = 0; i < a; i++) solid(x + i + .5, y + (y1 - y) * (i + .5) / a, 1, .7, { kind: 'crumb', cr: -1, m: 1.4, i: .17, gx: x + a / 2 }); }
+      else if (k === 'K') { const y1 = -base(h, x + a); for (let i = 0; i < a; i++) solid(x + i + .5, y + (y1 - y) * (i + .5) / a, 1, .7, { kind: 'crumb', a: R.atan2(y1 - y, a), cr: -1, m: 1.4, i: .17, gx: x + a / 2 }); }
       else if (k === 'M') solid(x, -a, b, .5, { kind: 'mover', mv: { k: 'm', x: x + b / 2, y: -a, dx: c, dy: -d, t: e, p: 0 }, gx: x + b / 2 + c / 2 });
       else if (k === 'S') { const u = a * .13, p = w.body({ x, y: y - u, a: -.25, m: a * .5, i: a * a * a * .045, ps: [box(-a / 2, 0, a / 2, .16)], mu: 1, ad: 1.6, gx: x, kind: 'saw', w0: a, h0: .16 }); w.joint({ a: p.n, ax: .35, ay: .08, bx: x, by: y - u + .08 }); }   // (hung up a bit off its middle, so the near end waits on the ground)
       else if (k === 'A') w.body({ fix: true, x, y, r: .75, mu: .5, e: .2, gx: x, kind: 'ball', mv: { k: 'p', x, y: y - a - .85, l: a, t: b, p: 0 } });
@@ -61,13 +61,13 @@
       else if (k === 'V') { const g = -Math.min(base(h, x), base(h, x + a)); w.fans.push({ x0: x, x1: x + a, y0: g - c, y1: g + 9, f: b }); }
     }
     if (!w.walls) { w.walls = 1; solid(.2, -(h[0] ?? 0) - 7, 1.6, 9, { kind: 'wall' }); if (!tr.endless) solid(N - 2, -(h[N - 1] ?? 0) - 7, 1.6, 9, { kind: 'wall' }); }
-    let low = -1e9; for (const q of h) if (q != null && -q > low) low = -q; w.low = low + 9;
+    const lows = w.lows = w.lows || []; for (let i = Math.max(0, from - 14); i < N; i++) { let low = -1e9; for (let k = Math.max(0, i - 14); k < Math.min(N, i + 15); k++) if (h[k] != null && -h[k] > low) low = -h[k]; lows[i] = (low < -1e8 ? 0 : low) + 7; }   // (below this you fell off)
   };
   R.makeWorld = tr => { const t = R.WORLDS[tr.w] || R.WORLDS[0], w = new World(t.g, t.grip); R.grow(w, tr); return w; };
 
   // ---- Tracks in short: "f10 u8,2 k6,2 g5 f8 |" means 10 m flat, 2 m up in 8 m, a jump ramp of 6 m and 2 m high, a hole of 5 m, 8 m flat, finish ----
   // f flat · u/d up, down (soft) · l straight slope · h hill · v dip · w waves (length, height, how many) · k jump ramp · s step · g hole (length, then this much higher) · b rope bridge · c crumbling blocks · m moving platform (hole, length, move →, move ↑, seconds)
-  // L loop · x crates (wide, high) · X boom box · B swinging ball (seconds, rope) · R spinning bar (length, seconds, height) · S seesaw · P block (length, height) · D ramp (length, height) · W pool (length, depth) · V fan (length, strength, height)
+  // L loop · x crates (wide, high) · X boom box · B swinging ball (seconds, rope) · R spinning bar (length, seconds, height) · S seesaw · P block (length, height) · O block somewhere (how far from here, height of its top, length, how thick) · D ramp (length, height) · W pool (length, depth) · V fan (length, strength, height)
   // [i ice [u mud [e belt → [q belt ← [z booster [t trampoline … ] ends it · * bolts (how many, how high they arc) · + rocket can · F fuel · ! flag · ?1 hint · | finish
   const cosUp = t => t * t * (3 - 2 * t);
   R.lay = (T, text) => {
@@ -93,6 +93,7 @@
       else if (c === 'R') { y0(); o.push(['R', X(), T.y + (e || 3), n, b]); }
       else if (c === 'S') { y0(); for (let i = 0; i < Math.ceil(n / 2) + 1; i++) put(T.y); o.push(['S', X(), n]); for (let i = 0; i < Math.ceil(n / 2) + 1; i++) put(T.y); }
       else if (c === 'P') { y0(); o.push(['P', X(), T.y, n, b]); for (let i = 0; i < n; i++) put(T.y); }
+      else if (c === 'O') { y0(); o.push(['P', X() + n, Math.round((T.y + b - a[3]) * 100) / 100, e, a[3]]); }
       else if (c === 'D') { y0(); o.push(['D', X(), n, b]); for (let i = 0; i < Math.abs(n); i++) put(T.y); }
       else if (c === 'W') { const y = y0(), x = X(); for (let i = 1; i <= n; i++) put(y - b * Math.min(1, cosUp(Math.min(1, i / 5)), cosUp(Math.min(1, (n - i) / 5)))); o.push(['W', x, y - .5, n]); }
       else if (c === 'V') { o.push(['V', X(), n, b, e || 10]); }
@@ -109,6 +110,30 @@
   // Things in the air get their real height once the ground under them is known
   R.settle = T => { const keep = []; for (const [k, x, y] of T.rel || []) { if (x > T.h.length - 2) keep.push([k, x, y]); else T.o.push([k, Math.round(x * 10) / 10, Math.round((base(T.h, x) + y) * 100) / 100]); } T.rel = keep; return T; };
   R.compile = (text, w = 0, n = '') => { const T = R.settle(R.lay({ n, w, h: [], o: [] }, text)); delete T.rel; delete T.y; delete T.on; delete T.low; delete T.lip; return T; };
+  // ---- Tracks from links and saves: only known things and safe numbers get through ----
+  const K = R.KINDS, snap = (v, a, b, s) => { v = +v; return Number.isFinite(v) ? Math.round(Math.max(a, Math.min(b, a + Math.round((v - a) / s) * s)) * 100) / 100 : null; };
+  R.LONGEST = 700;   // ✏️ EDIT: how long an own track may be (meters)
+  R.trackOf = j => {
+    if (!j || typeof j !== 'object' || !Array.isArray(j.h)) return null; const h = j.h.slice(0, R.LONGEST + 19).map(v => v === null ? null : snap(v, -60, 90, .01)); if (h.length < 40 || !h.some(v => v !== null)) return null;
+    const f = Math.max(20, Math.min(h.length - 19, Math.round(+j.f) || 0)); for (let i = 0; i < h.length; i++) if (h[i] === null && (i < 10 || i > f - 2)) h[i] = Math.round(base(h, i) * 100) / 100; h.length = f + 19;
+    const o = []; for (const q of Array.isArray(j.o) ? j.o.slice(0, 200) : []) {
+      const k = Array.isArray(q) && typeof q[0] === 'string' && Object.hasOwn(K, q[0]) && q[0] !== 'H' ? K[q[0]] : null; if (!k) continue; const x = snap(q[1], 2, h.length - 2, k.w != null && k.s || q[0] === 'B' || q[0] === 'K' ? 1 : .1), e = [q[0], x]; if (x === null) continue;
+      if (k.y) { const y = snap(q[2], -60, 120, .01); if (y === null) continue; e.push(y); } k.p.forEach((p, i) => { let v = snap(q[i + (k.y ? 3 : 2)], p[1], p[2], p[3]); if (v === null || q[0] === 'D' && !v) v = p[4]; e.push(v); }); o.push(e);
+    }
+    return { n: String(j.n || 'My track').slice(0, 24), w: Math.max(0, Math.min(5, Math.round(+j.w) || 0)), h, o, f };
+  };
+  // A track as short text for a link: every meter is one letter (how much higher than the meter before, in 10 cm), many equal ones get counted
+  const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+  R.packTrack = t => {
+    let s = '', y = 0; for (const v of t.h) { if (v === null) { s += '-'; continue; } const a = Math.round(v * 10), d = a - y; if (d >= -30 && d <= 30) s += AZ[d + 30]; else { const u = a + 2048; s += '_' + AZ[u >> 6 & 63] + AZ[u & 63]; } y = a; }
+    let z = ''; for (let i = 0; i < s.length;) { if (s[i] === '_') { z += s.slice(i, i + 3); i += 3; continue; } let n = 1; while (s[i + n] === s[i] && n < 60) n++; z += n > 3 ? '.' + s[i] + AZ[n] : s[i].repeat(n); i += n; }
+    return { n: t.n, w: t.w, f: t.f, h: z, o: t.o.filter(q => q[0] !== 'H').map(q => q[0] + q.slice(1).join()).join(';') };
+  };
+  R.unpackTrack = j => {
+    if (!j || typeof j.h !== 'string' || j.h.length > 4000) return null; const h = [], s = j.h; let y = 0; const one = c => { if (c === '-') h.push(null); else { y += AZ.indexOf(c) - 30; h.push(y / 10); } };
+    for (let i = 0; i < s.length && h.length < 800; i++) { const c = s[i]; if (c === '.') { for (let k = AZ.indexOf(s[i + 2]); k > 0; k--) one(s[i + 1]); i += 2; } else if (c === '_') { y = AZ.indexOf(s[i + 1]) * 64 + AZ.indexOf(s[i + 2]) - 2048; h.push(y / 10); i += 2; } else one(c); }
+    return R.trackOf({ n: j.n, w: j.w, f: j.f, h, o: typeof j.o === 'string' && j.o ? j.o.split(';').map(q => [q[0], ...q.slice(1).split(',').map(Number)]) : [] });
+  };
   // What you can pick up, in one list
   R.pickups = tr => tr.o.filter(o => 'orf'.includes(o[0]));
 })(globalThis.RR);

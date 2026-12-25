@@ -53,7 +53,7 @@
       const j = w.joint({ k: 1, a: ch.n, b: b.n, ax: q.x - s.cx, ay: q.y - s.cy, ux: q.ux, uy: q.uy, ks, cs: 2 * z * mass * o, rest: q.uy > 0 ? w.g / (o * o) : 0, lo: q.soft ? -.3 : -.06, hi: q.soft ? .16 : .04, T: p.F * share * k.eng * (1 + .08 * up[0]) * p.r, top: 21 * k.top * (p.slow || 1) * (1 + .035 * up[0]) / p.r, r: p.r });
       return { b: b.n, j: w.js.indexOf(j), c: q.c, r: q.r, t: q.t, on: true };
     });
-    return { ch: ch.n, ws: wheels, m: s.m + ws.reduce((a, q) => a + P[q.t].m, 0), cx: s.cx, cy: s.cy, lean: k.lean * (1 + body.reduce((a, q) => a + (P[q.t].gyro || 0), 0)), up, jet: 1 + .1 * up[3] };
+    return { ch: ch.n, ws: wheels, m: s.m + ws.reduce((a, q) => a + P[q.t].m, 0), cx: s.cx, cy: s.cy, lean: k.lean * (1 + body.reduce((a, q) => a + (P[q.t].gyro || 0), 0)), up, jet: 1 + .1 * up[3], gyro: body.filter(q => P[q.t].gyro).length };
   };
   R.PI = Math.PI; R.wheel = wheel; R.CELL = S;
   // ✏️ EDIT: the cars. d: the drawing (one row after the other, "|" starts a new row; every letter is a part from the list above), c: its two colors, k: how it drives (1 is normal)
@@ -67,7 +67,17 @@
     cart: { n: 'Cartrocket', d: 'A.......|>BD...b.|>BBBBB..|.SBBBS..|.w...w..', c: ['#3d7bff', '#ff4d6d'], say: 'A shopping cart with two rockets. Good luck.', k: { eng: .8, top: .9 } },
     rover: { n: 'Moonbug', d: '.A.DGb..|.BBBBBBb|SBBSSBBS|m..mm..m', c: ['#e9edf5', '#ff9d2e'], say: 'Four wheels, made for the moon.', k: { grip: 1.15 } },
     both: { n: 'Upsidaisy', d: 'm....m|SBBBBS|BBDGBB|SBBBBS|m....m', c: ['#f5c518', '#20242f'], say: 'Wheels on both sides. There is no "upside down".', k: { eng: 1.1 } },
+    uni: { n: 'Wobbles', d: '.D.|AYA|BSB|.W.', c: ['#2fc26a', '#ffe066'], say: 'One wheel. A gyro keeps it upright, mostly.', k: { eng: 1.5, lean: 1.2 } },
+    long: { n: 'Longdog', d: '.G.........A|ADBBBBBBBBB.|.SBBBBBBBS..|.m.......m..', c: ['#a8683a', '#ffcf8a'], say: 'Long, low and proud of it.', k: { eng: 1.25, lean: 1.25 } },
+    mag: { n: 'Gripper', d: '..AAb..|.BDGBBb|.SBBBS.|.M...M.', c: ['#39405e', '#ff4d6d'], say: 'Magnet wheels hold on to almost everything.', k: {} },
     plane: { n: 'Flapjack', d: 'A.......|AB.DGb..|BBBBBBBX|.LLLLL..|.S..S...|.w..w...', c: ['#35a7ff', '#ffe066'], say: 'Fast enough, it flies. Kind of.', k: { eng: .9, top: 1.25 } },
   };
+  // ✏️ EDIT: what a car costs in the garage (bolts). All the others are won on a track.
+  Object.entries({ uni: 200, long: 350, mag: 700 }).forEach(([id, n]) => { R.CARS[id].buy = n; });
   for (const id in R.CARS) R.CARS[id].id = id;
+  // How good a car is, for the garage and the workshop
+  R.stats = car => {
+    const all = R.readCar(car.d).filter(q => q.ok), ws = all.filter(q => wheel(q.t)), up = car.up || [0, 0, 0, 0], k = { eng: 1, top: 1, grip: 1, lean: 1, ...car.k }, sum = (L, f) => L.reduce((a, q) => a + f(P[q.t], q), 0), m = sum(all, p => p.m) || 1, F = sum(ws, p => p.F), n = ws.length || 1;
+    const push = Math.min(230, F) * k.eng * (1 + .08 * up[0]) + sum(all, p => p.prop || 0); return { m, push, acc: push / m, top: ws.length ? 21 * k.top * (1 + .035 * up[0]) * sum(ws, p => p.slow || 1) / n : 0, grip: ws.length ? sum(ws, p => p.mu) / n * k.grip * (1 + .06 * up[1]) : 0, jets: all.filter(q => P[q.t].jet).length, swims: sum(all, p => p.fl) > m * 1.05, wheels: ws.length, driver: all.some(q => q.t === 'D'), parts: all.length, loose: R.readCar(car.d).filter(q => !q.ok).length, lean: k.lean };
+  };
 })(globalThis.RR);

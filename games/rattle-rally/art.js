@@ -1,5 +1,5 @@
 'use strict';
-// Rattle Rally, part 7: how everything looks. Drawn in meters: one block is half a meter, y goes down.
+// Rattle Rally, part 8: how everything looks. Drawn in meters: one block is half a meter, y goes down.
 (R => {
   const { NONE, Q, PARTS: P } = R, TAU = Math.PI * 2, hash = (a, b = 0) => { let t = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(b + 7, 0xC2B2AE35); t ^= t >>> 15; t = Math.imul(t, 0x2C1B3C6D); return ((t ^ t >>> 13) >>> 0) / 4294967296; };
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mem = new Map();
@@ -93,22 +93,27 @@
 
     // ---- the whole picture. v: { run, a, cam {x, y, w, fx, fy}, world, dark, col, ghosts [{run, col}], hints, touch } ----
     draw(v) {
-      const g = this.g, { W, H } = this, { run, cam, a } = v, z = W / cam.w, th = (v.dark ? NIGHT : DAY)[v.world], X0 = cam.x - W * cam.fx / z, Y0 = cam.y - H * cam.fy / z, X1 = X0 + W / z, Y1 = Y0 + H / z; this.z = z; this.X0 = X0; this.Y0 = Y0;
-      g.setTransform(this.k, 0, 0, this.k, 0, 0); this.back(th, v.world, cam.x, z, Y0);
-      g.setTransform(this.k * z, 0, 0, this.k * z, -X0 * z * this.k, -Y0 * z * this.k);
-      const w = run.w, tr = run.tr, see = (x, m = 3) => x > X0 - m && x < X1 + m, off = v.look || 0;
-      this.plants(run, th, X0, X1); for (const L of w.loops) if (see(L.x, L.r + 2)) this.ring(L, true, th);
-      for (const o of tr.o) this.stand(o, tr, th, see, run);
+      const g = this.g, { W, H } = this, { run, cam, a } = v, z = W / cam.w, set = v.dark ? NIGHT : DAY, X0 = cam.x - W * cam.fx / z, Y0 = cam.y - H * cam.fy / z, X1 = X0 + W / z, Y1 = Y0 + H / z; this.z = z; this.X0 = X0; this.Y0 = Y0;
+      const w = run.w, tr = run.tr, see = (x, m = 3) => x > X0 - m && x < X1 + m, road = () => g.setTransform(this.k * z, 0, 0, this.k * z, -X0 * z * this.k, -Y0 * z * this.k), Z = R.ZONE, end = tr.endless, TH = x => set[end ? R.zoneOf(x) : v.world];
+      // the endless road goes from world to world: each stretch has its own sky and its own ground
+      const segs = []; if (end) for (let k = Math.max(0, Math.floor(X0 / Z)); k * Z < X1; k++) segs.push([k ? Math.max(X0, k * Z) : X0, Math.min(X1, (k + 1) * Z), R.zoneOf(k * Z + 1)]); else segs.push([X0, X1, v.world]); const many = segs.length > 1;
+      for (const [p, q, wi] of segs) { g.setTransform(this.k, 0, 0, this.k, 0, 0); if (many) { g.save(); g.beginPath(); g.rect((p - X0) * z, 0, (q - p) * z + 1, H); g.clip(); } this.back(set[wi], wi, end ? cam.x % 4000 : cam.x, z, end ? -H * cam.fy / z : Y0); if (many) g.restore(); }
+      road(); segs.forEach(([p, q, wi], i) => this.plants(run, set[wi], p + (i ? 3 : 0), q - (i < segs.length - 1 ? 3 : 0))); for (const L of w.loops) if (see(L.x, L.r + 2)) this.ring(L, true);
+      for (const o of tr.o) this.stand(o, tr, see, run);
       for (const q of w.waters) if (see((q.x0 + q.x1) / 2, (q.x1 - q.x0) / 2 + 2)) { g.fillStyle = v.dark ? '#123a78' : '#2f8fe0'; g.fillRect(q.x0, q.y, q.x1 - q.x0, 9); }
-      this.ground(w, th, X0, X1, Y0, Y1); this.strips(tr, w, X0, X1);
-      for (const b of w.bs) if (b.on && b.cat !== R.VEH && see(b.x, b.br + 2)) this.thing(b, a, th, v.col, run);
-      this.items(run, see); for (const q of v.ghosts || []) if (q.run.over !== 'crash' || q.run.dead < 40) this.car(q.run, 1, q.col, true);
-      this.car(run, a, v.col); for (const L of w.loops) if (see(L.x, L.r + 2)) this.ring(L, false, th);
+      for (const [p, q, wi] of segs) { if (many) { g.save(); g.beginPath(); g.rect(p, Y0, q - p, Y1 - Y0); g.clip(); } this.ground(w, set[wi], p, q, Y0, Y1); if (many) g.restore(); } this.strips(tr, w, X0, X1);
+      if (end) for (let k = Math.max(1, Math.floor(X0 / Z)); k * Z < X1 + 6; k++) if (k * Z < tr.h.length - 2) this.gate(k * Z, -R.base(tr.h, k * Z), set[R.zoneOf(k * Z + 1)]);
+      for (const b of w.bs) if (b.on && b.cat !== R.VEH && see(b.x, b.br + 2)) this.thing(b, a, TH(b.x), v.col);
+      this.items(run, see); if (!v.bare) { for (const q of v.ghosts || []) if (q.run.over !== 'crash' || q.run.dead < 40) this.car(q.run, 1, q.col, true); this.car(run, a, v.col); } for (const L of w.loops) if (see(L.x, L.r + 2)) this.ring(L, false);
       for (const q of w.waters) if (see((q.x0 + q.x1) / 2, (q.x1 - q.x0) / 2 + 2)) this.water(q, w, v.dark);
       for (const F of w.fans) if (see((F.x0 + F.x1) / 2, 8)) { g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 9; i++) { const u = (this.t * .9 + hash(i, 3)) % 1, x = F.x0 + (F.x1 - F.x0) * (.08 + .84 * hash(i, 9)); g.globalAlpha = Math.sin(u * Math.PI) * .7; g.fillRect(x, F.y1 - 9 - u * (F.y1 - F.y0 - 9), .07, .9); } g.globalAlpha = 1; }
       for (const b of this.bits) { g.globalAlpha = Math.min(1, b.l / b.m * 2); g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 2, b.s, b.s); g.restore(); } g.globalAlpha = 1;
-      g.setTransform(this.k, 0, 0, this.k, 0, 0); if (v.hints) for (const o of tr.o) if (o[0] === 'H' && see(o[1], 9)) this.sign(R.HINTS[o[2]][v.touch ? 0 : 1], (o[1] - X0) * z, (-R.base(tr.h, o[1]) - Y0) * z);
+      g.setTransform(this.k, 0, 0, this.k, 0, 0); if (v.hints) for (const o of tr.o) if (o[0] === 'H' && see(o[1], 9) && R.HINTS[o[2]]) this.sign(R.HINTS[o[2]][v.touch ? 0 : 1], (o[1] - X0) * z, (-R.base(tr.h, o[1]) - Y0) * z);
+      if (v.mark && see(v.mark, 9) && v.mark < tr.h.length - 2) this.sign('Your best: ' + Math.round(v.mark - 5) + ' m', (v.mark - X0) * z, (-R.base(tr.h, v.mark) - Y0) * z);
       if (this.says.length) { const s = this.says[this.says.length - 1], k = Math.min(1, s.t * 7), fs = Math.min(34, W / 13); g.globalAlpha = Math.min(1, (1.7 - s.t) * 3); g.font = `800 ${Math.round(fs * (.7 + .3 * k + (k < 1 ? .15 : 0)))}px Rubik, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#10162b'; const y = H * .27 - s.t * 12; g.strokeText(s.text, W / 2, y); g.fillStyle = s.c; g.fillText(s.text, W / 2, y); g.globalAlpha = 1; }
+    }
+    gate(x, y, th) {   // where the next world of the endless road begins
+      for (let i = 0; i < 9; i++) this.key(x - .3, y - .55 - i * .6, .6, .6, .1, i % 2 ? '#ffffff' : th.cap === '#ffffff' ? '#58b4ff' : th.cap, .08); this.key(x - .55, y - 6.3, 1.1, 1.1, .3, '#ffc933', .14); this.r(x - .2, y - 5.95, .4, .34, .1, '#ffffff');
     }
     back(th, wi, cx, z, Y0) {
       const { W, H } = this, g = this.g, big = Math.max(.7, Math.min(1.3, W / 900)), hz = H * .66 - (Y0 + 9) * z * .06; g.fillStyle = th.sky; g.fillRect(0, 0, W, H);
@@ -138,7 +143,7 @@
         else { g.lineWidth = m === 'J' ? .3 : .24; g.setLineDash(m === 'J' ? [.5, .5] : [.22, .55]); g.lineDashOffset = m === 'J' ? 0 : -t * (m === 'Z' ? 4 : 3) * (o[3] < 0 ? -1 : 1); g.beginPath(); this.path(w, p, q, .17); g.stroke(); g.lineDashOffset = 0; } g.setLineDash([]);
       }
     }
-    ring(L, left, th) {   // a loop: colored blocks in a circle. Its left half stands behind the car, its right half in front
+    ring(L, left) {   // a loop: colored blocks in a circle. Its left half stands behind the car, its right half in front
       const g = this.g, n = Math.round(L.r * 5.4 / 2) * 2, d = TAU / n; g.lineCap = 'butt'; for (let i = 0; i < n; i++) { const a = Math.PI / 2 - (i + 1) * d, m = a + d / 2; if ((Math.cos(m) < 0) !== left) continue; if (Math.sin(m) > .985) continue; g.strokeStyle = dk(i % 2 ? '#ff4d5e' : '#ffffff', .3); g.lineWidth = .5; g.beginPath(); g.arc(L.x, L.y, L.r + .27, a, a + d + .005); g.stroke(); g.strokeStyle = i % 2 ? '#ff4d5e' : '#ffffff'; g.lineWidth = .36; g.beginPath(); g.arc(L.x, L.y, L.r + .19, a, a + d + .005); g.stroke(); }
     }
     water(q, w, dark) {
@@ -178,17 +183,17 @@
         g.restore();
       }
     }
-    stand(o, tr, th, see, run) {   // things that stand still: flags, the finish, posts
+    stand(o, tr, see, run) {   // things that stand still: flags, the finish, posts
       const [k, x, a, b] = o, g = this.g; if (!see(x + (typeof a === 'number' && k !== 'P' && k !== 'M' ? Math.max(0, a) / 2 : 0), 24)) return; const y = -R.base(tr.h, x);
       if (k === 'F') { const on = run.marks.indexOf(x) < run.flags; this.key(x - .09, y - 2.7, .18, 2.75, .06, '#e9edf5', 0); for (let i = 0; i < 4; i++) this.key(x + .09 + i * .33, y - 2.65 + Math.sin(this.t * 5 + i) * .07 * (i + 1) * .5, .35, .85, .07, on ? '#2fc26a' : '#ff9d2e', .08); }
       else if (k === 'B') { for (const e of [x, x + a]) { const q = -R.base(tr.h, e); this.key(e - .16, q - 1.15, .32, 1.3, .08, '#8a5b36'); } }
       else if (k === 'S') { const u = a * .13; this.key(x - .5, y - u * .55, 1, u * .55 + .1, .1, '#7a5cff'); this.key(x - .28, y - u, .56, u * .5, .1, '#9d86ff'); }
-      else if (k === 'V') { this.key(x, y - .12, a, .5, .1, '#59638a'); g.fillStyle = '#c9d2ee'; for (let i = 0; i < a; i++) { const n = Math.abs(Math.sin(this.t * 14 + i)) * .36; g.fillRect(x + i + .5 - n, y - .06, n * 2, .12); } }
+      else if (k === 'V') { g.save(); if (tr.h[Math.floor(x) + 1] == null) g.translate(0, 4); this.key(x, y - .12, a, .5, .1, '#59638a'); g.fillStyle = '#c9d2ee'; for (let i = 0; i < a; i++) { const n = Math.abs(Math.sin(this.t * 14 + i)) * .36; g.fillRect(x + i + .5 - n, y - .06, n * 2, .12); } g.restore(); }
       else if (k === 'A') { g.strokeStyle = '#59638a'; g.lineWidth = .16; g.beginPath(); g.moveTo(x - 1.4, y); g.lineTo(x, y - a - .85); g.lineTo(x + 1.4, y); g.globalAlpha = .55; g.stroke(); g.globalAlpha = 1; }
       else if (k === 'M') { const [, X, Y, w, dx, dy] = o, cx = X + w / 2; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .1; g.setLineDash([.3, .35]); g.beginPath(); g.moveTo(cx, -Y + .25); g.lineTo(cx + dx, -Y - dy + .25); g.stroke(); g.setLineDash([]); }
     }
     finish(tr, see) { const x = tr.f, y = -R.base(tr.h, x); if (!see(x, 4)) return; for (const e of [-.05, 3.4]) for (let i = 0; i < 8; i++) this.r(x + e, y - 4 + i * .5, .5, .51, .06, i % 2 ? '#ffffff' : '#20263f'); for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) this.r(x - .05 + i * .494, y - 4.9 + j * .5, .5, .51, .06, (i + j) % 2 ? '#ffffff' : '#20263f'); }
-    thing(b, a, th, col, run) {
+    thing(b, a, th, col) {
       const g = this.g, [x, y, C, S] = this.pos(b, a), k = b.kind, w = b.w0, h = b.h0; g.save(); g.transform(C, S, -S, C, x, y);
       if (k === 'plank') { const l = b.seg; g.strokeStyle = '#7a5232'; g.lineWidth = .06; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -.8); g.moveTo(-l, -.8); g.lineTo(l, -.8); g.stroke(); this.key(-l + .02, 0, l * 2 - .04, .24, .07, '#c08a54', .07); }
       else if (k === 'saw') { this.key(-w / 2, 0, w, .3, .1, '#ffb62e', .08); g.fillStyle = '#ffffff'; for (const e of [-w / 2 + .3, w / 2 - .7]) g.fillRect(e, 0, .4, .22); }

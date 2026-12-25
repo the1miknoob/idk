@@ -7,6 +7,10 @@ globalThis.RR = globalThis.RR || {};
   const DT = 1 / 120, SUB = 3, H = DT / SUB, IH = 1 / H, Q = .25, PI = Math.PI, TAU = 2 * PI, NONE = 1e9;   // meters and seconds, y goes DOWN like on a screen; Q: a piece of ground every 25 cm; NONE: a hole
   const sin = a => { a -= TAU * Math.round(a / TAU); if (a > PI / 2) a = PI - a; else if (a < -PI / 2) a = -PI - a; const b = a * a; return a * (1 + b * (-1 / 6 + b * (1 / 120 + b * (-1 / 5040 + b * (1 / 362880 - b / 39916800))))); };
   const cos = a => sin(a + PI / 2);
+  const atan2 = (y, x) => {   // (own one too: the robot's gold times have to be the same everywhere)
+    const X = x < 0 ? -x : x, Y = y < 0 ? -y : y; if (X + Y === 0) return 0; let t = Y > X ? X / Y : Y / X, o = 0; if (t > .41421356) { t = (t - 1) / (t + 1); o = PI / 4; } const q = t * t;
+    let a = o + t * (1 - q * (1 / 3 - q * (1 / 5 - q * (1 / 7 - q * (1 / 9 - q * (1 / 11 - q / 13)))))); if (Y > X) a = PI / 2 - a; if (x < 0) a = PI - a; return y < 0 ? -a : a;
+  };
   // "soft" pushes: things that overlap get pushed apart like by a very stiff spring, so nothing explodes
   const soft = (hz, z) => { const o = TAU * hz, a1 = 2 * z + H * o, a2 = H * o * a1, a3 = 1 / (1 + a2); return [o / a1, a2 * a3, a3]; };
   const [CB, CM, CI] = soft(32, 8), [JB, JM, JI] = soft(60, 2), PUSH = 5;
@@ -223,8 +227,8 @@ globalThis.RR = globalThis.RR || {};
       }
       for (const c of cs) if (c.tot > 0) {
         const A = bs[c.a], B = c.b < 0 ? null : bs[c.b]; A.tc++; A.tk = c.k; A.tnx = c.nx; A.tny = c.ny; if (B) { B.tc++; B.tnx = -c.nx; B.tny = -c.ny; if (B.cr === -1 && A.cat !== OBJ) B.cr = 26; if (A.cr === -1 && B.cat !== OBJ) A.cr = 26; }
-        if (c.kick || c.e && c.rv < -1) {   // bounce
-          const D = B || STILL, v = (A.vx - A.w * c.ray - D.vx + D.w * c.rby) * c.nx + (A.vy + A.w * c.rax - D.vy - D.w * c.rbx) * c.ny, d = c.nm * (Math.max(-c.e * c.rv, c.kick) - v);
+        const kick = A.cat === VEH ? 0 : c.kick; if (kick || c.e && c.rv < -1) {   // bounce (a whole car on a trampoline: see run.js)
+          const D = B || STILL, v = (A.vx - A.w * c.ray - D.vx + D.w * c.rby) * c.nx + (A.vy + A.w * c.rax - D.vy - D.w * c.rbx) * c.ny, d = c.nm * (Math.max(-c.e * c.rv, kick) - v);
           if (d > 0) { const px = d * c.nx, py = d * c.ny; A.vx += px * A.im; A.vy += py * A.im; A.w += (c.rax * py - c.ray * px) * A.ii; if (B) { B.vx -= px * B.im; B.vy -= py * B.im; B.w -= (c.rbx * py - c.rby * px) * B.ii; } }
         }
       }
@@ -246,5 +250,5 @@ globalThis.RR = globalThis.RR || {};
     }
     near(x) { const i = Math.max(0, Math.min(this.gy.length - 2, Math.floor(x / Q))), a = this.gy[i], b = this.gy[i + 1]; return a >= NONE || b >= NONE ? NONE : a + (b - a) * (x / Q - i); }   // how high the ground is
   }
-  Object.assign(R, { World, DT, Q, NONE, VEH, OBJ, PLANK, BIT, sin, cos, SURF, rnd: s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; } });
+  Object.assign(R, { World, DT, Q, NONE, VEH, OBJ, PLANK, BIT, sin, cos, atan2, SURF, rnd: s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; } });
 })(globalThis.RR);

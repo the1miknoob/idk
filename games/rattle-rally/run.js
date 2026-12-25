@@ -4,11 +4,11 @@
   const { DT, VEH, BIT, PARTS: P } = R;
   const GAS = 1, BRAKE = 2, BACK = 4, FWD = 8, FIRE = 16, AGAIN = 32;   // the buttons, as bits
   // ✏️ EDIT: how it feels
-  const F = R.FEEL = { spin: 19, maxSpin: 7.6, ground: .55, rocket: 105, burn: .36, flip: .4, start: .4, hurt: 2.9, snap: 6.5, air: .02 };
+  const F = R.FEEL = { spin: 19, maxSpin: 7.6, ground: .55, rocket: 105, burn: .36, flip: .4, start: .4, hurt: 2.9, snap: 6.5, air: .02, kick: 13.5, gyro: 34 };
   class Run {
     constructor(tr, car, o = {}) {
-      Object.assign(this, { tr, car, n: 0, time: 0, boost: F.start, fuel: 1, tank: 1 + .15 * ((car.up || [])[3] || 0), bolts: 0, flag: tr.x0 || 5, flags: 0, over: '', dead: 0, rot: 0, airN: 0, flips: 0, rnd: 1, ev: [], got: [], fire: false, top: 0, stuck: 0, tries: 0, ...o });
-      this.items = R.pickups(tr); this.marks = tr.o.filter(q => q[0] === 'F').map(q => q[1]).sort((a, b) => a - b); this.place(this.flag);
+      Object.assign(this, { tr, car, n: 0, time: 0, boost: F.start, fuel: 1, tank: 1 + .15 * ((car.up || [])[3] || 0), bolts: 0, flag: tr.x0 || 5, flags: 0, over: '', dead: 0, rot: 0, airN: 0, flips: 0, rnd: 1, ev: [], got: [], fire: false, top: 0, stuck: 0, tries: 0, hop: 0, zone: -1, ...o });
+      this.items = R.pickups(tr); this.marks = tr.o.filter(q => q[0] === 'F').map(q => q[1]).sort((a, b) => a - b); this.flags = this.marks.filter(m => m < this.flag).length; this.place(this.flag);
     }
     clone() { const r = Object.assign(Object.create(Run.prototype), this); r.w = this.w.clone(); r.c = { ...this.c, ws: this.c.ws.map(q => ({ ...q })) }; r.got = this.got.slice(); r.ev = []; return r; }
     get ch() { return this.w.bs[this.c.ch]; }
@@ -23,6 +23,7 @@
       const { w, c } = this; if (this.over === 'crash') { if (b & AGAIN) { this.n++; this.tries++; this.boost = Math.max(this.boost, .3); this.place(this.flag); return; } this.dead++; this.n++; w.step(); return; }
       if (b & AGAIN && !this.over && !this.tr.endless) { this.n++; this.tries++; this.place(this.flag); return; }
       if (this.over) b = BRAKE; else if (this.tr.endless && this.fuel <= 0) b &= ~(GAS | FIRE);
+      if (this.tr.endless) this.roll(w.bs[c.ch].x);
       const ch = w.bs[c.ch], g = b & GAS, br = b & BRAKE; let on = 0, sp = 0, live = 0;
       for (const q of c.ws) if (q.on) { const B = w.bs[q.b], j = w.js[q.j]; live++; sp += (B.w - ch.w) * j.r; if (B.tc) on++; }
       sp /= live || 1;
@@ -32,7 +33,7 @@
         if (B.tc) { if (P[q.t].mag) { const f = 1.9 * c.m * w.g / live * (w.g < 10 ? 2 : 1); B.fx -= B.tnx * f; B.fy -= B.tny * f; } if (B.tk === 2) { B.fx -= B.vx * c.m * .5; B.fy -= B.vy * c.m * .5; } if (B.tk === 5 && ch.vx * ch.vx + ch.vy * ch.vy < 900) { ch.fx += -B.tny * c.m * 34 / live; ch.fy += B.tnx * c.m * 34 / live; } }
         if (B.wet && (g || br)) { const f = (g ? 1 : -.6) * c.m * 5.5 / live; ch.fx += ch.c * f; ch.fy += ch.s * f; }   // wheels paddle a little
       }
-      const L = (b & FWD ? 1 : 0) - (b & BACK ? 1 : 0), air = !on && !ch.tc; if (L) { if (ch.w * L < F.maxSpin) ch.tq += L * F.spin * c.lean * ch.i * (on ? F.ground : 1); } else if (air) ch.tq -= ch.w * ch.i * 1.3;
+      const L = (b & FWD ? 1 : 0) - (b & BACK ? 1 : 0), air = !on && !ch.tc; if (L) { if (ch.w * L < F.maxSpin) ch.tq += L * F.spin * c.lean * ch.i * (on ? F.ground : 1); } else if (air) ch.tq -= ch.w * ch.i * 1.3; if (c.gyro && !L) ch.tq -= (ch.s * F.gyro + ch.w * 7) * ch.i * Math.min(2, c.gyro);
       const vv = Math.sqrt(ch.vx * ch.vx + ch.vy * ch.vy); ch.fx -= F.air * c.m * ch.vx * vv * .11; ch.fy -= F.air * c.m * ch.vy * vv * .11;
       // rockets, wings, propellers and balloons push where they sit
       let jets = 0; for (const q of ch.cells) if (P[q.t].jet) jets++; this.fire = !!(b & FIRE && jets && this.boost > 0);
@@ -45,8 +46,15 @@
       w.ax = ch.x; w.step(); if (!this.over) { this.n++; this.time = this.n * DT; }
       this.after(ch, on, air);
     }
+    // The endless road: make more of it before the car gets there, and change the world (even gravity) on the way
+    roll(x) {
+      const { w, tr } = this; if (x > tr.h.length - 90) { tr.more(); R.grow(w, tr); this.items = R.pickups(tr); }
+      const z = R.zoneOf(x); if (z !== this.zone) { this.zone = z; const t = R.WORLDS[z]; w.g = t.g; w.grip = t.grip; if (this.n > 9) this.ev.push(['zone', z]); }
+    }
     after(ch, was, air) {
       const { w, c } = this, bs = w.bs, r = this; let hit = null, hard = 0, boom = null;
+      // a trampoline throws up the whole car at once, so it doesn't tumble
+      if (this.n > this.hop && c.ws.some(q => q.on && bs[q.b].tc && bs[q.b].tk === 6)) { this.hop = this.n + 40; for (const b of bs) if (b.cat === VEH && b.on) b.vy = Math.min(0, b.vy) * .3 - F.kick; ch.w *= .3; r.ev.push(['hop', ch.x, ch.y + 1]); }
       for (const q of w.cs) if (q.tot > 0) {
         const A = bs[q.a], B = q.b < 0 ? null : bs[q.b]; if (A.kind === 'tnt' && B && B.cat !== R.OBJ && q.tot > .4) boom = A; else if (B && B.kind === 'tnt' && A.cat !== R.OBJ && q.tot > .4) boom = B;
         if (A === ch || B === ch) { const d = q.tot / c.m; if (d > hard) { hard = d; hit = q; } } else if (A.cat === VEH && q.tot / c.m > 2.2 && q.rv < -5) r.ev.push(['land', q.x, q.y, -q.rv]);
@@ -55,7 +63,7 @@
       for (const q of w.cs) if (q.tot > .25 && q.b >= 0 && q.rv < -4.5) { const A = bs[q.a], B = bs[q.b], k = A.kind === 'crate' && B.cat === VEH ? A : B.kind === 'crate' && A.cat === VEH ? B : null; if (k && k.on) { k.on = false; k.gx = 1e7; r.ev.push(['smash', k.x, k.y]); } }
       if (hard > 1) { r.ev.push(['hit', hit.x, hit.y, hard]); if (!this.over) this.hurt(ch, hit, hard); if (this.over === 'crash') return; }
       if (this.over) return;
-      if (ch.y > w.low) { this.crash('fall'); return; }
+      if (this.over !== 'crash' && ch.y > w.lows[Math.max(0, Math.min(w.lows.length - 1, Math.round(ch.x)))]) { this.crash('fall'); return; }
       // flips count when you land them on your wheels
       if (air) { this.rot += ch.w * DT; this.airN++; } else if (this.airN) { const k = Math.floor((Math.abs(this.rot) + 1.1) / (2 * Math.PI)), up = was || !ch.tc; if (up) { if (k) { this.flips += k; this.boost = Math.min(1, this.boost + F.flip * k); r.ev.push(['flip', k, this.rot < 0 ? 'Backflip' : 'Front flip']); } else if (this.airN > 150) { this.boost = Math.min(1, this.boost + .12); r.ev.push(['air', this.airN * DT]); } } this.rot = 0; this.airN = 0; }
       // upside down and going nowhere?
