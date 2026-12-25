@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Mikaeel's site",
-  "short_name": "Mikaeel",
+  "name": "Mishmash",
+  "short_name": "Mishmash",
   "description": "Games, a music player, a dashboard, a live world map, a tank armor simulator and more, made by Mikaeel. Installed, it opens on a home screen you can make your own.",
   "start_url": "./?source=app",
   "scope": "./",

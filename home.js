@@ -153,7 +153,7 @@
   const signBox = $('#sign');
   if (signBox && window.Sign) {   // ✏️ EDIT: the name in blocks (and how it's split in two while you play on a phone)
     const start = () => {
-      const sign = Sign({ canvas: signBox, spot: $('#sign-spot'), hud: $('#sign-hud'), text: 'MIKAEEL', two: ['MIKA', 'EEL'] });
+      const sign = Sign({ canvas: signBox, spot: $('#sign-spot'), hud: $('#sign-hud'), text: 'MISHMASH', two: ['MISH', 'MASH'] });
       $('#eat-btn').addEventListener('click', e => sign.play(e.currentTarget));
       let been = false; try { been = sessionStorage.getItem('sign-seen') === '1'; sessionStorage.setItem('sign-seen', '1'); } catch (e) {}
       if (!been) sign.dropIn();
@@ -184,7 +184,7 @@
     v.innerHTML = `
       <div class="a-wall" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="a-main" role="main">
-        <h1 class="a-h1">Mikaeel's apps and games</h1>
+        <h1 class="a-h1">Mishmash: apps and games</h1>
         <div class="a-top">
           <div class="a-date" id="a-date"></div>
           <div class="a-btns">
@@ -442,7 +442,7 @@
       <p class="a-help">For bigger words on every page, use your browser's own zoom (Ctrl and +, or Settings on a phone).</p>
 
       <h3>🏠 Home screen</h3>
-      <label class="a-field">Your name (for the greeting) <input type="text" id="s-name" maxlength="30" value="${esc(set.name)}" placeholder="Mikaeel" autocomplete="off"></label>
+      <label class="a-field">Your name (for the greeting) <input type="text" id="s-name" maxlength="30" value="${esc(set.name)}" placeholder="Alex" autocomplete="off"></label>
       <div class="a-label">Show</div>
       <div class="a-switches">${toggle('clock', '🕒 Clock')}${toggle('greeting', '👋 Greeting')}${toggle('search', '🔎 Search')}${toggle('cont', '⏯️ Jump back in')}${toggle('recent', '🕘 Recently opened')}${toggle('dock', '⚓ Dock')}</div>
       <div class="a-label">Clock</div>${chips('hour', [['auto', 'Auto'], ['12', '12-hour'], ['24', '24-hour']])}<div class="a-switches">${toggle('seconds', 'Show seconds')}</div>

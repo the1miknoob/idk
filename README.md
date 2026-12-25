@@ -1,7 +1,7 @@
-# idk
-My personal website, built with HTML, CSS and JavaScript and hosted on GitHub Pages.
+# Mishmash
+My own website and app: a mix of games, study tools, apps and simulators, built with HTML, CSS and JavaScript and hosted on GitHub Pages.
 
-Live at: https://the1miknoob.github.io/idk/
+Live at: https://the1miknoob.github.io/idk/ (the address still has the repo's name, `idk`, so old links and installed apps keep working)
 
 ## What's inside
 - **Games** (`games/`): Block Pop, Merge Drop, Word Hunt, Night Swarm, Sky Hop, Snake, 2048, Reaction Lab, Chess and Modified Chess. The parts they share (sounds, best scores, the Share button on game-over cards, pop-ups) are in `games/shared.js` and `games/shared.css`
@@ -22,7 +22,7 @@ Live at: https://the1miknoob.github.io/idk/
 
 ## Site-wide features
 - **Search:** press `Ctrl` + `K` (or `/`) on any page to search and jump to any app or game, do a quick sum, or switch the theme (`site.js`). It forgives typos: "tpying" finds the Typing Test
-- **The home page** (`index.html`, `home.js`, `sign.js`): my name in blocks (press **Eat my name** and a snake eats it), then every game, app and simulator as a tile with a picture. When you've been here before, your favorites, where you left off and today's goals are at the top. The pictures are in `previews/` (800 × 500)
+- **The home page** (`index.html`, `home.js`, `sign.js`): the name in blocks (press **Eat the name** and a snake eats it), then every game, app and simulator as a tile with a picture. When you've been here before, your favorites, where you left off and today's goals are at the top. The pictures are in `previews/` (800 × 500)
 - **The look** (`look.css`, `look.js`): the colors, fonts and buttons of the whole site, in light and dark. Everything you can press is a key with an edge under it, and goes down when you press it. If you pick your own color in ⚙️ Customize, `look.js` makes sure words on it stay easy to read. Each project has its own icon in `icons/`, and the small icons are a font (`fonts/icons.woff2`): you type an emoji in the code, and the page draws the site's own icon for it. `fonts/make-icons.py` tells how to add one
 - **Favorites:** tap a ♥ to keep something at the top of the home page
 - **Challenge a friend:** after a game, send a link with your score in it. Your friend's page asks them to beat it, and tells them when they do (`games/shared.js`)

@@ -1,5 +1,5 @@
-// The big sign made of blocks: "MIKAEEL" on the home page, "404" on the page-not-found page.
-// The blocks go down under your mouse or finger like keys. "Eat my name" turns the sign into a small snake game, and in December it snows on it.
+// The big sign made of blocks: "MISHMASH" on the home page, "404" on the page-not-found page.
+// The blocks go down under your mouse or finger like keys. "Eat the name" turns the sign into a small snake game, and in December it snows on it.
 (function () {
   'use strict';
   // ✏️ EDIT: the letters. Every one is 7 rows from top to bottom, with a / between the rows; a 1 is a block and a dot is empty.
@@ -21,21 +21,22 @@
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
   // spot: the empty box in the page the letters go in (its height, from the CSS, decides how big the blocks are)
-  // hud: where the game writes your score · text: one word · two: the same word on two lines, for playing on a narrow phone
-  window.Sign = function ({ canvas, spot, hud, text, two, best: bestKey = 'game-best-name', done = 'You ate my name' }) {
+  // hud: where the game writes your score · text: one word · two: the same word on two lines, for phones
+  window.Sign = function ({ canvas, spot, hud, text, two, best: bestKey = 'game-best-name', done = 'You ate the whole name' }) {
     const g = canvas.getContext('2d'), hero = canvas.parentNode, back = document.createElement('canvas');
     let W = 0, H = 0, dpr = 1, s = 20, ox = 0, oy = 0, C = {}, cells = [], cols = 0, rows = 7, raf = 0, last = 0, seen = true, mouse = null, game = null, flakes = [], drift = 0;
 
     // ---------- where everything goes ----------
     function letters(lines) {   // turns words into blocks
       const old = new Map(cells.map(c => [c.id, c])), wide = lines.map(l => [...l].reduce((n, ch) => n + LETTERS[ch].split('/')[0].length + 1, -1));
-      cols = Math.max(...wide); rows = lines.length * 9 - 2; cells = []; let id = 0;
+      shown = lines.length; cols = Math.max(...wide); rows = lines.length * 9 - 2; cells = []; let id = 0;
       lines.forEach((line, row) => { let x = 0; for (const ch of line) { const l = LETTERS[ch].split('/'); l.forEach((r, y) => [...r].forEach((v, k) => { if (v === '1') cells.push({ id, i: x + k, j: row * 9 + y, d: 0, v: 0, y: 0, gone: false, ...(old.get(id) ? { gone: old.get(id).gone } : {}) }), id++; })); x += l[0].length + 1; } });
       const at = new Map(cells.map(c => [c.i + ',' + c.j, c])), open = (i, j) => { const c = at.get(i + ',' + j); return c && !at.has(i + ',' + (j - 1)) ? c : null; };
       for (const c of cells) { c.top = !!open(c.i, c.j); if (c.top) { c.l = open(c.i - 1, c.j); c.r = open(c.i + 1, c.j); } }   // (for the snow: which blocks have nothing on top of them)
     }
     function measure() {
       const a = hero.getBoundingClientRect(), b = spot.getBoundingClientRect();
+      if (!game && lines().length !== shown) letters(lines());   // (you turned your phone, or made the window smaller)
       W = Math.round(a.width); H = Math.round(a.height); if (!W || !b.height) return;   // (hidden right now: the app home screen is showing)
       dpr = Math.min(devicePixelRatio || 1, 2);
       s = b.height / (rows + .6); ox = b.left - a.left + (game && two && narrow() ? (b.width - cols * s) / 2 : 0); oy = b.top - a.top + s * .2;
@@ -50,7 +51,7 @@
       for (let j = -Math.ceil(oy / s); j * s + oy < H; j++) for (let i = -Math.ceil(ox / s); i * s + ox < W; i++) if ((i + j) & 1) { const x = px(ox + i * s), y = px(oy + j * s); b.fillRect(x, y, px(ox + (i + 1) * s) - x, px(oy + (j + 1) * s) - y); }
       draw();
     }
-    const narrow = () => hero.clientWidth < 640;
+    const narrow = () => matchMedia('(max-width: 700px)').matches, lines = () => two && narrow() ? two : [text]; let shown = 0;   // (on a phone the word stands on two lines, so the blocks stay big)
 
     // ---------- drawing ----------
     function block(i, j, face, edge, down = 0, size = 1) {   // one key: the edge, and the face on top of it. down: 0 is up, 1 is pressed
@@ -133,7 +134,7 @@
       say(''); showHud(); wake();
     }
     function stop() {
-      if (!game) return; game = null; hero.classList.remove('playing', 'stacked'); hud.innerHTML = ''; letters([text]); measure(); dropIn();
+      if (!game) return; game = null; hero.classList.remove('playing', 'stacked'); hud.innerHTML = ''; letters(lines()); measure(); dropIn();
     }
     function turn(d) {
       if (!game || game.over) return; const from = game.turns.length ? game.turns[game.turns.length - 1] : game.dir, a = DIRS[from], b = DIRS[d];
@@ -192,7 +193,7 @@
     let opener = null;
 
     // ---------- start ----------
-    letters([text]); measure();
+    letters(lines()); measure();
     new ResizeObserver(() => { if (game && game.begun && !game.over && Math.abs(hero.clientWidth - W) > 2) stop(); else { const w = W; measure(); if (w !== W) weather(); } }).observe(hero);
     new IntersectionObserver(l => { seen = l[0].isIntersecting; if (seen) wake(); else if (game && game.begun && !game.over) { game.paused = true; showHud(); } }).observe(hero);
     document.addEventListener('themechange', () => { paint(); weather(); }); addEventListener('site-settings', weather);
