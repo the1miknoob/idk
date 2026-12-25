@@ -12,27 +12,35 @@
   <script src="../look.js"></script>
   <link rel="stylesheet" href="shared.css">
   <style>
+    .page { display: flex; flex-direction: column; }
     .top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; padding: 14px 0 26px; }
     .top h1 { font-size: clamp(38px, 6vw, 54px); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
     .top p { color: var(--muted); font-size: 18px; margin-top: 8px; max-width: 52ch; }
+    .tools { display: flex; align-items: center; gap: 12px; }
+    .find { display: flex; align-items: center; gap: 9px; width: 220px; padding: 0 13px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--rim); } .find:focus-within { box-shadow: inset 0 0 0 3px var(--accent); }
+    .find input { flex: 1; min-width: 0; height: 45px; border: 0; outline: 0; background: none; font-size: 16px; } .find span { color: var(--muted); }
     #today { margin: 0 0 34px; } #today h2 { font-size: 23px; font-weight: 700; letter-spacing: -.01em; }
-    .filters { margin: 0 0 20px; }
+    .filters { align-self: flex-start; margin: 0 0 20px; scroll-margin-top: 12px; }
+    /* Every row is full, with any number of games: the script gives each tile a size for 4 (a…), 3 (b…) and 2 (c…) tiles next to each other */
     .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 18px; }
-    .door b { font-size: 17px; }
-    .grid .big { grid-column: span 2; grid-row: span 2; } .big b { font-size: 25px; font-weight: 700; letter-spacing: -.01em; } .big small { font-size: 16px; }
-    .big .cap { gap: 14px; padding: 15px 14px 17px 16px; } .big .cap > img { width: 52px; height: 52px; }
-    .grid .wide { grid-column: span 2; } .wide .pic { aspect-ratio: 2.4; } .wide .pic img { position: absolute; inset: 0; aspect-ratio: auto; }
-    .door small.best { color: var(--text); font-weight: 500; }
-    .empty { grid-column: 1 / -1; color: var(--muted); text-align: center; padding: 30px; }
-    @media (max-width: 1000px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grid .wide:not(:last-child) { grid-column: auto; } .wide .pic { aspect-ratio: auto; } }
+    .door b { font-size: 17px; } .door small.best { color: var(--text); font-weight: 500; }
+    .door.all { justify-content: center; padding: 22px; background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 0 var(--accent-edge); text-decoration: none; } .door.all b { font-size: 21px; font-weight: 700; } .door.all small { margin-top: 3px; color: inherit; font-size: 15px; }
+    @media (min-width: 701px) { .big b { font-size: 25px; font-weight: 700; letter-spacing: -.01em; } .big small { font-size: 16px; } .big .cap { gap: 14px; padding: 15px 14px 17px 16px; } .big .cap > img { width: 52px; height: 52px; } }
+    @media (min-width: 1001px) {
+      .big { grid-column: span 2; grid-row: span 2; } .a2 { grid-column: span 2; } .a2 .pic { aspect-ratio: 3.35; } .a2.a-high .pic { aspect-ratio: 2.4; } .a2 .pic img { position: absolute; inset: 0; aspect-ratio: auto; }
+    }
+    @media (min-width: 701px) and (max-width: 1000px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .big { grid-column: span 2; grid-row: span 2; } .b2 { grid-column: span 2; } .b2 .pic { aspect-ratio: 3.35; } .b2 .pic img { position: absolute; inset: 0; aspect-ratio: auto; }
+    }
+    .none { grid-column: 1 / -1; color: var(--muted); text-align: center; padding: 34px 10px; font-size: 17px; } .none button { margin-top: 14px; }
     @media (max-width: 700px) {
-      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; } .grid .big { grid-row: auto; } .big .pic img { aspect-ratio: 2; }
-      .grid .wide { grid-column: auto; } .wide .pic img { position: static; aspect-ratio: 1.6; }
-      .big b { font-size: 20px; } .big small { font-size: 15px; } .big .cap { padding: 12px 8px 14px 12px; gap: 12px; } .big .cap > img { width: 44px; height: 44px; }
-      .door:not(.big) .cap { gap: 8px; padding: 9px 2px 10px 10px; } .door:not(.big) .cap > img { width: 28px; height: 28px; } .door:not(.big) b { font-size: 15.5px; }
-      .door:not(.big) small:not(.best) { display: none; } .door:not(.big) .heart { width: 34px; height: 34px; }
-      .top { padding-bottom: 20px; } .top p { font-size: 17px; } #surprise { width: 100%; }
-      .filters { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; border-radius: 13px 0 0 13px; } .filters::-webkit-scrollbar { display: none; } .filters button { flex: none; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; } .c2 { grid-column: span 2; } .c2 .pic img { aspect-ratio: 2; }
+      .c2 b { font-size: 20px; font-weight: 700; } .c2 small { font-size: 15px; } .c2 .cap { padding: 12px 8px 14px 12px; gap: 12px; } .c2 .cap > img { width: 44px; height: 44px; }
+      .door:not(.c2, .all) .cap { gap: 8px; padding: 9px 2px 10px 10px; } .door:not(.c2, .all) .cap > img { width: 28px; height: 28px; } .door:not(.c2, .all) b { font-size: 15.5px; }
+      .door:not(.c2, .all) small:not(.best) { display: none; } .door:not(.c2) .heart { width: 34px; height: 34px; } .door.all { padding: 16px 12px; } .door.all b { font-size: 17px; }
+      .top { gap: 14px; padding-bottom: 18px; } .top p { font-size: 17px; } .tools { width: 100%; } .tools .btn { flex: 1; } .find { width: auto; flex: 1.2; }
+      .filters { align-self: stretch; display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; border-radius: 13px 0 0 13px; } .filters::-webkit-scrollbar { display: none; } .filters button { flex: none; min-height: 40px; }
+      #today { order: 5; margin: 40px 0 0; }   /* (on a phone the games come first) */
     }
   </style>
   <meta name="theme-color" content="#f3f5fb">
@@ -48,7 +56,7 @@
   <link rel="preload" href="../site.js" as="script">
 </head>
 <body>
-  <div class="wrap wide">
+  <div class="wrap wide page">
     <nav class="g-nav">
       <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mishmash</a>
       <div class="right"><button class="icon-btn" data-heart aria-label="Keep in your favorites"></button><a class="icon-btn" href="trophies/" title="Trophies" aria-label="Trophies">🏅</a><button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button></div>
@@ -56,73 +64,82 @@
     <header class="top">
       <div><h1><img class="h-ico" src="../icons/games.svg" width="56" height="56" alt="">Games</h1>
       <p>Free, no sign-up, no ads. They work on phones and remember your best scores.</p></div>
-      <button class="btn gold" id="surprise">🎲 Surprise me</button>
+      <div class="tools"><label class="find" id="find" hidden><span aria-hidden="true">🔎</span><input type="search" id="q" placeholder="Find a game" aria-label="Find a game" autocomplete="off" spellcheck="false" enterkeyhint="go"></label>
+      <button class="btn gold" id="surprise">🎲 Surprise me</button></div>
     </header>
     <section id="today" aria-label="Today's goals"></section>
     <nav class="seg filters" id="filters" aria-label="Kinds of games"></nav>
     <main class="grid" id="grid"></main>
+    <p class="sr-only" role="status" id="count"></p>
   </div>
 
   <script src="../site.js"></script>
   <script src="goals.js"></script>
   <script src="shared.js"></script>
   <script>
-    // ✏️ EDIT: the games on this page. "page" is the address, the same as in ../site.js (its name, icon and line of text come from there).
-    // tags: which buttons at the top show it. best: the word in front of your best score. flag: a small sign on the picture.
-    const GAMES = [
-      { id: 'chessvstanks', page: 'games/modified-chess/', tags: ['Strategy', 'Action', '2 players'], flag: 'Start here', best: 'Battles won' },
-      { id: 'blockpop', page: 'games/block-pop/', tags: ['Puzzle', 'Relaxing'] },
-      { id: 'mergedrop', page: 'games/merge-drop/', tags: ['Puzzle', 'Relaxing'] },
-      { id: 'wordhunt', page: 'games/word-hunt/', tags: ['Puzzle'], flag: 'Daily', best: 'Streak' },
-      { id: 'nightswarm', page: 'games/night-swarm/', tags: ['Action'], best: 'Best time', fmt: s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` },
-      { id: 'skyhop', page: 'games/sky-hop/', tags: ['Quick', 'Action'] },
-      { id: 'snake', page: 'games/snake/', tags: ['Quick', 'Action'] },
-      { id: '2048', page: 'games/2048/', tags: ['Puzzle', 'Relaxing'] },
-      { id: 'reaction', page: 'games/reaction-lab/', tags: ['Quick'], playKey: 'reactionlab', best: 'Fastest', fmt: v => v + '\u00a0ms' },
-      { id: 'armor', page: 'armor-sim/', tags: ['Action', 'Strategy'], best: 'Targets destroyed' },
-      { id: 'chess', page: 'games/chess/', tags: ['Strategy', '2 players'] },
-    ];
-    const FAVORITES = '♥ Favorites', tags = ['All', ...new Set(GAMES.flatMap(g => g.tags))];
-    const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-    const plays = read('games-played') || {}, last = read('games-last'), key = g => g.playKey || g.id;
-    const $filters = document.getElementById('filters'), $grid = document.getElementById('grid');
-    let filter = 'All';
+    // The list of games is in ../site.js: GAMES (and PAGES for their names, KINDS for the buttons at the top, NEW for what's new).
+    const S = SiteJump, GAMES = S.games.filter(g => S.pages.some(p => p[2] === g.page)), pageOf = g => S.pages.find(p => p[2] === g.page), key = g => g.playKey || g.id;
+    const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, $ = id => document.getElementById(id);
+    const FAVORITES = '♥ Favorites', $filters = $('filters'), $grid = $('grid'), last = read('games-last'), link = t => t === FAVORITES ? 'favorites' : S.kindLink(t).split('#')[1];
+    let filter = 'All', text = '';
 
-    // Your best score, or how often you've played it (null: never)
-    function mine(g) {
-      if (g.id === 'chess') {
-        const game = read('chess-game'), st = read('chess-stats') || {}, wins = Object.values(st).reduce((n, x) => n + (x && x.w || 0), 0);
-        if (game && game.moves && game.moves.length && !game.over) return '▶ Your game is waiting';
-        if (wins) return `🏆 ${wins} win${wins === 1 ? '' : 's'}`;
-      } else {
-        const best = g.id === 'snake' ? Math.max(0, ...['chill', 'normal', 'fast'].flatMap(a => ['walls', 'wrap'].map(b => +read(`game-best-snake-${a}-${b}`) || 0))) : +read('game-best-' + g.id) || 0;
-        if (best) return `🏆 ${g.best || 'Best'}: ${g.fmt ? g.fmt(best) : best.toLocaleString('en')}`;
-      }
-      const n = +plays[key(g)] || 0; return n ? `Played ${n === 1 ? 'once' : n + ' times'}` : null;
+    // The order: what you played last, then what you haven't tried yet, then the rest. It's made once and stays the same for this visit, so nothing moves under your finger
+    const ORDER = (() => {
+      let was = null; try { was = JSON.parse(sessionStorage.getItem('games-order')); } catch (e) {}
+      const at = g => { const i = Array.isArray(was) ? was.indexOf(g.page) : -1; return i < 0 ? 1e3 : i; };
+      if (Array.isArray(was) && was.length) return [...GAMES].sort((a, b) => at(a) - at(b));
+      const been = S.visited(), fresh = S.news(), plays = read('games-played') || {}, tried = g => been.includes(g.page) || plays[key(g)] > 0, rank = g => last && last.id === key(g) ? 0 : tried(g) ? 3 : fresh.has(g.page) ? 1 : 2;
+      const list = GAMES.some(tried) ? [...GAMES].sort((a, b) => rank(a) - rank(b)) : GAMES;
+      try { sessionStorage.setItem('games-order', JSON.stringify(list.map(g => g.page))); } catch (e) {}
+      return list;
+    })();
+    const liked = () => { const f = S.favorites(); return ORDER.filter(g => f.includes(g.page)); };
+    const inFilter = f => f === 'All' ? ORDER : f === FAVORITES ? liked() : f === 'New' ? S.fresh.slice(0, 8).map(a => ORDER.find(g => g.page === a)).filter(Boolean) : ORDER.filter(g => g.tags.includes(f));
+    const TAGS = [...new Set([...Object.keys(S.kinds), ...GAMES.flatMap(g => g.tags)])], choices = () => ['All', 'New', ...TAGS, FAVORITES].filter(t => t === 'All' || inFilter(t).length);
+
+    // How many places each tile takes when `across` of them fit next to each other. The first one is big, and the last ones are wide where a row would have a hole
+    function sizes(n, across) {
+      const s = Array(n).fill('1');
+      if (across === 2) { if (n > 2 && n !== 4) s[0] = '2'; if (n > 4 && n % 2 === 0) s[n - 1] = '2'; return s; }
+      if (n < 5) return { 4: [[], ['2'], ['2 a-high', '2 a-high'], ['2', '1', '1'], s], 3: [[], ['2'], ['2', '1'], s, ['2', '1', '1', '2']] }[across][n];
+      const holes = (across - (n + 3) % across) % across; s[0] = '1 big';
+      for (let i = 0; i < holes; i++) s[n - 1 - i * (across === 3 ? 2 : 1)] = across === 4 && holes > 1 && i < 2 ? '2 a-high' : '2';
+      return s;
     }
+    function tray() { $filters.innerHTML = choices().map(t => `<button data-t="${t}" class="${t === filter ? 'on' : ''}" aria-pressed="${t === filter}">${t}</button>`).join(''); }
     function render() {
-      const favorites = SiteJump.favorites(), liked = GAMES.filter(g => favorites.includes(g.page));
-      if (filter === FAVORITES && !liked.length) filter = 'All';
-      $filters.innerHTML = tags.concat(liked.length ? FAVORITES : []).map(t => `<button data-t="${t}" class="${t === filter ? 'on' : ''}" aria-pressed="${t === filter}">${t}</button>`).join('');
-      const list = filter === FAVORITES ? liked : GAMES.filter(g => filter === 'All' || g.tags.includes(filter));
+      if (!choices().includes(filter)) filter = 'All';
+      tray();
+      const list = text ? S.match(text, GAMES.map(pageOf)).map(x => GAMES.find(g => g.page === x[0][2])) : inFilter(filter), alone = list.length === 1 && GAMES.length > 1, n = list.length + (alone ? 1 : 0);
+      const a = sizes(n, 4), b = sizes(n, 3), c = sizes(n, 2), size = i => `a${a[i]} b${b[i]} c${c[i]}`;
       $grid.innerHTML = list.map((g, i) => {
-        const p = SiteJump.pages.find(x => x[2] === g.page), got = mine(g);
-        // all together: the first one big and the last two wide, so every row is full
-        const tile = SiteJump.door(p, { cls: filter !== 'All' ? '' : i === 0 ? 'big' : i >= list.length - 2 ? 'wide' : '', now: i < 5, flag: last && last.id === key(g) ? 'Last played' : g.flag });
-        return got ? tile.replace(/<small>.*?<\/small>/, `<small class="best">${got}</small>`) : tile;
-      }).join('');
-      SiteJump.hearts($grid);
+        const got = Goals.best(g) || (n => n ? `Played ${n === 1 ? 'once' : n + ' times'}` : '')(Goals.plays(g));
+        const tile = S.door(pageOf(g), { cls: size(i), now: i < 5, flag: last && last.id === key(g) ? 'Last played' : S.news().has(g.page) ? 'New' : g.flag });
+        return got ? tile.replace(/<small>.*?<\/small>/, () => `<small class="best">${got}</small>`) : tile;
+      }).join('') + (alone ? `<button class="door all ${size(1)}" data-all><b>See all games →</b><small>There are ${GAMES.length}</small></button>` : '') || '<div class="none"><p>No game fits that. Try another word.</p><button class="btn" data-all>See all games</button></div>';
+      S.hearts($grid);
+      $('surprise').textContent = '🎲 Surprise me' + (filter === 'All' || text ? '' : ': ' + filter.replace('♥ ', ''));
+      $('count').textContent = text || filter !== 'All' ? `${list.length} game${list.length === 1 ? '' : 's'}` : '';
     }
-    $filters.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.t; render(); $filters.querySelector('.on').focus({ preventScroll: true }); });
-    addEventListener('favorites', () => { if (filter === FAVORITES || SiteJump.favorites().length < 2) render(); });
+    function choose(t) { filter = t; text = $('q').value = ''; render(); try { history.replaceState(null, '', t === 'All' ? location.pathname + location.search : '#' + link(t)); } catch (e) {} }
+    $filters.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; choose(b.dataset.t); const on = $filters.querySelector('.on'); on.focus({ preventScroll: true }); show(on); });
+    $grid.addEventListener('click', e => { if (e.target.closest('[data-all]')) { choose('All'); $filters.querySelector('.on').focus(); } });
+    const show = b => $filters.scrollTo({ left: b.offsetLeft - $filters.offsetLeft - 60, behavior: GS.calm() ? 'auto' : 'smooth' });   // (on a phone the row of kinds is wider than the screen)
+    // a link to one kind: games/#building
+    function fromLink(first) { const t = choices().find(t => link(t) === decodeURIComponent(location.hash.slice(1)).toLowerCase()); if (!t && !first) return; filter = t || 'All'; text = $('q').value = ''; render(); if (t && t !== 'All') { show($filters.querySelector('.on')); if (first) $filters.scrollIntoView({ block: 'start' }); } }
+    addEventListener('hashchange', () => fromLink());
+    $('find').hidden = GAMES.length <= 15;
+    $('q').addEventListener('input', () => { text = $('q').value.trim(); render(); });
+    $('q').addEventListener('keydown', e => { if (e.key === 'Escape') { text = $('q').value = ''; render(); } else if (e.key === 'Enter' && text) { const a = $grid.querySelector('a[href]'); if (a) location.href = a.href; } });
+    addEventListener('favorites', () => { if (filter === FAVORITES) render(); else tray(); });
     addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // (back from a game: show the new best score)
-    render();
-    Goals.render(document.getElementById('today'));
-    SiteJump.whenShown(() => Goals.check());
-    document.getElementById('surprise').addEventListener('click', () => {
-      const pool = GAMES.filter(g => !last || key(g) !== last.id);   // something different from last time
-      location.href = SiteJump.root + pool[Math.floor(Math.random() * pool.length)].page;
+    $('surprise').addEventListener('click', () => {   // one of the kind you picked: something different from last time, and more often something you haven't tried
+      const all = inFilter(filter), others = all.filter(g => !last || key(g) !== last.id), been = S.visited(), untried = others.filter(g => !been.includes(g.page)), pool = untried.length && Math.random() < .7 ? untried : others.length ? others : all;
+      location.href = S.root + pool[Math.floor(Math.random() * pool.length)].page;
     });
+    Goals.render($('today'));
+    fromLink(true);
+    S.whenShown(() => Goals.check());
   </script>
 </body>
 </html>

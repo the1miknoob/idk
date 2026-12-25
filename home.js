@@ -99,10 +99,9 @@
       const n = Math.ceil(chess.moves.length / 2), vs = chess.mode === 'ai' ? `vs computer (${chess.level})` : 'vs a friend';
       cards.push({ href: 'games/chess/', v: 'Your chess game', s: `Move ${n} ${vs}${chess.status ? ` · ${chess.status}` : ''}` });
     }
-    const GAME = { blockpop: 'games/block-pop/', mergedrop: 'games/merge-drop/', wordhunt: 'games/word-hunt/', nightswarm: 'games/night-swarm/', skyhop: 'games/sky-hop/', snake: 'games/snake/', 2048: 'games/2048/', reactionlab: 'games/reaction-lab/', armor: 'armor-sim/', chessvstanks: 'games/modified-chess/', typing: 'typing-test/' };
-    const last = read('games-last', null), plays = read('games-played', {}) || {};
-    if (last && GAME[last.id] && byId[GAME[last.id]]) {
-      const a = look(byId[GAME[last.id]]), n = plays[last.id] || 1;
+    const last = read('games-last', null), plays = read('games-played', {}) || {}, was = last && (S.games.find(g => (g.playKey || g.id) === last.id) || (last.id === 'typing' && { page: 'typing-test/' }));   // (the game you played last)
+    if (was && was.page !== 'games/chess/' && byId[was.page]) {
+      const a = look(byId[was.page]), n = plays[last.id] || 1;
       cards.unshift({ href: a.id, v: a.name, s: `Played ${n} time${n === 1 ? '' : 's'} · play again` });
     }
     return cards;
@@ -149,6 +148,45 @@
     $('#favs').innerHTML = mine.length ? mine.map(a => `<a class="fav" href="${esc(a.id)}"><img src="${S.icon(a.id)}" alt="">${esc(a.name)}</a>`).join('') : '<p class="none" style="grid-column:1/-1;margin:0 8px">Tap the ♥ on a game or app, and it stays right here.</p>';
   }
   yours(); addEventListener('favorites', () => { welcome(); yours(); }); addEventListener('pageshow', e => { if (e.persisted) yours(); });
+
+  // ---------- the shelves: rows of games, one for every kind (SHELVES in site.js) ----------
+  function shelves() {
+    const box = $('#shelves'); if (!box) return;
+    // a page is on the home page at most twice: once on the wall and once on a shelf, or on two shelves
+    const count = new Map(), add = (a, n) => count.set(a, (count.get(a) || 0) + n), wall = new Set([...document.querySelectorAll('#main .wall a[href]')].map(a => a.getAttribute('href')));
+    wall.forEach(a => add(a, 1));
+    const main = a => (S.games.find(g => g.page === a) || { tags: [] }).tags[0];
+    let rows = S.shelves.filter(s => !s.apps).map(s => ({ s, all: S.onShelf(s), list: [] }));
+    const fill = own => rows.forEach(r => r.all.forEach(a => { if (!r.list.includes(a) && (count.get(a) || 0) < 2 && (!own || r.s.fresh || (r.s.pages || []).includes(a) || (r.s.tags || []).includes(main(a)))) { r.list.push(a); add(a, 1); } }));
+    fill(true); fill(false);   // (every game goes on the shelf of its main kind first)
+    const short = rows.filter(r => r.list.length < 3 || r.list.every(a => wall.has(a))); short.forEach(r => r.list.forEach(a => add(a, -1))); rows = rows.filter(r => !short.includes(r)); fill(false);   // (too short, or nothing you haven't seen above? then it stays away)
+    box.innerHTML = rows.map(({ s, all, list }, i) => {
+      const link = s.fresh ? 'games/#new' : S.kindLink(s.tags[0]), show = all.filter(a => list.includes(a)).slice(0, 14), n = show.length < 5 ? 5 : 6, tag = !s.fresh && s.tags[0];   // (n: how many fit next to each other on a computer)
+      return `<div class="shelf" role="group" aria-labelledby="shelf-${i}"><div class="shelf-head"><h3 id="shelf-${i}">${s.name}</h3><p>${s.text || ''}</p><div class="go" aria-hidden="true"><button class="icon-btn" tabindex="-1" data-go="-1" title="Back">←</button><button class="icon-btn" tabindex="-1" data-go="1" title="More">→</button></div></div>
+        <ul class="shelf-row" style="--n:${n}">${show.map(a => `<li>${S.door(S.pages.find(p => p[2] === a), { short: true, heart: false })}</li>`).join('')}<li${show.length === 3 ? ' class="two"' : ''}><a class="door all" href="${link}"><span aria-hidden="true">→</span>${s.fresh ? 'All new games' : tag === '2 players' ? 'All games for two' : `All ${tag.toLowerCase()} games`}<small>${s.fresh ? 'On the Games page' : `There are ${S.games.filter(g => g.tags.includes(tag)).length}`}</small></a></li></ul></div>`;
+    }).join('');
+    box.hidden = !rows.length;
+    box.querySelectorAll('.shelf').forEach(shelf => {
+      // With the keyboard a shelf is one stop: Tab goes in and out, the arrow keys go along it. With a mouse there are two arrow buttons
+      const row = $('.shelf-row', shelf), links = [...row.querySelectorAll('a[href]')], go = [...shelf.querySelectorAll('[data-go]')];
+      links.forEach((a, i) => { a.tabIndex = i ? -1 : 0; });
+      row.addEventListener('focusin', e => links.forEach(a => { a.tabIndex = a === e.target ? 0 : -1; }));
+      row.addEventListener('keydown', e => {
+        const i = links.indexOf(document.activeElement), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: links.length - 1 }[e.key]; if (i < 0 || to === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+        e.preventDefault(); const a = links[Math.max(0, Math.min(links.length - 1, to))]; a.focus({ preventScroll: true }); a.closest('li').scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: calmNow() ? 'auto' : 'smooth' });
+      });
+      shelf.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) row.scrollBy({ left: b.dataset.go * row.clientWidth * .8, behavior: calmNow() ? 'auto' : 'smooth' }); });
+      const ends = () => { const far = row.scrollWidth - row.clientWidth; go[0].disabled = row.scrollLeft < 8; go[1].disabled = row.scrollLeft > far - 8; go[0].parentElement.hidden = far < 8; };
+      row.addEventListener('scroll', ends, { passive: true }); new ResizeObserver(ends).observe(row);
+    });
+  }
+  function moreApps() {   // every app that has no door on this page yet
+    const box = $('#more-apps'); if (!box) return;
+    const here = new Set([...document.querySelectorAll('#main .wall a[href]')].map(a => a.getAttribute('href'))), fresh = S.news(), list = APPS.filter(a => a.kind === 'app' && !here.has(a.id) && !['games/', 'games/trophies/'].includes(a.id));
+    list.sort((a, b) => fresh.has(b.id) - fresh.has(a.id));
+    box.hidden = !list.length; box.innerHTML = list.map(a => `<li><a class="mini${S.offline.works(a.id) ? '' : ' away'}" href="${esc(a.id)}"><img src="${S.icon(a.id)}" width="42" height="42" alt=""><span><b>${esc(a.name)}</b>${fresh.has(a.id) ? '<i>New</i>' : ''}<small>${esc(a.blurb)}</small></span></a></li>`).join('');
+  }
+  shelves(); moreApps(); S.signs(); addEventListener('pageshow', e => { if (e.persisted) moreApps(); });
 
   const signBox = $('#sign');
   if (signBox && window.Sign) {   // ✏️ EDIT: the name in blocks (and how it's split in two while you play on a phone)

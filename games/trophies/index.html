@@ -45,12 +45,12 @@
     td { font-variant-numeric: tabular-nums; font-weight: 600; }
     td.n { font-weight: 400; color: var(--muted); }
     tbody th a { display: inline-flex; align-items: center; gap: 12px; min-height: 36px; color: var(--text); font-weight: 500; text-decoration: none; } tbody th img { flex: none; } tbody th a:hover { color: var(--link); }
+    #open { margin-top: 12px; font-weight: 600; } #open:empty { display: none; }
     main:has(#scores:empty) > .total ~ * { visibility: hidden; }   /* (still loading: nothing jumps) */
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
-  <script src="../../site.js" defer></script>
 </head>
 <body>
   <main class="wrap wide">
@@ -66,26 +66,17 @@
     <section id="left" hidden><h2>Still to win</h2><ul class="shelf"></ul></section>
     <h2>Your best scores</h2>
     <table><thead><tr><th scope="col">Game</th><th scope="col">Best</th><th scope="col">Played</th></tr></thead><tbody id="scores"></tbody></table>
+    <p id="open"></p>
     <p class="help">All of this is kept in this browser. To take it to another device, make a backup on <a href="../../your-data/">Your data</a>.</p>
   </main>
 
+  <script src="../../site.js"></script>
   <script src="../shared.js"></script>
   <script src="../goals.js"></script>
   <script>
-    const $ = id => document.getElementById(id), num = k => GS.store.get('game-best-' + k, 0), time = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-    // ✏️ EDIT: [page, name, best score to show, name in games-played]
-    const snake = Math.max(0, ...['chill', 'normal', 'fast'].flatMap(a => ['walls', 'wrap'].map(b => num(`snake-${a}-${b}`))));
-    const wins = Object.values(GS.store.get('chess-stats', {})).reduce((s, x) => s + (x && +x.w || 0), 0);
-    const n = (v, unit = '') => v ? v.toLocaleString('en') + unit : '';
-    const SCORES = [
-      ['../block-pop/', 'Block Pop', n(num('blockpop')), 'blockpop'], ['../merge-drop/', 'Merge Drop', n(num('mergedrop')), 'mergedrop'], ['../2048/', '2048', n(num('2048')), '2048'],
-      ['../snake/', 'Snake', n(snake), 'snake'], ['../sky-hop/', 'Sky Hop', n(num('skyhop')), 'skyhop'], ['../night-swarm/', 'Night Swarm', num('nightswarm') ? time(num('nightswarm')) : '', 'nightswarm'],
-      ['../word-hunt/', 'Word Hunt', n(num('wordhunt'), '-day streak'), 'wordhunt'], ['../reaction-lab/', 'Reaction Lab', n(num('reaction'), ' ms'), 'reactionlab'],
-      ['../chess/', 'Chess', wins ? `${wins} win${wins === 1 ? '' : 's'}` : '', 'chess'], ['../modified-chess/', 'Modified Chess', num('chessvstanks') ? `${num('chessvstanks')} win${num('chessvstanks') === 1 ? '' : 's'}` : '', 'chessvstanks'],
-      ['../../typing-test/', 'Typing Test', n(num('typing'), ' wpm'), 'typing'], ['../../armor-sim/', 'Tank Armor Sim', n(num('armor'), ' targets'), 'armor'],
-    ];
+    const $ = id => document.getElementById(id), S = SiteJump;
     const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
-    const card = t => t.since ? `<li class="got"><div><span class="cup" aria-hidden="true">${t.emoji}</span><div><h3>${t.name}</h3><p>${t.how}</p><p class="when">✓ ${day(t.since)}</p></div></div></li>`
+    const card = t => t.since ? `<li class="got"><div><span class="cup" aria-hidden="true">${t.emoji}</span><div><h3>${t.name}</h3><p>${t.how}</p><p class="when">✓ ${/\d/.test(t.since) ? day(t.since) : 'Won'}</p></div></div></li>`
       : `<li><a href="${t.page.startsWith('games/trophies/') ? '#today' : Goals.root + t.page}"><span class="cup" aria-hidden="true">${t.emoji}</span><div><h3>${t.name}</h3><p>${t.how}</p>${t.need > 1 && t.have ? `<p class="so"><i style="--w:${t.have / t.need * 100}%"></i>${t.have.toLocaleString('en')} of ${t.need.toLocaleString('en')}</p>` : ''}</div></a></li>`;
     function draw() {
       const all = Goals.trophies(), won = all.filter(t => t.since).sort((a, b) => b.since.localeCompare(a.since)), left = all.filter(t => !t.since).sort((a, b) => b.have / b.need - a.have / a.need);   // (the newest first, and the ones you've nearly got)
@@ -93,8 +84,10 @@
       $('wall').innerHTML = [...won, ...left].map(t => `<i class="${t.since ? 'on' : ''}">${t.since ? t.emoji : ''}</i>`).join('');
       for (const [id, list] of [['won', won], ['left', left]]) { $(id).hidden = !list.length; $(id).querySelector('ul').innerHTML = list.map(card).join(''); }
     }
-    const plays = GS.store.get('games-played', {});
-    $('scores').innerHTML = SCORES.map(([href, name, best, id]) => `<tr><th scope="row"><a href="${href}"><img src="../../icons/${href.split('/').at(-2)}.svg" width="32" height="32" alt="">${name}</a></th><td>${best || '–'}</td><td class="n">${Number.isFinite(plays[id]) ? plays[id] + '×' : 'Not yet'}</td></tr>`).join('');
+    // Your best scores: every game in GAMES (site.js) you've played, and the Typing Test
+    const LINES = [...S.games, { id: 'typing', page: 'typing-test/', fmt: v => v + ' words a minute' }], pageOf = g => S.pages.find(p => p[2] === g.page), mine = LINES.filter(g => pageOf(g) && (Goals.plays(g) || Goals.score(g))), open = LINES.length - mine.length;
+    $('scores').innerHTML = mine.map(g => `<tr><th scope="row"><a href="../../${g.page}"><img src="${S.icon(g.page)}" width="32" height="32" alt="">${pageOf(g)[1]}</a></th><td>${Goals.score(g) || '–'}</td><td class="n">${Goals.plays(g) ? Goals.plays(g) + '×' : 'Not yet'}</td></tr>`).join('') || '<tr><td colspan="3" class="n">Nothing yet. Your scores show up here after your first game.</td></tr>';
+    $('open').innerHTML = open ? `<a href="../">${mine.length ? `${open} more to try` : 'Pick a game'} →</a>` : '';
     Goals.check(true); draw(); Goals.render($('today'));
     document.addEventListener('goalschange', draw);
   </script>
