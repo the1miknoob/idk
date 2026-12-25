@@ -18,9 +18,13 @@
     roll: 2, steam: 2,   // the train: how far it rolls by itself after each of its army's turns, and how much farther it can go at full steam
     rock: 1,             // zero gravity: how much armor an asteroid takes when it hits a unit
     grow: 16,            // the black hole: after this many turns it starts pulling from 2 squares away
-    burn: 2,             // the laser maze: how much armor the beam takes from a robot
+    burn: 2,             // the laser maze: how much armor the beam takes from a robot (and from its own cannon)
+    through: 2,          // …how many chess pieces in a row the beam burns through
+    scratch: 1,          // …and how much a chess piece takes from the laser cannon, however strong it is
+    seal: 2,             // the fortress: how many parts have to be broken before the reactor lies open
     climb: 3,            // the mechs: the armor of an empty mech when an enemy pilot climbs in
     need: 2,             // the ambush: how many trucks have to get through
+    help: 9,             // …and after how many of their turns one more raider shows up (0: never)
   };
   // what losing a piece or unit is worth to the computer
   const WORTH = { p: 100, n: 310, b: 330, r: 500, q: 900, k: 20000, w: 420 }, worth = u => u.s === 'c' ? WORTH[u.t] : 160 + 170 * u.hp + (u.cargo || 0) * 300;
@@ -354,7 +358,7 @@
   const MIRRORS = [[5, 1, 1], [5, 3, 1], [5, 6, 0], [3, 1, 0], [3, 3, 1], [3, 6, 1], [7, 6, 0], [7, 1, 1]];
   add({
     emitter: { name: 'Laser cannon', what: 'The heart of the maze', hp: 8, emits: true,
-      about: `Fires after every move, yours and theirs. The beam bounces off the mirrors and burns the first thing in its way: a chess piece, or ${C.burn} armor of a robot. It can even hit itself! Destroy it and you win.` },
+      about: `Fires after every move, yours and theirs. The beam bounces off the mirrors and burns right through ${C.through} chess pieces, or takes ${C.burn} armor from a robot. Your pieces only scratch it for ${C.scratch}, but its own beam takes ${C.burn}: turn the mirrors against it! Destroy it and you win.` },
     mbot1: { name: 'Mirror bot 1', what: 'Turns the mirrors', fly: true, hp: 2, move: 2, turns: 3, mark: '1',
       about: 'No gun, but it can turn any mirror up to 3 squares away. Without the mirror bots nobody can aim the laser at you.' },
     zapper1: { name: 'Guard bot 1', what: 'Robot guard', hp: 3, move: 1, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '1', fx: 'laser', verb: 'zapped',
@@ -363,26 +367,27 @@
       about: 'Its prism shoots diagonally, 4 squares, through 2 pieces in a row. Recharges for 1 turn.' },
   });
   add({ mbot2: { ...TANKS.mbot1, name: 'Mirror bot 2', mark: '2' }, mbot3: { ...TANKS.mbot1, name: 'Mirror bot 3', mark: '3' }, zapper2: { ...TANKS.zapper1, name: 'Guard bot 2', mark: '2' }, zapper3: { ...TANKS.zapper1, name: 'Guard bot 3', mark: '3' } });
-  // the way of the beam with these mirrors: { from, path: squares, hit: the square it burns (or -1), out: true when it leaves the board }
+  // the way of the beam with these mirrors: { from, path: squares, hits: the squares it burns, out: which way it leaves the board }
   function beam(cells, m) {
     const from = cells.findIndex(u => u && u.k === 'emitter'); if (from < 0) return null;
-    let [x, y] = xy(from), dx = -1, dy = 0; const path = [];
+    let [x, y] = xy(from), dx = -1, dy = 0; const path = [], hits = [];
     for (let n = 0; n < 99; n++) {
       x += dx; y += dy;
-      if (!inside(x, y)) return { from, path, hit: -1, out: [dx, dy] };
+      if (!inside(x, y)) return { from, path, hits, out: [dx, dy] };
       const i = at(x, y); path.push(i);
       if (m[i] !== undefined) [dx, dy] = m[i] ? [-dy, -dx] : [dy, dx];
-      else if (cells[i]) return { from, path, hit: i };
+      else if (cells[i]) { if (!hits.includes(i)) hits.push(i); if (cells[i].s === 't' || hits.length >= C.through) return { from, path, hits }; }
     }
-    return { from, path, hit: -1 };
+    return { from, path, hits };
   }
   const flipped = (m, i) => ({ ...m, [i]: 1 - m[i] });
   const laser = {
     start(st, custom) { const m = {}; if (!custom) for (const [x, y, o] of MIRRORS) m[at(x, y)] = o; st.x = { m }; for (const i in m) st.terrain[i] = 'rock'; },
     moves(st, from, u, list) {
       const c = st.cells, m = st.x.m, [x, y] = xy(from);
+      for (const a of list) if (a.kind === 'attack' && c[a.to].k === 'emitter') a.dmg = C.scratch;   // (its armor is too thick for a chess piece)
       if (u.s === 't') {
-        if (TANKS[u.k].turns) for (const k in m) if (dist(from, +k) <= TANKS[u.k].turns) { const b = beam(c, flipped(m, k)), hit = b && b.hit >= 0 && c[b.hit].s === 'c'; list.push({ side: 't', kind: 'flip', from, to: +k, hits: hit ? [b.hit] : undefined }); }
+        if (TANKS[u.k].turns) for (const k in m) if (dist(from, +k) <= TANKS[u.k].turns) { const b = beam(c, flipped(m, k)), hits = b ? b.hits.filter(i => c[i].s === 'c') : []; list.push({ side: 't', kind: 'flip', from, to: +k, burns: hits.length ? hits : undefined }); }
         return list;
       }
       // move a piece into a mirror and it turns (the piece stays where it was)
@@ -394,6 +399,13 @@
       return list;
     },
     act(X) {
+      const { a, cells, ev, mover } = X;
+      if (a.kind === 'attack' && cells[a.to].k === 'emitter') {
+        const was = cells[a.to], hp = was.hp - C.scratch;
+        if (hp > 0) { cells[a.from] = mover; cells[a.to] = { ...was, hp }; ev.damaged.push({ sq: a.to, unit: cells[a.to], dmg: C.scratch }); }
+        else { ev.destroyed.push({ sq: a.to, unit: was }); cells[a.from] = null; mover.moved = true; cells[a.to] = mover; }
+        return true;
+      }
       if (X.a.kind !== 'flip') return false;
       X.cells[X.a.from] = X.mover; X.x = { ...X.x, m: flipped(X.x.m, X.a.to) };
       if (X.a.side === 't') tick(X.cells);
@@ -402,12 +414,12 @@
     after(X, next) {
       const b = beam(X.cells, next.x.m); if (!b) return;
       picture(X, next); X.ev.beam = b;
-      if (b.hit >= 0) { smash(X, b.hit, C.burn, 'laser'); next.quiet = 0; }
+      for (const i of b.hits) { smash(X, i, C.burn, 'laser'); next.quiet = 0; }
     },
     strikes(st, i, u, list) {
       if (!TANKS[u.k].turns) return list;
       const b = beam(st.cells, st.x.m); if (!b) return list;
-      for (const k of b.path) if (st.x.m[k] !== undefined && dist(i, k) <= TANKS[u.k].turns) { const n = beam(st.cells, flipped(st.x.m, k)); if (n.hit >= 0 && st.cells[n.hit].s === 'c') list.push({ kind: 'flip', hits: [n.hit] }); }
+      for (const k of b.path) if (st.x.m[k] !== undefined && dist(i, k) <= TANKS[u.k].turns) { const hits = beam(st.cells, flipped(st.x.m, k)).hits.filter(h => st.cells[h].s === 'c'); if (hits.length) list.push({ kind: 'flip', hits }); }
       return list;
     },
     danger(st, out) {
@@ -416,7 +428,8 @@
       each(st.cells, 't', (i, u) => { if (TANKS[u.k].turns) for (const k of b.path) if (m[k] !== undefined && dist(i, k) <= TANKS[u.k].turns) show(beam(st.cells, flipped(m, k))); });
     },
     score(st) { const b = beam(st.cells, st.x.m); let s = 0; if (b) { let near = 0; each(st.cells, 't', i => { if (dist(i, b.from) === 1) near++; }); s = -60 * Math.min(3, near); }   // (keep a few guards at home)
-      return s + (b && b.hit >= 0 && st.cells[b.hit].s === 't' ? (st.turn === 'c' ? 340 : 150) : 0); },
+      return s + (b && b.hits.some(i => st.cells[i].s === 't') ? (st.turn === 'c' ? 340 : 150) : 0); },
+    order: (st, a) => a.burns ? a.burns.reduce((n, i) => n + WORTH[st.cells[i].t], 0) : undefined,
     over(st) { return R.unitsOf(st.cells, 't').some(([, u]) => u.k === 'emitter') ? null : { winner: 'c', why: 'The laser cannon is destroyed: the whole maze goes dark!' }; },
   };
   ARMIES.laser = { rows: ['mbot1', 'zapper1', 'zapper3', 'emitter', 'prism', 'mbot2', 'zapper2', 'mbot3'], name: 'the laser base', one: 'robot', army: 'The laser base', allGone: 'The laser base is taken', dark: true,
@@ -427,14 +440,14 @@
   const MECH_GUN = { mstomp: { dirs: 'all', range: 2, dmg: 2, reload: 2 }, mlong: { dirs: 'orth', range: 5, dmg: 2, reload: 2 }, mhop: { dirs: 'diag', range: 4, dmg: 2, reload: 2 }, mtitan: { dirs: 'all', range: 3, dmg: 3, reload: 2 } };
   const EMPTY = { emstomp: 'mstomp', emlong: 'mlong', emhop: 'mhop', emtitan: 'mtitan' };   // (empty mechs stand on the ground: their name there → which mech)
   add({
-    mstomp: { name: 'Stomper', what: 'Heavy walker', mech: true, hp: 3, move: 1, crush: true, gun: { dirs: 'all', range: 2 }, reload: 1, fx: 'shell', verb: 'blasted',
+    mstomp: { name: 'Stomper', what: 'Heavy walker', mech: true, hp: 4, move: 1, crush: true, gun: { dirs: 'all', range: 2 }, reload: 1, fx: 'shell', verb: 'blasted',
       about: 'Steps on pawns and shoots 2 squares in any straight line. Reloads for 1 turn. Knock it out with a move and your piece climbs in!' },
     mlong: { name: 'Longshot', what: 'Sniper mech', mech: true, hp: 2, move: 1, gun: { dirs: 'orth', range: 5 }, reload: 2, fx: 'laser', verb: 'zapped',
       about: 'Its long rifle shoots 5 squares along rows and columns. Reloads for 2 turns. Knock it out with a move and your piece climbs in!' },
     mhop: { name: 'Hopper', what: 'Jump mech', mech: true, fly: true, hp: 2, move: 2, gun: { dirs: 'diag', range: 3 }, reload: 1, fx: 'hrockets', verb: 'rocketed',
       about: 'Jumps 2 squares over everything and fires rockets diagonally, 3 squares. Reloads for 1 turn. Knock it out with a move and your piece climbs in!' },
-    mtitan: { name: 'Titan', what: 'The biggest mech', mech: true, hp: 6, move: 1, crush: true, gun: { dirs: 'all', range: 3, pierce: 2 }, reload: 1, fx: 'shell', verb: 'blasted',
-      about: 'The biggest one: 6 armor, and its cannons shoot 3 squares in any straight line, through 2 pieces in a row. Reloads for 1 turn. Imagine stealing this one!' },
+    mtitan: { name: 'Titan', what: 'The biggest mech', mech: true, hp: 7, move: 1, crush: true, gun: { dirs: 'all', range: 3, pierce: 2 }, reload: 1, fx: 'shell', verb: 'blasted',
+      about: 'The biggest one: 7 armor, and its cannons shoot 3 squares in any straight line, through 2 pieces in a row. Reloads for 1 turn. Imagine stealing this one!' },
     pilot1: { name: 'Pilot 1', what: 'Mech pilot', foot: true, pilot: true, hp: 1, move: 2, gun: { dirs: 'all', range: 1 }, reload: 1, mark: '1', fx: 'snipe', verb: 'shot',
       about: 'Only has a pistol (1 square), but climbs into any empty mech it reaches, and then it\'s a real enemy mech. Get to the empty mechs first!' },
   });
@@ -489,13 +502,16 @@
     fgate: { name: 'Flame gate', what: 'Part of the fortress', part: true, hp: 3, gun: { dirs: 'arc', range: 2 }, reload: 1, fx: 'flame', verb: 'burned', about: 'The mouth of the fortress: breathes fire 2 squares ahead and diagonally ahead. Refuels for 1 turn.' },
     fcan1: { name: 'Side cannon 1', what: 'Part of the fortress', part: true, hp: 2, gun: { dirs: 'all', range: 4 }, reload: 2, mark: '1', fx: 'shell', verb: 'shelled', about: 'Shoots 4 squares in any straight line, but not through its own fortress. Reloads for 2 turns.' },
     frock: { name: 'Rocket deck', what: 'Part of the fortress', part: true, hp: 2, gun: { dirs: 'all', min: 2, range: 4, indirect: true }, reload: 2, fx: 'missile', verb: 'rocketed', about: 'Rockets fly over everything, 2 to 4 squares away in a straight line. Reloads for 2 turns.' },
-    fcore: { name: 'Reactor', what: 'The heart of the fortress', part: true, core: true, hp: 6, reload: 1, about: 'Destroy it and the whole fortress falls apart! Armor covers it on all sides, so break a part next to it and climb aboard, or jump right onto it with a knight. Tap it to make the fortress walk: one step, then it rests for 1 turn.' },
+    fcore: { name: 'Reactor', what: 'The heart of the fortress', part: true, core: true, hp: 6, reload: 1, about: `Destroy it and the whole fortress falls apart! It's sealed until ${C.seal} other parts are broken. Then climb aboard, or jump right onto it with a knight. Tap it to make the fortress walk: one step, then it rests for 1 turn.` },
   });
   add({ fleg2: { ...TANKS.fleg1, name: 'Leg 2', mark: '2' }, fleg3: { ...TANKS.fleg1, name: 'Leg 3', mark: '3' }, fleg4: { ...TANKS.fleg1, name: 'Leg 4', mark: '4' }, fcan2: { ...TANKS.fcan1, name: 'Side cannon 2', mark: '2' } });
   const fortress = {
     start(st) { const i = st.cells.findIndex(u => u && u.k === 'fcore'); st.x = { at: i < 0 ? 0 : i - 1 - N }; },
+    parts: st => R.foot(st.x.at, 3).filter(i => st.cells[i] && st.cells[i].s === 't').length,
+    sealed: st => 9 - fortress.parts(st) < C.seal,   // the reactor can't be hit yet
     legs: st => R.foot(st.x.at, 3).filter(i => st.cells[i] && st.cells[i].s === 't' && TANKS[st.cells[i].k].leg).length,
     moves(st, from, u, list) {
+      if (u.s === 'c') return fortress.sealed(st) ? list.filter(a => a.kind !== 'attack' || st.cells[a.to].k !== 'fcore') : list;
       if (u.k !== 'fcore' || u.cd || fortress.legs(st) < 3) return list;
       const c = st.cells, old = R.foot(st.x.at, 3), [x, y] = xy(st.x.at);
       for (const [dx, dy] of D4) {
@@ -516,7 +532,7 @@
     },
     danger(st, out) { const core = st.cells.findIndex(u => u && u.k === 'fcore'); if (core >= 0) for (const a of fortress.moves(st, core, { ...st.cells[core], cd: 0 }, [])) for (const i of a.marks) out.add(i); },
     strikes(st, i, u, list) { return u.k === 'fcore' ? fortress.moves(st, i, u, []).filter(a => a.hits) : list; },
-    score(st) { let s = 0; const f = R.foot(st.x.at, 3); for (const i of f) if (st.cells[i] && st.cells[i].s === 'c') s += 60; return s + (4 - fortress.legs(st)) * 40; },
+    score(st) { let s = 0; const f = R.foot(st.x.at, 3); for (const i of f) if (st.cells[i] && st.cells[i].s === 'c') s += 60; const core = st.cells.find(u => u && u.k === 'fcore'); return s + (4 - fortress.legs(st)) * 40 + (core ? (TANKS.fcore.hp - core.hp) * 90 : 0) + (fortress.sealed(st) ? 0 : 120); },
     over(st) { return R.unitsOf(st.cells, 't').some(([, u]) => u.k === 'fcore') ? null : { winner: 'c', why: 'The reactor is destroyed: the walking fortress falls apart!' }; },
   };
   ARMIES.fortress = { rows: ['fleg1', 'fcan1', 'fgate', 'fcore', 'frock', 'fcan2', 'fleg2', 'fleg3', 'fleg4'], name: 'the fortress', one: 'part', army: 'The walking fortress', allGone: 'The walking fortress is a heap of scrap',
@@ -540,7 +556,7 @@
       for (const h of a.hits) { const u = cells[h]; if (u.t === 'w' && !u.hurt) { cells[h] = { ...u, hurt: 1 }; (ev.saved = ev.saved || []).push({ sq: h, unit: u }); } else { cells[h] = null; ev.destroyed.push({ sq: h, unit: u }); } }
       cells[a.from] = mover; tick(cells, mover.id, TANKS[mover.k].reload); return true;
     },
-    start(st, custom) { if (!custom) for (const y of TRUCKS) st.cells[at(1, y)] = { s: 'c', t: 'w', id: st.cells[at(1, y)].id }; const all = trucks(st); st.x = { all, saved: 0, need: Math.min(C.need, all) }; },
+    start(st, custom) { if (!custom) for (const y of TRUCKS) st.cells[at(1, y)] = { s: 'c', t: 'w', id: st.cells[at(1, y)].id }; const all = trucks(st); st.x = { all, saved: 0, need: Math.min(C.need, all), round: 0 }; },
     escorted: (cells, i) => { const [x, y] = xy(i); return D8.some(([dx, dy]) => { const u = inside(x + dx, y + dy) && cells[at(x + dx, y + dy)]; return u && u.s === 'c' && u.t !== 'w'; }); },
     after(X, next) {
       if (X.ev.saved) next.quiet = 0;
@@ -551,19 +567,24 @@
         cells[i] = null; go.push(to); if (x + 1 === N - 1) home.push({ sq: to, unit: u }); else cells[to] = u;
       }
       if (go.length) { ev.drove = go; next.quiet = 0; } if (home.length) { ev.home = home; next.x = { ...next.x, saved: next.x.saved + home.length }; }
+      next.x = { ...next.x, round: next.x.round + 1 };
+      if (next.x.round === C.help) {   // one more raider shows up at the top of the board
+        const y = [3, 2, 5, 0, 7, 1, 4, 6].find(y => !cells[at(N - 1, y)]);
+        if (y !== undefined) { cells[at(N - 1, y)] = { s: 't', k: 'lurker', hp: TANKS.lurker.hp, cd: 1, id: Math.max(...cells.map(u => u ? u.id : 0)) + 1 }; ev.arrived = at(N - 1, y); }
+      }
     },
-    score(st) { let s = st.x.saved * 1400; each(st.cells, 'c', (i, u) => { if (u.t === 'w') s += (u.hurt ? -200 : 0) + 70 * (i % N) - (st.cells[i + 1] && st.cells[i + 1].s === 't' ? 60 : 0); }); return s; },
+    score(st) { let s = st.x.saved * 1400; each(st.cells, 'c', (i, u) => { if (u.t === 'w') s += (u.hurt ? -200 : 0) + (ambush.escorted(st.cells, i) ? 45 : 0) + 70 * (i % N) - (st.cells[i + 1] && st.cells[i + 1].s === 't' ? 60 : 0); }); return s; },
     over(st) {
       const lost = st.x.all - st.x.saved - trucks(st);
       if (st.x.saved >= st.x.need) return { winner: 'c', why: `${st.x.saved > 1 ? st.x.saved + ' trucks' : 'The truck'} made it through the ambush!` };
       return lost > st.x.all - st.x.need ? { winner: 't', why: `${lost > 1 ? lost + ' trucks are' : 'The truck is'} lost` } : null;
     },
   };
-  ARMIES.ambush = { rows: ['bike1', 'block1', 'buggy', 'lurker', 'block2', 'bike2'], name: 'the raiders', one: 'raider', army: 'The road raiders', allGone: 'Every raider is chased away', trucks: TRUCKS,
-    place: [['block1', 6, 1], ['block2', 6, 4], ['buggy', 7, 6], ['bike1', 5, 0], ['bike2', 5, 7], ['lurker', 6, 2], ['lurker', 6, 5]], hooks: ambush };
+  ARMIES.ambush = { rows: ['bike1', 'block1', 'lurker', 'block2', 'buggy'], name: 'the raiders', one: 'raider', army: 'The road raiders', allGone: 'Every raider is chased away', trucks: TRUCKS,
+    place: [['block1', 6, 1], ['block2', 6, 4], ['buggy', 7, 6], ['bike1', 7, 0]], hooks: ambush };
 
   // a unit that can't move and has nothing to shoot at waits a turn
   for (const A of Object.values(ARMIES)) if (A.hooks) { const own = A.hooks.act; A.hooks.act = X => { if (X.a.kind !== 'wait') return !!own && own(X); X.cells[X.a.from] = X.mover; tick(X.cells); return true; }; }
-  R.NEW = { escorted: ambush.escorted, beam, flipped, glide, drag, inward, railsAhead, trainLine, trucks, legs: fortress.legs, C, list: ['train', 'zerog', 'blackhole', 'time', 'laser', 'mechs', 'fortress', 'ambush'] };
+  R.NEW = { rollOne, fortress, MECH_GUN, EMPTY, HOLE, RINGS, escorted: ambush.escorted, beam, flipped, glide, drag, inward, railsAhead, trainLine, trucks, legs: fortress.legs, C, list: ['train', 'zerog', 'blackhole', 'time', 'laser', 'mechs', 'fortress', 'ambush'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(typeof window !== 'undefined' ? window : globalThis);

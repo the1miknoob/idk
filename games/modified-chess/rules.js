@@ -986,6 +986,7 @@
         }
       }
       // the chess army can save one piece (or hit back), but not everything that's in danger
+      if (H.push) s -= (threats[0] || 0) * H.push;   // (newer battles: a threat always counts for something, so the computer goes for it)
       if (kingShot) s -= 700;
       s -= (kingShot ? (threats[0] || 0) : (threats[1] || 0)) * 0.45;
       s += gain * 0.5;
