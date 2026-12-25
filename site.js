@@ -64,7 +64,13 @@
 
   const here = () => { const p = location.href.split(/[?#]/)[0].replace(/index\.html$/, ''); return PAGES.find(x => ROOT + x[2] === p); };
 
-  // Pages can be loaded ahead of time (see "Instant pages" below). Things that should only happen once you're really there wait for that
+  // Pages can load ahead of time (see "Instant pages" below). One that has waited a while can be a bit old when you open it, because you
+  // finished a game in the meantime: then it loads once more. (This has to come before anything else that waits for the page to be opened.)
+  if (document.prerendering) {
+    const saved = () => { try { return Object.keys(localStorage).sort().map(k => /^(app-wallpaper|site-visited|site-recent)$/.test(k) ? '' : k + '=' + localStorage.getItem(k)).join('\n'); } catch (e) { return ''; } }, was = saved();
+    document.addEventListener('prerenderingchange', () => { if (saved() !== was) location.reload(); }, { once: true });
+  }
+  // Things that should only happen once you're really there (counting a visit, giving out trophies) wait for that
   const whenShown = run => { if (document.prerendering) document.addEventListener('prerenderingchange', run, { once: true }); else run(); };
 
   // ---------- Offline support (only on the real website, not when opened as a file) ----------
@@ -117,7 +123,7 @@
     if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) || location.protocol === 'file:') return;
     const path = new URL(ROOT).pathname, not = ['browser/*', 'search/*', 'world-watch/*', 'nuke-sim/*', 'dashboard/*', 'study/*', 'armor-sim/*'].map(a => ({ not: { href_matches: path + a } }));
     const s = document.createElement('script'); s.type = 'speculationrules';
-    s.textContent = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: path + '*' }, { not: { href_matches: path + '*\\?*' } }, ...not] }, eagerness: 'moderate' }] });
+    s.textContent = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: path + '*' }, { not: { href_matches: path + '*\\?(.+)' } }, ...not] }, eagerness: 'moderate' }] });
     document.head.appendChild(s);
   })();
   // The icon you pressed glides to the title of the page it opens

@@ -29,7 +29,7 @@
     @media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 
     /* ---------- The board ---------- */
-    .board-wrap { width: min(100%, 640px); margin: 0 auto; }
+    .board-wrap { width: min(100%, 640px, max(300px, 100dvh - 196px)); margin: 0 auto; }   /* (small enough that the whole board fits on a laptop's screen) */
     .frame { padding: 10px; border-radius: 14px; background: var(--frame); box-shadow: 0 7px 0 var(--frame-dark), inset 0 0 0 2px rgba(255,255,255,.14); }
     .board { position: relative; aspect-ratio: 1; border-radius: 4px; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
     .squares, .clicks { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
@@ -182,12 +182,13 @@
     .shake { animation: shake .3s; }
     @keyframes shake { 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, -1px); } 80% { transform: translate(2px, 1px); } }
 
-    .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 4px 2px; font-weight: 700; }
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 4px 2px; font-weight: 700; container-type: inline-size; } .bar > span:first-child { flex: none; }
     .bar .army { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
     .bar .army svg { width: 22px; height: 22px; }
+    @container (min-width: 400px) and (max-width: 560px) { .bar .army svg { width: 16px; height: 16px; } }   /* (one line of pieces on a small laptop) */
     .bar .army svg.tk { width: 30px; height: 30px; margin: -4px -2px; }
     .bar .army .lost { opacity: .22; filter: grayscale(1); }
-    @media (max-width: 560px) { .bar { font-size: 15px; white-space: nowrap; } .bar .army { gap: 0; } .bar .army svg { width: 18px; height: 18px; margin: 0 -2px; } .bar .army svg.tk { width: 26px; height: 26px; margin: -4px -2px; } }   /* (so the whole army fits in one row) */
+    @media (max-width: 560px) { .bar { font-size: 15px; white-space: nowrap; } .bar .army { gap: 0; } .bar .army svg { width: min(18px, (100cqw - 141px) / 16 + 4px); height: 18px; margin: 0 -2px; } .bar .army svg.tk { width: 26px; height: 26px; margin: -4px -2px; } }   /* (so the whole army fits in one row) */
 
     /* ---------- Side panel ---------- */
     aside { display: flex; flex-direction: column; gap: 12px; }
