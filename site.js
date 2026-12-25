@@ -97,7 +97,7 @@
     accent: '',              // your own accent color ('' = the usual blue)
     wall: 'blocks', dim: 35, // home screen background: 'blocks', 'aurora', 'gradient', 'dots', 'plain' or 'photo' (dim: how much darker your photo is made, %)
     font: 'grotesk', text: 100,
-    icon: 'm', shape: 'rounded', labels: true, layout: 'grid', group: true,
+    icon: 'm', shape: 'rounded', labels: true, layout: 'grid', groups: 'auto', fresh: true, group: true,
     name: '', clock: true, greeting: true, search: true, cont: true, recent: true, dock: true, hour: 'auto', seconds: false,
     start: '',               // the app that opens when you launch the installed app ('' = the home screen)
     homeBtn: 'auto', corner: 'bl',   // the 🏠 button on other pages: 'auto' (only in the app), 'always' or 'never', and which corner
