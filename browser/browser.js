@@ -910,7 +910,7 @@
     bar.hidden = !on;
     if (!on) return;
     bar.innerHTML = (bookmarks.length ? bookmarks.slice(0, 30).map(b => `<button data-open="${esc(b.u)}" title="${esc(b.t || b.u)}">${siteIcon(b.u)}<span>${esc(b.t || host(b.u))}</span></button>`).join('')
-      : '<span class="empty">Press the star to keep a page. It shows up here.</span>') + `<button class="all" data-all title="All bookmarks">All</button>`;
+      : '<span class="empty">Press the bookmark button to keep a page here.</span>') + `<button class="all" data-all title="All bookmarks">All</button>`;
   }
   function focusSearch() {
     if (active && !active.url) { const q = $('#ntp-q'); if (innerWidth > 640) q.focus(); }
@@ -969,7 +969,7 @@
     if (first) setTimeout(() => $('#sheet [data-sheet].on').focus({ preventScroll: true }), 0);
     const body = $('#sheet-body');
     if (which === 'bookmarks') {
-      body.innerHTML = bookmarks.length ? `<div class="links" style="margin-top:10px">${bookmarks.map(b => linkRow(b, 'bm')).join('')}</div>` : '<p style="margin-top:16px">No bookmarks yet. Open a page and click the star in the address bar.</p>';
+      body.innerHTML = bookmarks.length ? `<div class="links" style="margin-top:10px">${bookmarks.map(b => linkRow(b, 'bm')).join('')}</div>` : '<p style="margin-top:16px">No bookmarks yet. Open a page and press the bookmark button next to the address bar.</p>';
     } else if (which === 'history') {
       body.innerHTML = `<input class="search" id="h-search" type="search" placeholder="Search history" value="${esc(histFilter)}" aria-label="Search history"><div id="h-list"></div>
         <div class="row" style="margin-top:16px"><button class="btn" id="h-clear">Clear history</button></div>`;

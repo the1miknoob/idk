@@ -108,7 +108,7 @@
   addEventListener('pageshow', e => { if (e.persisted) hearts(); });
 
   // A door: a page's picture, icon, name and heart (the home page has them written out; Games and "Play next" make them here)
-  const door = (p, o = {}) => `<div class="door${o.cls ? ' ' + o.cls : ''}"><div class="pic"><img src="${ROOT}previews/${slug(p[2])}.webp" width="640" height="400" alt=""${o.now ? '' : ' loading="lazy"'}></div>${o.flag ? `<span class="flag">${o.flag}</span>` : ''}
+  const door = (p, o = {}) => `<div class="door${o.cls ? ' ' + o.cls : ''}"><div class="pic"><img src="${ROOT}previews/${slug(p[2])}.webp" width="800" height="500" alt=""${o.now ? '' : ' loading="lazy"'}></div>${o.flag ? `<span class="flag">${o.flag}</span>` : ''}
     <div class="cap"><img src="${icon(p[2])}" width="34" height="34" alt=""><div class="name"><a href="${ROOT + p[2]}"><b>${p[1]}</b></a>${o.short ? '' : `<small>${o.text || p[6]}</small>`}</div><button class="heart" data-heart="${p[2]}"></button></div></div>`;
 
   // ---------- Instant pages: a page starts loading while you point at its link (Chrome, Edge) ----------
