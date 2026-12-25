@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rattle Rally · Mishmash</title>
+  <meta name="description" content="Drive bouncy block cars over hills, loops and wobbly bridges, build your own, and draw your own tracks.">
+  <link rel="icon" href="../../icons/rattle-rally.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    /* the whole game lives in one big stage; --off is the room the page needs above and below it */
+    main > .game.rr { display: block; } .rr .stage { --off: 134px; width: 100%; height: clamp(300px, calc(100dvh - var(--off)), 720px); border-radius: 16px; overflow: hidden; box-shadow: 0 6px 0 var(--edge); background: #8ed8ff; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .g-title { margin: 0 0 12px; flex-wrap: nowrap; } .purse { display: flex; gap: 7px; } .purse span { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 10px; padding: 5px 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .scr { position: absolute; inset: 0; z-index: 5; display: none; } .stage[data-view=home] #home, .stage[data-view=map] #map, .stage[data-view=garage] #garage, .stage[data-view=build] #build, .stage[data-view=edit] #edit { display: flex; flex-direction: column; } .stage[data-view=play] #hud { display: block; pointer-events: none; }
+    /* start screen */
+    .doors-in { margin: auto auto 14px; width: min(760px, calc(100% - 24px)); display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; gap: 11px; padding: 13px 13px 16px; border-radius: 18px; background: var(--surface); box-shadow: 0 5px 0 var(--edge); }
+    .doors-in .btn { min-height: 54px; padding: 8px 12px; justify-content: flex-start; font-size: 16px; } .doors-in .btn > i { font-style: normal; font-size: 21px; width: 25px; text-align: center; color: var(--accent); }
+    .doors-in .go { grid-row: span 2; flex-direction: column; justify-content: center; gap: 2px; font-size: 25px; font-weight: 800; white-space: normal; text-align: center; } .doors-in .go small { font-size: 14px; font-weight: 500; }
+    @media (max-width: 620px) { .doors-in { grid-template-columns: 1fr 1fr; gap: 10px; } .doors-in .go { grid-column: 1 / -1; grid-row: auto; min-height: 72px; } .doors-in .btn { font-size: 15px; padding: 8px 10px; } }
+    /* bar on top of a screen */
+    .bar { display: flex; align-items: center; gap: 9px; padding: 9px 10px; flex: none; } .bar h2 { font-size: 19px; font-weight: 700; } .bar .icon-btn, .hb .icon-btn { width: 44px; height: 42px; flex: none; } .bar .sp { margin-left: auto; }
+    .solid { background: var(--bg); } .scroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 18px; overscroll-behavior: contain; }
+    /* world map */
+    .worlds { display: flex; gap: 5px; padding: 5px; border-radius: 14px; background: var(--surface); overflow-x: auto; scrollbar-width: none; } .worlds button { border: 0; background: none; border-radius: 10px; min-height: 40px; min-width: 42px; padding: 5px 10px; font-weight: 600; font-size: 14.5px; cursor: pointer; white-space: nowrap; display: flex; gap: 7px; align-items: center; justify-content: center; } .worlds button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 0 var(--accent-edge); } .worlds span { display: none; } .worlds .on span { display: inline; } @media (min-width: 900px) { .worlds span { display: inline; } }
+    .road { position: relative; flex: 1; min-height: 0; } .road svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .node { position: absolute; transform: translate(-50%, -30px); display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: none; cursor: pointer; padding: 0; width: 118px; pointer-events: none; } .node b { pointer-events: auto; position: relative; width: 58px; height: 54px; display: grid; place-items: center; border-radius: 16px; font-size: 23px; font-weight: 800; background: var(--key); color: var(--text); box-shadow: 0 5px 0 var(--edge); transition: transform .08s, box-shadow .08s; } .node:active b { transform: translateY(5px); box-shadow: 0 0 0 var(--edge); }
+    .node small { background: var(--surface); color: var(--text); border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 600; line-height: 1.35; text-align: center; } .node.now b { background: var(--gold); color: var(--on-gold); box-shadow: 0 5px 0 var(--gold-edge); } .node.shut b { background: var(--surface-2); color: var(--muted); box-shadow: 0 5px 0 var(--edge); font-size: 19px; } .node.m1 b { box-shadow: 0 5px 0 #8a5a2e; background: #d99a5b; color: #2a1606; } .node.m2 b { box-shadow: 0 5px 0 #7f8aa3; background: #cfd8e8; color: #1a2133; } .node.m3 b { box-shadow: 0 5px 0 #b27a00; background: #ffc933; color: #2f2000; } .node em { position: absolute; right: -11px; top: -11px; font-style: normal; font-size: 21px; line-height: 1; } .node:focus-visible { outline: none; } .node:focus-visible b { outline: 3px solid var(--link); outline-offset: 3px; }
+    /* driving: pause and again on top, pedals below */
+    .hb { position: absolute; right: 9px; top: 9px; display: flex; gap: 8px; pointer-events: auto; }
+    .pads { position: absolute; bottom: 14px; display: grid; gap: 9px; pointer-events: none; } .pads.l { left: 12px; grid-template-columns: auto auto; } .pads.r { right: 12px; grid-template-columns: auto auto; justify-items: end; align-items: end; } .pads .fire { grid-column: 1 / -1; }
+    .pad { pointer-events: auto; touch-action: none; position: relative; overflow: hidden; width: 56px; height: 52px; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--key) 90%, transparent); color: var(--text); box-shadow: 0 4px 0 color-mix(in srgb, var(--edge) 92%, transparent), inset 0 0 0 1px var(--border); cursor: pointer; display: grid; place-items: center; align-content: center; gap: 1px; font-weight: 600; } .pad i { font-style: normal; font-size: 19px; line-height: 1.1; position: relative; } .pad small { font-size: 12px; line-height: 1.2; position: relative; } .pad.on { transform: translateY(4px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 2px var(--accent); } .pad.gas { background: var(--gold); color: var(--on-gold); box-shadow: 0 4px 0 var(--gold-edge); } .pad.gas.on { box-shadow: 0 0 0 var(--gold-edge), inset 0 0 0 2px #fff; }
+    .pad.fire { width: 121px; } .pad.fire::before { content: ''; position: absolute; left: 0; bottom: 0; height: 100%; width: calc(var(--lv, 0) * 100%); background: #ff9457; } .pad.fire { color: var(--text); } .pad.fire i, .pad.fire small { z-index: 1; } .pad.fire[data-full="1"] { color: #2a1606; }
+    @media (hover: none) and (pointer: coarse) { .pad { width: 66px; height: 74px; } .pad i { font-size: 24px; } .pad.gas { width: 88px; height: 88px; } .pad.fire { width: 163px; height: 54px; } .pads { bottom: 18px; } }
+    /* cards */
+    .rr .overlay { background: color-mix(in srgb, #0a0f28 38%, transparent); overflow: auto; } .rr .card { max-width: 420px; } .card .medal { font-size: 58px; line-height: 1.1; } .goals { display: flex; justify-content: center; gap: 7px 16px; flex-wrap: wrap; margin: 8px 0 12px; font-weight: 600; font-variant-numeric: tabular-nums; } .goals span { display: inline-flex; gap: 5px; align-items: center; } .goals .got { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+    .pickcar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; margin: 6px 0 14px; } .pickcar canvas { width: 100%; height: 92px; display: block; } .pickcar b { display: block; } .card .mini { width: 100%; height: 56px; display: block; margin: 8px 0 2px; }
+    @media (max-width: 480px) { .rr .stage { --off: 124px; } .purse span { padding: 4px 9px; font-size: 14.5px; } .node { width: 100px; } }
+    @media (orientation: landscape) and (max-height: 520px) { .g-title { display: none; } .rr .stage { --off: 62px; height: calc(100dvh - var(--off)); min-height: 262px; } .doors-in { grid-template-columns: 1.3fr 1fr 1fr 1fr; margin-bottom: 9px; padding: 9px 9px 12px; gap: 9px; } .doors-in .btn { min-height: 46px; } .doors-in .go { grid-column: auto; grid-row: span 2; } .node b { width: 50px; height: 46px; font-size: 20px; } .bar { padding: 6px 8px; } .pickcar canvas { height: 64px; } .card .medal { font-size: 36px; } }
+    :root.full .rr .stage { height: calc(100dvh - 78px); max-height: none; }
+  </style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Rattle Rally · Mishmash">
+  <meta property="og:description" content="Drive bouncy block cars over hills, loops and wobbly bridges, build your own, and draw your own tracks.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/rattle-rally.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <script src="../../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
+      <a href="../">← Games</a>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title">
+      <h1><img class="h-ico" src="../../icons/rattle-rally.svg" width="36" height="36" alt="">Rattle Rally</h1>
+      <div class="purse"><span title="Bolts: spend them in the garage">🔩 <b id="bolts">0</b><i class="sr-only">bolts</i></span><span title="Medals">🏅 <b id="medals">0</b><i class="sr-only">medals</i></span></div>
+    </div>
+    <div class="game rr">
+      <div class="stage" id="stage" data-view="home">
+        <canvas id="c" aria-label="Rattle Rally: a block car on a hilly road" role="img"></canvas>
+        <div class="scr" id="hud">
+          <div class="hb"><button class="icon-btn" id="again" aria-label="Start again" title="Start again (R)">↻</button><button class="icon-btn" id="pause" aria-label="Pause" title="Pause (P)">⏸</button></div>
+          <div class="pads l"><button class="pad" data-b="4" tabindex="-1" aria-label="Nose up"><i>↺</i><small><span class="touch">Nose up</span><span class="keys">↑</span></small></button><button class="pad" data-b="8" tabindex="-1" aria-label="Nose down"><i>↻</i><small><span class="touch">Down</span><span class="keys">↓</span></small></button></div>
+          <div class="pads r"><button class="pad fire" data-b="16" tabindex="-1" aria-label="Rocket" id="fire"><i>🚀</i><small><span class="touch">Rocket</span><span class="keys">Space</span></small></button><button class="pad" data-b="2" tabindex="-1" aria-label="Brake and reverse"><i>◀</i><small><span class="touch">Brake</span><span class="keys">←</span></small></button><button class="pad gas" data-b="1" tabindex="-1" aria-label="Gas"><i>▶</i><small><span class="touch">Gas</span><span class="keys">→</span></small></button></div>
+        </div>
+        <section class="scr" id="home" aria-label="Start"><div class="doors-in">
+          <button class="btn gold go" id="goPlay">▶ Play<small id="goName"></small></button>
+          <button class="btn" data-go="map"><i>🗺</i>World map</button>
+        </div></section>
+        <section class="scr" id="map" aria-label="World map"><div class="bar"><button class="icon-btn" data-go="home" aria-label="Back">←</button><div class="worlds" id="worlds" role="tablist" aria-label="Worlds"></div></div><div class="road" id="road"></div></section>
+        <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+      <p class="help"><span class="keys"><kbd>→</kbd> gas, <kbd>←</kbd> brake, <kbd>↑</kbd> <kbd>↓</kbd> turn the car in the air, <kbd>Space</kbd> rocket, <kbd>R</kbd> start again, <kbd>P</kbd> pause. A gamepad works too.</span><span class="touch">Right thumb: gas and brake. Left thumb: turn the car in the air.</span></p>
+    </div>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script src="physics.js"></script>
+  <script src="cars.js"></script>
+  <script src="track.js"></script>
+  <script src="run.js"></script>
+  <script src="bot.js"></script>
+  <script src="levels.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
