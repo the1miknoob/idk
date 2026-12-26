@@ -12,6 +12,8 @@ const blep = (p, d) => p < d ? (p /= d, p + p - p * p - 1) : p > 1 - d ? (p = (p
 const saw = (p = 0) => f => { const d = f / SR; p += d; if (p >= 1) p -= 1; return 2 * p - 1 - blep(p, d); };
 const pulse = (w = .5, p = 0) => (f, ww = w) => { const d = f / SR; p += d; if (p >= 1) p -= 1; let q = p + 1 - ww; if (q >= 1) q -= 1; return (p < ww ? 1 : -1) + blep(p, d) - blep(q, d) + 1 - 2 * ww; };
 const sine = (p = 0) => f => { p += f / SR; if (p >= 1) p -= 1; return sin(TAU * p); };
+/** A sine that never changes its pitch: much quicker to calculate. */
+const still = (f, p) => { const w = TAU * f / SR, c = 2 * Math.cos(w); let a = sin(TAU * p), b = sin(TAU * p - w); return () => { const y = c * a - b; b = a; a = y; return y; }; };
 const tri = (p = 0) => f => { p += f / SR; if (p >= 1) p -= 1; return 1 - 4 * abs(p - .5); };
 /** A filter that may move: type 'l' lets the low part through, 'h' the high part, 'b' the middle. */
 const filt = (type, q = .7) => { let a = 0, b = 0, last = -1, a1 = 0, a2 = 0, a3 = 0; const k = 1 / q; return (x, f) => {
@@ -100,7 +102,7 @@ add('Bass', 'wobb', 'Robot bass', { ...bass, ...S }, (f, R) => { let p = R(); co
 
 // Keys
 add('Keys', 'epiano', 'Soft e-piano', {}, f => { let p = 0; return gen(3.2, t => { p += f / SR; const q = TAU * p; return (sin(q + 1.15 * exp(-t / .55) * sin(q)) + .16 * exp(-t / .07) * sin(q * 13.98)) * ad(t, .002, 1.05) * (1 + .12 * sin(TAU * 4.6 * t)); }); });
-add('Keys', 'piano', 'Piano', {}, (f, R) => { const n = min(16, floor(9000 / f)), P = []; for (let k = 1; k <= n; k++) { const fk = f * k * Math.sqrt(1 + .00035 * k * k), a = abs(sin(PI * k * .13)) * 2.2 / Math.pow(k, 1.15) * exp(-k * f / 5200), d = 1.9 / (1 + .32 * k) * Math.pow(262 / f, .35); P.push([sine(R()), fk, a * .6, d], [sine(R()), fk * 1.0009, a * .4, d * 1.7]); } const l = filt('l'); return gen(3, t => { let x = l(R() - .5, 1300) * .8 * exp(-t / .012); for (const [w, g, a, d] of P) x += w(g) * a * exp(-t / d); return x * min(1, t / .0015); }); });
+add('Keys', 'piano', 'Piano', {}, (f, R) => { const n = min(16, floor(9000 / f)), P = []; for (let k = 1; k <= n; k++) { const fk = f * k * Math.sqrt(1 + .00035 * k * k), a = abs(sin(PI * k * .13)) * 2.2 / Math.pow(k, 1.15) * exp(-k * f / 5200), d = 1.9 / (1 + .32 * k) * Math.pow(262 / f, .35); P.push([still(fk, R()), a * .6, exp(-1 / (d * SR))], [still(fk * 1.0009, R()), a * .4, exp(-1 / (d * 1.7 * SR))]); } const l = filt('l'); return gen(3, t => { let x = l(R() - .5, 1300) * .8 * exp(-t / .012); for (const q of P) { x += q[0]() * q[1]; q[1] *= q[2]; } return x * min(1, t / .0015); }); });
 add('Keys', 'organ', 'Organ', L, f => { const o = [[.5, .6], [1, 1], [2, .55], [3, .35], [4, .22], [6, .12]].map(([m, a]) => [sine(), m, a]); return gen(3.2, t => o.reduce((x, [w, m, a]) => x + w(f * m * (1 + .0016 * sin(TAU * 6 * t))) * a, 0) * min(1, t / .008)); });
 add('Keys', 'bell', 'Bells', { lv: -2 }, f => { let p = 0; return gen(3.4, t => { p += f / SR; const q = TAU * p; return (sin(q + 1.7 * exp(-t / .5) * sin(q * 3.5)) + .4 * sin(q * 2.01) * exp(-t / .5)) * ad(t, .002, .95); }); });
 add('Keys', 'box', 'Music box', { lv: -2, base: 72 }, (f, R) => { const a = sine(), b = sine(), c = sine(); return gen(2, t => (a(f) + .22 * b(f * 3.01) * exp(-t / .12) + .12 * c(f * 6.2) * exp(-t / .04)) * ad(t, .001, .5) + (R() - .5) * .15 * exp(-t / .002)); });
@@ -115,7 +117,7 @@ const saws = (n, det, fc, q, a) => (f, R) => { const o = Array.from({ length: n 
 add('Pads', 'pad', 'Warm pad', S, saws(4, .006, f => 500 + f * 1.4, .8, .25));
 add('Pads', 'strings', 'Strings', S, (f, R) => { const o = Array.from({ length: 5 }, () => [saw(R()), 1 + (R() - .5) * .011, R() * 6, 4.6 + R() * 1.4]), l = filt('l', .7), h = filt('h'); return gen(3.6, t => h(l(o.reduce((x, [w, m, p, v]) => x + w(f * m * (1 + .0028 * sin(TAU * v * t + p))), 0) / 2.2, 1100 + f * 3.2), 170) * min(1, t / .11)); });
 add('Pads', 'choir', 'Choir', S, (f, R) => { const o = Array.from({ length: 4 }, () => [saw(R()), 1 + (R() - .5) * .012, R() * 6, 4.4 + R() * 1.3]), m = mouth(6), v = mix3(VOW.ah, VOW.oh, .5); return gen(3.6, t => m(o.reduce((x, [w, k, p, s]) => x + w(f * k * (1 + .005 * min(1, t * 2) * sin(TAU * s * t + p))), 0) / 2 + (R() - .5) * .35, v) * min(1, t / .16)); });
-add('Pads', 'glasspad', 'Glass pad', S, (f, R) => { const o = [[1, 1], [2, .5], [3, .28], [4, .2], [5.02, .1]].flatMap(([m, a]) => [[sine(R()), m * (1 + (R() - .5) * .005), a], [sine(R()), m * (1 + (R() - .5) * .005), a * .8]]); return gen(3.6, t => o.reduce((x, [w, m, a]) => x + w(f * m) * a, 0) * min(1, t / .3)); });
+add('Pads', 'glasspad', 'Glass pad', S, (f, R) => { const o = [[1, 1], [2, .5], [3, .28], [4, .2], [5.02, .1]].flatMap(([m, a]) => [[still(f * m * (1 + (R() - .5) * .005), R()), a], [still(f * m * (1 + (R() - .5) * .005), R()), a * .8]]); return gen(3.6, t => o.reduce((x, [w, a]) => x + w() * a, 0) * min(1, t / .3)); });
 add('Pads', 'night', 'Night pad', S, (f, R) => { const a = pulse(.5, R()), b = pulse(.5, R()), c = saw(R()), l = filt('l', 1.1), z = R() * 6; return gen(3.6, t => l(a(f, .5 + .32 * sin(TAU * .5 * t + z)) + b(f * 1.004, .5 + .3 * sin(TAU * .4 * t)) + .5 * c(f * .5), 420 + f * 1.1 + 260 * sin(TAU * .5 * t + z)) * min(1, t / .2)); });
 
 // Plucked and short ones
@@ -163,4 +165,6 @@ BB.render = (i, key) => {
   const g = min(Math.pow(10, (LOUD[it.group] + it.lv - BB.loud(ch[0])) / 20), .98 / (pk || 1)); for (const x of ch) for (let j = 0; j < x.length; j++) x[j] *= g;
   return { ch, loop, key };
 };
+// As a Worker: the page asks for a sound, this answers with the numbers, and the page never stands still meanwhile.
+if (typeof importScripts === 'function') onmessage = e => { const [i, key] = e.data; try { const r = BB.render(i, key); postMessage({ i, key, ch: r.ch, loop: r.loop }, r.ch.map(x => x.buffer)); } catch (err) { postMessage({ i, key, ch: null }); } };
 }
