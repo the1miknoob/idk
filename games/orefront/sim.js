@@ -48,13 +48,14 @@ class Sim {
   high(i) { const n = this.tile(i); return this.lv[n] + (this.g[n] === 4 ? .5 : 0); }
   maxSh(i) { const o = this.own[i]; return T[this.type[i]].sh * (o >= 0 ? this.P[o].mods.sh : 1); }
   // Start of a normal match: a small base that already works, so the fun starts at once
-  bases() {
-    this.cfg.players.forEach((c, p) => {
+  bases() { this.cfg.players.forEach((c, p) => this.base(p)); }
+  base(p) {
+    { const c = this.cfg.players[p];
       const [x, y] = this.map.starts[c.start ?? p], side = c.side, bare = this.rules.bare; this.house('hq' + side, p, x - 1, y - 1); this.count(p); this.look2(this.P[p].team);
       if (!bare) { this.count(p); const near = this.nearOre(x, y); for (const [k, a, b] of [['refinery', near.x, near.y], ['power', 2 * x - near.x, 2 * y - near.y]]) { const s = this.find(p, k + side, a, b, 14, true); if (s) this.house(k + side, p, s[0], s[1]); this.look2(this.P[p].team); } }
       const u = OF.SIDES[side].truck; this.unit(u, p, x, y + 2.4); this.unit(u, p, x + 1, y + 2.4); if (bare) this.unit(u, p, x - 1, y + 2.4);
       const ex = this.w / 2 - x, ey = this.h / 2 - y, d = Math.sqrt(ex * ex + ey * ey) || 1; for (let k = -1; k < 2; k++) this.unit(side ? 'spark' : 'rifle', p, x + ex / d * 4 - ey / d * k * 1.4, y + ey / d * 4 + ex / d * k * 1.4);
-    });
+    }
   }
   nearOre(x, y, min = 0) { let best = null, bd = 1e9; for (const f of this.oreSpots) { if (this.left(f) < min) continue; const d = (f.x - x) * (f.x - x) + (f.y - y) * (f.y - y); if (d < bd) { bd = d; best = f; } } return best || { x: this.w / 2, y: this.h / 2, t: [] }; }
   left(f) { let s = 0; for (const n of f.t) s += this.ore[n] * (1 + this.gem[n]); return s; }
@@ -345,6 +346,7 @@ class Sim {
       case 'fix': if (mine(c.id)) this.fix[c.id] = this.fix[c.id] ? 0 : 1; break;
       case 'rally': for (let i = 0; i < this.top; i++) if (mine(i) && (c.id === undefined ? ['barracks', 'factory', 'airfield'].includes(T[this.type[i]].role) : i === c.id)) { this.hx[i] = c.x; this.hy[i] = c.y; } break;
       case 'pow': return this.power(p, c, us);
+      case 'mode': { const m = OF.MODES && OF.MODES[this.cfg.mode]; if (m && m.cmd) m.cmd(this, p, c); break; }
       case 'quit': this.lose(p);
     } return true;
   }

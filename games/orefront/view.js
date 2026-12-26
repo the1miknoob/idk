@@ -1,19 +1,19 @@
 'use strict';
 // The window onto the battlefield: camera, units, shots, explosions and fog. It only looks at the match, it never changes it.
 {
-const OF = globalThis.OF, { T, I, H } = OF, TAU = Math.PI * 2, N0 = 32, MAX = 900, SIZES = [10]; while (SIZES[SIZES.length - 1] < 190) SIZES.push(Math.round(SIZES[SIZES.length - 1] * 1.17));
+const OF = globalThis.OF, { T, I, H } = OF, TAU = Math.PI * 2, N0 = 32, MAX = 900;
 const dirOf = (x, y) => Math.round(Math.atan2(y, x) / TAU * N0) & 31, rand = (a, b) => a + Math.random() * (b - a), calm = () => GS.calm();
 const UP = 1.15;   // how high aircraft fly
 const FIRE = ['#fff3c4', '#ffd24a', '#ff9a2e', '#f2622c'], SMOKE = ['#5b6070', '#7a8090', '#3f4454'];
 
 class View {
   constructor(canvas, sim, me = -1) {   // me = the player who is looking; -1 sees everything
-    this.c = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.store = new OF.Store(); this.cam = { x: 0, y: 0, z: 32 }; this.pad = { l: 0, t: 0, r: 0, b: 0 }; this.dpr = 1; this.cw = this.ch = 1; this.time = 0; this.slow = 0;
+    this.c = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pics = new OF.Pics(); this.restS = 0; this.restT = 0; this.cam = { x: 0, y: 0, z: 32 }; this.pad = { l: 0, t: 0, r: 0, b: 0 }; this.dpr = 1; this.cw = this.ch = 1; this.time = 0; this.slow = 0;
     this.vz = new Float32Array(MAX); this.ph = new Float32Array(MAX); this.kick = new Float32Array(MAX); this.seen = new Int32Array(MAX); this.os = []; this.ox = new Float64Array(9000); this.oy = new Float64Array(9000); this.oa = new Float32Array(9000); this.on = 0; this.list = []; this.watch(sim, me);
   }
   watch(sim, me = -1) {
     this.s = sim; this.me = me; this.team = me >= 0 ? sim.P[me].team : -1; this.land = new OF.Ground(sim, sim.map.theme); this.fx = []; this.bits = []; this.marks = []; this.pops = []; this.pings = []; this.shake = 0; this.seen.fill(0); this.miniBase = null; this.zone = null;
-    const { w, h } = sim; this.cam.x = w / 2; this.cam.y = h / 2; this.fogC = document.createElement('canvas'); this.fogC.width = w; this.fogC.height = h * 2; this.fogG = this.fogC.getContext('2d'); this.fogI = this.fogG.createImageData(w, h * 2); this.fogA = new Float32Array(w * h * 2).fill(255); this.fogT = 0;
+    const { w, h } = sim; this.cam.x = w / 2; this.cam.y = h / 2; this.fogC = document.createElement('canvas'); this.fogC.width = w; this.fogC.height = h * 2; this.fogG = this.fogC.getContext('2d', { willReadFrequently: true }); this.fogI = this.fogG.createImageData(w, h * 2); this.fogA = new Float32Array(w * h * 2).fill(255); this.fogT = 0;
     this.pk = new Uint16Array(w * h * 2); for (let j = 0; j < h * 2; j++) for (let x = 0; x < w; x++) this.pk[j * w + x] = Math.min(h - 1, this.land.pick(x + .5, (j + .5) / 2) | 0) * w + x;
     const d = [1, 3, 5].map(i => parseInt(OF.DARK.slice(i, i + 2), 16)), a = this.fogI.data; for (let n = 0; n < a.length; n += 4) { a[n] = d[0]; a[n + 1] = d[1]; a[n + 2] = d[2]; a[n + 3] = 255; } this.fog(1);
   }
@@ -35,6 +35,11 @@ class View {
   }
   // ---- fog
   fog(now) { const { s, fogA: A, fogI: im, pk, team } = this, v = team < 0 ? null : s.vis[team], d = im.data; let ch = false; for (let n = 0; n < A.length; n++) { const k = v ? v[pk[n]] : 2, to = k === 2 ? 0 : k ? 104 : 255, a = A[n]; if (a !== to) { const b = now || Math.abs(to - a) < 6 ? to : a + (to - a) * .34; A[n] = b; d[n * 4 + 3] = b; ch = true; } } if (ch || now) this.fogG.putImageData(im, 0, 0); }
+  mist(g, S, X0, Y0, X1, Y1, sx, sy) {   // only where there is fog; big dark places are simply filled
+    const { fogA: A } = this, { w, h } = this.s, N = 4, p = new Path2D(); let some = 0, full = 0; g.fillStyle = OF.DARK; const a0 = Math.max(0, X0 / N | 0), a1 = Math.min(Math.ceil(w / N) - 1, X1 / N | 0), b0 = Math.max(0, Y0 / N | 0), b1 = Math.min(Math.ceil(h / N) - 1, Y1 / N | 0);
+    for (let b = b0; b <= b1; b++) { let run = -1; for (let a = a0; a <= a1 + 1; a++) { let lo = 255, hi = 0; if (a <= a1) for (let y = Math.max(0, b * N * 2 - 1); y <= Math.min(h * 2 - 1, (b + 1) * N * 2); y++) for (let x = Math.max(0, a * N - 1), n = y * w + x; x <= Math.min(w - 1, (a + 1) * N); x++, n++) { const v = A[n]; if (v < lo) lo = v; if (v > hi) hi = v; } const x0 = Math.round(sx(a * N)), y0 = Math.round(sy(b * N)), x1 = Math.round(sx(Math.min(w, (a + 1) * N))), y1 = Math.round(sy(Math.min(h, (b + 1) * N))); if (a <= a1 && lo > 254) { if (run < 0) run = x0; } else { if (run >= 0) { g.fillRect(run, y0, x0 - run, y1 - y0); run = -1; full++; } if (a <= a1 && hi > 0) { p.rect(x0, y0, x1 - x0, y1 - y0); some++; } } } }
+    if (some) { g.save(); g.clip(p); g.imageSmoothingEnabled = true; g.drawImage(this.fogC, sx(0), sy(0), w * S, h * S); g.restore(); }
+  }
   // ---- what happens: shots, hits, explosions
   bit(x, y, z, vx, vy, vz, t, s, c, k = 0) { if (this.bits.length < (this.slow > 1 ? 160 : 460)) this.bits.push({ x, y, z, vx, vy, vz, t, T: t, s, c, k }); }
   boom(x, y, r, o = {}) {
@@ -91,12 +96,12 @@ class View {
   // ---- one picture. a = how far between two steps of the match (0…1)
   op(s, x, y, a = 1) { if (!s || this.on > 8990) return; const n = this.on++; this.os[n] = s; this.ox[n] = x; this.oy[n] = y; this.oa[n] = a; }
   draw(a, dt, ui = {}) {
-    const { g, s, cam, dpr, land, store, vz, ph, kick } = this, W = this.c.width, Q = this.c.height, S = cam.z * dpr; this.time += dt; const now = this.time, fancy = this.slow < 1;
-    let Sb = SIZES[0]; for (const v of SIZES) if (Math.abs(Math.log(v / S)) < Math.abs(Math.log(Sb / S))) Sb = v; store.size(Sb); const f = S / Sb; let [mx, my] = this.mid; mx *= dpr; my *= dpr;
+    const { g, s, cam, dpr, land, pics, vz, ph, kick } = this, W = this.c.width, Q = this.c.height; this.time += dt; const now = this.time, fancy = this.slow < 1;
+    let S = cam.z * dpr; const still = S === this.restS || (Math.abs(S - this.lastS) < .02 ? (this.restT += dt) > .16 : (this.restT = 0, false)); if (still && S !== this.restS) { const q = Math.max(8, Math.round(S)); cam.z = q / dpr; S = q; this.restS = S; } this.lastS = S; if (still) pics.size(S); pics.start(3); let [mx, my] = this.mid; mx = Math.round(mx * dpr); my = Math.round(my * dpr);
     if (this.shake > .1) { mx += rand(-1, 1) * this.shake * dpr * .5; my += rand(-1, 1) * this.shake * dpr * .5; this.shake *= Math.pow(.0025, dt); }
-    const X0 = cam.x - mx / S, Y0 = cam.y - my / S, X1 = X0 + W / S, Y1 = Y0 + Q / S, sx = x => (x - X0) * S, sy = y => (y - Y0) * S;
+    const X0 = (Math.round(cam.x * S) - mx) / S, Y0 = (Math.round(cam.y * S) - my) / S, X1 = X0 + W / S, Y1 = Y0 + Q / S, sx = x => (x - X0) * S, sy = y => (y - Y0) * S;
     if ((this.fogT -= dt) <= 0) { this.fogT = .07; if (this.team >= 0) this.fog(); }
-    g.globalAlpha = 1; g.fillStyle = OF.DARK; g.fillRect(0, 0, W, Q); land.show(g, X0, Y0, S, W, Q, dpr);
+    g.globalAlpha = 1; g.fillStyle = OF.DARK; g.fillRect(0, 0, W, Q); land.show(g, X0, Y0, S, W, Q, still);
     const vis = this.team >= 0 ? s.vis[this.team] : null;
     // burnt ground
     for (let i = this.marks.length - 1; i >= 0; i--) { const m = this.marks[i]; m.t -= dt; if (m.t <= 0) { this.marks.splice(i, 1); continue; } if (m.x < X0 - 2 || m.x > X1 + 2 || m.y < Y0 - 2 || m.y > Y1 + 3) continue; g.fillStyle = `rgba(20,18,30,${Math.min(.26, m.t * .02)})`; const y = sy(m.y - land.z(m.x, m.y)); g.beginPath(); g.ellipse(sx(m.x), y, m.r * S, m.r * S * .74, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(sx(m.x), y, m.r * S * .6, m.r * S * .44, 0, 0, TAU); g.fill(); }
@@ -104,7 +109,7 @@ class View {
     if (ui.zone) { g.fillStyle = 'rgba(120,255,150,.17)'; const z = ui.zone, w = s.w; for (let y = Math.max(0, Y0 | 0); y < Math.min(s.h, Y1 + 2); y++) for (let x = Math.max(0, X0 | 0); x < Math.min(w, X1 + 1); x++) if (z[y * w + x]) g.fillRect(sx(x) + 1, sy(y - s.lv[y * w + x] * H) + 1, S - 2, S - 2); }
     this.on = 0; const w = s.w;
     // ore
-    for (const n of s.oreT) { const o = s.ore[n]; if (!o || (vis && !vis[n])) continue; const x = n % w, y = n / w | 0, v = y - s.lv[n] * H; if (x < X0 - 1.5 || x > X1 + .5 || v < Y0 - 1.5 || v > Y1 + 1) continue; const gm = s.gem[n], k = o > (gm ? 700 : 440) ? 3 : o > (gm ? 350 : 200) ? 2 : o > 70 ? 1 : 0, h = (x * 7 + y * 13) % 5; this.op(store.ore(gm, k, h), sx(x + .5), sy(v + .55)); }
+    for (const n of s.oreT) { const o = s.ore[n]; if (!o || (vis && !vis[n])) continue; const x = n % w, y = n / w | 0, v = y - s.lv[n] * H; if (x < X0 - 1.5 || x > X1 + .5 || v < Y0 - 1.5 || v > Y1 + 1) continue; const gm = s.gem[n], k = o > (gm ? 700 : 440) ? 3 : o > (gm ? 350 : 200) ? 2 : o > 70 ? 1 : 0, h = (x * 7 + y * 13) % 5; this.op(pics.pic('ore', gm, k, h), sx(x + .5), sy(v + .55)); }
     // everything that stands or drives, from the back to the front
     const L = this.list; L.length = 0; const top = s.top;
     for (let i = 0; i < top; i++) {
@@ -119,17 +124,17 @@ class View {
     const bars = [];
     for (const { i, t, x, y } of L) {
       const own = s.own[i], ty = s.type[i], X = sx(x), z = vz[i], Y = sy(y - z);
-      if (t.b) this.house(i, t, own, X, Y, S, f, now, g, bars);
+      if (t.b) this.house(i, t, own, X, Y, S, now);
       else if (t.men) {
         const all = OF.FORM[t.men], n = Math.max(1, Math.ceil((s.hp[i] + s.sh[i]) / (t.hp + s.maxSh(i)) * t.men - .01)), d = dirOf(s.bx[i], s.by[i]) & 30, c = Math.cos(d / N0 * TAU), e = Math.sin(d / N0 * TAU), walk = s.go1[i], men = []; for (let k = 0; k < n && k < all.length; k++) { const p = all[k]; men.push([p[0] * c - p[1] * e, p[0] * e + p[1] * c, k]); } men.sort((p, q) => p[1] - q[1]);
-        for (const [u, v, k] of men) { const st = walk ? (ph[i] * 4.6 + k * 1.3) % 4 | 0 : 0, fr = t.side ? (Math.sin(now * 4 + i + k) > 0 ? 1 : 0) : st === 1 ? 1 : st === 3 ? 2 : 0; this.op(store.man(ty, own, d, fr), X + u * S, Y + v * S - (walk && st & 1 ? S * .025 : 0) - (kick[i] > .6 ? S * .01 : 0)); }
+        for (const [u, v, k] of men) { const st = walk ? (ph[i] * 4.6 + k * 1.3) % 4 | 0 : 0, fr = t.side ? (Math.sin(now * 4 + i + k) > 0 ? 1 : 0) : st === 1 ? 1 : st === 3 ? 2 : 0; this.op(pics.pic('man', ty, own, d, fr), X + u * S, Y + v * S - (walk && st & 1 ? S * .025 : 0) - (kick[i] > .6 ? S * .01 : 0)); }
       } else {
         const d = dirOf(s.bx[i], s.by[i]), bob = t.cls === 1 || t.cls === 3 ? Math.sin(now * 2.2 + i) * .03 * S : 0, kx = t.tur ? s.ux[i] : s.bx[i], ky = t.tur ? s.uy[i] : s.by[i], k = kick[i] * S * .07; let v = 0;
         if (t.load && s.load[i] > 0) { const full = s.load[i] / t.load; v = full > 1.35 ? 3 : full > .5 ? 2 : 1; }
-        if (t.cls === 3) this.op(store.shade(ty), X + S * .25, sy(y - land.z(x, y)) + S * .2);
-        if (t.key === 'walker') { const q = s.bx[i], r = s.by[i]; for (const m of (r > 0 ? [-1, 1] : [1, -1]).sort((p, q0) => p * q - q0 * q)) { const p = ph[i] * 2.4 + (m > 0 ? Math.PI : 0), st = Math.sin(p) * .3, up = s.go1[i] ? Math.max(0, Math.cos(p)) * .18 : 0; this.op(store.foot(own, d), X + (q * st - r * m * .34) * S, Y + (r * st + q * m * .34 - up) * S); } }
+        if (t.cls === 3) this.op(pics.pic('shade', ty), X + S * .25, sy(y - land.z(x, y)) + S * .2);
+        if (t.key === 'walker') { const q = s.bx[i], r = s.by[i]; for (const m of (r > 0 ? [-1, 1] : [1, -1]).sort((p, q0) => p * q - q0 * q)) { const p = ph[i] * 2.4 + (m > 0 ? Math.PI : 0), st = Math.sin(p) * .3, up = s.go1[i] ? Math.max(0, Math.cos(p)) * .18 : 0; this.op(pics.pic('foot', 0, own, d), X + (q * st - r * m * .34) * S, Y + (r * st + q * m * .34 - up) * S); } }
         if (t.key === 'legs') this.op((G, px, py) => OF.legs(G, px, py, S, d / N0 * TAU, ph[i], own, s.go1[i]), X, Y);
-        this.op(store.body(ty, own, d, v), X - kx * k * .4, Y - ky * k * .4 + bob + (t.cls === 2 && s.go1[i] ? Math.abs(Math.sin(ph[i] * 2.4)) * S * .04 : 0)); if (t.tur) this.op(store.gun(ty, own, dirOf(s.ux[i], s.uy[i])), X - kx * k, Y - ky * k + bob);
+        this.op(pics.pic('body', ty, own, d, v), X - kx * k * .4, Y - ky * k * .4 + bob + (t.cls === 2 && s.go1[i] ? Math.abs(Math.sin(ph[i] * 2.4)) * S * .04 : 0)); if (t.tur) this.op(pics.pic('gun', ty, own, dirOf(s.ux[i], s.uy[i])), X - kx * k, Y - ky * k + bob);
         if (t.key === 'heli') this.op((G, px, py) => { const q = now * 26; G.globalAlpha = .16; G.fillStyle = '#e9edf5'; G.beginPath(); G.arc(px, py, S * .58, 0, TAU); G.fill(); G.globalAlpha = .8; G.strokeStyle = '#2d3345'; G.lineWidth = S * .055; G.beginPath(); for (const u of [q, q + Math.PI / 2]) { G.moveTo(px - Math.cos(u) * S * .58, py - Math.sin(u) * S * .58); G.lineTo(px + Math.cos(u) * S * .58, py + Math.sin(u) * S * .58); } G.stroke(); G.globalAlpha = 1; }, X, Y - S * .31 + bob);
         if (fancy && !t.men && s.go1[i] && t.cls === 0 && Math.random() < dt * 5) this.bit(x - s.bx[i] * .4 + rand(-.2, .2), y - s.by[i] * .4 + rand(-.1, .1), z, 0, 0, .25, rand(.35, .7), rand(.09, .16), '#d9cdb4', 1);
         if (s.hp[i] < t.hp * .4 && Math.random() < dt * 5) this.bit(x + rand(-.2, .2), y, z + .4, rand(-.1, .1), 0, rand(.5, .9), rand(.6, 1.1), rand(.12, .2), SMOKE[Math.random() * 3 | 0], 1);
@@ -137,17 +142,16 @@ class View {
       const picked = sel && sel.has(i), hurt = s.hp[i] < t.hp - .5; if (!t.b && (picked || hurt || s.rank[i] || ui.hover === i || (t.sh && s.sh[i] < s.maxSh(i) - .5)) || t.b && (picked || hurt || ui.hover === i || s.prog[i] < 1)) bars.push(i, X, Y - (t.b ? (t.bh / 2 + (t.bw > 1 ? .55 : .6)) * S : t.cls === 2 ? 1.75 * S : (t.r + .34) * S), t.b ? t.bw * .8 : t.r * 1.9);
     }
     // now put all the pictures on the screen
-    const { os, ox, oy, oa } = this; let al = 1; for (let n = 0; n < this.on; n++) { const o = os[n], X = ox[n], Y = oy[n]; if (oa[n] !== al) g.globalAlpha = al = oa[n]; if (typeof o === 'function') { o(g, X, Y); g.globalAlpha = al; } else g.drawImage(o.c, o.x, o.y, o.w, o.h, Math.round(X - o.ax * f), Math.round(Y - o.ay * f), o.w * f, o.h * f); } g.globalAlpha = 1; os.length = this.on;
+    const { os, ox, oy, oa } = this; let al = 1; for (let n = 0; n < this.on; n++) { const o = os[n], X = ox[n], Y = oy[n]; if (oa[n] !== al) g.globalAlpha = al = oa[n]; if (typeof o === 'function') { o(g, X, Y); g.globalAlpha = al; } else if (o.S === S) g.drawImage(o.c, o.x, o.y, o.w, o.h, Math.round(X) - o.ax, Math.round(Y) - o.ay, o.w, o.h); else { const f = S / o.S; g.drawImage(o.c, o.x, o.y, o.w, o.h, X - o.ax * f, Y - o.ay * f, o.w * f, o.h * f); } } g.globalAlpha = 1; os.length = this.on;
     this.shots(g, a, S, sx, sy, dt, vis); this.effects(g, S, sx, sy, dt);
-    if (this.team >= 0) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; g.drawImage(this.fogC, sx(0), sy(0), s.w * S, s.h * S); }
-    this.over(g, S, sx, sy, dt, ui, bars, f);
+    if (this.team >= 0) this.mist(g, S, X0, Y0, X1, Y1, sx, sy); this.over(g, S, sx, sy, dt, ui, bars);
   }
-  house(i, t, own, X, Y, S, f, now, g, bars) {
-    const s = this.s, store = this.store, ty = s.type[i], pic = store.house(ty, own), p = s.prog[i], m = OF.HOUSE[t.key], x = s.x[i], y = s.y[i], z = this.vz[i], low = own >= 0 && s.P[own].low;
+  house(i, t, own, X, Y, S, now) {
+    const s = this.s, pics = this.pics, ty = s.type[i], pic = pics.pic('house', ty, own), f = S / pic.S, p = s.prog[i], m = OF.HOUSE[t.key], x = s.x[i], y = s.y[i], z = this.vz[i], low = own >= 0 && s.P[own].low;
     if (p < 1) { this.op((G, a, b) => { const h = Math.round(pic.h * (.2 + p * .8)), l = Math.round(a - pic.ax * f), u = Math.round(b - pic.ay * f); G.globalAlpha = .28; G.drawImage(pic.c, pic.x, pic.y, pic.w, pic.h, l, u, pic.w * f, pic.h * f); G.globalAlpha = 1; G.drawImage(pic.c, pic.x, pic.y + pic.h - h, pic.w, h, l, u + (pic.h - h) * f, pic.w * f, h * f); G.fillStyle = s.P[own].side ? '#dffaff' : '#ffd24a'; G.globalAlpha = .85; G.fillRect(a - t.bw / 2 * S, u + (pic.h - h) * f, t.bw * S, Math.max(2, S * .05)); }, X, Y); return; }
-    this.op(pic, X, Y); if (m.float) this.op(store.float(ty, own), X, Y - Math.sin(now * 1.6 + i) * S * .06);
-    if (m.b) { const spin = m.spin, d = spin ? (low ? 0 : Math.floor(now * spin * 9 + i * 5)) & 31 : dirOf(s.ux[i], s.uy[i]), k = this.kick[i] * S * .06, at = m.at || [0, 0]; this.op(store.gun(ty, own, d), X + at[0] * S - s.ux[i] * k * !spin, Y + at[1] * S - s.uy[i] * k * !spin); }
-    if (m.beam) { const q = own < 0 ? 3 : Math.abs(((now * 5 + i) % 12) - 6) | 0; this.op(store.beam(own, q), X + S * .16, Y); }
+    this.op(pic, X, Y); if (m.float) this.op(pics.pic('float', ty, own), X, Y - Math.sin(now * 1.6 + i) * S * .06);
+    if (m.b) { const spin = m.spin, d = spin ? (low ? 0 : Math.floor(now * spin * 9 + i * 5)) & 31 : dirOf(s.ux[i], s.uy[i]), k = this.kick[i] * S * .06, at = m.at || [0, 0]; this.op(pics.pic('gun', ty, own, d), X + at[0] * S - s.ux[i] * k * !spin, Y + at[1] * S - s.uy[i] * k * !spin); }
+    if (m.beam) { const q = own < 0 ? 3 : Math.abs(((now * 5 + i) % 12) - 6) | 0; this.op(pics.pic('beam', 0, own, q), X + S * .16, Y); }
     if (m.top) this.op((G, a, b) => { const X = a + m.top[0] * S, Y = b + (m.top[1] - m.top[2]) * S, q = now * 5 + i; G.fillStyle = 'rgba(16,20,38,.55)'; for (const [c, o] of [['rgba(16,20,38,.6)', 1.5], [OF.TEAM[own % 4], 0]]) { G.fillStyle = c; G.beginPath(); G.moveTo(X, Y - o); for (let k = 1; k < 5; k++) G.lineTo(X + k * S * .13, Y + Math.sin(q - k) * S * .035 - o); for (let k = 4; k >= 0; k--) G.lineTo(X + k * S * .13 + (o ? o : 0), Y + Math.sin(q - k) * S * .035 * (k > 0) + S * .3 + o); G.fill(); } }, X, Y);
     if (this.slow < 1 && own >= 0 && m.smoke && !low && Math.random() < .045) this.bit(x + m.smoke[0], y + m.smoke[1], z + m.smoke[2], rand(.05, .3), 0, rand(.3, .6), rand(1.2, 2.4), rand(.14, .26), '#e6e9f0', 1);
     const q = s.hp[i] / t.hp; if (q < .55 && Math.random() < (q < .28 ? .22 : .07)) { this.bit(x + rand(-.35, .35) * t.bw, y + rand(-.3, .3) * t.bh, z + .5, rand(-.1, .2), 0, rand(.5, 1), rand(.8, 1.6), rand(.18, .34), SMOKE[Math.random() * 3 | 0], 1); if (q < .28) this.bit(x + rand(-.3, .3) * t.bw, y + rand(-.3, .3) * t.bh, z + .4, 0, 0, rand(.5, 1.2), rand(.25, .5), rand(.12, .22), FIRE[Math.random() * 4 | 0], 2); }
@@ -164,7 +168,7 @@ class View {
       else { const l = S * (f === 'shell' ? .3 : .26) * (big > 1 ? 1.1 : 1), w = S * .075 * big; g.lineCap = 'butt'; g.strokeStyle = f === 'shell' || f === 'big' || f === 'lob' ? 'rgba(255,214,120,.55)' : '#3c4357'; g.lineWidth = w; g.beginPath(); g.moveTo(X - dx * l, Y - dy * l); g.lineTo(X, Y); g.stroke(); g.fillStyle = f === 'shell' || f === 'big' || f === 'lob' ? '#fff3cf' : '#ffb13d'; g.fillRect(X - w * .7, Y - w * .7, w * 1.4, w * 1.4); if ((f === 'rocket' || f === 'hail' || f === 'lob') && Math.random() < dt * (this.slow ? 16 : 40)) this.bit(x - dx * .25, y - dy * .25, z, 0, 0, .1, rand(.3, .6), rand(.07, .13), '#e3e6ee', 1); }
     }
     for (const k of s.sky) { const y = sy(k.y - this.land.z(k.x, k.y)), x = sx(k.x), tk = k.t + a;
-      if (k.k === 'strike') { if (tk < 34) { g.strokeStyle = `rgba(255,90,70,${.4 + .4 * Math.sin(tk * .7)})`; g.lineWidth = S * .08; g.beginPath(); g.ellipse(x, y, S * 2.6, S * 2.1, 0, 0, TAU); g.stroke(); } const p = (tk - 44) * .32; if (Math.abs(p) < 14) { const d = dirOf(k.dx, k.dy); g.globalAlpha = .9; for (const e of [-1, 0, 1]) { const o = this.store.body(I.bomber, k.p, d), X = sx(k.x + k.dx * (p - Math.abs(e) * 1.2) - k.dy * e * 1.5), Y = sy(k.y + k.dy * (p - Math.abs(e) * 1.2) + k.dx * e * 1.5 - 2.4), f = S / this.store.S; g.drawImage(o.c, o.x, o.y, o.w, o.h, X - o.ax * f, Y - o.ay * f, o.w * f, o.h * f); } g.globalAlpha = 1; } }
+      if (k.k === 'strike') { if (tk < 34) { g.strokeStyle = `rgba(255,90,70,${.4 + .4 * Math.sin(tk * .7)})`; g.lineWidth = S * .08; g.beginPath(); g.ellipse(x, y, S * 2.6, S * 2.1, 0, 0, TAU); g.stroke(); } const p = (tk - 44) * .32; if (Math.abs(p) < 14) { const d = dirOf(k.dx, k.dy); g.globalAlpha = .9; for (const e of [-1, 0, 1]) { const o = this.pics.pic('body', I.bomber, k.p, d), X = sx(k.x + k.dx * (p - Math.abs(e) * 1.2) - k.dy * e * 1.5), Y = sy(k.y + k.dy * (p - Math.abs(e) * 1.2) + k.dx * e * 1.5 - 2.4), f = S / o.S; g.drawImage(o.c, o.x, o.y, o.w, o.h, X - o.ax * f, Y - o.ay * f, o.w * f, o.h * f); } g.globalAlpha = 1; } }
       else { const on = Math.min(1, tk / 20) * Math.min(1, (124 - tk) / 10), r = S * 1.7 * on, wob = 1 + Math.sin(this.time * 20) * .05; for (const [q, c] of [[1, 'rgba(255,240,170,.22)'], [.66, 'rgba(255,246,200,.4)'], [.3, 'rgba(255,255,255,.9)']]) { g.fillStyle = c; const R = r * q * wob; g.beginPath(); g.moveTo(x - R, -9); g.lineTo(x + R, -9); g.lineTo(x + R, y); g.ellipse(x, y, Math.max(0, R), Math.max(0, R * .7), 0, 0, Math.PI); g.closePath(); g.fill(); } if (on > .5 && Math.random() < .6) this.bit(k.x + rand(-1.2, 1.2), k.y + rand(-1, 1), this.land.z(k.x, k.y), rand(-1, 1), rand(-1, .4), rand(1, 4), .5, .12, FIRE[Math.random() * 4 | 0], 0); }
     }
   }
@@ -184,7 +188,7 @@ class View {
       const b = G[i]; b.t -= dt; if (b.t <= 0) { G[i] = G[G.length - 1]; G.pop(); continue; } b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const p = b.t / b.T; if (b.k === 0) { b.vz -= 9 * dt; const gz = this.land.z(b.x, b.y); if (b.z < gz) { b.z = gz; b.vz *= -.35; b.vx *= .6; b.vy *= .6; } } const X = sx(b.x), Y = sy(b.y - b.z), r = b.s * S * (b.k === 1 ? 1.7 - p * .9 : .4 + p * .6); if (X < -20 || Y < -20 || X > this.c.width + 20 || Y > this.c.height + 20) continue; g.globalAlpha = b.k === 1 ? p * .5 : Math.min(1, p * 3); g.fillStyle = b.c; g.fillRect(X - r, Y - r, r * 2, r * 2);
     } g.globalAlpha = 1;
   }
-  over(g, S, sx, sy, dt, ui, bars, f) {   // what has to stay readable: health, marks, the building in your hand
+  over(g, S, sx, sy, dt, ui, bars) {   // what has to stay readable: health, marks, the building in your hand
     const s = this.s, d = this.dpr;
     for (let n = 0; n < bars.length; n += 4) {
       const i = bars[n], X = bars[n + 1], Y = Math.round(bars[n + 2]), t = T[s.type[i]], w = Math.max(16 * d, bars[n + 3] * S), h = Math.max(3, Math.min(5 * d, S * .1)), x = Math.round(X - w / 2), q = Math.max(0, s.hp[i] / t.hp), m = s.maxSh(i), mine = s.own[i] >= 0 && (this.team < 0 || s.P[s.own[i]].team === this.team);
@@ -195,7 +199,7 @@ class View {
     for (const o of this.fx) if (o.k === 'go') { const p = 1 - o.t / o.T, r = o.r * S * (1.25 - p * .8), x = sx(o.x), y = sy(o.y - this.land.z(o.x, o.y)); g.globalAlpha = 1 - p * p; g.strokeStyle = o.c; g.lineWidth = Math.max(2, S * .1); g.beginPath(); g.ellipse(x, y, r, r * .8, 0, 0, TAU); g.stroke(); g.fillStyle = o.c; g.fillRect(x - S * .06, y - S * .06, S * .12, S * .12); g.globalAlpha = 1; }
     if (ui.rally) for (const [i, x, y] of ui.rally) { const X = sx(x), Y = sy(y - this.land.z(x, y)); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5 * d; g.setLineDash([6 * d, 5 * d]); g.beginPath(); g.moveTo(sx(s.x[i]), sy(s.y[i] - this.vz[i])); g.lineTo(X, Y); g.stroke(); g.setLineDash([]); g.fillStyle = '#23283a'; g.fillRect(X - d, Y - S * .7, 2 * d, S * .7); g.fillStyle = '#ffd24a'; g.fillRect(X + d, Y - S * .7, S * .36, S * .24); }
     if (ui.flags) for (const q of ui.flags) { const X = sx(q.x), Y = sy(q.y - this.land.z(q.x, q.y)), r = q.r * S * (1 + .04 * Math.sin(this.time * 4)); g.strokeStyle = q.c || '#ffd24a'; g.lineWidth = 2.5 * d; g.globalAlpha = .9; g.beginPath(); g.ellipse(X, Y, r, r * .85, 0, 0, TAU); g.stroke(); g.globalAlpha = .13; g.fillStyle = q.c || '#ffd24a'; g.fill(); g.globalAlpha = 1; const b = Math.abs(Math.sin(this.time * 3)) * S * .2; g.beginPath(); g.moveTo(X, Y - S * .3 - b); g.lineTo(X - S * .3, Y - S * .85 - b); g.lineTo(X + S * .3, Y - S * .85 - b); g.fill(); }
-    if (ui.ghost) { const q = ui.ghost, t = T[I[q.k]], z = this.land.z(q.x + .5, q.y + .5), X = sx(q.x), Y = sy(q.y - z); g.fillStyle = q.ok ? 'rgba(90,230,120,.42)' : 'rgba(255,80,70,.46)'; for (let b = 0; b < t.bh; b++) for (let a = 0; a < t.bw; a++) g.fillRect(X + a * S + 1, Y + b * S + 1, S - 2, S - 2); const o = this.store.house(I[q.k], this.me); g.globalAlpha = .82; g.drawImage(o.c, o.x, o.y, o.w, o.h, X + t.bw / 2 * S - o.ax * f, Y + t.bh / 2 * S - o.ay * f, o.w * f, o.h * f); g.globalAlpha = 1; g.strokeStyle = q.ok ? '#5fe07a' : '#ff6a55'; g.lineWidth = 2.5 * d; g.strokeRect(X, Y, t.bw * S, t.bh * S); if (t.w) { g.setLineDash([S * .25, S * .2]); g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(X + S * t.bw / 2, Y + S * t.bh / 2, t.w.reach * S, 0, TAU); g.stroke(); g.setLineDash([]); } }
+    if (ui.ghost) { const q = ui.ghost, t = T[I[q.k]], z = this.land.z(q.x + .5, q.y + .5), X = sx(q.x), Y = sy(q.y - z); g.fillStyle = q.ok ? 'rgba(90,230,120,.42)' : 'rgba(255,80,70,.46)'; for (let b = 0; b < t.bh; b++) for (let a = 0; a < t.bw; a++) g.fillRect(X + a * S + 1, Y + b * S + 1, S - 2, S - 2); const o = this.pics.pic('house', I[q.k], this.me), f = S / o.S; g.globalAlpha = .82; g.drawImage(o.c, o.x, o.y, o.w, o.h, X + t.bw / 2 * S - o.ax * f, Y + t.bh / 2 * S - o.ay * f, o.w * f, o.h * f); g.globalAlpha = 1; g.strokeStyle = q.ok ? '#5fe07a' : '#ff6a55'; g.lineWidth = 2.5 * d; g.strokeRect(X, Y, t.bw * S, t.bh * S); if (t.w) { g.setLineDash([S * .25, S * .2]); g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(X + S * t.bw / 2, Y + S * t.bh / 2, t.w.reach * S, 0, TAU); g.stroke(); g.setLineDash([]); } }
     if (ui.aim) { const { x, y, r, c } = ui.aim, X = sx(x), Y = sy(y - this.land.z(x, y)); g.strokeStyle = c; g.lineWidth = 2.5 * d; g.beginPath(); g.ellipse(X, Y, r * S, r * S * .9, 0, 0, TAU); g.stroke(); g.globalAlpha = .15; g.fillStyle = c; g.fill(); g.globalAlpha = 1; }
     g.textAlign = 'center'; for (let i = this.pops.length - 1; i >= 0; i--) { const o = this.pops[i]; o.t -= dt; if (o.t <= 0) { this.pops.splice(i, 1); continue; } const q = 1.1 - o.t; g.globalAlpha = Math.min(1, o.t * 2.5); g.font = `800 ${Math.max(12 * d, S * .36)}px Rubik, sans-serif`; g.lineWidth = 3 * d; g.lineJoin = 'round'; g.strokeStyle = 'rgba(12,16,32,.8)'; const X = sx(o.x), Y = sy(o.y - this.land.z(o.x, o.y) - .5 - q * .7); g.strokeText(o.s, X, Y); g.fillStyle = o.c; g.fillText(o.s, X, Y); } g.globalAlpha = 1;
     if (ui.box) { const [a, b, c, e] = ui.box.map(v => v * d); g.fillStyle = 'rgba(255,255,255,.16)'; g.strokeStyle = '#ffffff'; g.lineWidth = 2 * d; g.fillRect(Math.min(a, c), Math.min(b, e), Math.abs(c - a), Math.abs(e - b)); g.strokeRect(Math.min(a, c), Math.min(b, e), Math.abs(c - a), Math.abs(e - b)); }
