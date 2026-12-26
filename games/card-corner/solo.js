@@ -10,22 +10,22 @@ const Solo = (() => {
   function plan() {
     const s = S.s, g = s.g, C = G(), { W, H } = F.room(), left = F.look.left, big = F.look.big, tri = g === 'tripeaks', pad = Math.max(5, Math.min(16, W * .013));
     side = W > H * 1.45;
-    const n = C.spots ? (tri ? 10 : 7) : C.cols, more = side ? (C.onWaste || C.pairs || g === 'yukon' ? 1 : 2) : 0, cols = n + more, lap = tri && !side ? 1.28 : 1;   // lap: TriPeaks cards overlap a little on phones
+    const n = C.spots ? (tri ? 10 : 7) : C.cols, more = side ? (C.onWaste || C.pairs || g === 'yukon' ? 1 : 2) : 0, cols = n + more, lap = tri && !side ? 1.5 : 1;   // lap: TriPeaks cards overlap a little on phones
     const rows = tri ? (side ? 2.75 : 4.2) : C.pairs ? (side ? 3.9 : 5.1) : g === 'golf' ? (side ? 3 : 4.2) : side ? (g === 'spider' ? 3.9 : 4.22) : 4.3;
     const cw = Math.floor(Math.min((W - 2 * pad) / (cols + (cols - 1) * (W < 500 ? .07 : .1)) * lap / (tri && !side ? 1.02 : 1), (H - 2 * pad) / rows / 1.4, big ? 150 : 122) * 2) / 2, ch = Math.round(cw * 1.4);
     const step = Math.min((W - 2 * pad - cw) / (cols - 1), cw * (side ? 1.2 : 1.16)), x0 = (W - step * (cols - 1) - cw) / 2, X = c => x0 + c * step, gap = Math.max(4, step - cw);
-    F.numbers = (C.onWaste || C.pairs) && lap === 1; F.size(cw, ch);
+    F.plain = !!C.spots; F.numbers = (C.onWaste || C.pairs) && lap === 1; F.size(cw, ch);
     const colAt = side ? (more === 2 ? 1 : left ? 1 : 0) : 0, low = H - pad - ch, stackGap = Math.min(ch * .1 + 4, (H - 2 * pad - 4 * ch) / 3), Y = k => pad + k * (ch + stackGap);
     const nearX = left ? X(0) : X(cols - 1), farX = left ? X(cols - 1) : X(0), top = side ? pad : pad + ch + Math.max(8, ch * .13), P = spot = [];
     if (C.spots) {
-      const count = tri ? 4 : 7, space = (side ? H : low - gap * 2) - 2 * pad, pitch = Math.min(ch * .8, (space - ch) / (count - 1)), y0 = pad + Math.max(0, (space - ch - pitch * (count - 1)) / (side ? 2 : 3));
+      const count = tri ? 4 : 7, space = (side ? H : low - gap * 2) - 2 * pad, pitch = Math.min(ch * .8, (space - ch) / (count - 1)), y0 = pad + Math.max(0, (space - ch - pitch * (count - 1)) / (side ? 2 : 2.4)), foot = side ? 0 : Math.min(low, y0 + pitch * (count - 1) + ch * 1.55);
       for (let i = 0; i < 28; i++) {
         if (tri) { const r = i < 3 ? 0 : i < 9 ? 1 : i < 18 ? 2 : 3, k = i - [0, 3, 9, 18][r]; P[i] = [X(colAt + (r === 0 ? k * 3 + 1.5 : r === 1 ? (k >> 1) * 3 + (k & 1) + 1 : r === 2 ? k + .5 : k)), y0 + r * pitch]; }
         else { let r = 0, k = i; while (k > r) k -= ++r; P[i] = [X(colAt + 3 - r / 2 + k), y0 + r * pitch]; }
       }
       const mid = W / 2 - cw / 2, w = cw * .62;
       if (side) { P[C.waste] = [nearX, H / 2 - ch * 1.06]; P[C.stock] = [nearX, H / 2 + ch * .06]; if (C.pairs) P[C.done] = [X(left ? cols - 1 : 0), pad]; }
-      else { P[C.waste] = [mid + (left ? w : -w), low]; P[C.stock] = [mid + (left ? -w : w), low]; if (C.pairs) P[C.done] = [left ? X(6) : X(0), low]; }
+      else { P[C.waste] = [mid + (left ? w : -w), foot]; P[C.stock] = [mid + (left ? -w : w), foot]; if (C.pairs) P[C.done] = [left ? X(6) : X(0), foot]; }
     } else {
       for (let c = 0; c < C.cols; c++) P[c] = [X(colAt + c), top];
       if (g === 'golf') { const w = cw * .62, mid = W / 2 - cw / 2; for (let c = 0; c < 7; c++) P[c][1] = pad; if (side) { P[8] = [nearX, H / 2 - ch * 1.06]; P[7] = [nearX, H / 2 + ch * .06]; } else { P[8] = [mid + (left ? w : -w), low]; P[7] = [mid + (left ? -w : w), low]; } }

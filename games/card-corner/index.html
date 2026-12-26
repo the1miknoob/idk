@@ -61,6 +61,11 @@
     .tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; width: 100%; max-width: 620px; margin: 5px auto 0; }
     .tools button { border: 0; border-radius: 12px; background: var(--key); color: var(--text); box-shadow: 0 4px 0 var(--edge), inset 0 0 0 1px var(--border); font-family: inherit; font-weight: 600; font-size: 12.5px; line-height: 1.2; padding: 6px 2px 7px; min-height: 48px; cursor: pointer; }
     .tools button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); } .tools button:disabled { opacity: .5; } .tools i { display: block; font-style: normal; font-size: 20px; line-height: 1.15; }
+    /* games against the computer */
+    .pc.dim svg { filter: brightness(.74); } .seat { position: absolute; left: 0; top: 0; z-index: 1300; display: flex; align-items: center; gap: 7px; padding: 5px 11px 6px 6px; border-radius: 14px; background: var(--felt-2); color: #fff; } .seat svg { width: 40px; height: 40px; display: block; } .seat b { display: block; font-size: 15px; line-height: 1.2; } .seat small { display: block; font-size: 12.5px; line-height: 1.25; white-space: nowrap; }
+    .seat.turn { box-shadow: 0 0 0 3px var(--gold); } .bub { position: absolute; left: 50%; top: calc(100% + 5px); transform: translateX(-50%); padding: 5px 10px; border-radius: 10px; background: #fff; color: #10162b; font-style: normal; font-weight: 600; font-size: 14px; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; } .seat.talk .bub { opacity: 1; }
+    .acts { position: absolute; left: 0; right: 0; bottom: 100px; z-index: 1400; display: flex; gap: 10px; justify-content: center; pointer-events: none; } .acts button { pointer-events: auto; min-height: 44px; }
+    .tagx { position: absolute; left: 0; top: 0; z-index: 1200; padding: 3px 10px; border-radius: 10px; background: #0009; color: #fff; font-weight: 600; font-size: 14px; white-space: nowrap; pointer-events: none; } .tagx.suitx { padding: 5px; background: var(--card); border-radius: 12px; } .tagx.suitx svg { display: block; } .tagx.sum { font-size: 22px; background: #10162b; min-width: 42px; text-align: center; } .tagx.over { background: #b3172f; } .tagx[hidden] { display: none; }
     .more { display: grid; gap: 9px; } .rules { margin: 0; padding-left: 20px; } .rules li { margin: 6px 0; line-height: 1.45; }
     .backs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .backs button { border: 0; background: none; padding: 4px; border-radius: 10px; cursor: pointer; color: var(--text); font: inherit; } .backs svg { display: block; width: 100%; } .backs small { display: block; font-size: 12px; line-height: 1.25; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: clip; } .backs .on { box-shadow: inset 0 0 0 3px var(--accent); } .backs button:disabled svg { opacity: .35; }
     .felts { display: flex; gap: 9px; margin: 12px 0; } .felts button { width: 44px; height: 40px; border: 0; border-radius: 11px; cursor: pointer; } .felts .on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--accent); }
@@ -69,7 +74,7 @@
     .calm .pc { --t: 0s; } .calm .pc.turn svg, .calm .pc.no svg { animation: none; }
     @media (max-width: 560px) { main.wrap { padding-left: 8px; padding-right: 8px; } .strip { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
     @media (orientation: landscape) and (max-height: 520px) {
-      main > .game { grid-template-columns: minmax(0, 1fr) 132px; gap: 6px 12px; justify-items: stretch; } .bar { flex-wrap: wrap; min-height: 0; } .bar .hud { margin: 0; } .bar .chip { min-width: 0; padding: 3px 7px; } .bar .chip b { font-size: 14px; } .bar .chip small { display: none; }
+      main > .game { grid-template-columns: minmax(0, 1fr) 132px; grid-template-rows: auto 1fr; gap: 6px 12px; justify-items: stretch; } main > .game > .stage { grid-row: 1 / span 2; } .bar { flex-wrap: wrap; min-height: 0; } .bar .hud { margin: 0; } .bar .chip { min-width: 0; padding: 3px 7px; } .bar .chip b { font-size: 14px; } .bar .chip small { display: none; }
       .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; } .tools button { min-height: 44px; padding: 4px 2px 5px; } body.lefty main > .game { grid-template-columns: 132px minmax(0, 1fr); } body.lefty main > .game > .stage { grid-column: 2; } body.lefty main > .game > :not(.stage) { grid-column: 1; }
     }
   </style>
@@ -121,6 +126,8 @@
   <script src="art.js"></script>
   <script src="table.js"></script>
   <script src="solo.js"></script>
+  <script src="rivals.js"></script>
+  <script src="duel.js"></script>
   <script src="deals.js"></script>
   <script src="game.js"></script>
 </body>

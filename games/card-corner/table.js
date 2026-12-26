@@ -10,7 +10,7 @@ const Felt = (() => {
   F.dress = () => { const L = F.look, c = document.body.classList; c.forEach(x => { if (x.startsWith('f-')) c.remove(x); }); if (L.felt !== 'green') c.add('f-' + L.felt); c.toggle('four', L.four); c.toggle('darkcards', L.dark); c.toggle('lefty', L.left); c.toggle('calm', GS.calm()); };
 
   // sharp and readable at every size: small cards get one big sign, big cards the full picture
-  const style = () => F.numbers && F.cw < 62 ? 'num' : F.look.big ? 'big' : F.cw >= 76 ? 'classic' : 'clear';
+  const style = () => F.numbers && F.cw < 62 ? 'num' : F.look.big ? 'big' : F.cw >= 76 && !F.plain ? 'classic' : 'clear';
   F.paint = () => { F.how = style(); const b = Art.svg(Art.back(F.look.back), 'b'); F.els.forEach((e, i) => { e.innerHTML = b + Art.svg(Art.face(F.faces[i], F.how), 'f'); }); };
   F.size = (cw, ch = cw * 1.4) => { F.cw = cw; F.ch = ch; el.style.setProperty('--cw', cw + 'px'); el.style.setProperty('--ch', ch + 'px'); if (style() !== F.how) F.paint(); };
   F.room = () => { F.W = el.clientWidth; F.H = el.clientHeight; return F; };

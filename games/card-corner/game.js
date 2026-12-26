@@ -108,7 +108,7 @@ async function canWin() {
   if (!Solo.on || Solo.won) return; const list = Solo.list.slice(); Felt.line('🔮 Trying thousands of ways…', 12000);
   const r = await ask(list, { ms: 6000, max: 110000, width: Solo.s.g === 'spider' ? 400 : 0 }); if (!same(list)) return; Felt.line('');
   const back = list.length ? '<button class="btn gold" data-do="lastgood">↶ Back to a good spot</button>' : '<button class="btn gold" data-do="fresh">New deal</button>';
-  if (r.r === 'yes') { way = { base: pack(list), l: pack(r.moves) }; ask2('Yes, you can still win!', `<p>I found a way with ${r.moves.length} more moves. (I can see the closed cards too.)</p>`, '<button class="btn gold" data-do="hint">💡 Show the next move</button><button class="btn" data-do="watch">▶ Let the computer play</button>'); }
+  if (r.r === 'yes') { way = { base: pack(list), l: pack(r.moves) }; ask2('Yes, you can still win!', '<p>I found a way from here. (I can see the closed cards too.)</p>', '<button class="btn gold" data-do="hint">💡 Show the next move</button><button class="btn" data-do="watch">▶ Let the computer play</button>'); }
   else if (r.r === 'no') ask2('No, not from here', '<p>I tried every possible way. But a few moves earlier it may still work.</p>', back);
   else ask2('I don\'t know', `<p>I looked at ${r.n.toLocaleString('en')} positions and found no way from here. That doesn't mean there is none.</p>`, back);
 }

@@ -106,12 +106,16 @@
     const path = []; for (let i = hit; i > 0; i = par[i]) path.push(mv[i]); return { r: 'yes', path: path.reverse(), n: k };
   }
 
-  // Spider with more suits: all promising positions go forward together, one move at a time, and only the best stay in the race
+  // Spider: all promising positions go forward together, one move at a time, and only the best stay in the race.
+  // New cards are only taken when nothing else is left to try, from the best positions seen until then (that's how good players do it)
   function race(P0, n, gen, cost, done, o, width, until) {
-    const seen = new Set([keyOf(P0, n)]), par = [-1], mv = [null]; let now = [[P0, 0, 0]], hit = -1, k = 0;
-    for (let d = 0; d < 420 && now.length && hit < 0; d++) {
-      const next = []; for (const [P, me] of now) { if (!(++k & 127) && Date.now() > until) return { r: 'maybe', n: k }; gen(P, (Q, m) => { if (hit >= 0) return; const key = keyOf(Q, n); if (seen.has(key)) return; seen.add(key); const i = par.length; par.push(me); mv.push(m); if (done(Q)) hit = i; else next.push([Q, i, cost(Q, o)]); }, o); if (hit >= 0) break; }
-      if (next.length > width) { next.sort((a, b) => a[2] - b[2]); next.length = width; } now = next;
+    const seen = new Set([keyOf(P0, n)]), par = [-1], mv = [null], best = list => {
+      if (list.length <= width) return list; list.sort((a, b) => a[2] - b[2]); if (!o.cap) { list.length = width; return list; }
+      const out = [], many = new Map(); for (const x of list) { let sig = ''; for (let c = 0; c < 10; c++) sig += openAt(x[0][c]); const k = many.get(sig) || 0; if (k < o.cap) { many.set(sig, k + 1); out.push(x); if (out.length >= width) break; } } return out;   // not too many that look alike
+    }; let now = [[P0, 0, 0]], pool = [], hit = -1, k = 0, step = 0;
+    while (now.length && hit < 0) {
+      const next = []; for (const [P, me] of now) { if (!(++k & 127) && Date.now() > until) return { r: 'maybe', n: k }; gen(P, (Q, m) => { if (hit >= 0) return; const key = keyOf(Q, n); if (seen.has(key)) return; seen.add(key); const i = par.length; par.push(me); mv.push(m); if (done(Q)) hit = i; else (m[0] === 10 && m[2] === 10 ? pool : next).push([Q, i, cost(Q, o)]); }, o); if (hit >= 0) break; }
+      if (next.length && ++step < o.steps) now = best(next); else { now = best(pool); pool = []; step = 0; }
     }
     if (hit < 0) return { r: 'maybe', n: k };
     const path = []; for (let i = hit; i > 0; i = par[i]) path.push(mv[i]); return { r: 'yes', path: path.reverse(), n: k };
@@ -142,10 +146,10 @@
 
   const W = { klondike: [3, 2, 9, 5, 0], yukon: [0, 3, 7, 4, 3], freecell: [3, 5, 8, 2, 2, 1], spider1: [60, 0.4, 14, 10, 4, 1, 3], spider2: [60, 0.6, 16, 10, 4, 1, 3], spider4: [70, 0.8, 18, 10, 5, 2, 3] };
   // can this game still be won? → { r: 'yes' | 'no' | 'maybe', moves (for yes), n: positions looked at }
-  function solve(s0, { max = 60000, ms = 8000, tries = 4, w, width = 0 } = {}) {
+  function solve(s0, { max = 60000, ms = 8000, tries = 4, w, width = 0, cap = 0 } = {}) {
     const until = Date.now() + ms, copy = () => ({ ...s0, p: s0.p.map(q => q.slice()), d: s0.d.slice() }), g = s0.g, C = Rules.GAMES[g]; let res;
     if (C.onWaste || C.pairs) { res = small(copy(), max * 12, until); return res.r === 'yes' ? { r: 'yes', moves: shorten(s0, res.path, Date.now() + 200), n: res.n } : { r: res.r, n: res.n }; }
-    const T = (a, from = 0) => s0.p[a].map((c, i) => chr(s0.f[c] + (i < (a < C.cols ? s0.d[a] : 0) ? 100 : 40))).join(''), o = { v: s0.v, w: w || W[g === 'spider' ? g + s0.v : g], y: g === 'yukon' }; let P, gen, cost, done;
+    const T = (a, from = 0) => s0.p[a].map((c, i) => chr(s0.f[c] + (i < (a < C.cols ? s0.d[a] : 0) ? 100 : 40))).join(''), o = { v: s0.v, w: w || W[g === 'spider' ? g + s0.v : g], y: g === 'yukon', steps: s0.p[10] && s0.p[10].length > 9 ? 70 : 400, cap }; let P, gen, cost, done;
     const up = C.found ? [0, 1, 2, 3].reduce((k, i) => k + s0.p[C.found + i].length * POW[i], 0) : 0, FULL = 13 * (1 + 14 + 196 + 2744);
     if (g === 'spider') { P = [...Array(10).keys()].map(a => T(a)); P[10] = T(10); P[11] = s0.p.slice(11).filter(q => q.length).length; gen = genSpider; cost = costSpider; done = Q => Q[11] === 8; }
     else if (g === 'freecell') { P = [...Array(8).keys()].map(a => T(a)); P[8] = [12, 13, 14, 15].map(a => T(a)).sort().join(''); P[9] = up; gen = genFree; cost = costFree; done = Q => Q[9] === FULL; }
