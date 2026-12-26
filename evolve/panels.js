@@ -58,7 +58,12 @@ Panels.rules = box => {
 /* ---- The family: who is whose child, and which families are left ---- */
 Panels.family = box => {
   const tree = board(268, 'Family tree of the last generations'), flow = board(110, 'Share of every family over time'), t1 = el('p'), t2 = el('p');
-  box.append(part('Who is whose child?', tree), t1, part('Which families are left?', flow), t2);
+  const past = el('div', { class: 'bodies' }), pastBox = part('The best of their time', past, el('p', { class: 'muted', style: 'margin-top:9px' }, 'Tap one to let it race against today\'s best.')); let shown = '';
+  const album = () => {                                         // small pictures of the best ones from then until now
+    const H = App.run.hist.filter(h => h.champ), from = App.run.marks ? App.run.marks[App.run.marks.length - 1].gen : 0, l = []; let top = 0; for (const h of H) if (h.gen > from && (h.best > top * 1.25 + 0.05)) { top = h.best; l.push(h); } while (l.length > 6) { let k = 1; for (let i = 1; i < l.length - 1; i++) if (l[i + 1].best / l[i - 1].best < l[k + 1].best / l[k - 1].best) k = i; l.splice(k, 1); }
+    const id = l.map(h => h.gen).join(); if (id === shown) return; shown = id; past.replaceChildren(); pastBox.hidden = l.length < 2; for (const h of l) { const c = el('canvas', { 'aria-hidden': 'true' }); past.append(el('button', { onclick: () => App.thenNow(h.gen), 'aria-label': `Generation ${h.gen}, ${App.fmt(h.best)}: race against today` }, c, `Gen ${h.gen}: ${App.fmt(h.best)}`)); setTimeout(() => Art.still(c, App.run.opt.body, h.champ, h.fam[0], 26), 0); }
+  };
+  box.append(part('Who is whose child?', tree), t1, part('Which families are left?', flow), t2, pastBox); pastBox.hidden = true;
   const draw = () => {
     const H = App.run.hist, n = Math.min(14, H.length); if (!n) { t1.textContent = 'The first generation is on its way.'; return; } const list = H.slice(-n), N = Evo.POP, [c, w, h] = fit(tree), gap = n > 1 ? (w - 34) / (n - 1) : 0, X = i => 17 + (n > 1 ? i * gap : (w - 34) / 2), Y = r => 9 + r * (h - 36) / (N - 1);
     const on = list.map(() => new Set()); on[n - 1].add(0); for (let i = n - 1; i > 0; i--) { const m = list[i].mom[0 | [...on[i]][0]]; if (m >= 0) on[i - 1].add(m); }
@@ -71,7 +76,7 @@ Panels.family = box => {
     const [f, fw, fh] = fit(flow), cnt = H.map(g => { const a = new Uint8Array(N); for (const x of g.fam) a[x]++; return a; }), m = cnt.length, FX = i => (m > 1 ? i / (m - 1) : 1) * fw; let base = new Array(m).fill(0);
     for (let k = 0; k < N; k++) { if (!cnt.some(a => a[k])) continue; f.fillStyle = Art.col(k).a; f.beginPath(); for (let i = 0; i < m; i++) f.lineTo(FX(i), base[i] / N * fh); if (m === 1) f.lineTo(0, base[0] / N * fh); for (let i = m - 1; i >= 0; i--) { base[i] += cnt[i][k]; f.lineTo(FX(i), base[i] / N * fh + 0.4); } if (m === 1) f.lineTo(0, base[0] / N * fh); f.fill(); }
     t2.textContent = left === 1 ? `Every creature alive now comes from number ${last.fam[0] + 1} of generation 1. All other families died out. That happened in real life too, many times.` : `48 families started, ${left} ${left < 48 ? 'are left' : 'are still here'}. Every color is one family.`;
-  }; draw(); return what => { if (what === 'show' || what === 'theme' || what === 'start') draw(); };
+  }; draw(); album(); return what => { if (what === 'show' || what === 'theme' || what === 'start') { draw(); album(); } };
 };
 
 /* ---- The graph, and what it says in plain words ---- */

@@ -79,7 +79,7 @@ const TRY = 60, TASKS = [                                      // ✏️ EDIT: t
 const Stars = (() => { const s = GS.store.get('evolve-tasks', {}); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; })(), starsOf = v => el('span', { class: 'stars', 'aria-label': `${v} of 3 stars` }, '★'.repeat(v), el('i', {}, '★'.repeat(3 - v)));
 App.play = id => {
   const t = TASKS.find(q => q.id === id), s = App.set; if (!t) return; if (t.body && !['own', t.body].includes(s.body)) s.body = t.body; else if (!t.body && s.body === 'eel') s.body = 'pup'; GS.played('evolve'); $('#overlay').classList.remove('show');
-  App.task = { id, won: 0 }; App.start({ goal: t.goal, ground: t.ground, grav: t.grav || 1, load: !!t.load, fall: canStand(App.bodyOf(s)) }); App.until = TRY; $('#say').textContent = `${t.name}: ${t.text}`; openTab('tasks');
+  App.task = { id, won: 0, at: t.at }; App.start({ goal: t.goal, ground: t.ground, grav: t.grav || 1, load: !!t.load, fall: canStand(App.bodyOf(s)) }); App.until = TRY; $('#say').textContent = `${t.name}: ${t.text}`; openTab('tasks');
 };
 App.on(what => {
   const k = App.task, t = k && TASKS.find(q => q.id === k.id); if (!t || App.show && App.show.race || (what !== 'judge' && what !== 'show')) return; const s = App.show, d = s && s.d; if (!d) return;
@@ -89,7 +89,7 @@ App.on(what => {
 });
 Panels.tasks = box => {
   const got = TASKS.reduce((a, t) => a + (Stars[t.id] || 0), 0), k = App.task; box.append(el('p', {}, `${got} of 36 stars. You have ${TRY} generations for each task. Choose the body, or draw a better one.`));
-  for (const t of TASKS) { const on = k && k.id === t.id, u = GOALS[t.goal]; box.append(el('div', { class: 'item' + (on ? ' now-on' : ''), style: 'grid-template-columns:minmax(0,1fr) auto' }, el('div', {}, el('b', {}, u.ic + ' ' + t.name + '  ', starsOf(Stars[t.id] || 0)), el('small', {}, `${t.text} ${t.at.map(a => a.toFixed(a % 1 ? u.dig : 0)).join(', ')}${u.unit}`)), el('button', { class: 'btn' + (t === TASKS[0] && !got ? ' gold' : ''), style: 'width:auto', onclick: () => { App.play(t.id); scrollTo({ top: 0, behavior: GS.calm() ? 'auto' : 'smooth' }); }, 'aria-label': (on ? 'Start again: ' : 'Start: ') + t.name }, on ? '↻' : '▶'))); }
+  for (const t of TASKS) { const on = k && k.id === t.id, u = GOALS[t.goal]; box.append(el('div', { class: 'item' + (on ? ' now-on' : ''), style: 'grid-template-columns:minmax(0,1fr) auto' }, el('div', {}, el('b', {}, u.ic + ' ' + t.name + '  ', starsOf(Stars[t.id] || 0)), el('small', {}, `${t.text} Stars at ${t.at.map(a => a.toFixed(a % 1 ? u.dig : 0)).join(', ').replace(/, ([^,]*)$/, ' and $1')}${u.unit}.`)), el('button', { class: 'btn' + (t === TASKS[0] && !got ? ' gold' : ''), style: 'width:auto', onclick: () => { App.play(t.id); scrollTo({ top: 0, behavior: GS.calm() ? 'auto' : 'smooth' }); }, 'aria-label': (on ? 'Start again: ' : 'Start: ') + t.name }, on ? '↻' : '▶'))); }
 };
 
 /* ---- Go! ---- */
