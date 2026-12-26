@@ -121,9 +121,9 @@
   eat(w, s, f) {
     if (s.boss) { if (f.k === 'bolt') spawn(w, 'bolt', { far: 8 }); return; }
     if (f.k === 'heart') { s.lives = Math.min(3, s.lives + 1); return; } if (f.k !== 'bolt') return;
-    const b = w.snakes.filter(o => o.boss && o.alive).sort((p, q) => q.body.length - p.body.length)[0]; if (!b) return; s.score++;
-    const tail = b.body[b.body.length - 1]; ev(w, 'zap', { x: f.x, y: f.y, x2: tail.x, y2: tail.y }); b.grow = Math.max(0, b.grow - 4); cut(w, b, Math.max(1, b.body.length - 4));
-    if (b.body.length <= 3) { b.alive = false; b.lives = 0; ev(w, 'die', { s: b.id, why: 'bolt', by: 0, x: b.body[0].x, y: b.body[0].y }); } else if (w.B.angry && b.body.length < 18) b.base = 2;
+    const b = w.snakes.filter(o => o.boss && o.alive).sort((p, q) => q.body.length + q.grow - p.body.length - p.grow)[0]; if (!b) return; s.score++;
+    const tail = b.body[b.body.length - 1]; ev(w, 'zap', { x: f.x, y: f.y, x2: tail.x, y2: tail.y }); const rest = b.body.length + b.grow - 4; if (w.hole) w.hole.n -= 4; else { cut(w, b, Math.max(1, Math.min(b.body.length, rest))); b.grow = Math.max(0, rest - b.body.length); }
+    if (rest <= 2 && !w.hole) { b.alive = false; b.lives = 0; ev(w, 'die', { s: b.id, why: 'bolt', by: 0, x: b.body[0].x, y: b.body[0].y }); } else if (w.B.angry && rest < 17) b.base = 2;
     if (w.snakes.some(o => o.boss && o.alive)) spawn(w, 'bolt', { far: 7 }); if (s.score % 4 === 0) spawn(w, 'heart');
   },
   hit(w, s, why) { if (!s.boss) return false; s.d = (s.d + 1) % 4; s.next = w.beat + 1; return true; },   // (a boss never dies from a bump: it turns)
@@ -132,7 +132,7 @@
     if (B.stones && w.beat >= w.drop) { w.drop = w.beat + sec(w, B.stones); const p = b.old || b.body[b.body.length - 1]; if (p && !w.occ[p.y * w.W + p.x] && !at(w, p.x, p.y) && dist(w, p.x, p.y) > 3) { set(w, p.x, p.y, T.WALL); w.stones.push([p.y * w.W + p.x, w.beat + sec(w, 16)]); ev(w, 'stone', { x: p.x, y: p.y }); } }
     const n = w.stones.length; w.stones = w.stones.filter(([i, u]) => { if (w.beat < u) return true; w.tiles[i] = 0; return false; }); if (n !== w.stones.length) w.ver++;
     if (B.dig && w.beat >= w.dig && !w.hole) { const h = w.snakes[0], k = h.body[0]; const x = Math.max(3, Math.min(w.W - 4, k.x + DX[h.d] * 7 + (w.rnd() * 5 | 0) - 2)), y = Math.max(3, Math.min(w.H - 4, k.y + DY[h.d] * 7 + (w.rnd() * 5 | 0) - 2)); w.hole = { x, y, at: w.beat + sec(w, 1.8), n: b.body.length + b.grow }; b.under = true; b.body = [{ x: -9, y: -9, d: 1, j: 0 }]; b.old = null; b.next = w.hole.at + 2; ev(w, 'dig', { x, y }); }
-    if (w.hole && w.beat >= w.hole.at) { const { x, y, n: len } = w.hole; b.body = [{ x, y, d: b.d, j: 0 }]; b.grow = len - 1; b.under = false; w.hole = null; w.dig = w.beat + sec(w, B.dig); ev(w, 'up', { x, y }); mark(w); const v = w.snakes[0]; if (v.alive && v.body.some(p => p.x === x && p.y === y) && !R.has(w, v, 'ghost')) R.crash(w, v, 'snake', b); }
+    if (w.hole && w.beat >= w.hole.at) { const { x, y } = w.hole, len = Math.max(3, w.hole.n); b.body = [{ x, y, d: b.d, j: 0 }]; b.grow = len - 1; b.under = false; w.hole = null; w.dig = w.beat + sec(w, B.dig); ev(w, 'up', { x, y }); mark(w); const v = w.snakes[0]; if (v.alive && v.body.some(p => p.x === x && p.y === y) && !R.has(w, v, 'ghost')) R.crash(w, v, 'snake', b); }
   },
   end(w) { const s = w.snakes[0]; if (!w.snakes.some(o => o.boss && o.alive)) finish(w, true); else if (!s.alive && !s.back) finish(w, false); } };
 

@@ -53,12 +53,12 @@ const Draw = (() => {
     return [p.x - DX[p.d] * (1 - q), p.y - DY[p.d] * (1 - q), i, p.j];
   }
   function snake(w, s, k, now, o) {
-    const K = SKINS[s.skin] || SKINS.blue, b = s.body, n = b.length, len = n - 1 + (s.old || k === 1 ? 0 : k - 1), dead = !s.alive, U = (s.boss ? 1.25 : 1), ghost = s.fx.ghost > w.beat; if (s.under) return;
+    const K = SKINS[s.skin] || SKINS.blue, b = s.body, n = b.length, tip = (A, Z, i, dy) => { for (let q = 0; q < 4; q++) { c.lineWidth = wide(i + (q + .5) / 4); c.beginPath(); c.moveTo(A[0] + (Z[0] - A[0]) * q / 4, A[1] + (Z[1] - A[1]) * q / 4 + dy); c.lineTo(A[0] + (Z[0] - A[0]) * (q + 1) / 4, A[1] + (Z[1] - A[1]) * (q + 1) / 4 + dy); c.stroke(); } }, len = n - 1 + (s.old || k === 1 ? 0 : k - 1), dead = !s.alive, U = (s.boss ? 1.25 : 1), ghost = s.fx.ghost > w.beat; if (s.under) return;
     c.save(); c.globalAlpha = dead ? Math.max(.25, .85 - (w.beat - s.diedAt) * .03) : ghost ? .45 + .15 * Math.sin(now / 90) : K.a || 1; c.lineCap = c.lineJoin = 'round';
     const mid = p => [(p[0] + .5) * cs, (p[1] + .5) * cs], wide = i => cs * .8 * U * Math.min(1, .45 + .55 * Math.max(0, len - i) / 3), col = i => { const h = K.c[i % K.c.length]; return dead ? mix(h, '#8a8f9c', .7) : K.c.length === 1 ? mix(h, K.e, .55 * i / Math.max(8, n)) : h; };
     const pass = (dy, paint) => { for (let i = Math.ceil(len) - 1; i >= 0; i--) {
       const e = Math.min(len, i + 1), A = pos(s, i, k), Z = pos(s, e, k), j = i + (k % 1), turn = j > i && j < e ? pos(s, j, k) : k === 1 ? pos(s, i, k) : A; c.strokeStyle = paint(i); c.lineWidth = wide(i + .5);
-      const near = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 1.05, a = mid(A), t = mid(turn), z = mid(Z); c.beginPath(); c.moveTo(a[0], a[1] + dy); if (near(A, turn)) c.lineTo(t[0], t[1] + dy); else c.moveTo(t[0], t[1] + dy); if (near(turn, Z)) c.lineTo(z[0], z[1] + dy); c.stroke();
+      const near = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 1.05, a = mid(A), t = mid(turn), z = mid(Z); if (len - i < 3.2 && near(A, turn) && near(turn, Z)) { if (j > i && j < e) { tip(a, t, i, dy); tip(t, z, j, dy); } else tip(a, z, i, dy); continue; } c.beginPath(); c.moveTo(a[0], a[1] + dy); if (near(A, turn)) c.lineTo(t[0], t[1] + dy); else c.moveTo(t[0], t[1] + dy); if (near(turn, Z)) c.lineTo(z[0], z[1] + dy); c.stroke();
       const p = b[i + 1]; if (p && b[i] && b[i].j === 1) for (const [q, d] of [[p, 1], [b[i], -1]]) { const u = mid([q.x, q.y]); c.beginPath(); c.moveTo(u[0], u[1] + dy); c.lineTo(u[0] + DX[b[i].d] * d * cs * .7, u[1] + DY[b[i].d] * d * cs * .7 + dy); c.stroke(); }
     } };
     if (len > 0) { pass(cs * .11, () => dead ? '#555b69' : K.e); pass(0, col); }

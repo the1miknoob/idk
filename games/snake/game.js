@@ -80,7 +80,7 @@ function die() {   // the game is over: work out what it was worth, then show th
   else if (mode === 'own') { title = won ? 'Level done!' : title; }
   stats.games++; stats.apples += run.apples; stats.gold += run.gold; stats.powers += run.powers; stats.time += run.time; stats.kills += run.kills; stats.snips += run.snips; stats.longest = Math.max(stats.longest, run.len); stats.plays[run.mode] = (stats.plays[run.mode] || 0) + 1; if (!won && s.why) stats.why[s.why] = (stats.why[s.why] || 0) + 1; if (won || (mode === 'arena' && opts.goal === 'points' && W.snakes.every(o => o.score <= score))) stats.wins[mode === 'arena' ? 'arena-' + opts.rivals : mode] = (stats.wins[mode === 'arena' ? 'arena-' + opts.rivals : mode] || 0) + 1;
   GS.store.set('snake-stats', stats); GS.shareText = () => state === 'over' && share ? share : null;
-  if ((res && res.isNew) || won) { GS.confetti(); GS.sfx('win'); } GS.say(`${title}. ${big}`);
+  if ((res && res.isNew) || won) { GS.confetti(); GS.sfx('win'); } else GS.sfx('hit'); GS.say(`${title}. ${big}`);
   if (mode === 'arena' && opts.goal === 'points') { const list = [...W.snakes].sort((a, b) => b.score - a.score), at = list.indexOf(s) + 1; title = at === 1 ? 'You win!' : `Number ${at} of ${list.length}`; text = list.slice(0, 3).map(o => `${o.id ? o.name : 'You'} ${o.score}`).join(' · '); if (at === 1) GS.result('snk-win', 1); }
   const over = W.id; setTimeout(() => {
     if (state !== 'over' || W.id !== over) return;
@@ -103,7 +103,7 @@ function react() {
       else if (e.k === 'gold') { run.gold++; [660, 880, 1100, 1320].forEach((f, i) => note(f, .08, 'triangle', .09, i * .05)); Draw.word('+' + e.pts, e.x, e.y, '#ffe14d', 1.2); GS.buzz(18); }
       else { run.powers++; [440, 587, 880].forEach((f, i) => note(f, .08, 'square', .04, i * .06)); GS.buzz(14); const names = { boost: 'Fast!', ghost: 'Ghost!', magnet: 'Magnet!', shield: 'Shield!', double: 'Double!', freeze: 'Freeze!', snip: 'Shorter!', hammer: 'Smash!', lamp: 'Light!', heart: '+1 heart' }; if (names[e.k]) Draw.word(names[e.k], e.x, e.y); }
     }
-    else if (e.t === 'die') { const K = Draw.SKINS[s.skin] || Draw.SKINS.blue; Draw.burst(e.x, e.y, K.c[0], calm() ? 5 : 22, 1.5); Draw.ring(e.x, e.y, mine ? '#ff3d5e' : '#fff', 2.4); if (mine) { GS.sfx('hit'); GS.buzz(60); if (!calm()) Draw.shake(.45); run.crashes++; } else { note(300, .18, 'square', .04, 0, 90); if (e.by === 0) { run.kills++; Draw.word(W.R.boss ? '' : 'Got one!', e.x, e.y, '#ffe14d', 1.1); GS.sfx('level'); } } }
+    else if (e.t === 'die') { const K = Draw.SKINS[s.skin] || Draw.SKINS.blue; Draw.burst(e.x, e.y, K.c[0], calm() ? 5 : 22, 1.5); Draw.ring(e.x, e.y, mine ? '#ff3d5e' : '#fff', 2.4); if (mine) { if (s.back) GS.sfx('hit'); if (!calm()) Draw.shake(.45); run.crashes++; } else { note(300, .18, 'square', .04, 0, 90); if (e.by === 0) { run.kills++; Draw.word(W.R.boss ? '' : 'Got one!', e.x, e.y, '#ffe14d', 1.1); GS.sfx('level'); } } }
     else if (e.t === 'portal') { if (mine) note(330, .16, 'sine', .1, 0, 990); Draw.ring(e.x2, e.y2, '#fff', 1); }
     else if (e.t === 'snip') { run.snips += e.n; run.big = Math.max(run.big, e.n); Draw.word(e.times > 1 ? `+${e.n} x${e.times}` : `+${e.n}`, e.x, e.y, e.times > 1 ? '#ffe14d' : '#fff', 1 + e.times * .15); note(900, .12, 'square', .05, 0, 300); GS.sfx('pop'); GS.buzz(25); }
     else if (e.t === 'cut') { const col = Draw.SKINS[s.skin] ? Draw.SKINS[s.skin].c[0] : '#4d74f2'; e.cells.slice(0, 24).forEach(p => Draw.burst(p[0], p[1], col, calm() ? 1 : 3, .7)); }
