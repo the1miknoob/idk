@@ -35,6 +35,7 @@ const Solo = (() => {
       if (g === 'spider') { P[10] = [nearX, pad]; for (let k = 0; k < 8; k++) P[11 + k] = side ? [farX, pad + k * Math.min(ch * .36, (H - 2 * pad - ch) / 7)] : [farX + (left ? -1 : 1) * k * cw * .5, pad]; }
     }
     colEnd = g === 'golf' && !side ? low - gap * 2 : H - pad;
+    F.lineAt(side ? 10 : g === 'golf' ? H - low + 14 : g === 'pyramid' ? H - 60 : 10);   // the tip must not cover the open card
   }
   function fan(c) {   // how far the cards of a column lie apart: long columns move closer together
     const s = S.s, q = s.p[c], dn = s.d[c], open = Math.max(0, q.length - dn - 1), avail = colEnd - spot[c][1] - F.ch; let fo = Math.max(F.ch * (F.look.big ? .43 : F.how === 'classic' ? .3 : .36), Math.min(F.ch * .56, avail * .085)), fd = Math.max(F.ch * .15, Math.min(F.ch * .24, avail * .034));
