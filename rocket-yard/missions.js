@@ -43,7 +43,7 @@ var RY = globalThis.RY || (globalThis.RY = {});
   M('moonsat', 2, 'Radio for the moon', 'stork', 'A satellite around Pebble lets everybody call home.', [sat('pebble')], { auto: ['launch', 'moon:pebble', 'drop'] });
   M('robot', 2, 'Four soft feet', 'spider', 'No air means no parachute. Slow down with the engine, and take it slow at the end.', [land('pebble')], { auto: ['launch', 'moon:pebble', 'land'], opens: ['rover'], skill: 'land' });
   M('rover', 2, 'First drive', 'mole', 'Land, let the rover out and go for a drive.', [land('pebble'), drive(300)], { auto: ['launch', 'moon:pebble', 'land', 'rover'] });
-  M('spot', 2, 'Right there', 'spider', 'Land close to the flag: less than 3 km away. Come in low, then aim.', [land('pebble', 'Land less than 3 km from the flag', (w, st) => Math.abs(st.land.s - 60e3) < 3000)], { target: { body: 'pebble', s: 60e3 }, auto: ['launch', 'moon:pebble', 'land:60000'] });
+  M('spot', 2, 'Right there', 'spider', 'Land close to the flag. The helper knows when to slow down.', [land('pebble', 'Land less than 10 km from the flag', (w, st) => Math.abs(st.land.s - 60e3) < 10000)], { target: { body: 'pebble', s: 60e3 }, auto: ['launch', 'moon:pebble', 'land:60000'] });
   M('steps', 2, 'First footsteps', 'bigstep', 'This time with a pilot. Pick a flat place.', [land('pebble', 'Land a pilot on Pebble', w => w.ship.crew > 0)], { auto: ['launch', 'moon:pebble', 'land'] });
   M('return', 2, 'There and back', 'bigstep', 'The big one: land on the moon, take off again, come home.', [land('pebble', 'Land a pilot on Pebble', w => w.ship.crew > 0), land('marble', 'Bring the pilot home', w => w.ship.crew > 0)], { auto: ['launch', 'moon:pebble', 'land', 'launch', 'back', 'home'], opens: ['atom'] });
 
