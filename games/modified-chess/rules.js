@@ -704,6 +704,8 @@
     const mover = a.from >= 0 ? { ...cells[a.from] } : null;
     let terrain = st.terrain;
     const dig = (i, g) => { if (terrain === st.terrain) terrain = terrain ? terrain.slice() : new Array(N * N).fill(''); terrain[i] = g; };   // (the ground changes)
+    // armor from the campaign's shop: the piece survives this hit, and the armor is gone
+    const armor = h => { const u = cells[h]; if (!u || !u.sh || u.s !== 'c') return false; const v = { ...u }; if (!--v.sh) delete v.sh; cells[h] = v; (ev.blocked = ev.blocked || []).push(h); return true; };
     const H = hooksOf(st), X = H.act || H.after ? { st, a, cells, ev, mover, dig, get terrain() { return terrain; }, x: st.x } : null;
     if (X && H.act && H.act(X)) { /* a newer battle's own move: battles2.js did it all */ } else if (a.side === 'c') {
       if (mover && (a.kind === 'move' || a.kind === 'castle' || a.kind === 'enpassant')) mover.moved = true;   // (for castling)
@@ -737,7 +739,8 @@
       } else {
         cells[a.to] = mover; cells[a.from] = null;
         const g = terrain ? terrain[a.to] : '';
-        if (isMine(g)) { ev.mine = { sq: a.to, unit: mover, hidden: g === 'mine' }; cells[a.to] = null; dig(a.to, ''); }   // boom: the piece and the mine are both gone
+        if (isMine(g) && mover.sh) { delete mover.sh; (ev.blocked = ev.blocked || []).push(a.to); dig(a.to, ''); }
+        else if (isMine(g)) { ev.mine = { sq: a.to, unit: mover, hidden: g === 'mine' }; cells[a.to] = null; dig(a.to, ''); }   // boom: the piece and the mine are both gone
         if (g === 'wire') { ev.cut = true; dig(a.to, ''); }   // a pawn cuts the wire
       }
       const [tx] = xy(a.to);
@@ -750,6 +753,7 @@
       if (a.kind === 'fire') {
         const infect = TANKS[mover.k].infect;
         for (const h of a.hits) {
+          if (armor(h)) continue;
           ev.destroyed.push({ sq: h, unit: cells[h] });
           const was = cells[h]; cells[h] = null;
           if (infect && was.t !== 'k') {   // the piece turns into a grub
@@ -759,14 +763,14 @@
         }
         cells[a.from] = mover;   // (its own copy, which starts reloading below)
       } else if (a.kind === 'run') {   // the bomber flies on, and the pieces it passed over are bombed
-        for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
+        for (const h of a.hits) { if (armor(h)) continue; ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
         cells[a.to] = mover; cells[a.from] = null;
       } else if (TANKS[mover.k].big) {   // the Kaiju: stomps (moving), or breathes / swipes (staying where it is)
-        for (const h of a.hits || []) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
+        for (const h of a.hits || []) { if (a.anchor === undefined && armor(h)) continue; ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
         if (a.anchor !== undefined) { for (const c of foot(mover.at, mover.big)) cells[c] = null; mover.at = a.anchor; }
         for (const c of foot(mover.at, mover.big)) cells[c] = mover;
       } else if (a.kind === 'dive') {   // the drone and its target (and with a big blast, the pieces next to it) are all gone
-        for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
+        for (const h of a.hits) { if (armor(h)) continue; ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
         ev.lost = [{ sq: a.from, unit: cells[a.from] }]; cells[a.from] = null;
       } else if (a.kind === 'drop') {   // a paratrooper jumps out and lands next to the plane
         const sp = TANKS[mover.k].special;
@@ -777,7 +781,7 @@
       } else if (a.kind === 'gas') {   // a gas shell: a cloud that lasts 2 chess turns
         cells[a.from] = mover; for (const i of a.cloud) dig(i, 'gas2'); ev.gassed = a.cloud;
       } else if (a.kind === 'avalanche') {   // the snow sweeps the pieces away
-        for (const h of a.hits) { ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
+        for (const h of a.hits) { if (armor(h)) continue; ev.destroyed.push({ sq: h, unit: cells[h] }); cells[h] = null; }
         mover.charges--; cells[a.from] = mover;
       } else if (a.kind === 'repair') {   // the repair drone fixes 1 damage
         cells[a.from] = mover; cells[a.to] = { ...cells[a.to], hp: cells[a.to].hp + 1 }; ev.repaired = a.to;
@@ -815,7 +819,7 @@
         if (inside(tx, ty) && cells[at(tx, ty)] && cells[at(tx, ty)].s === 'c') { dig(i, 'smine'); (ev.spotted = ev.spotted || []).push(i); break; }
       }
     }
-    const hit = ev.destroyed.length || ev.damaged.length || ev.mine;
+    const hit = ev.destroyed.length || ev.damaged.length || ev.mine || ev.blocked;
     let turn = st.turn === 'c' ? 't' : 'c', bonus = false, rest = false;
     if (a.side === 't' && !st.bonus) {
       const m = unitsOf(cells, 't').find(([, u]) => u.id === mover.id), T = TANKS[mover.k];   // (the enemy always has a mover)
@@ -834,6 +838,7 @@
       if (fy === ty && fx - tx >= 2 && tx + 1 < N) ep = { sq: at(tx + 1, ty), target: a.to };
     }
     const next = { cells, turn, bonus, rest: rest || undefined, again: ev.again || undefined, ep, terrain, ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null, army: st.army || 'tanks' };
+    if (st.kit) { next.kit = st.kit; if (a.side === 'c' && st.kit.skip) { next.turn = 'c'; next.kit = { ...st.kit, skip: 0 }; } }   // (the campaign: what's left of the helpers, and a frozen enemy)
     if (X) { next.x = X.x; if (H.after) { H.after(X, next); next.terrain = terrain; } }   // (what happens by itself: the train rolls, the black hole pulls…)
     next.over = result(next);
     return { st: next, ev };
