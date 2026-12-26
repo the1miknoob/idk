@@ -112,7 +112,7 @@
     for (const c of b.c) {
       if (c.l) continue; const e = isBall ? b.e * w.bounce : w.bounce > 1.05 ? .55 : .12, mu = isBall ? b.mu * (w.mu < .2 ? .3 : 1) : w.mu;
       for (const s of w.bars) {
-        if (s.only && s.only !== (isBall ? 'ball' : 'man')) continue;
+        if (s.up && !isBall && (b.vy < -20 || b.y + 36 * b.size > s.y1 - 2)) continue;    // (a platform one can jump through from below)
         const x = b.x + c.ox, y = b.y + c.oy, R = c.r + s.r; if (y < Math.min(s.y1, s.y2) - R || y > Math.max(s.y1, s.y2) + R || x < Math.min(s.x1, s.x2) - R || x > Math.max(s.x1, s.x2) + R) continue;
         const ex = s.x2 - s.x1, ey = s.y2 - s.y1, L = ex * ex + ey * ey, t = L ? clamp(((x - s.x1) * ex + (y - s.y1) * ey) / L, 0, 1) : 0, dx = x - s.x1 - ex * t, dy = y - s.y1 - ey * t, d2 = dx * dx + dy * dy;
         if (d2 < R * R) { const d = Math.sqrt(d2) || .001; wall(w, b, c, d2 ? dx / d : 0, d2 ? dy / d : -1, R - d, isBall ? s.e * (s.spring ? 1 : w.bounce) : s.spring ? s.e : .15, s.mu, s.k); if (s.spring && b.man && b.vy < 0) { b.air = 1; } if (s.hit) s.hit = w.t + 1; }
@@ -153,13 +153,13 @@
     for (let k = 0; k < O.length; k++) {
       const b = O[back ? O.length - 1 - k : k]; if (b.dead) continue;
       for (let j = 0; j < k; j++) { const o = O[back ? O.length - 1 - j : j]; if (!o.dead && b.by < 0 && o.by < 0 && Math.abs(o.x - b.x) < o.r + b.r + 8) bump(w, o, b, .8, .1); }
-      for (let j = 0; j < M.length; j++) {
+      if (!sport.free) for (let j = 0; j < M.length; j++) {
         const i = back ? M.length - 1 - j : j, m = M[i]; if (m.out || b.by === i || (b.cool > 0 && b.who === i)) continue;
         if (b.by >= 0) { if (sport.steal && m.team !== w.men[b.by].team && m.wait <= 0 && m.have < 0 && Math.hypot(b.x - handX(m), b.y - handY(m)) < b.r + 15 * m.size) take(w, b, m); continue; }
         w.hard = 0; const h = bump(w, m, b, .42, .35); if (h < 0) continue;
         const limb = m.c[h].k === 'limb', v = -w.hard; b.last = w.touch = m.team; b.who = i;
         if (sport.touch) sport.touch(w, b, m, m.c[h].k, v);
-        if (sport.carry && b.by < 0 && m.have < 0 && m.wait <= 0) take(w, b, m);
+        if (sport.carry && !m.out && b.by < 0 && m.have < 0 && m.wait <= 0) take(w, b, m);
         else if (v > 90) { say(w, limb ? 'kick' : m.c[h].k === 'head' ? 'nod' : 'thud', b.x, b.y, v, m.team); if (m.c[h].k === 'head' && v > 640 && w.t - (m.kot || -9) > 2.5) { m.ko = .55; m.kot = w.t; m.w += (b.vx > 0 ? -1 : 1) * 5; say(w, 'bonk', m.x, m.y - 50, v, m.team); } }
       }
     }
