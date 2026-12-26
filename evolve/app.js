@@ -83,7 +83,7 @@ const cv = $('#c'), ctx = cv.getContext('2d'), cam = { x: 0, y: 0, S: 100 }; let
 function newShow(d) {
   const opt = App.run.opt, env = Evo.envOf(opt), list = [], ids = new Set(); for (let i = 0; i < many; i++) ids.add(Math.round(Math.pow(i / (many - 1), 1.15) * (Evo.POP - 1)));
   for (const r of ids) list.push({ w: new Phys.Walker(opt.body, d.pop[r], env), rank: r, fam: d.fam[r], limp: 0, wink: Math.random() * 200 });
-  App.show = { d, list, t: 0, judge: 0, was: App.seen }; App.seen = d.gen; freshCam = true; $('#gen').textContent = 'Generation ' + d.gen; tell(story(d)); $('#best').textContent = App.fmt(App.peak); App.tell('show'); pump();
+  App.show = { d, list, t: 0, judge: 0, was: App.seen }; App.seen = d.gen; freshCam = true; $('#gen').textContent = 'Generation ' + d.gen; { const t = story(d); tell(t); if (App.set.pace !== 'fast') GS.say(`Generation ${d.gen}. ${t}`); } $('#best').textContent = App.fmt(App.peak); App.tell('show'); pump();
 }
 const tell = t => { $('#say').textContent = t; };
 function story(d) {                                            // one plain line about what's going on

@@ -22,7 +22,7 @@ App.change = (key, v) => {
   if (key === 'goal' || key === 'body' || key === 'shape') { App.start(); return; }
   Pool.stop(); busy = false; r.opt = Object.assign({}, r.opt, { ground: s.ground, grav: s.grav, load: s.load, size: s.size, fall: s.fall && canStand(r.opt.body), from: undefined });
   if (key !== 'size') { App.best = App.peak = 0; App.bestAt = r.hist.length; r.marks = (r.marks || []).concat({ gen: r.hist.length, text: key === 'ground' ? groundName(v) : key === 'grav' ? (v < 0.3 ? 'Moon' : v < 0.7 ? 'Mars' : v > 1.2 ? 'Heavy' : 'Earth') : key === 'load' ? (v ? 'Load' : 'No load') : 'Falling' }); GS.toast('The same creatures, a new world. Can they get used to it?'); App.show = null; }
-  if (r.hist.length >= App.until - 10) App.until = r.hist.length + REST; if (App.paused) App.pause(false); pump();
+  if (!App.task && r.hist.length >= App.until - 10) App.until = r.hist.length + REST; if (App.paused) App.pause(false); pump();
 };
 
 /* a strip to draw your own ground: 20 meters, then it starts again */
@@ -45,6 +45,7 @@ Panels.rules = box => {
   const s = App.set, water = s.goal === 'swim', seed = el('input', { class: 'field', inputMode: 'numeric', value: App.run.opt.seed, 'aria-label': 'Start number', maxLength: 6 }); seed.style.width = '110px';
   const strip = drawGround(); strip.hidden = !!GROUNDS[s.ground]; if (!strip.hidden) setTimeout(() => strip.querySelector('canvas').paint(), 0);
   const size = el('p', { class: 'muted' }), sizeText = v => { size.textContent = ['', 'Safe but slow: children are almost like mom.', 'Small steps.', 'A good start.', 'Risky: many children fail, some surprise.', 'Wild: hardly anything good gets passed on.'][v]; }; sizeText(s.size);
+  if (App.task) box.append(el('p', {}, 'You\'re in a task: goal, ground and gravity are fixed. The size of the changes is up to you. If you change anything else, the task ends.'));
   box.append(part('Goal', keys(Object.entries(GOALS).map(([k, g]) => [k, g.ic + ' ' + g.name]), s.goal, v => { App.change('goal', v); openTab('rules'); }), el('p', { class: 'muted', style: 'margin-top:9px' }, GOALS[s.goal].line)));
   if (!water && s.goal !== 'climb') box.append(part('Ground', keys(Object.entries(GROUNDS).concat([['own', '✏ Draw it']]), GROUNDS[s.ground] ? s.ground : 'own', v => { strip.hidden = v !== 'own'; if (v !== 'own') App.change('ground', v); else strip.querySelector('canvas').paint(); }), strip));
   if (!water) box.append(part('Gravity', keys([[0.17, 'Moon'], [0.38, 'Mars'], [1, 'Earth'], [1.6, 'Heavy']], s.grav, v => App.change('grav', v))));
