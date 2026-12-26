@@ -17,8 +17,8 @@ const Play = (() => {
     return { from: game.positions[k], moves: mv.slice(k, ply), pos, sans: game.fen || ply > 30 ? null : game.moves.slice(0, ply).map(x => x.san), last: mv[ply - 1], mine: mv[ply - 2] };
   }
   async function think() {   // the opponent's move
-    const p = foe() || Pe.LIST[1], t = performance.now(), m = await ask('pick', lineOf(), p.id), wait = (game.moves.length < 4 ? .5 : 1) * p.pace * (.6 + Math.random() * .8) - (performance.now() - t);
-    if (wait > 0) await new Promise(done => setTimeout(done, wait)); return m;
+    const p = foe() || Pe.LIST[1], t = performance.now(), slow = setTimeout(() => { if (!$('say').classList.contains('show')) setMood('think'); }, 350), m = await ask('pick', lineOf(), p.id), wait = (game.moves.length < 4 ? .5 : 1) * p.pace * (.6 + Math.random() * .8) - (performance.now() - t);
+    if (wait > 0) await new Promise(done => setTimeout(done, wait)); clearTimeout(slow); if (mood === 'think' && !$('say').classList.contains('show')) setMood('ok'); return m;
   }
 
   // ---------- Faces and words ----------
@@ -76,7 +76,7 @@ const Play = (() => {
   }
   function drawCard() {   // "Play against" in the side panel
     const m = me(), p = Pe.byId(S.level), next = Pe.suggest(m.r, m.rec, p.id), r = rec(m, p.id);
-    $('foe-card').innerHTML = `<button class="foe" data-ladder>${Pe.face(p.id)}<span class="tx"><b>${p.name} <em>${p.elo}</em></b><small>${p.about}</small><small>${r.w} won, ${r.d} drawn, ${r.l} lost</small></span></button><div class="btns"><button class="btn" data-ladder>🏆 All ${Pe.LIST.length}</button>${next.id !== p.id ? `<button class="btn gold" data-foe="${next.id}">Try ${next.name} ${next.elo}</button>` : `<button class="btn" data-foe="${Pe.LIST[Math.min(Pe.LIST.length - 1, Pe.LIST.indexOf(p) + 1)].id}">Harder</button>`}</div>`;
+    const card = `<button class="foe" data-ladder>${Pe.face(p.id)}<span class="tx"><b>${p.name} <em>${p.elo}</em></b><small>${p.about}</small><small>${r.w} won, ${r.d} drawn, ${r.l} lost</small></span></button><div class="btns"><button class="btn" data-ladder>🏆 All ${Pe.LIST.length}</button>${next.id !== p.id ? `<button class="btn gold" data-foe="${next.id}">Try ${next.name} ${next.elo}</button>` : `<button class="btn" data-foe="${Pe.LIST[Math.min(Pe.LIST.length - 1, Pe.LIST.indexOf(p) + 1)].id}">Harder</button>`}</div>`, box = $('foe-card'); if (box.shows !== card) { box.innerHTML = card; box.shows = card; }   // (only when it changed, or the keyboard would lose its place)
     const all = Object.values(stats).reduce((a, s) => [a[0] + (s.w || 0), a[1] + (s.d || 0), a[2] + (s.l || 0)], [0, 0, 0]); $('st-w').textContent = all[0]; $('st-d').textContent = all[1]; $('st-l').textContent = all[2]; $('st-r').textContent = m.r || 'none yet';
   }
 

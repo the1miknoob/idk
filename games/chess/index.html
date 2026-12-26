@@ -1100,7 +1100,7 @@
       let out = '';
       if (hintMove && hintMove.from !== hintMove.to) out += arrow(hintMove, '#1f9d63');
       for (const [m, color] of Play.arrows(ply)) out += arrow(m, color);
-      if (S.arrows && reviewing()) {
+      if (S.arrows && reviewing() && !Play.arrows(ply).length) {
         const prev = ply > 0 ? reviewFor(ply - 1) : null;
         if (prev && ['inaccuracy', 'mistake', 'blunder'].includes(prev.cls)) {
           // You're looking at a weak move: show what was played (colored) and what was better (green)
