@@ -26,7 +26,7 @@ const B = (() => {
 
   // as big as the room allows (the page tells us how much there is)
   function fit(w, h) {
-    if (!geo) return; const [uw, uh] = units(); s0 = Math.min(w / uw, h / uh, (V.max || 64) / 40);
+    if (!geo) return; const [uw, uh] = units(); s0 = Math.min(w / uw, h / uh, (V.max || (geo.W < 280 ? 92 : 64)) / 40);
     W = Math.floor(uw * s0); H = Math.floor(uh * s0); svg.setAttribute('width', W); svg.setAttribute('height', H); box.style.width = W + 'px'; box.style.height = H + 'px'; place();
   }
   function place() {

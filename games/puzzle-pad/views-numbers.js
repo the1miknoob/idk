@@ -24,7 +24,10 @@ const VIEWS = {};
     let t = `<rect class="${c}" x="1" y="1" width="38" height="38" rx="6"/>`;
     const low = P.cages ? 3 : 0;
     if (v) t += `<text class="num${P.g[i] ? ' giv' : ''}${G.bad && G.bad.includes(i) ? ' wrong' : ''}" x="20" y="${29 + low / 2}">${v}</text>`;
-    else if (S.n[i]) {
+    else if (G.hint && G.hint.cand && (G.hint.at.includes(i) || G.hint.see.includes(i) || G.hint.mid && G.hint.mid.includes(i))) {   // a hint shows what could go in the cells it talks about, and crosses out what can't
+      const H = G.hint, no = (H.out.find(o => o[0] === i) || [0, 0])[1], yes = H.notes || (H.d ? 1 << H.d - 1 : 0);
+      for (const d of digits(H.cand[i])) t += `<text class="note${no >> d - 1 & 1 ? ' no' : yes >> d - 1 & 1 ? ' yes' : ''}" x="${20 + ((d - 1) % 3 - 1) * 11.5}" y="${13 + low + ((d - 1) / 3 | 0) * (P.cages ? 10.5 : 11.5)}">${d}</text>`;
+    } else if (S.n[i]) {
       const three = P.n > 4 ? 3 : 2;
       for (const d of digits(S.n[i])) { const x = 20 + ((d - 1) % three - (three - 1) / 2) * 11.5, y = 13 + low + ((d - 1) / three | 0) * (P.cages ? 10.5 : 11.5); t += (same === d && opts().same ? `<rect class="notelit" x="${x - 5}" y="${y - 9}" width="10" height="11.5" rx="3"/>` : '') + `<text class="note${same === d ? ' on' : ''}" x="${x}" y="${y}">${d}</text>`; }
     }
@@ -75,7 +78,8 @@ const VIEWS = {};
     // which finished rows, columns and blocks should do a little wave now?
     waves(i, G) { const T = grid(G.P.n); return T.of[i].map(u => T.units[u]).filter(u => u.every(j => G.S.v[j] === G.P.sol[j])); },
     fillNotes(G) { const c = cands(G.P, { v: G.S.v, x: G.S.x }); PAGE.change(range(c.length).filter(i => !G.S.v[i]).map(i => [i, null, c[i]]), 'note'); },
-    notesFor: st => st.out
+    notesFor: st => st.out,
+    dress(st, G) { if (st.out) st.cand = cands(G.P, G.S); }
   };
 
   VIEWS.sudoku = { ...numbers, name: 'Sudoku', color: '#1557ff', edge: '#0d3f8f', line: 'Every row, column and block gets each number once', levels: ['Easy', 'Medium', 'Hard', 'Expert', 'Master'], notes: true, print: true,

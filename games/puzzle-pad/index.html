@@ -72,7 +72,7 @@
     .t0 { --tint: #ff8a3d; } .t1 { --tint: #2f9bff; } .t2 { --tint: #31b56a; } .t3 { --tint: #e25fc0; } .t4 { --tint: #e0b000; } .c[class*=" t"] { fill: color-mix(in srgb, var(--tint) 24%, var(--surface)); }
     .c.peer { fill: var(--peer); } .c[class*=" t"].peer { fill: color-mix(in srgb, var(--tint) 24%, var(--same)); } .c.same { fill: var(--same) !important; }
     .c.sel, .c.at { fill: var(--gold) !important; } .c.sel + .num, .c.at + .num { fill: var(--on-gold); } .c.sel ~ .note, .c.at ~ .note { fill: var(--on-gold); }
-    .c.see { fill: var(--see) !important; } .c.mid { fill: var(--mid) !important; } .c.dim { opacity: .5; } .c.bad { fill: color-mix(in srgb, var(--bad) 30%, var(--surface)) !important; }
+    .c.see { fill: var(--see) !important; } .c.mid { fill: var(--mid) !important; } .c.dim { opacity: .7; } .c.bad { fill: color-mix(in srgb, var(--bad) 30%, var(--surface)) !important; }
     .num { font-size: 27px; font-weight: 600; fill: var(--link); } .num.giv { font-weight: 700; fill: var(--text); } .num.wrong { fill: var(--bad) !important; text-decoration: line-through; }
     .c.dim + .num { opacity: .75; }
     .note { font-size: 11px; font-weight: 500; fill: var(--muted); } .note.on { fill: var(--text); font-weight: 700; } .notelit { fill: var(--same); } .c.sel ~ .notelit { fill: #fff; opacity: .5; }
@@ -152,7 +152,7 @@
     </div>
     <section id="book">
       <div class="top"><p>Quiet puzzles for your head. Each one has just one answer, and you can always find it by thinking.</p>
-        <div class="row"><button class="btn" id="b-cal">📅 Calendar</button><button class="btn" id="b-stats">📊 My numbers</button></div></div>
+        <div class="row"><button class="btn" data-a="surprise">🎲 Surprise me</button><button class="btn" id="b-cal">📅 Calendar</button><button class="btn" id="b-stats">📊 My numbers</button></div></div>
       <div class="shelf" id="shelf"></div>
     </section>
     <div class="game" id="play" hidden>
@@ -182,6 +182,7 @@
   <script src="views-numbers.js"></script>
   <script src="views-grid.js"></script>
   <script src="views-more.js"></script>
+  <script src="tricks.js"></script>
   <script src="game.js"></script>
   <script src="extras.js"></script>
 </body>

@@ -18,7 +18,7 @@
     name: 'Bridges', color: '#1c7a45', edge: '#0d4726', line: 'Join all the islands', levels: FIVE, print: true, tiny: 4,
     lesson: 'Join the islands with bridges. The number says how many bridges an island gets. Two islands can have two between them. In the end all islands hang together.',
     keysHelp: 'Shift and an arrow key builds a bridge.',
-    size: P => ({ X: range(P.w).map(c => c * 40), Y: range(P.h).map(r => r * 40), W: P.w * 40, H: P.h * 40, at: i => i < 1000 ? [P.isl[i][0] * 40, P.isl[i][1] * 40] : [0, 0] }), count: P => P.isl.length,
+    size: P => ({ X: range(P.w).map(c => c * 40), Y: range(P.h).map(r => r * 40), W: P.w * 40, H: P.h * 40, at: i => i < 1000 ? [P.isl[i][0] * 40, P.isl[i][1] * 40] : [0, 0] }), count: P => P.isl.length, from: (e, G) => G.P.ed[e][0],
     under: (P, g) => `<rect class="sea" x="-4" y="-4" width="${g.W + 8}" height="${g.H + 8}" rx="14"/>` + P.ed.map((_, e) => { const [a, b] = mid(P, e); return `<path class="way" d="M${a}L${b}"/>`; }).join(''),
     cell(i, G) { const n = G.P.isl[i][2], k = has(G, i), h = G.hint && G.hint.isl.includes(i); return `<circle class="ile-e" cx="20" cy="22.5" r="16.5"/><circle class="ile${k === n ? ' ok' : k > n ? ' over' : ''}${h ? ' at' : ''}${G.sel === i && !G.done ? ' sel' : ''}" cx="20" cy="20" r="16.5"/><text class="in-t${k === n ? ' ok' : ''}" x="20" y="28">${n}</text>`; },
     over(G) {
@@ -61,7 +61,7 @@
     name: 'Pour', color: '#6d45c9', edge: '#40267d', line: 'Sort the colors into the tubes', levels: FIVE, noCheck: true, sizes: ['4 colors', '6 colors', '8 colors', '10 colors', '12 colors'], tiny: 1,
     lesson: 'Tap a tube, then another one: the top color gets poured over. It has to land on the same color or in an empty tube. In the end every tube has only one color.',
     keysHelp: 'Arrow keys pick a tube, Space takes it and pours.', max: 74,
-    size(P) { const n = P.g.length / CAP, wide = innerWidth > innerHeight, per = n < 6 ? n : wide ? (n < 9 ? n : Math.ceil(n / 2)) : n < 9 ? Math.ceil(n / 2) : Math.ceil(n / 3), rows = Math.ceil(n / per); return { X: range(per).map(c => c * 54 + 6), Y: range(rows).map(r => r * 150 + 16), W: per * 54 - 2, H: rows * 150, at: i => [(i % per) * 54 + 6 + (i >= (rows - 1) * per ? (rows * per - n) * 27 : 0), (i / per | 0) * 150 + 16], per }; }, count: P => P.g.length / CAP,
+    size(P) { const n = P.g.length / CAP, wide = innerWidth > innerHeight, per = n < 6 ? n : wide ? (n < 9 ? n : Math.ceil(n / 2)) : n < 9 ? Math.ceil(n / 2) : Math.ceil(n / 3), rows = Math.ceil(n / per); return { X: range(per).map(c => c * 54 + 6), Y: range(rows).map(r => r * 150 + 16), W: per * 54 - 2, H: rows * 150, at: i => [(i % per) * 54 + 6 + (i >= (rows - 1) * per ? (rows * per - n) * 27 : 0), (i / per | 0) * 150 + 16], per }; }, count: P => P.g.length / CAP, from: i => i / CAP | 0,
     cell(t, G) {
       const T = tube(G.S.v, t), h = B.cls(t), f = G.poured && G.poured.t === t ? G.poured.n : 0; let s = `<path class="glass${h}" d="M1 0H39V106a14 14 0 0 1-14 14H15a14 14 0 0 1-14-14z"/>`;
       T.forEach((c, k) => { const y = 92 - k * 25, low = !k; s += `<g class="${k >= T.length - f ? 'drop' : ''}"><path d="${low ? `M4 ${y}H36V${y + 13}a11.500 11.500 0 0 1-11.500 11.500H15.500A11.500 11.500 0 0 1 4 ${y + 13}z` : `M4 ${y}H36v25H4z`}" fill="${INK[c]}"/><text class="lt" x="20" y="${y + 18}">${'ABCDEFGHIJKL'[c - 1]}</text></g>`; });

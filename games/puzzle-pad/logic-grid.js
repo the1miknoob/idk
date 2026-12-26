@@ -33,7 +33,7 @@
         if (nums[a] < 0) continue; const c = N[a].filter(b => !v[b]); if (!c.length) continue;
         const f = N[a].filter(b => v[b] > 1), need = nums[a] - f.length;
         if (!need) return { r: 1, t: nums[a] ? 'All mines found' : 'No mines here', at: c, see: [a], put: c.map(b => [b, 1]), why: () => nums[a] ? `This ${nums[a]} already touches ${s(nums[a], 'flag')}. So every other closed cell around it is safe.` : 'An empty cell touches no mines at all. So everything around it is safe.' };
-        if (need === c.length) return { r: 1, t: 'No other place', at: c, see: [a], put: c.map(b => [b, 2]), why: () => f.length ? `This ${nums[a]} still needs ${s(need, 'mine')}, and there ${need === 1 ? 'is just one closed cell' : `are just ${need} closed cells`} left around it. So ${need === 1 ? 'that’s a mine' : 'those are all mines'}.` : `This ${nums[a]} touches just ${s(c.length, 'closed cell')}. So ${need === 1 ? 'that’s its mine' : 'all of them are mines'}.` };
+        if (need === c.length) return { r: 1, t: 'No other place', at: c, see: [a], put: c.map(b => [b, 2]), why: () => f.length ? `This ${nums[a]} still needs ${s(need, 'mine')}, and there ${need === 1 ? 'is just one closed cell' : `are just ${need} closed cells`} left around it. So ${need === 1 ? 'that’s a mine' : need === 2 ? 'both are mines' : 'those are all mines'}.` : `This ${nums[a]} touches just ${s(c.length, 'closed cell')}. So ${need === 1 ? 'that’s its mine' : need === 2 ? 'both are mines' : 'all of them are mines'}.` };
         info.push([a, c, need]);
       }
       if (max < 2) return null;

@@ -34,7 +34,7 @@
     key(k, G) { if (G.sel < 0) return; if (k === ' ' || k === 'Enter') { VIEWS.mines.tap(G.sel, G, {}); return true; } if (k === 'f') { flag(G.sel, G); return true; } },
     pad: G => modes(G, [['👆', 'Open'], ['🚩', `Flag · ${Math.max(0, G.P.m - flags(G))} left`]]),
     doPut: (st, G) => st.put.flatMap(([i, v]) => v === 1 ? PP.flood(G.P, G.S.v, i).map(a => [a, 1, null]) : [[i, v, null]]),
-    tell: st => st.put[0][1] === 1 ? 'Tap the yellow cells to open them.' : touch ? 'Hold your finger on it to put a flag.' : 'Right-click it to put a flag.',
+    tell: st => st.put[0][1] === 1 ? 'Tap the yellow cells to open them.' : touch ? `Hold your finger on ${st.put.length > 1 ? 'each one' : 'it'} to put a flag.` : `Right-click ${st.put.length > 1 ? 'each one' : 'it'} to put a flag.`,
     label: (i, G) => B.where(i) + ['closed', PP.minesAt(G.P, i) || 'empty', 'flag', 'mine'][G.S.v[i]]
   };
 
