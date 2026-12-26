@@ -9,13 +9,18 @@ window.LookBack = (() => {
   const num = k => `${Math.floor(k / 2) + 1}${k % 2 ? '…' : '.'}`;
   const person = col => game.mode === 'friend' ? (col === 'w' ? 'White' : 'Black') : col === game.human ? 'You' : game.mode === 'far' ? 'Your friend' : Play.foe().name;
   const theirs = t => t.replace(/\byour\b/g, 'their').replace(/\bYour\b/g, 'Their').replace(/\bYou\b/g, 'They').replace(/\byou\b/g, 'they');
+  // What else gets lost in the next few moves after the first answer? (so "it takes a pawn" doesn't hide that a rook falls next)
+  function later(pos, line) {
+    let p = pos, sum = 0, worst = '', first = ''; for (let i = 0; i < Math.min(5, line.length); i++) { const m = find(p, line[i]); if (!m) break; const v = m.captured ? VALUE[m.captured.toLowerCase()] : 0; if (i % 2) sum -= v; else { sum += v; if (!i) first = v; else if (v > 250 && (!worst || v > VALUE[worst])) worst = m.captured.toLowerCase(); } p = makeMove(p, m); }
+    return worst && first < 250 && sum > 220 ? ` Soon after that your ${NAME[worst]} is lost too.` : '';
+  }
   const say = n => Play.setNote(n && { lb: true, show: true, arrows: [], ...n });
 
   // Best move and score of a position in the game; the score is seen from White, like everywhere on this page
   async function look(k, opt) {
     const pos = game.positions[k], moves = legalMoves(pos); if (!moves.length) return { score: inCheck(pos) ? (pos.turn === 'w' ? -MATE : MATE) : 0, best: null, mate: 0 };
-    const r = (await Play.ask('look', Play.lineOf(k), { ...opt, top: 1, steps: 1 }) || [])[0], best = find(pos, r); if (!best) return analyzePos(pos);
-    const s = r.mate ? Math.sign(r.mate) * (MATE - 2 * Math.abs(r.mate) + 1) : Math.max(-3000, Math.min(3000, r.score)); return { score: pos.turn === 'w' ? s : -s, best, san: toSAN(pos, best, moves), mate: r.mate };
+    const r = (await Play.ask('look', Play.lineOf(k), { ...opt, top: 1, steps: 5 }) || [])[0], best = find(pos, r); if (!best) return analyzePos(pos);
+    const s = r.mate ? Math.sign(r.mate) * (MATE - 2 * Math.abs(r.mate) + 1) : Math.max(-3000, Math.min(3000, r.score)); return { score: pos.turn === 'w' ? s : -s, best, san: toSAN(pos, best, moves), mate: r.mate, pv: r.pv || [] };
   }
   function mark(k, a, b) {   // how good was move k? a: the position before it, b: after it
     const pos = game.positions[k], sign = pos.turn === 'w' ? 1 : -1, had = a.score * sign, got = b.score * sign, isBest = sameMove(game.moves[k].m, a.best), one = legalMoves(pos).length === 1;
@@ -39,7 +44,7 @@ window.LookBack = (() => {
     const weight = x => x.r.loss + (game.mode !== 'friend' && x.r.mover === game.human ? 25 : 0);   // (your own mistakes teach you the most)
     return l.sort((a, b) => weight(b) - weight(a)).slice(0, MOST).sort((a, b) => a.k - b.k).map(({ r, k }) => {
       const before = game.positions[k], after = game.positions[k + 1], reply = E[k + 1].best, own = game.mode === 'friend' || r.mover === game.human, next = moves[k + 1], seen = !own && next && ['best', 'excellent', 'forced'].includes(next.cls);
-      let text = ChessCoach.why(after, reply, E[k + 1].mate, before, r.best), better = ChessCoach.hint(before, r.best, E[k].mate).say; if (!own) { text = theirs(text).replace(/^Now their king/, 'Now the king').replace(/can take their/, 'could take their'); better = theirs(better); }
+      let text = ChessCoach.why(after, reply, E[k + 1].mate, before, r.best) + (E[k + 1].mate > 0 ? '' : later(after, E[k + 1].pv || [])), better = ChessCoach.hint(before, r.best, E[k].mate).say; if (!own) { text = theirs(text).replace(/^Now their king/, 'Now the king').replace(/can take their/, 'could take their'); better = theirs(better); }
       if (r.missedMate && !/mate/.test(text)) text = `${own ? 'You' : 'They'} could have forced checkmate here.`;
       return { k, own, seen, text: seen ? `${text} And you saw it!` : text, better, reply, best: r.best, bestSan: r.bestSan, had: r.had, cls: r.cls };
     });
@@ -71,7 +76,7 @@ window.LookBack = (() => {
   }
   function tried(m) {   // your new move, looked at right away
     const t = kept && kept.review.turns[kept.i], g = game; if (!t || kept.tried || g.moves.length !== t.k + 1) return false; kept.tried = true;
-    const back = ['Back', 'lb-back'], good = text => { say({ ply: -1, text, mood: 'happy', btns: [back] }); GS.sfx('good' in GS ? 'point' : 'point'); GS.result('chess-again', 1); };
+    const back = ['Back', 'lb-back'], good = text => { say({ ply: -1, text, mood: 'happy', btns: [back] }); GS.sfx('point'); GS.result('chess-again', 1); };
     if (sameMove(m, t.best)) { good('Yes! That\'s the best move here. Now play on.'); return true; }
     Play.ask('look', Play.lineOf(t.k + 1), { nodes: 90000, ms: 700, top: 1 }).then(r => {
       if (game !== g || !r || !r[0]) return; if (winPct(t.had) - winPct(-r[0].score) <= 7) return good('That works well too. Now play on.');

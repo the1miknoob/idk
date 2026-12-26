@@ -743,8 +743,8 @@
         if (target) { const top = target.offsetTop - mv.offsetTop; if (top < mv.scrollTop || top > mv.scrollTop + mv.clientHeight - 24) mv.scrollTop = top - mv.clientHeight / 2; }
       }
 
-      $('opening').textContent = game.fen || !game.moves.length ? '' : ChessBook.nameOf(game.moves.slice(0, 24).map(x => x.san));
-      const kl = [game.kind && Kinds.LIST[game.kind].name, game.clock && Ways.label(game.clock.t)].filter(Boolean).join(', '), kh = kl && !puzzle ? `<b>${kl}</b>${game.kind ? '<button class="btn" data-rules>❓ Rules</button>' : ''}` : '', ke = $('kind-line');
+      const op = game.fen || game.kind || !game.moves.length ? '' : ChessBook.nameOf(game.moves.slice(0, 24).map(x => x.san)), oh = op && !puzzle ? `📖 ${op}${game.over || reviewing() || game.mode === 'friend' ? ' <button class="btn" data-book>Look in the book</button>' : ''}` : ''; if ($('opening').shows !== oh) { $('opening').innerHTML = oh; $('opening').shows = oh; }
+      const kl = [game.kind && Kinds.LIST[game.kind].name, op && game.moves.length < 24 && op, game.clock && Ways.label(game.clock.t)].filter(Boolean).join(', '), kh = kl && !puzzle ? `<b>${kl}</b>${game.kind ? '<button class="btn" data-rules>❓ Rules</button>' : ''}` : '', ke = $('kind-line');
       if (ke.shows !== kh) { ke.innerHTML = kh; ke.shows = kh; ke.hidden = !kh; }
       $('draw-offer').disabled = $('give-up').disabled = game.over || !game.moves.length || !!puzzle; if (window.Ways) Ways.draw();
       $('undo').disabled = !game.moves.length || thinking || !!puzzle;
@@ -952,6 +952,7 @@
       Play.hint();
     });
     $('flip').addEventListener('click', () => { flipped = !flipped; render(); });
+    $('opening').addEventListener('click', e => { if (e.target.closest('[data-book]')) Tabs.go('learn', game.moves.slice(0, Math.min(shownPly(), 24)).map(x => x.san)); });
     const ways = f => need('ways.js').then(f, () => GS.toast('That didn\'t load. Check your internet.'));   // (clocks, draws and the fun kinds are in a file of their own)
     $('ways-btn').addEventListener('click', () => ways(() => Ways.open())); $('give-up').addEventListener('click', () => ways(() => Ways.giveUp())); $('draw-offer').addEventListener('click', () => ways(() => Ways.offer()));
 
@@ -1247,7 +1248,7 @@
     const byLink = () => { const m = /^#f=(.+)$/.exec(location.hash); if (!m) return false; newGame({ wait: 1, moves: [] }); need('far.js').then(() => Far.arrive(m[1]), () => { resume(); GS.toast('This game didn\'t load. Check your internet and open the link again.', 4000); }); return true; };
     if (!byLink()) resume();
     addEventListener('hashchange', byLink);   // (a friend's link opened while the page is open)
-    if (/^#puzzles?$/.test(location.hash)) Tabs.go('train', 'daily'); else if (location.hash === '#learn') Tabs.go('learn'); else if (location.hash === '#rush') Tabs.go('train', 'rush');
+    if (/^#puzzles?$/.test(location.hash)) Tabs.go('train', 'daily'); else if (location.hash === '#learn') Tabs.go('learn'); else if (location.hash === '#rush') Tabs.go('train', 'rush'); else if (location.hash === '#openings') Tabs.go('learn', true);
   </script>
 </body>
 </html>
