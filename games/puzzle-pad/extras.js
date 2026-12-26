@@ -29,7 +29,7 @@
   function album() {
     show('<h2>My pictures</h2><p>Every hidden picture you find ends up here.</p><div class="album"></div><p>And after these there are endless little creatures.</p>'); const box = document.querySelector('.album');
     const add = (P, name) => { const f = document.createElement('figure'), t = document.createElement('figcaption'); if (P) f.append(draw(P)); else { const q = document.createElement('i'); q.textContent = '?'; f.append(q); } t.textContent = name; f.append(t); box.append(f); };
-    [5, 10, 15, 20].forEach(n => PP.PICTURES[n].forEach(p => { const got = D.album[n + ':' + p[0]]; add(got && PP.picture(p.slice(1)), got ? p[0] : `${n} × ${n}`); }));
+    const all = [5, 10, 15, 20].flatMap(n => PP.PICTURES[n].map(p => [n, p, D.album[n + ':' + p[0]]])); all.sort((a, b) => !!b[2] - !!a[2]).forEach(([n, p, got]) => add(got && PP.picture(p.slice(1)), got ? p[0] : `${n} × ${n}`));
     const more = Object.keys(D.album).filter(k => /^[1-4]~\d{10}$/.test(k)).slice(-30); (function next() { const k = more.pop(); if (!k || !box.isConnected) return; const [l, s] = k.split('~').map(Number); if (s < 4294967296) { const P = PP.make('picture', l, s); add(P, P.name.split(',')[0]); } setTimeout(next, 20); })();
   }
 

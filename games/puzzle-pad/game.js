@@ -20,7 +20,7 @@ const PAGE = (() => {
   const today = () => dayOf(new Date()), shift = (day, n) => { const [y, m, d] = day.split('-').map(Number); return dayOf(new Date(y, m - 1, d + n)); };
   const weekday = day => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
   // ✏️ EDIT: how hard the daily puzzles are, from Sunday to Saturday (1 = easy, 5 = master)
-  const DAY_LEVEL = [3, 1, 1, 2, 2, 2, 3];
+  const DAY_LEVEL = [3, 1, 1, 2, 1, 2, 2];
   const daySeed = (k, day) => PP.hash('puzzle-pad ' + k + ' ' + day), dayLevel = day => DAY_LEVEL[weekday(day)];
   const didDay = (k, day = today()) => { const t = obj(D.days[day])[k]; return typeof t === 'number' ? t : null; };
   // days in a row with at least one daily puzzle. One day off never breaks it
@@ -59,7 +59,7 @@ const PAGE = (() => {
     if (V.begin) V.begin(G);
     $('p-level').textContent = mode === 'day' ? (o.day === today() ? 'Today' : nice(o.day)) + ' · ' + levelName(k, P.l) : levelName(k, P.l); $('board').setAttribute('aria-label', V.name + '. Move with the arrow keys. ' + (V.keysHelp || '')); $('b-pause').hidden = mode === 'learn';
     side(); B.open(V, G); fit(); last = performance.now(); tick(); GS.played('puzzlepad');
-    if (mode === 'learn') { tip({ title: 'How it works', text: V.lesson, keys: [['coach', 'Let’s try', 1], ['skip', 'I know this one']] }); } else {
+    if (mode === 'learn') { tip({ title: 'How it works', text: V.lesson, keys: [['coach', 'Let’s try', 1], ['skip', 'I know this one']] }); if (B.keys) $('tip').querySelector('.primary').focus(); return; } else {
       B.wave(range(B.geo.X.length * B.geo.Y.length), 0, 22); store.set('puzzle-pad-last', k); if (mode === 'free') { D.level[k] = P.l; keep(); setTimeout(() => ahead(k, P.l), 1500); }
       if (G.beat) toast(`Your friend needed ${time(G.beat)}. Can you beat that?`);
     }
@@ -203,13 +203,16 @@ const PAGE = (() => {
   dlg.addEventListener('close', () => { if (G && G.paused && !document.hidden) pause(false); });
   const link = beat => location.origin + location.pathname + `#${G.k}.${G.P.l}.${G.P.s}${beat ? '.' + Math.round(G.t) : ''}`;
 
+  async function shareLink(text, url) { const all = text + '\n' + url; if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text: all }); } catch (_) { /* changed their mind */ } return; } try { await navigator.clipboard.writeText(all); toast('Copied! Paste it to your friend.'); } catch (_) { prompt('Copy this for your friend:', all); } }
+  addEventListener('keydown', () => { B.keys = true; }, true); addEventListener('pointerdown', () => { B.keys = false; }, true);   // (somebody with a keyboard sees where they are)
+
   const act = {
-    undo, redo, hint, check, notes: toggleNotes, zoom: () => { B.zoomTo(B.zoom > 1.02 ? 1 : Math.min(B.maxZoom, 2.2)); side(); }, doit: doHint, coach, close, pause: () => pause(!G.paused), back,
+    undo, redo, hint, check, notes: toggleNotes, zoom: () => { B.zoomTo(B.zoom > 1.02 ? 1 : Math.min(B.maxZoom, 2.2)); side(); }, doit: doHint, coach: () => { coach(); if (B.keys) $('board').focus(); }, close, pause: () => pause(!G.paused), back,
     backsteps: () => { closeTip(); for (let n = G.backSteps; n > 0; n--) undo(); }, closetip: () => { closeTip(); if (B.keys) $('board').focus(); }, showbad: () => { closeTip(); check(); }, skip: () => { const k = G.k; D.seen[k] = 1; keep(); if (afterLearn) { const f = afterLearn; afterLearn = null; f(); } else sheet(k); },
     easy: () => { if (afterLearn) { const f = afterLearn; afterLearn = null; f(); } else open(G.k, { level: 1 }); }, next: () => { const { k, P } = G; if (!G.done && G.mode !== 'link') { G.undo = []; delete slots.free[k + P.l]; } open(k, { level: P.l }); }, nextday: () => { const k = KINDS.find(j => didDay(j, G.day) == null); if (k) startDay(k, G.day); },
     resume: () => open(dk, { from: game(dk, 'free'), level: game(dk, 'free').P.l }), today: () => startDay(dk), learn: () => { afterLearn = null; open(G ? G.k : dk, { mode: 'learn' }); }, fill: () => { close(); V.fillNotes(G); },
     restart: () => { close(); const { P, mode, day, beat, t } = G; const [m, key] = slotOf(); if (obj(obj(slots[m][key]).P).s === P.s) delete slots[m][key]; G.done = true; open(P.k, { mode, day, beat, from: { P, t } }); },
-    link: () => GS.copyLink(link()), dare: () => { const url = link(true), text = `I solved this ${V.name} puzzle in ${time(G.t)}. Can you beat that?`; GS.share ? GS.share(text, url) : GS.copyLink(url); }
+    link: () => GS.copyLink(link()), dare: () => { const url = link(true), text = `I solved this ${V.name} puzzle in ${time(G.t)}. Can you beat that?`; shareLink(text, url); }
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
