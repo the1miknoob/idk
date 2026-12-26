@@ -1,0 +1,74 @@
+/* Build your own battle: the editor (builder.js). The board itself looks like the game's board (index.html). */
+body.building .layout, body.building .g-title { display: none; }
+#own-edit { display: none; } body.own-on #own-edit { display: inline-flex; } body.building #own-edit { display: none; }
+body.building main.wrap { max-width: 1240px; }
+.bld { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 4px; }
+.bld[hidden] { display: none; }
+.bld .btn { min-height: 42px; }
+.bld-top { display: flex; gap: 8px; align-items: center; }
+.bld-top .field { flex: 1 1 60px; min-width: 0; width: auto; margin: 0; font-weight: 600; font-size: 17px; min-height: 42px; }
+#b-icon { font-size: 21px; padding: 0 10px; min-width: 48px; }
+.bld-main { display: grid; grid-template: "board pick" 1fr "board tools" auto "board scale" auto "board more" auto / auto minmax(0, 1fr); gap: 12px 20px; align-items: start; }
+.bld-board { grid-area: board; width: min(52vw, 620px, 100dvh - 140px); min-width: 300px; }
+.bld-pick { grid-area: pick; min-width: 0; display: grid; gap: 10px; align-content: start; }
+.bld-tools { grid-area: tools; display: flex; gap: 8px; flex-wrap: wrap; }
+.bld-scale { grid-area: scale; }
+.bld-more { grid-area: more; display: flex; gap: 8px; flex-wrap: wrap; } .bld-more .btn { flex: 1 1 auto; }
+.bld-group-name { margin: 0; font-weight: 600; font-size: 15px; } .bld[data-tab="c"] .bld-group-name, .bld[data-tab="g"] .bld-group-name, .bld[data-tab="r"] .bld-group-name { display: none; }
+.bld-tools .btn.on, .bld-groups .btn.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); }
+#b-board { touch-action: none; cursor: pointer; }
+#b-board .clicks button { cursor: inherit; }
+#b-board .squares div.drop::after { content: ''; position: absolute; inset: 0; background: rgba(110, 200, 255, .5); }
+#b-board .unit { transition: none; }
+#b-board .unit svg { animation: none; }
+#b-board .unit.hop > * { animation: b-hop .22s ease-out; }
+@keyframes b-hop { from { transform: scale(.55); } 70% { transform: scale(1.09); } }
+#b-board .unit.held { z-index: 5; } #b-board .unit.held svg { transform: scale(1.18); }
+#b-board .unit.held.out { opacity: .45; }
+#b-board .unit.ghost { opacity: .5; } #b-board .unit.ghost[hidden] { display: none; }
+#b-board .hp, #b-board .cargo { opacity: .9; }
+#b-board[data-tool="erase"] { cursor: crosshair; }
+/* the target: a gold star (also in the game itself) */
+.unit.vip::after { content: ''; position: absolute; left: 0; top: 0; width: 40%; height: 40%; background: #ffd23f; clip-path: polygon(50% 0, 62% 34%, 98% 36%, 69% 57%, 80% 92%, 50% 71%, 20% 92%, 31% 57%, 2% 36%, 38% 34%); }
+.unit.vip::before { content: ''; position: absolute; left: -4%; top: -4%; right: auto; bottom: auto; width: 48%; height: 48%; border-radius: 50%; background: rgba(20, 16, 8, .82); filter: none; opacity: 1; }
+/* what to put down */
+.bld-groups { display: flex; flex-wrap: wrap; gap: 7px 6px; } .bld-groups[hidden] { display: none; }
+.bld-groups .btn { min-width: 42px; padding: 0 8px; font-size: 18px; flex: none; }
+.bld-pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px 8px; padding-bottom: 4px; }
+.bld-pal > button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; padding: 6px 4px 7px; min-height: 78px; border: 0; border-radius: 12px; background: var(--key); color: var(--text); font: inherit; cursor: pointer; box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--rim); }
+.bld-pal > button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
+.bld-pal > button.on { background: var(--accent-soft); box-shadow: 0 3px 0 var(--accent-edge), inset 0 0 0 2px var(--accent); }
+.bld-pal .pk { display: grid; place-items: center; width: 48px; height: 44px; } .bld-pal .pk svg { width: 46px; height: 46px; } .bld-pal .pk .gpic { width: 42px; height: 42px; }
+.bld-pal > button b { font-size: 14px; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; } .bld-pal > button small { font-size: 13px; color: var(--muted); }
+.bld-pal .gpic, .bld-info .gpic { display: block; background-size: 100% 100%; }
+.bld-info { display: flex; gap: 12px; min-height: 62px; align-items: center; } .bld-info:empty { display: none; }
+.bld-info .pic { flex: none; width: 54px; height: 54px; } .bld-info .pic svg { width: 100%; height: 100%; }
+.bld-info h3 { margin: 0 0 2px; font-size: 16px; } .bld-info h3 small { font-weight: 400; } .bld-info p { margin: 0; font-size: 14.5px; line-height: 1.4; }
+.bld[data-tab="r"] .bld-pal { display: block; }
+.b-rules .label { margin: 12px 0 6px; } .b-rules .label:first-child { margin-top: 0; }
+.b-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px 8px; } .b-goals .big-key { margin: 0; padding: 8px 12px; } .b-goals .big-key.on { background: var(--accent-soft); }
+.b-lim { display: flex; align-items: center; gap: 10px; } .b-lim b { min-width: 84px; text-align: center; } .b-lim .btn { min-width: 46px; }
+.b-rules textarea { width: 100%; resize: vertical; }
+/* the scale: who looks stronger */
+.bld-scale { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+.sc-n b { display: block; font-size: 22px; line-height: 1; } .sc-n small { font-size: 13px; color: var(--muted); } .sc-n.r { text-align: right; }
+.sc-bar { position: relative; height: 16px; border-radius: 8px; background: #46543b; overflow: hidden; } .sc-bar i { display: block; height: 100%; background: #f0e2c0; transition: width .25s; } .sc-bar u { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--gold); }
+/* start and end cards */
+.own-facts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 12px; } .own-facts span { padding: 4px 10px; border-radius: 9px; background: var(--surface-2); font-size: 14.5px; }
+.own-dare { font-weight: 600; } .own-row { flex-wrap: wrap; margin-top: 12px; } .own-invite { display: grid; gap: 2px; margin-bottom: 4px; } .card h2, .card p { overflow-wrap: anywhere; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .bld { gap: 9px; } .bld-main { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .bld-board { width: min(100%, 100dvh - 330px); min-width: 0; margin: 0 auto; } .bld-board .frame { padding: 7px; }
+  .bld-tools { flex-wrap: nowrap; gap: 6px; } .bld-tools .btn { flex: 1 1 auto; padding: 0 8px; min-width: 40px; }
+  .bld-top .wide { display: none; }
+  .bld-groups { flex-wrap: nowrap; overflow-x: auto; padding: 0 2px 6px; margin: 0 -2px; scrollbar-width: none; }
+  .bld-pal { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  #b-tabs button { padding-left: 4px; padding-right: 4px; font-size: 14.5px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* a phone on its side: the board stays on the left, everything else scrolls next to it */
+  .bld { grid-template: "board top" auto "board tools" auto "board pick" auto "board scale" auto "board more" auto / auto minmax(0, 1fr); gap: 9px 14px; align-items: start; }
+  .bld-main { display: contents; } .bld-top { grid-area: top; } .bld-top .wide { display: none; } .bld-tools .btn { flex: 1 1 auto; padding: 0 8px; } .bld-tools { flex-wrap: nowrap; }
+  .bld-board { position: sticky; top: 6px; width: min(46vw, 100dvh - 74px); min-width: 250px; } .bld-board .frame { padding: 6px; }
+  .bld-groups { flex-wrap: nowrap; overflow-x: auto; padding: 0 2px 6px; scrollbar-width: none; }
+}

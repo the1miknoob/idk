@@ -9,7 +9,7 @@
 
   // ✏️ EDIT: the most pieces on each side, the longest name and story, and the pictures a battle can have
   const MAX = { c: 24, t: 24, name: 28, story: 160, turns: 60 };
-  const ICONS = ['⚔️', '👑', '🏰', '🔥', '🌋', '💀', '🛡️', '🎯', '🦖', '🚀', '🌊', '🌙', '⛰️', '👾', '🎄', '⭐'];
+  const ICONS = ['⚔️', '👑', '🏰', '🔥', '🌋', '💀', '🛡️', '🎯', '🦖', '🚀', '🌊', '🌙', '⛰️', '👽', '🎄', '⭐'];
   const CHESS = { K: 'k', Q: 'q', R: 'r', B: 'b', N: 'n', P: 'p' }, AGENTS = { 'a-q': 'q', 'a-r': 'r', 'a-b': 'b', 'a-n': 'n', 'a-p': 'p' };
   const GROUNDS = ['wire', 'mine', 'trench', 'rock', 'water', 'sand', 'jungle', 'tunnel', 'hole'];
   // How the chess army can win. (Wiping out the enemy always wins, and losing the king always loses.)
@@ -68,7 +68,7 @@
 
   // ---------- a battle: empty, checked, from one of the old battles ----------
   const blank = () => ({ n: '', s: '', i: ICONS[0], c: new Array(SQ).fill(''), g: new Array(SQ).fill(''), f: 'c', w: 'all', lim: 0, night: false, vip: -1 });
-  const words = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
+  const words = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/</g, '‹').replace(/>/g, '›').replace(/\s+/g, ' ').trim().slice(0, max) : '';
   // Never trust a link or a save: everything is looked at, and what isn't right is left out. Gives back a clean copy (or null).
   function check(raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -130,6 +130,31 @@
     return '';
   }
 
+  // somebody new on square i, ready to fight
+  function make(c, i, id) {
+    if (isChess(c)) return { s: 'c', t: CHESS[c], id };
+    const k = isAgent(c) ? 'agent' : c, T = TANKS[k], u = { s: 't', k, hp: T.hp, cd: T.startCd || 0, id };
+    if (isAgent(c)) u.as = AGENTS[c];
+    if (T.special && T.special.cargo) u.cargo = T.special.cargo;
+    if (T.special && T.special.charges) u.charges = T.special.charges;
+    if (T.big) { u.big = T.big; u.at = i; }
+    return u;
+  }
+  // The goal in words, for whoever commands the chess army ('c') or the enemy ('t')
+  const turns = n => n + (n === 1 ? ' turn' : ' turns');
+  function goal(D, side) {
+    if (side === 't') return D.w === 'hold' ? `Get the king within ${turns(D.lim)}.` : D.w === 'escape' ? 'Get the king before he reaches the top row.' : D.lim ? `Get the king, or last ${turns(D.lim)}.` : 'Get the king!';
+    return D.w === 'hold' ? `Keep the king alive for ${turns(D.lim)}.` : WINS[D.w].text + (D.lim ? ` You have ${turns(D.lim)}.` : '');
+  }
+  // What the page says about it (like ARMY_TEXT in game.js for the other battles)
+  const now = () => own.def || blank(), many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
+  const TEXT = {
+    get title() { return now().n || 'Your own battle'; }, get icon() { return now().i; }, get goal() { return goal(now(), 'c'); }, get blurb() { return now().s; }, get count() { return counts(now()).t; },
+    get chessSub() { return `${many(counts(now()).c, 'piece', 'pieces')}. ${goal(now(), 'c')}`; }, get enemySub() { return `${many(counts(now()).t, 'unit', 'units')}. ${goal(now(), 't')}`; },
+    one: 'enemy', a: 'an enemy', the: 'the enemy', many: 'enemies', Many: 'Enemies', are: 'is', win: 'wins', turn: 'The enemy\'s turn', hpWord: 'armor',
+    army: 'Enemy army', your: 'Your army', comp: 'Computer army', pick: 'Pick one unit: move it, or attack with it.', gone: 'knocked out', move: 'moves', tutKey: 'tutDone',
+  };
+
   // ---------- playing it: the battle becomes the army called 'own', with a few hooks (see rules.js) ----------
   const own = ARMIES.own = { rows: ['t34b'], place: [], terrain: [], name: 'the enemy', one: 'unit', army: 'The enemy army', allGone: 'Every enemy is knocked out', def: null, chess: 16, hooks: {
     start(st) {
@@ -137,12 +162,8 @@
       let id = 1;
       D.c.forEach((c, i) => {
         if (!c) return;
-        if (isChess(c)) { cells[i] = { s: 'c', t: CHESS[c], id: id++ }; return; }
-        const k = isAgent(c) ? 'agent' : c, T = TANKS[k], u = { s: 't', k, hp: T.hp, cd: T.startCd || 0, id: id++ };
-        if (isAgent(c)) u.as = AGENTS[c];
-        if (T.special && T.special.cargo) u.cargo = T.special.cargo;
-        if (T.special && T.special.charges) u.charges = T.special.charges;
-        if (T.big) { u.big = T.big; u.at = i; }
+        if (isChess(c)) { cells[i] = make(c, i, id++); return; }
+        const u = make(c, i, id++);
         if (D.w === 'target' && D.vip === i) u.vip = 1;
         for (const s of squaresOf(c, i)) cells[s] = u;
       });
@@ -210,6 +231,7 @@
     own.rows = [...new Set(own.place.map(p => p[0]))]; if (!own.rows.length) own.rows = ['t34b'];
     own.night = D.night; own.core = own.rows.includes('core') ? 'core' : undefined;
     own.chess = D.c.filter(isChess).length;
+    own.men = { w: 0 }; for (const [c, t] of Object.entries(CHESS)) own.men[t] = D.c.filter(v => v === c).length;
     const p = own.place; own.place = [];   // (the start hook puts everybody down)
     const st = R.start('own'); own.place = p; own.full = force(st.cells);
     return D;
@@ -221,7 +243,7 @@
     return { winner: st.over ? st.over.winner : 'draw', turns: Math.ceil(st.ply / 2), why: st.over ? st.over.why : '' };
   }
 
-  const API = { MAX, ICONS, CHESS, AGENTS, GROUNDS, WINS, GROUPS, UNITS, PTS, plain, twinsOf, isChess, isAgent, isUnit, known, sideOf, bigOf, squaresOf, fits, points, counts, blank, check, fold, spread, toLink, fromArmy, missing, load, play, get def() { return own.def; }, words, strongest };
+  const API = { TEXT, make, goal, MAX, ICONS, CHESS, AGENTS, GROUNDS, WINS, GROUPS, UNITS, PTS, plain, twinsOf, isChess, isAgent, isUnit, known, sideOf, bigOf, squaresOf, fits, points, counts, blank, check, fold, spread, toLink, fromArmy, missing, load, play, get def() { return own.def; }, words, strongest };
   root.CVTOwn = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
