@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Study Buddy · Mishmash</title>
-  <meta name="description" content="Study anything: type a topic and get notes, flashcards, a quiz, a matching game and math practice, made from Wikipedia in seconds.">
+  <meta name="description" content="Study anything: type a topic and get notes, flashcards, a quiz, a matching game and math practice, made in seconds from Wikipedia, school textbooks and more. Or use your own text.">
   <link rel="icon" href="../icons/study.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
@@ -61,7 +61,8 @@
     .steps li { display: flex; gap: 14px; align-items: center; color: var(--muted); font-size: 18px; }
     .steps li .dot { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); flex: none; font-size: 18px; }
     .steps li.now { color: var(--text); font-weight: 600; }
-    .steps li.now .dot { background: var(--accent); color: var(--on-accent); animation: pulse .7s ease-in-out infinite alternate; }
+    .steps li small { display: block; font-size: 14.5px; line-height: 1.3; color: var(--muted); font-weight: 400; } .steps li.none { opacity: .75; }
+    .steps li.now .dot { background: var(--accent); color: var(--on-accent); animation: pulse .7s ease-in-out calc(var(--i, 0) * -.23s) infinite alternate; }
     .steps li.done .dot { background: var(--gold); color: var(--on-gold); box-shadow: inset 0 -4px 0 var(--gold-edge); padding-bottom: 3px; }
     @keyframes pulse { to { transform: translateY(-5px); } }
     .msg { max-width: 580px; margin: 40px auto; text-align: center; }
@@ -106,12 +107,31 @@
     textarea.mine { width: 100%; min-height: 130px; border-radius: 12px; border: 0; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--rim); padding: 12px 14px; resize: vertical; line-height: 1.5; outline: none; }
     textarea.mine:focus { box-shadow: inset 0 0 0 3px var(--accent); }
 
+    .from { display: inline-block; margin-left: 5px; padding: 0 7px; border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: 13px; line-height: 1.6; white-space: nowrap; vertical-align: 1px; }
+    .small { font-size: 15px; } .note .small { margin-top: 10px; } .note .row { margin-top: 14px; } .note .row .btn { min-height: 40px; padding: 7px 13px; font-size: 15px; }
+    .goals { margin-top: 6px; } .goals label { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; min-height: 40px; line-height: 1.5; cursor: pointer; } .goals input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); }
+    .glance { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 11px 26px; } .glance dt { color: var(--muted); font-size: 15px; } .glance dd { margin: 0; font-weight: 500; }
+    .note details { border-top: 1px solid var(--border); padding: 4px 0; } .note summary { cursor: pointer; font-weight: 500; padding: 8px 0; min-height: 40px; } .note ol { padding-left: 22px; display: grid; gap: 5px; margin: 8px 0; }
+    .note blockquote { margin: 0 0 14px; padding-left: 16px; border-left: 3px solid var(--gold); } .note blockquote small { color: var(--muted); font-size: 15px; } .poem { line-height: 1.7; margin-top: 8px; }
+    .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); gap: 12px; } .pics a { color: var(--muted); font-size: 14.5px; line-height: 1.35; text-decoration: none; } .pics img { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 11px; background: var(--surface-2); margin-bottom: 6px; }
+    .note .srcs { list-style: none; padding: 0; gap: 14px; } .srcs li { display: flex; gap: 12px; line-height: 1.45; } .srcs .ic, #where-list .ic { flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--surface-2); display: grid; place-items: center; font-size: 17px; } .srcs small { display: block; color: var(--muted); font-size: 14.5px; margin-top: 2px; } .srcs a { text-decoration: underline; }
+    .further { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 185px), 1fr)); gap: 10px; } .further a { display: block; padding: 10px 13px; border-radius: 11px; background: var(--bg); text-decoration: none; } .further small { display: block; color: var(--muted); font-size: 14.5px; }
+    .texts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; margin-bottom: 14px; } .texts button { display: flex; gap: 10px; align-items: baseline; text-align: left; border: 0; border-radius: 12px; padding: 10px 13px; background: var(--surface); box-shadow: 0 3px 0 var(--edge); cursor: pointer; font-weight: 500; line-height: 1.35; } .texts small { display: block; color: var(--muted); font-weight: 400; font-size: 14.5px; } .texts [aria-pressed="true"] { box-shadow: 0 3px 0 var(--edge), inset 0 0 0 2.5px var(--accent); }
+    .hero-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 22px; margin-top: 18px; } .hero .hero-more .toggle { margin-top: 0; } .hero .asks { font-size: 15.5px; margin-top: 12px; } .asks .linkbtn { padding: 8px 6px; font-size: 15.5px; }
+    #where-list { display: grid; margin: 10px 0 16px; } #where-list label { display: flex; align-items: center; gap: 12px; padding: 7px 0; min-height: 48px; cursor: pointer; } #where-list small { display: block; color: var(--muted); font-size: 14.5px; line-height: 1.35; font-weight: 400; } #where-list b { font-weight: 600; }
+    #text-box .open { display: flex; align-items: center; gap: 12px; margin: 12px 0; line-height: 1.35; } #text-box .open .btn { flex: none; } #text-box .row { gap: 10px; } #text-in { min-height: 150px; line-height: 1.5; } #text-n { min-height: 24px; margin-bottom: 12px; } #text-n.oops { color: var(--bad); font-weight: 500; } #text-net { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 16px; } #text-net[hidden] { display: none; } #text-net input { flex: none; }
+
     /* flashcards */
     .rv-card, .face { border-radius: 20px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); }
     .rv-card { min-height: 240px; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 40px 24px 28px; text-align: center; position: relative; }
-    .rv-card .tag, .face .tag { position: absolute; left: 18px; top: 14px; color: var(--muted); font-size: 14.5px; font-weight: 500; } .rv-card hr { width: 60px; border: 0; border-top: 3px solid var(--border); } .rv-card .big { font-size: 30px; font-weight: 700; line-height: 1.25; } .rv-card .mid { font-size: 20px; line-height: 1.45; } .rv-card small { color: var(--muted); font-size: 15px; }
-    #mine-box { margin: auto; width: min(640px, calc(100% - 20px)); max-height: calc(100dvh - 20px); overflow: auto; border: 0; border-radius: 18px; padding: 22px; background: var(--surface); color: var(--text); }
-    #mine-box::backdrop { background: rgba(5, 8, 15, .5); } #mine-box h2 { font-size: 22px; margin-bottom: 14px; }
+    .rv-card .tag, .face .tag { position: absolute; left: 18px; top: 14px; color: var(--muted); font-size: 14.5px; font-weight: 500; } .face .src { position: absolute; left: 18px; bottom: 11px; color: var(--muted); font-size: 13.5px; } .face .big, .face .mid, .prompt { white-space: pre-line; } .prompt.long { font-size: 19px; }
+    .rv-card hr { width: 60px; border: 0; border-top: 3px solid var(--border); } .rv-card .big { font-size: 30px; font-weight: 700; line-height: 1.25; } .rv-card .mid { font-size: 20px; line-height: 1.45; } .rv-card small { color: var(--muted); font-size: 15px; }
+    #mine-box, #where-box, #text-box { margin: auto; width: min(640px, calc(100% - 20px)); max-height: calc(100dvh - 20px); overflow: auto; border: 0; border-radius: 18px; padding: 22px; background: var(--surface); color: var(--text); }
+    /* the buttons at the bottom of a long box stay in sight */
+    #where-box > .row:last-child, #text-box > .row:last-child { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 12px 22px 16px; background: var(--surface); box-shadow: 0 -2px 0 var(--surface-2); z-index: 1; }
+    @media (min-width: 640px) { #where-list { grid-template-columns: 1fr 1fr; column-gap: 28px; } }
+    #load-t { max-width: 440px; margin: 44px auto -24px; font-size: 26px; overflow-wrap: anywhere; }
+    #mine-box::backdrop, #where-box::backdrop, #text-box::backdrop { background: rgba(5, 8, 15, .5); } #mine-box h2, #where-box h2, #text-box h2 { font-size: 22px; margin-bottom: 14px; }
     .fld { display: grid; gap: 5px; font-size: 15px; font-weight: 500; margin-bottom: 13px; } .fld[hidden] { display: none; }
     .fld input, .fld textarea { width: 100%; padding: 11px 13px; border: 0; box-shadow: inset 0 0 0 1.5px var(--rim); border-radius: 12px; background: var(--bg); color: var(--text); font-size: 16px; font-weight: 400; resize: vertical; outline: none; } .fld :focus { box-shadow: inset 0 0 0 3px var(--accent); }
     .two-in { display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 10px; align-items: end; } .two-in .btn { margin-bottom: 13px; }
@@ -121,7 +141,7 @@
     .flip { perspective: 1200px; margin: 0 auto; max-width: 640px; cursor: pointer; user-select: none; }
     .flip .in { position: relative; min-height: 270px; transition: transform .4s cubic-bezier(.3, .9, .4, 1); transform-style: preserve-3d; }
     .flip.turned .in { transform: rotateY(180deg); }
-    .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; padding: 34px 26px 26px; display: grid; place-items: center; text-align: center; overflow: auto; }
+    .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; padding: 38px 26px 34px; display: grid; place-items: center; text-align: center; overflow: auto; }
     .face.back { transform: rotateY(180deg); background: color-mix(in srgb, var(--gold) 16%, var(--surface)); box-shadow: 0 6px 0 color-mix(in srgb, var(--gold) 45%, var(--edge)); }
     .face .big { font-size: clamp(24px, 4.8vw, 34px); font-weight: 700; line-height: 1.25; }
     .face .mid { font-size: clamp(18px, 3.4vw, 21px); line-height: 1.45; }
@@ -196,6 +216,7 @@
       .cardnav { flex-wrap: nowrap; gap: 8px; } .cardnav .btn { padding-inline: 12px; font-size: 15.5px; white-space: nowrap; }
       .tabs button { padding: 9px 11px; }
     }
+    @media (max-width: 380px) { .deckbar .row .btn { padding-inline: 9px; font-size: 14.5px; } }
     @media (max-height: 500px) and (orientation: landscape) {   /* a phone on its side: less title, more card */
       .s-head { margin: 0 0 4px; } .s-head img, .s-head #s-desc, .others { display: none; } .s-head h1 { font-size: 20px; }
       .s-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; } .s-meta { margin: 0; }
@@ -222,6 +243,8 @@
   <script src="../games/shared.js" defer></script>
   <script src="brain.js" defer></script>
   <script src="practice.js" defer></script>
+  <script src="books.js" defer></script>
+  <script src="sources.js" defer></script>
   <script src="study.js" defer></script>
 </head>
 <body data-no-slash>
@@ -247,7 +270,11 @@
           </form>
           <div class="sugg" id="sugg" role="listbox" hidden></div>
         </div>
-        <label class="toggle" title="Uses Simple English Wikipedia: shorter sentences and easier words"><input type="checkbox" id="simple"> Use simpler words</label>
+        <div class="hero-more">
+          <label class="toggle" title="Shorter sentences and easier words"><input type="checkbox" id="simple"> Use simpler words</label>
+          <button class="btn" id="use-text">📄 Use my own text or file</button>
+        </div>
+        <p class="asks"><span id="asks">Looks in Wikipedia, school textbooks and more.</span> <button class="linkbtn" id="where">⚙ Choose</button></p>
       </div>
       <div class="due" id="due" hidden><span class="e" aria-hidden="true">🧠</span><div><b id="due-n"></b><small>A quick look just before you'd forget them is the best way to remember.</small></div><button class="btn primary" id="due-go">Review now</button></div>
       <div id="recent-wrap" hidden>
@@ -264,7 +291,7 @@
 
     <!-- researching… -->
     <section id="loading" hidden>
-      <ol class="steps" id="steps" aria-live="polite"></ol>
+      <h2 id="load-t"></h2><ol class="steps" id="steps"></ol>
     </section>
 
     <!-- couldn't find it, or which one did you mean -->
@@ -288,7 +315,7 @@
       <div id="pane" role="tabpanel"></div>
     </div>
 
-    <p class="credit" id="credit">Facts come from <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) and are picked out automatically, so now and then one can be off. Check the article for anything important.</p>
+    <p class="credit" id="credit">Facts come from places like <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) and the free textbooks of <a href="https://openstax.org/" target="_blank" rel="noopener">OpenStax</a> (CC BY). They're picked out automatically, so now and then one can be off. Every set lists its sources: check them for anything important.</p>
   </main>
 
   <dialog id="mine-box" aria-labelledby="mine-h">
@@ -303,6 +330,24 @@
     <label class="fld">Or paste a whole list<textarea id="mine-list-text" rows="5" placeholder="le chat - the cat&#10;le chien - the dog"></textarea></label>
     <p class="muted" id="mine-n" aria-live="polite"></p>
     <div class="row" style="justify-content:flex-end"><button class="btn" id="mine-save">Add the list</button><button class="btn primary" id="mine-done">Done</button></div>
+  </dialog>
+
+  <dialog id="where-box" aria-labelledby="where-h">
+    <h2 id="where-h">Where should it look?</h2>
+    <p class="muted">Each place is only asked when it fits your topic.</p>
+    <div id="where-list"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="where-all">Switch all on</button><button class="btn primary" id="where-done">Done</button></div>
+  </dialog>
+
+  <dialog id="text-box" aria-labelledby="text-h">
+    <h2 id="text-h">Use your own text</h2>
+    <p class="muted">Class notes, a page from a book, a list of words: paste it or open a file, and get notes, cards and a quiz from it. It stays on your device.</p>
+    <p class="open"><button class="btn" id="text-open">📂 Open a file</button><span class="muted small">Word, PowerPoint, PDF or text</span><input type="file" id="text-file" accept=".txt,.md,.docx,.pptx,.odt,.odp,.pdf,text/plain,application/pdf" multiple hidden></p>
+    <label class="fld">Your text<textarea id="text-in" rows="7" placeholder="Paste it here"></textarea></label>
+    <p class="muted" id="text-n" aria-live="polite"></p>
+    <label class="fld" id="text-name">Name of your set<input id="text-title" maxlength="60" placeholder="e.g. Biology, chapter 3" autocomplete="off"></label>
+    <label class="toggle" id="text-net"><input type="checkbox" id="text-online"><span>Also look this name up online, and add what's found</span></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="text-close">Cancel</button><button class="btn primary" id="text-make">Make my set</button></div>
   </dialog>
 </body>
 </html>
