@@ -20,6 +20,7 @@
     grow: 16,            // the black hole: after this many turns it starts pulling from 2 squares away
     burn: 2,             // the laser maze: how much armor the beam takes from a robot (and from its own cannon)
     through: 2,          // …how many chess pieces in a row the beam burns through
+    home: 60,            // …how much the computer likes having guards next to its cannon
     scratch: 1,          // …and how much a chess piece takes from the laser cannon, however strong it is
     seal: 2,             // the fortress: how many parts have to be broken before the reactor lies open
     climb: 3,            // the mechs: the armor of an empty mech when an enemy pilot climbs in
@@ -427,7 +428,7 @@
       show(b);
       each(st.cells, 't', (i, u) => { if (TANKS[u.k].turns) for (const k of b.path) if (m[k] !== undefined && dist(i, k) <= TANKS[u.k].turns) show(beam(st.cells, flipped(m, k))); });
     },
-    score(st) { const b = beam(st.cells, st.x.m); let s = 0; if (b) { let near = 0; each(st.cells, 't', i => { if (dist(i, b.from) === 1) near++; }); s = -60 * Math.min(3, near); }   // (keep a few guards at home)
+    score(st) { const b = beam(st.cells, st.x.m); let s = 0; if (b) { let near = 0; each(st.cells, 't', i => { if (dist(i, b.from) === 1) near++; }); s = -C.home * Math.min(3, near); }   // (keep a few guards at home)
       return s + (b && b.hits.some(i => st.cells[i].s === 't') ? (st.turn === 'c' ? 340 : 150) : 0); },
     order: (st, a) => a.burns ? a.burns.reduce((n, i) => n + WORTH[st.cells[i].t], 0) : undefined,
     over(st) { return R.unitsOf(st.cells, 't').some(([, u]) => u.k === 'emitter') ? null : { winner: 'c', why: 'The laser cannon is destroyed: the whole maze goes dark!' }; },
@@ -556,7 +557,7 @@
       for (const h of a.hits) { const u = cells[h]; if (u.t === 'w' && !u.hurt) { cells[h] = { ...u, hurt: 1 }; (ev.saved = ev.saved || []).push({ sq: h, unit: u }); } else { cells[h] = null; ev.destroyed.push({ sq: h, unit: u }); } }
       cells[a.from] = mover; tick(cells, mover.id, TANKS[mover.k].reload); return true;
     },
-    start(st, custom) { if (!custom) for (const y of TRUCKS) st.cells[at(1, y)] = { s: 'c', t: 'w', id: st.cells[at(1, y)].id }; const all = trucks(st); st.x = { all, saved: 0, need: Math.min(C.need, all), round: 0 }; },
+    start(st, custom) { if (!custom) for (const y of TRUCKS) st.cells[at(1, y)] = { s: 'c', t: 'w', id: st.cells[at(1, y)].id }; const all = trucks(st); st.x = { all, saved: 0, need: Math.min(C.need, all), round: 0, cols: custom ? [...new Set(st.cells.map((u, i) => u && u.t === 'w' ? Math.floor(i / N) : -1).filter(y => y >= 0))] : TRUCKS }; },
     escorted: (cells, i) => { const [x, y] = xy(i); return D8.some(([dx, dy]) => { const u = inside(x + dx, y + dy) && cells[at(x + dx, y + dy)]; return u && u.s === 'c' && u.t !== 'w'; }); },
     after(X, next) {
       if (X.ev.saved) next.quiet = 0;
@@ -585,6 +586,6 @@
 
   // a unit that can't move and has nothing to shoot at waits a turn
   for (const A of Object.values(ARMIES)) if (A.hooks) { const own = A.hooks.act; A.hooks.act = X => { if (X.a.kind !== 'wait') return !!own && own(X); X.cells[X.a.from] = X.mover; tick(X.cells); return true; }; }
-  R.NEW = { rollOne, fortress, MECH_GUN, EMPTY, HOLE, RINGS, escorted: ambush.escorted, beam, flipped, glide, drag, inward, railsAhead, trainLine, trucks, legs: fortress.legs, C, list: ['train', 'zerog', 'blackhole', 'time', 'laser', 'mechs', 'fortress', 'ambush'] };
+  R.NEW = { railNext, rollOne, fortress, MECH_GUN, EMPTY, HOLE, RINGS, escorted: ambush.escorted, beam, flipped, glide, drag, inward, railsAhead, trainLine, trucks, legs: fortress.legs, C, list: ['train', 'zerog', 'blackhole', 'time', 'laser', 'mechs', 'fortress', 'ambush'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(typeof window !== 'undefined' ? window : globalThis);
