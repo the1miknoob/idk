@@ -98,10 +98,6 @@
     'games/blockford/',
     'code/',
     'games/plug-dash/',
-    'games/orefront/',
-    'games/crumbs/',
-    'games/rattle-rally/',
-    'chunkworks/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
