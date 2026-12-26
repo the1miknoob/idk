@@ -22,13 +22,13 @@
     ['🏅', 'Trophies', 'games/trophies/', 'achievements goals streak stats scores best progress', 'app', '#2a3568', 'Your trophies, daily goals and best scores'],
     ['🧩', 'Block Pop', 'games/block-pop/', 'puzzle blocks', 'game', '#2a3568', 'Fit the blocks, clear the lines'],
     ['🪐', 'Merge Drop', 'games/merge-drop/', 'planets merge puzzle', 'game', '#3a37b8', 'Drop and merge the planets'],
-    ['🔤', 'Word Hunt', 'games/word-hunt/', 'word daily guess', 'game', '#0f8f6b', 'Guess the word of the day'],
+    ['🔤', 'Word Hunt', 'games/word-hunt/', 'word words daily guess crossword mini cross ladder search letters spelling four two words friend past days', 'game', '#0f8f6b', 'Six word games, new every day'],
     ['🌙', 'Night Swarm', 'games/night-swarm/', 'survive action', 'game', '#232a6e', 'Survive the swarm for as long as you can'],
     ['🎈', 'Sky Hop', 'games/sky-hop/', 'tap fly arcade', 'game', '#58bdf8', 'Tap to fly through the gaps'],
     ['🐍', 'Snake', 'games/snake/', 'classic arcade', 'game', '#17794a', 'The classic: eat and grow'],
     ['🔢', '2048', 'games/2048/', 'tiles numbers puzzle', 'game', '#f0a500', 'Slide the tiles to make 2048'],
     ['⚡', 'Reaction Lab', 'games/reaction-lab/', 'reaction time aim memory', 'game', '#ff6a1a', 'Test your reactions, aim and memory'],
-    ['♟️', 'Chess', 'games/chess/', 'board strategy analysis puzzle puzzles checkmate mate pgn fen learn lessons coach rating elo opponents opening rush', 'game', '#1f9d5f', '14 opponents, lessons and 748 puzzles'],
+    ['♟️', 'Chess', 'games/chess/', 'board strategy analysis puzzle puzzles checkmate mate pgn fen learn lessons coach rating elo opponents opening openings rush friend link online clock blitz bullet 960 crazyhouse atomic king of the hill three check fog antichess variants', 'game', '#1f9d5f', 'Computer or a friend by link, lessons, 748 puzzles'],
     ['⚔️', 'Modified Chess', 'games/modified-chess/', 'campaign missions story daily battle of the day build your own battle maker editor chess vs tanks aircraft planes helicopter drones bomber kaiju monster boss artillery howitzer sniper mortar night raid special forces dark engineers mines minefield trenches barbed wire flamethrower ww1 drones swarm jammer electronic warfare paratroopers airborne parachute mountains alpine avalanche snow rocks gas hazmat cbrn chemical navy ships battleship submarine carrier beach landing marines air defense missiles radar helicopters guerrillas jungle tunnels ambush spies double agents swarm bugs aliens infection robots ai core laser ufo saucer tripod castling castle en passant promotion check war army battle strategy shoot military modes train rails zero gravity asteroids black hole time machine travel laser mirrors mechs walking fortress boss ambush convoy trucks', 'game', '#9a2743', 'Chess in 27 battle modes: tanks, a Kaiju, a black hole, laser mirrors, mechs you can steal and more'],
     ['🏰', 'Hold the Road', 'games/hold-the-road/', 'tower defense defence towers tank tanks army maze boss map maker level editor strategy chess base', 'game', '#2f7d32', 'Build towers, stop the giants'],
     ['🚗', 'Rattle Rally', 'games/rattle-rally/', 'car cars driving drive race racing physics hill climb hills jumps loops tank bike bathtub sofa build a car track editor level editor endless road fuel garage upgrades ghost daily', 'game', '#1c6fb8', 'Drive over hills and loops, build a car, draw your own tracks'],
@@ -37,6 +37,10 @@
     ['🏃', 'Plug Dash', 'games/plug-dash/', 'platform platformer jump run dash robot parkour level editor maker build your own levels daily ghost', 'game', '#1f9d6b', 'Run, jump and dash. Then build your own levels'],
     ['🏙', 'Blockford', 'games/blockford/', 'city builder town mayor build roads houses traffic trains simulator blocks 3d', 'game', '#16a085', 'Build a city that lives'],
     ['🤖', 'Bot Burst', 'games/bot-burst/', '3d arena robots shooter first person fps aim shoot waves boss upgrades grapple hook slide dash parkour time trial ghost target practice missions', 'game', '#5a50ea', 'Burst robots into blocks in a 3D arena'],
+    ['🏭', 'Beltyard', 'games/beltyard/', 'factory builder conveyor belt belts machines automation mine drill smelter gears robots drones rocket tank logistics puzzle engineer build', 'game', '#4a6fd0', 'Build belts and machines and grow a huge factory'],
+    ['🚩', 'Flaglands', 'games/flaglands/', 'strategy war turn based hexagon hex tanks planes ships conquer map general campaign map maker two players', 'game', '#23a06f', 'Take the map, city by city'],
+    ['✈', 'Blockwing', 'games/blockwing/', 'flight simulator plane planes jet fighter air battle dogfight aircraft helicopter drone spitfire f-16 landing carrier fly 3d two players split screen', 'game', '#3a8ee6', 'Fly 18 real aircraft in 3D: missions, races, landings'],
+    ['🚀', 'Rocket Yard', 'rocket-yard/', 'rocket space orbit moon planet launch build simulator physics satellite station rover docking landing science spaceship', 'game', '#2f62d9', 'Build a rocket, fly it to the moon and beyond'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -68,6 +72,10 @@
     { id: 'plug-dash', page: 'games/plug-dash/', tags: ['Action', 'Building'], fmt: v => v + (v === 1 ? ' star' : ' stars') },
     { id: 'blockford', page: 'games/blockford/', tags: ['Building', 'Strategy', 'Relaxing'] },
     { id: 'bot-burst', page: 'games/bot-burst/', tags: ['Action'] },
+    { id: 'beltyard', page: 'games/beltyard/', tags: ['Building', 'Strategy', 'Puzzle'] },
+    { id: 'flaglands', page: 'games/flaglands/', tags: ['Strategy', '2 players'] },
+    { id: 'blockwing', page: 'games/blockwing/', tags: ['Action', '2 players'] },
+    { id: 'rocket-yard', page: 'rocket-yard/', tags: ['Building', 'Brain'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -82,6 +90,10 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'rocket-yard/',
+    'games/blockwing/',
+    'games/flaglands/',
+    'games/beltyard/',
     'games/bot-burst/',
     'games/blockford/',
     'code/',

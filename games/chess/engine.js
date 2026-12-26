@@ -48,7 +48,7 @@
     return false;
   }
   const kingSq = (b, color) => b.indexOf(color === 'w' ? 'K' : 'k');
-  const inCheck = (pos, color = pos.turn) => { const k = kingSq(pos.b, color); return k >= 0 && attacked(pos.b, k, other(color)); };   // (some lessons have no kings)
+  const inCheck = (pos, color = pos.turn) => { if (pos.kind) return api.kinds.check(pos, color); const k = kingSq(pos.b, color); return k >= 0 && attacked(pos.b, k, other(color)); };   // (some lessons have no kings)
 
   function pseudoMoves(pos) {
     const { b, turn } = pos, moves = [];
@@ -106,6 +106,7 @@
 
   const CASTLE_LOSS = { 60: 'KQ', 4: 'kq', 63: 'K', 56: 'Q', 7: 'k', 0: 'q' };
   function makeMove(pos, m) {
+    if (pos.kind) return api.kinds.make(pos, m);   // (the fun kinds of chess have their own rules: kinds.js)
     const b = pos.b.slice();
     const white = pos.turn === 'w';
     b[m.from] = null;
@@ -125,13 +126,14 @@
   }
 
   function legalMoves(pos) {
+    if (pos.kind) return api.kinds.legal(pos);
     return pseudoMoves(pos).filter(m => {
       const np = makeMove(pos, m);
       return !attacked(np.b, kingSq(np.b, pos.turn), np.turn);
     });
   }
 
-  const posKey = pos => pos.b.map(p => p || '.').join('') + pos.turn + pos.castle + pos.ep;
+  const posKey = pos => pos.b.map(p => p || '.').join('') + pos.turn + pos.castle + pos.ep + (pos.kind ? api.kinds.extraKey(pos) : '');
 
   function insufficientMaterial(b) {
     const pcs = b.filter(Boolean).map(p => p.toLowerCase()).filter(p => p !== 'k');
@@ -145,7 +147,8 @@
     if (m.flag === 'castleQ') return suffix('O-O-O');
     const t = m.piece.toLowerCase();
     let s;
-    if (t === 'p') {
+    if (m.flag === 'drop') s = (t === 'p' ? '' : t.toUpperCase()) + '@' + sqName(m.to);
+    else if (t === 'p') {
       s = (m.captured ? 'abcdefgh'[m.from & 7] + 'x' : '') + sqName(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
     } else {
       const others = legal.filter(o => o.piece === m.piece && o.to === m.to && o.from !== m.from);
@@ -300,5 +303,6 @@
     return n > 1 && replies.every(r => mateIn(makeMove(p, r), n - 1));
   }
 
-  return { colorOf, other, on, sqName, startPosition, attacked, kingSq, inCheck, legalMoves, makeMove, posKey, insufficientMaterial, toSAN, VALUE, evaluate, moveOrder, MATE, search, LEVELS, bestMove, toFEN, fromFEN, readPGN, mateIn, forcesMate };
+  const api = { colorOf, other, on, sqName, startPosition, attacked, kingSq, inCheck, legalMoves, makeMove, posKey, insufficientMaterial, toSAN, VALUE, evaluate, moveOrder, MATE, search, LEVELS, bestMove, toFEN, fromFEN, readPGN, mateIn, forcesMate };
+  return api;
 });

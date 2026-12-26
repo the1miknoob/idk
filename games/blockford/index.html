@@ -32,6 +32,7 @@
     .foot { bottom: 12px; flex-direction: column; align-items: center; gap: 7px; }
     .bar { display: flex; gap: 5px; padding: 5px; border-radius: 16px; background: var(--surface); box-shadow: 0 4px 0 var(--edge); max-width: 100%; }
     .bar button { width: 48px; height: 46px; padding: 0; border: 0; border-radius: 11px; background: var(--surface-2); color: var(--text); font: 600 20px "Site Icons", Rubik, sans-serif; box-shadow: 0 3px 0 var(--edge); cursor: pointer; } .bar button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+    .bar button { height: 50px; line-height: 1.15; } .bar button small { display: block; font: 500 11px Rubik, sans-serif; }
     .bar button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); } .bar .new::after { content: ""; position: absolute; width: 9px; height: 9px; margin: -26px 0 0 4px; border-radius: 9px; background: var(--gold); }
     .tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 7px; border-radius: 16px; background: var(--surface); box-shadow: 0 4px 0 var(--edge); max-width: min(900px, 100%); max-height: min(46vh, 330px); overflow: auto; } .tray[hidden], .line[hidden] { display: none; }
     .item { position: relative; width: 82px; padding: 3px 2px 5px; border: 2px solid transparent; border-radius: 12px; background: var(--surface-2); color: var(--text); cursor: pointer; font: 600 12px/1.15 Rubik, sans-serif; text-align: center; }
