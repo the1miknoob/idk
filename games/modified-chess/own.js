@@ -60,9 +60,16 @@
   }
 
   // ✏️ EDIT: what everything is worth, in points (a pawn is 1). Tested by letting the computer play thousands of battles.
-  const PTS = { K: 0, Q: 9, R: 5, B: 3, N: 3, P: 1, 'a-q': 9, 'a-r': 5, 'a-b': 3, 'a-n': 3, 'a-p': 1 };
-  const guess = T => { const g = T.gun, s = T.special; return Math.max(1, Math.round(T.hp * 1.2 + T.move * .5 + (g ? (g.range || 5) * .5 + (g.pierce ? 1 : 0) + (g.splash ? 1 : 0) + (g.indirect ? .5 : 0) + (g.dirs === 'all' ? 1.5 : .5) - (T.reload || 0) * .4 : 0) + (s ? 2 : 0) + (s && s.cargo ? s.cargo * 2 : 0))); };
-  for (const k of Object.keys(UNITS)) PTS[k] = guess(UNITS[k]);
+  const PTS = { K: 0, Q: 9, R: 5, B: 3, N: 3, P: 1, 'a-q': 14, 'a-r': 6, 'a-b': 3, 'a-n': 2, 'a-p': 1,
+    kat: 4, kv: 4, t35: 6, is: 3, bmp: 3, t34a: 8, t34b: 4, b17: 5, fighter: 2, heli: 6, gunship: 3, stuka: 10, drone: 6, drone2: 6, kaiju: 24,
+    how1: 3, fo1: 1, mortar: 5, sniper: 10, mg: 4, fo2: 1, how2: 3, eng1: 5, dozer: 2, petard: 7, flamer: 5, eng2: 5, nest1: 2, rifle1: 7, tmortar: 9,
+    officer: 3, rifle2: 7, nest2: 2, landship: 4, quad1: 2, swd: 5, launcher: 11, jammer: 2, quad2: 2, plane1: 9, para: 4, packhow: 9, jeep: 5,
+    plane2: 9, alp1: 5, alp2: 5, msniper: 9, sapper: 2, mgun: 8, skier: 2, alp3: 5, cm1: 2, haz1: 9, cbrnv: 7, haz2: 9, haz3: 9, cm2: 2,
+    destroyer1: 2, sub1: 5, battleship: 3, carrier: 8, sub2: 5, gunboat: 2, destroyer2: 2, jet: 6, lcvp1: 7, amtrac1: 7, support: 17, amtrac2: 7,
+    lcvp2: 7, marine: 4, sam1: 2, flak: 5, radar: 2, apache1: 8, apache2: 8, shorad: 4, sam2: 2, guer1: 3, guer2: 3, rpg: 4, technical: 3, guer3: 3,
+    spy1: 13, spymaster: 4, spycar: 4, spy2: 13, brood: 8, crawler: 3, spitter: 5, grub: 2, turret1: 7, bot1: 7, core: 3, mech: 15, bot2: 7, fixer: 2,
+    turret2: 7, tripod1: 10, cloak1: 4, saucer: 5, cloak2: 4, cloak3: 4, tripod2: 10, lead: 6, op1: 4, op2: 4, op3: 4, nsniper: 8, breacher: 2, k9: 3,
+  };
   const points = D => { const p = { c: 0, t: 0 }; for (const c of D.c) if (c) p[sideOf(c)] += PTS[c]; return p; };
   const counts = D => { const n = { c: 0, t: 0, k: 0 }; for (const c of D.c) if (c) { n[sideOf(c)]++; if (c === 'K') n.k++; } return n; };
 
@@ -216,7 +223,7 @@
     },
   } };
   const near = (cells, i) => { const [x, y] = xy(i); for (const [dx, dy] of R.DIRS.all) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < N && Y < N && cells[at(X, Y)] && cells[at(X, Y)].s === 'c') return true; } return false; };
-  const worth = u => TANKS[u.k].hp ? u.hp + (u.cargo || 0) : 1;
+  const worth = u => PTS[u.k === 'agent' ? 'a-' + u.as : u.k] * u.hp / TANKS[u.k].hp || 1;   // (in points, so a turned queen counts more than a turned pawn)
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
   function force(cells) { let c = 0, t = 0; for (const [, u] of R.unitsOf(cells)) if (u.s === 'c') c += VAL[u.t]; else t += worth(u); return { c, t }; }
   function strength(st) { const a = force(st.cells), b = own.full || a; return { c: Math.min(100, Math.round(a.c / Math.max(1, b.c) * 100)), t: Math.min(100, Math.round(a.t / Math.max(1, b.t) * 100)) }; }
@@ -243,7 +250,81 @@
     return { winner: st.over ? st.over.winner : 'draw', turns: Math.ceil(st.ply / 2), why: st.over ? st.over.why : '' };
   }
 
-  const API = { TEXT, make, goal, MAX, ICONS, CHESS, AGENTS, GROUNDS, WINS, GROUPS, UNITS, PTS, plain, twinsOf, isChess, isAgent, isUnit, known, sideOf, bigOf, squaresOf, fits, points, counts, blank, check, fold, spread, toLink, fromArmy, missing, load, play, get def() { return own.def; }, words, strongest };
+  // ---------- fair or not ----------
+  // the chance that the chess army wins, guessed from the points (SLOPE and BASE come from the simulated battles)
+  const SLOPE = 3.8, BASE = 7, logit = p => Math.log(p / (1 - p));
+  const chance = D => { const p = points(D); return 1 / (1 + Math.exp(-SLOPE * Math.log((p.c + BASE) / (p.t + BASE)))); };
+  // how many points one side is missing, if the chess army wins this often (p): { side, pts }
+  function gap(D, p) { const q = points(D), l = Math.max(-3, Math.min(3, logit(Math.max(.03, Math.min(.97, p))))), side = l > 0 ? 't' : 'c'; return { side, pts: Math.max(1, Math.round((q[side] + BASE) * (Math.exp(Math.abs(l) / SLOPE) - 1))) }; }
+  // Gives one side about that many points more (more of what it already has, near its other pieces). When there's no room, the other side loses some.
+  function even(D, side, pts, rnd = Math.random) {
+    const pick = a => a[Math.floor(rnd() * a.length)], mine = D.c.map((c, i) => c && sideOf(c) === side ? i : -1).filter(i => i >= 0), kinds = [...new Set(mine.map(i => D.c[i]))].filter(c => c !== 'K' && !bigOf(c)), rows = mine.map(i => i % N), full = new Set();
+    D.c.forEach((c, i) => { if (c) for (const s of squaresOf(c, i)) full.add(s); });
+    if (side === 'c') kinds.push(...['P', 'N', 'B'].filter(c => !kinds.includes(c))); else if (!kinds.length) kinds.push('t34b');
+    let left = pts;
+    for (let t = 0; t < 300 && left >= .5 && counts(D)[side] < MAX[side]; t++) {
+      const can = kinds.filter(c => PTS[c] <= left + .5), c = can.length ? pick(can) : side === 'c' ? 'P' : 0;
+      if (!c) break;
+      const x = Math.max(0, Math.min(N - 1, (rows.length ? pick(rows) : side === 'c' ? 0 : 7) + pick([0, 0, 0, 1, -1]))), i = at(x, Math.floor(rnd() * N));
+      if (full.has(i) || !fits(c, D.g[i], i) || (c === 'P' && !x)) continue;
+      D.c[i] = c; full.add(i); left -= PTS[c];
+    }
+    for (let t = 0; t < 40 && left >= 1; t++) {
+      const list = D.c.map((c, i) => c && c !== 'K' && sideOf(c) !== side && PTS[c] <= left + 1 && i !== D.vip ? i : -1).filter(i => i >= 0);
+      if (!list.length || counts(D)[side === 'c' ? 't' : 'c'] < 2) break;
+      const i = pick(list); left -= PTS[D.c[i]]; D.c[i] = '';
+    }
+    return D;
+  }
+  // how often the chess army wins when the computer plays both sides
+  function sample(D, n, level, rnd) { load(D); let c = 0; for (let k = 0; k < n; k++) { const w = play(level, rnd).winner; c += w === 'c' ? 1 : w === 't' ? 0 : .5; } return c / n; }
+
+  // ---------- surprise me ----------
+  // ✏️ EDIT: the names the computer makes up
+  const FIRST = ['Trouble at', 'The battle of', 'Last stand at', 'Panic at', 'A long day at', 'Surprise at', 'Breakfast at', 'Nobody leaves'], PLACE = ['Pancake Hill', 'Duck Lake', 'Cactus Bridge', 'Rusty Gate', 'Noodle Valley', 'the old mill', 'Pickle Farm', 'Foggy Corner', 'Sock Mountain', 'Banana Bay', 'the car park', 'Thunder Field'];
+  const TALES = ['Nobody remembers how it started.', 'It was a quiet morning. Until now.', 'The computer made this one. Blame the computer.', 'Both sides think they\'re the good ones.', 'The map said "nothing to see here".', 'Rule one: watch the king. There is no rule two.'];
+  function dream(rnd = Math.random) {
+    const D = blank(), pick = a => a[Math.floor(rnd() * a.length)], R0 = n => Math.floor(rnd() * n), twin = rnd() < .65, land = pick(['open', 'hills', 'river', 'jungle', 'trench', 'mines', 'sea', 'holes', 'hills']);
+    const lay = (x, y, g) => { D.g[at(x, y)] = g; if (twin) D.g[at(x, N - 1 - y)] = g; };
+    if (land === 'hills') for (let k = 0; k < 4 + R0(3); k++) lay(2 + R0(4), R0(8), 'rock');
+    if (land === 'river') { const x = 3 + R0(2), gap = 1 + R0(3); for (let y = 0; y < N; y++) if (y !== gap && y !== N - 1 - gap) { D.g[at(x, y)] = 'water'; if (rnd() < .4) D.g[at(x + 1, y)] = 'water'; } }
+    if (land === 'jungle') { for (let k = 0; k < 9; k++) lay(2 + R0(5), R0(8), 'jungle'); lay(3, R0(3), 'tunnel'); lay(6, R0(3), 'tunnel'); }
+    if (land === 'trench') { for (let y = 0; y < N; y++) { D.g[at(6, y)] = 'trench'; if (rnd() < .55) D.g[at(5, y)] = 'wire'; } if (rnd() < .5) for (let y = 1; y < N - 1; y++) D.g[at(2, y)] = 'trench'; }
+    if (land === 'mines') for (let k = 0; k < 5; k++) lay(2 + R0(4), R0(8), 'mine');
+    if (land === 'sea') for (let y = 0; y < N; y++) for (let x = 5; x < N; x++) D.g[at(x, y)] = 'water';
+    if (land === 'holes') { lay(3, R0(4), 'hole'); lay(5, R0(4), 'hole'); lay(4, R0(4), 'rock'); }
+    // the chess army: a normal one with a few pieces missing, or a wild one
+    const wild = rnd() < .45, back = 'RNBQKBNR';
+    if (!wild) for (let y = 0; y < N; y++) { D.c[at(0, y)] = back[y]; D.c[at(1, y)] = 'P'; if (rnd() < .16 && back[y] !== 'K') D.c[at(0, y)] = ''; if (rnd() < .1) D.c[at(1, y)] = ''; }
+    else { const love = pick(['N', 'B', 'R', 'Q', 'P']); D.c[at(0, 3 + R0(2))] = 'K'; for (let p = 18 + rnd() * 24, t = 0; p > 0 && t < 90; t++) { const c = rnd() < .45 ? love : pick(['P', 'P', 'N', 'B', 'R']), i = at(c === 'P' ? 1 + R0(2) : R0(2), R0(8)); if (!D.c[i] && fits(c, D.g[i], i)) { D.c[i] = c; p -= PTS[c]; } } }
+    // the enemy: four or five kinds from two armies
+    const names = land === 'sea' ? ['navy', pick(['beach', 'air', 'drones'])] : land === 'jungle' ? ['guerrilla', pick(Object.keys(GROUPS))] : land === 'holes' ? ['swarm', pick(Object.keys(GROUPS))] : [pick(Object.keys(GROUPS)), pick(Object.keys(GROUPS))];
+    const pool = names.flatMap(k => GROUPS[k]).filter(c => c !== 'core' && (land === 'sea' ? fits(c, 'water') : !UNITS[c].naval)), kinds = Array.from({ length: 4 + R0(2) }, () => pick(pool)), goal = points(D).c * (.9 + rnd() * .2), full = new Set();
+    for (let t = 0, p = 0; t < 240 && p < goal && counts(D).t < MAX.t; t++) {
+      const c = pick(kinds), x = 5 + R0(3), y = R0(8), both = twin && !bigOf(c) ? [y, N - 1 - y] : [y];
+      if (PTS[c] > goal - p + 3) continue;
+      for (const v of both) { const i = at(x, v), all = squaresOf(c, i); if (!all || all.some(s => full.has(s) || D.c[s]) || !fits(c, D.g[i], i)) continue; D.c[i] = c; all.forEach(s => full.add(s)); p += PTS[c]; }
+    }
+    D.w = pick(['all', 'all', 'all', 'target', 'escape', 'hold']); if (D.w === 'hold') D.lim = 10 + 5 * R0(3);
+    D.night = rnd() < .14; D.f = rnd() < .2 ? 't' : 'c'; D.i = pick(ICONS); D.n = pick(FIRST) + ' ' + pick(PLACE); D.s = pick(TALES);
+    return check(D);
+  }
+  // …and played a few times, until it's about fair
+  function lucky(rnd = Math.random) {
+    let best = null, off = 9; const until = Date.now() + 2500;   // (never longer than this)
+    for (let round = 0; round < 3; round++) {
+      let D = dream(rnd); if (!D || missing(D)) { if (round < 12) { round -= .9; } continue; }
+      for (let k = 0; k < 5; k++) {
+        const p = sample(D, 10, 'easy', rnd), d = Math.abs(p - .5);
+        if (d < off) { off = d; best = check(D); }
+        if (d <= .12 || Date.now() > until) return best;
+        const g = gap(D, p), E = check(D); even(E, g.side, Math.min(g.pts, 12), rnd); const F = check(E); if (!F || missing(F)) break; D = F;
+      }
+    }
+    return best || fromArmy('tanks');
+  }
+
+  const API = { chance, gap, even, sample, dream, lucky, TEXT, make, goal, MAX, ICONS, CHESS, AGENTS, GROUNDS, WINS, GROUPS, UNITS, PTS, plain, twinsOf, isChess, isAgent, isUnit, known, sideOf, bigOf, squaresOf, fits, points, counts, blank, check, fold, spread, toLink, fromArmy, missing, load, play, get def() { return own.def; }, words, strongest };
   root.CVTOwn = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

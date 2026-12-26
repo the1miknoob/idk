@@ -36,7 +36,8 @@
           <div class="bld-pal" id="b-pal"></div>
           <div class="bld-info" id="b-info" aria-live="polite"></div>
         </div>
-        <div class="bld-scale" id="b-scale"></div>
+        <div class="bld-scale" id="b-scale"><div class="sc-n"><b id="b-c">0</b><small>♟ Chess army</small></div><div><div class="sc-bar" aria-hidden="true"><i id="b-bar"></i><u></u></div><p id="b-say"></p></div><div class="sc-n r"><b id="b-t">0</b><small>Enemy 🪖</small></div>
+          <button class="btn" id="b-fair">⚖ How fair is it?</button><div class="b-test" id="b-test" hidden></div></div>
         <div class="bld-more"><button class="btn" id="b-mine">📂 My battles</button><button class="btn" id="b-lucky">🎲 Surprise me</button><button class="btn" id="b-share">🔗 Share</button></div>
       </div>`;
     document.querySelector('main .layout').after(box);
@@ -53,7 +54,7 @@
     const back = s => { D = { ...s, c: s.c.slice(), g: s.g.slice(), n: D.n, s: D.s, i: D.i }; };   // (undo leaves the name and the story alone)
     function changed(before) {   // after every step: remember how it was, and show how it is
       tidy();
-      if (!same(before, D)) { past.push(before); if (past.length > 200) past.shift(); future = []; }
+      if (!same(before, D)) { stale(); past.push(before); if (past.length > 200) past.shift(); future = []; }
       draw(); keep();
     }
     const change = fn => { const before = snap(); fn(); changed(before); };
@@ -130,10 +131,7 @@
       $('b-undo').disabled = !past.length; $('b-redo').disabled = !future.length;
       drawScale();
     }
-    function drawScale() {
-      const p = O.points(D), n = O.counts(D), all = Math.max(1, p.c + p.t);
-      $('b-scale').innerHTML = `<div class="sc-n"><b>${p.c}</b><small>♟ Chess army</small></div><div class="sc-bar" role="img" aria-label="Chess army ${p.c} points, enemy ${p.t} points"><i style="width:${p.c / all * 100}%"></i><u></u></div><div class="sc-n r"><b>${p.t}</b><small>Enemy 🪖</small></div>`;
-    }
+    let drawScale = () => {}, stale = () => {};   // (below)
     // the picked thing in a few words
     function drawInfo(c) {
       const info = $('b-info'); info.textContent = '';
@@ -240,8 +238,8 @@
       if (e.shiftKey && w >= 0) change(() => moveTo(w, to));
       cursor = to; btnEl.forEach((b, i) => { b.tabIndex = i === to ? 0 : -1; }); btnEl[to].focus();
     });
-    const undo = () => { if (past.length) { future.push(snap()); back(past.pop()); GS.sfx('click'); draw(); if (tab === 'r') drawPal(); keep(); } };
-    const redo = () => { if (future.length) { past.push(snap()); back(future.pop()); GS.sfx('click'); draw(); if (tab === 'r') drawPal(); keep(); } };
+    const undo = () => { if (past.length) { future.push(snap()); back(past.pop()); stale(); GS.sfx('click'); draw(); if (tab === 'r') drawPal(); keep(); } };
+    const redo = () => { if (future.length) { past.push(snap()); back(future.pop()); stale(); GS.sfx('click'); draw(); if (tab === 'r') drawPal(); keep(); } };
     document.addEventListener('keydown', e => {
       if (!on || !(e.ctrlKey || e.metaKey) || /^(input|textarea)$/i.test(e.target.tagName)) return;
       if (e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
@@ -297,7 +295,7 @@
       D = O.check(d) || starter(); id = itemId || 0; past = []; future = []; dirty = false; tidy();
       $('b-name').value = D.n; $('b-icon').textContent = D.i;
       if (tool.k === 'star') tool = { k: 'put', c: 'K' };
-      draw(); drawTool(); drawPal();
+      stale(); draw(); drawTool(); drawPal();
     }
     function open(d, itemId) {
       G.stop(); $('overlay').classList.remove('show');
@@ -305,7 +303,7 @@
       if (!on) { on = true; box.hidden = false; document.body.classList.add('building'); if (location.hash !== '#build') history.pushState(null, '', '#build'); }
       document.title = 'Build your own battle · Modified Chess'; scrollTo(0, 0);
     }
-    function close() { if (!on) return; flush(); on = false; box.hidden = true; document.body.classList.remove('building'); if (location.hash === '#build') history.replaceState(null, '', location.pathname + location.search); }
+    function close() { if (!on) return; flush(); stale(); on = false; box.hidden = true; document.body.classList.remove('building'); if (location.hash === '#build') history.replaceState(null, '', location.pathname + location.search); }
     $('b-back').onclick = () => { close(); G.resume(); };
     addEventListener('popstate', () => { if (on && location.hash !== '#build') { close(); G.resume(); } else if (!on && location.hash === '#build') open(); });
 
@@ -314,22 +312,23 @@
     let now = null;
     const stored = () => { const n = store.get('cvt-own-now', null), d = n && O.check(n.d); return d && !O.missing(d) ? { ...n, d, r: result(n.r) } : null; };
     const result = r => Array.isArray(r) && Number.isInteger(r[0]) && r[0] > 0 && r[0] < 400 && ['c', 't'].includes(r[1]) && ['easy', 'medium', 'hard'].includes(r[2]) ? r.slice(0, 3) : null;
-    function ready(n) { now = n; O.load(n.d); help.dataset.title = O.TEXT.title; help.textContent = ''; help.append(make('b', '', O.TEXT.title + ': '), O.goal(n.d, 'c') + ' The enemy wins by getting the king.'); $('own-edit').textContent = n.id ? '🔧 Change it' : '🔧 Make my own from it'; }
+    function ready(n) { now = n; O.load(n.d); help.dataset.title = O.TEXT.title; help.textContent = ''; help.append(make('b', '', O.TEXT.title + ': '), O.goal(n.d, 'c') + ' The enemy wins by getting the king.');  }
     const help = make('li'); $('rules').prepend(help);
     function setUp(n) { close(); ready(n); G.S.army = 'own'; G.S.side = mySide; }   // (then G.newGame or the start card)
     $('b-try').onclick = () => {
       const m = O.missing(D);
       if (m) { GS.sfx('error'); GS.toast(m); return; }
+      if (!id) dirty = true;
       flush(); setUp({ d: O.check(D), id }); G.saveS(); G.newGame(); scrollTo(0, 0);
     };
-    const edit = document.createElement('button'); edit.id = 'own-edit'; edit.className = 'btn'; edit.type = 'button'; $('mode-pill').after(edit);
-    const editNow = () => { const mine = now && list.find(x => x.id === now.id); mine ? open(mine.d, mine.id) : open(now && now.d); if (!mine) keep(); };
+    const edit = document.createElement('button'); edit.id = 'own-edit'; edit.className = 'btn'; edit.type = 'button'; edit.textContent = '🔧 Change it'; $('mode-pill').after(edit);
+    const editNow = () => { const mine = now && list.find(x => x.id === now.id); if (mine) open(mine.d, mine.id); else { open(now && now.d); keep(); GS.toast('This is your own copy now. Change what you like.'); } };
     edit.onclick = editNow; $('build-own').onclick = () => { if (!G.tut) open(); };
 
     // the start card of such a battle (names and stories may come from a link: always as plain text)
     const bigKey = (ic, name, small, fn, cls) => { const b = make('button', 'big-key' + (cls || '')), t = make('span'); b.type = 'button'; t.append(make('b', '', name), make('small', '', small)); b.append(make('span', 'ic', ic), t); b.onclick = fn; return b; };
     const button = (text, fn, cls) => { const b = make('button', 'btn' + (cls ? ' ' + cls : ''), text); b.type = 'button'; b.onclick = fn; return b; };
-    const go = side => { if (!G.leaveOk()) return; mySide = side; store.set('cvt-own-side', side); G.S.side = side; G.S.army = 'own'; G.S.seen = true; G.saveS(); G.newGame(); };
+    const go = side => { const g = G.waiting(); if (g && g.st.army === 'own' && !G.leaveOk()) return; mySide = side; store.set('cvt-own-side', side); G.S.side = side; G.S.army = 'own'; G.S.seen = true; G.saveS(); G.newGame(); };
     function card() {
       const c = $('card'), d = O.def, sides = make('div', 'sides'), row = make('div', 'row own-row'); c.textContent = '';
       if (G.waiting()) { const b = button('← Back to my battle', G.goBack, 'back'); b.id = 'back'; c.append(b); }
@@ -337,7 +336,7 @@
       const facts = make('div', 'own-facts'); facts.append(make('span', '', '🎯 ' + O.goal(d, 'c'))); if (d.f === 't') facts.append(make('span', '', '🪖 The enemy starts')); if (d.night) facts.append(make('span', '', '🌙 It\'s dark')); c.append(facts);
       if (now && now.r) c.append(make('p', 'own-dare', `🏆 A friend won this in ${now.r[0]} turns as ${now.r[1] === 'c' ? 'the chess army' : 'the enemy'} (${now.r[2]}). Can you do it faster?`));
       sides.append(bigKey('♟', 'Play the chess army', O.TEXT.chessSub, () => go('c'), !now || !now.r || now.r[1] === 'c' ? ' first' : ''), bigKey(O.TEXT.icon, 'Play the enemy', O.TEXT.enemySub, () => go('t'), now && now.r && now.r[1] === 't' ? ' first' : ''), bigKey('👥', 'Two players', 'Take turns on this device.', () => go('2p')));
-      row.append(button(now && now.id ? '🔧 Change it' : '🔧 Make my own from it', editNow), button('📂 More battles', () => library()), button('🗺️ The usual battles', () => { G.S.army = 'tanks'; G.intro('modes'); }));
+      row.append(button('🔧 Change it', editNow), button('📂 More battles', () => library()), button('🗺️ The usual battles', () => { G.S.army = 'tanks'; G.intro('modes'); }));
       c.append(sides, row); aside(c); c.scrollTop = 0; $('overlay').classList.add('show');
     }
     // An ordinary battle that was still going is put aside, and can be carried on later
@@ -347,7 +346,7 @@
       card.append(button(`⏸ Carry on with ${t.title}`, () => { store.set('cvt-game', a); store.set('cvt-own-aside', null); $('overlay').classList.remove('show'); G.resume(); G.saveS(); }, 'other'));
     }
     function invite(card, step) {   // on the other start cards
-      const b = button(step === 'modes' ? '🔧 Build your own battle' : '🔧 Build your own', () => { G.endLessons && G.endLessons(); list.length || step !== 'modes' ? open() : open(); }, 'other');
+      const b = button(step === 'modes' ? '🔧 Build your own battle' : '🔧 Build your own', () => open(), 'other');
       if (step !== 'modes') { card.append(b); aside(card); return; }
       const r = make('div', 'own-invite'), h = card.querySelector('h2'); b.classList.add('gold'); r.append(b, button('📂 Your own and ready-made ones', () => library(), 'other')); h.after(r); aside(card);
     }
@@ -359,7 +358,7 @@
         if (now && now.r) c.querySelector('p').after(make('p', 'own-dare', t < now.r[0] ? `🏆 You were faster than your friend (${now.r[0]} turns)!` : t === now.r[0] ? '🤝 Exactly as fast as your friend!' : `Your friend needed ${now.r[0]} turns.`));
         row.append(button('🔗 Challenge a friend', () => share(O.def, [t, S.side, S.level])));
       }
-      row.append(button(now && now.id ? '🔧 Change it' : '🔧 Make my own from it', editNow)); aside(c);
+      row.append(button('🔧 Change it', editNow)); aside(c);
     }
 
     // ---------- links ----------
@@ -380,7 +379,98 @@
     }
     addEventListener('hashchange', fromHash);
     let library = () => {};
-/*MORE*/
+    // ---------- all the battles: yours, ready-made ones and the usual ones ----------
+    const LANDC = { water: '#4a9bd4', sand: '#e9d7a0', rock: '#8a8d91', jungle: '#3f7a35', trench: '#6b4a2a', wire: '#aeb4ba', mine: '#3d4037', tunnel: '#2e2218', hole: '#35233f' };
+    // a small picture of the whole board (only our own drawings go in here, never a name or a story)
+    function mini(d) {
+      let s = '';
+      for (let i = 0; i < SQ; i++) { const { col, row } = toScreen(i), g = d.g[i], x = col * 100, y = row * 100; s += `<rect x="${x}" y="${y}" width="101" height="101" fill="${g === 'water' || g === 'sand' ? LANDC[g] : (col + row) % 2 ? '#6e2229' : '#e8c58d'}"/>`; if (g && g !== 'water' && g !== 'sand') s += g === 'mine' || g === 'tunnel' || g === 'hole' ? `<circle cx="${x + 50}" cy="${y + 50}" r="30" fill="${LANDC[g]}"/>` : `<rect x="${x + 8}" y="${y + (g === 'wire' ? 38 : g === 'trench' ? 22 : 8)}" width="84" height="${g === 'wire' ? 24 : g === 'trench' ? 56 : 84}" rx="16" fill="${LANDC[g]}"/>`; }
+      d.c.forEach((c, i) => { if (!c) return; const b = O.bigOf(c) || 1, { col, row } = toScreen(i); s += picOf(c).replace('<svg ', `<svg x="${col * 100}" y="${(row - b + 1) * 100}" width="${100 * b}" height="${100 * b}" `); });
+      return `<svg class="mini" viewBox="0 0 800 800" aria-hidden="true">${s}</svg>`;
+    }
+    const lib = make('dialog', 'bld-lib'), ready_ = window.CVTOwnList || []; lib.setAttribute('aria-label', 'Battles'); document.body.append(lib);
+    let shelf = '';
+    library = which => { flush(); shelf = which || (list.length ? 'mine' : 'ready'); drawLib(); if (!lib.open) lib.showModal(); };
+    lib.addEventListener('click', e => { if (e.target === lib) lib.close(); });
+    function play(n) { lib.close(); if (O.missing(n.d)) { open(n.d, n.id); GS.toast(O.missing(n.d)); return; } setUp(n); G.preview(); }   // (its start card)
+    function item(d, name, sub, act, extra) {
+      const it = make('div', 'lib-item'), pic = make('button', 'lib-pic'), t = make('div', 'lib-t'), row = make('div', 'lib-b');
+      pic.type = 'button'; pic.innerHTML = mini(d); pic.setAttribute('aria-label', name + ': ' + act[0]); pic.onclick = act[1];
+      t.append(make('b', '', name), make('small', 'muted', sub));
+      for (const [label, text, fn] of extra) { const b = button(text, fn); b.setAttribute('aria-label', label + ': ' + name); b.title = label; row.append(b); }
+      it.append(pic, t, row); return it;
+    }
+    function drawLib() {
+      lib.textContent = '';
+      const head = make('div', 'lib-head'), x = button('✕', () => lib.close()), grid = make('div', 'lib-grid'), won = store.get('cvt-own-won', {}) || {};
+      x.setAttribute('aria-label', 'Close'); head.append(make('h2', '', 'Battles'), x);
+      lib.append(head, seg('Which battles', [['mine', '📂 Mine'], ['ready', '⭐ Ready-made'], ['usual', '🪖 The usual ones']], shelf, v => { shelf = v; drawLib(); }));
+      if (shelf === 'mine') {
+        lib.append(button('➕ New battle', () => { lib.close(); flush(); open(starter()); keep(); }, 'gold lib-new'));
+        if (!list.length) grid.append(make('p', 'muted', 'Nothing here yet. Everything you build is kept here by itself.'));
+        for (const m of list) {
+          const d = O.check(m.d), name = d.n || 'No name yet', w = won['m' + m.id];
+          grid.append(item(d, d.i + ' ' + name, w ? `🏆 Won in ${w} turns` : O.WINS[d.w].name, ['change it', () => { lib.close(); open(d, m.id); }], [
+            ['Play', '▶', () => play({ d, id: m.id })], ['Change', '🔧', () => { lib.close(); open(d, m.id); }],
+            ['Copy', '📋', () => { const copy = O.toLink(d); copy.n = (name.slice(0, 22) + ' 2'); list.unshift({ id: Date.now(), t: Date.now(), d: copy }); saveList(); drawLib(); GS.toast('📋 Copied.'); }],
+            ['Delete', '🗑', () => { if (!confirm(`Delete "${name}"?`)) return; list = list.filter(q => q !== m); saveList(); if (id === m.id) { id = 0; dirty = false; if (on) { list.length ? show(list[0].d, list[0].id) : show(starter()); } } drawLib(); }]]));
+        }
+      } else if (shelf === 'ready') for (const b of ready_) { const w = won['r' + b.k], n = { d: b.d, k: 'r' + b.k }; grid.append(item(b.d, b.d.i + ' ' + b.d.n, w ? `🏆 Won in ${w} turns` : b.tag, ['play it', () => play(n)], [['Play', '▶ Play', () => play(n)], ['Make my own from it', '🔧', () => { lib.close(); open(b.d); keep(); }]])); }
+      else for (const k of Object.keys(O.GROUPS)) { const t = G.ARMY_TEXT[k], d = O.fromArmy(k); d.n = t.title.replace('Chess vs ', 'My ').slice(0, O.MAX.name); grid.append(item(d, t.icon + ' ' + t.title, 'Start from this one', ['make my own from it', () => { lib.close(); open(d); keep(); }], [['Make my own from it', '🔧 Change it', () => { lib.close(); open(d); keep(); }]])); }
+      lib.append(grid); lib.scrollTop = 0;
+    }
+    $('b-mine').onclick = () => library(); $('b-share').onclick = () => { const m = O.missing(D); if (m) { GS.sfx('error'); GS.toast(m); return; } flush(); share(D); };
+
+    // ---------- how fair is it? The computer plays it against itself, in the background ----------
+    const WANT = 20;   // ✏️ EDIT: how many battles it plays
+    let crew = [], round = 0, res = null;
+    const dismiss = () => { round++; crew.forEach(w => w.terminate()); crew = []; };
+    const hire = () => { try { const w = new Worker('own-worker.js'); crew.push(w); return w; } catch (e) { return null; } };
+    const verdict = p => p >= .85 ? 'Much too easy for the chess army' : p > .62 ? 'Easier for the chess army' : p >= .38 ? 'A fair fight' : p > .15 ? 'Harder for the chess army' : 'Almost impossible for the chess army';
+    function test() {
+      const m = O.missing(D); if (m) { GS.sfx('error'); GS.toast(m); return; }
+      dismiss(); const me = round, team = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); res = { w: [], turns: 0, me };
+      for (let k = 0; k < team; k++) {
+        const w = hire(); if (!w) { res = null; GS.toast('This browser can\'t play it in the background.'); return; }
+        w.onmessage = e => { if (me !== round || res.w.length >= WANT) return; res.w.push(e.data.w); res.turns += e.data.t; if (res.w.length === WANT) { dismiss(); res.me = round; GS.sfx('point'); GS.say(verdict(share_())); } drawTest(); };
+        w.onerror = () => { if (me === round) { dismiss(); res = null; drawTest(); } };
+        w.postMessage({ d: O.toLink(D), n: WANT, level: 'medium' });
+      }
+      drawTest();
+    }
+    const share_ = () => res.w.reduce((a, w) => a + (w === 'c' ? 1 : w === 't' ? 0 : .5), 0) / Math.max(1, res.w.length);
+    function drawTest() {
+      const t = $('b-test'); t.textContent = ''; t.hidden = !res; $('b-fair').hidden = !!res;
+      if (!res) return;
+      const n = res.w.length, done = n >= WANT, dots = make('div', 'bt-dots'), p = share_(), row = make('div', 'row');
+      for (let k = 0; k < WANT; k++) dots.append(make('i', res.w[k] || ''));
+      dots.setAttribute('role', 'img'); dots.setAttribute('aria-label', `The chess army won ${res.w.filter(w => w === 'c').length} of ${n} battles`);
+      t.append(make('b', '', done ? verdict(p) : n ? `Playing… ${n} of ${WANT}` : 'The computer is playing it against itself…'), dots, make('small', 'muted', n ? `♟ won ${res.w.filter(w => w === 'c').length}, the enemy won ${res.w.filter(w => w === 't').length}. About ${Math.round(res.turns / n)} turns each.` : 'One block for every battle.'));
+      if (done && (p < .38 || p > .62)) row.append(button('⚖ Make it fairer', () => { const g = O.gap(D, p); change(() => { const E = O.check(D); O.even(E, g.side, Math.min(20, g.pts)); D.c.forEach((c, i) => { if (E.c[i] && E.c[i] !== c) fresh.add(i); D.c[i] = E.c[i]; }); }); test(); }, 'primary'));
+      row.append(button(done ? '↺ Test again' : '✖ Stop', () => { if (done) test(); else { dismiss(); res = null; drawTest(); } })); t.append(row);
+    }
+    stale = () => { if (res) { dismiss(); res = null; drawTest(); } };   // (the board changed: an old result says nothing)
+    document.addEventListener('visibilitychange', () => { if (document.hidden && crew.length) { dismiss(); res = null; drawTest(); $('b-lucky').disabled = false; } });
+    drawScale = () => {
+      const p = O.points(D), a = O.chance(D), n = O.counts(D);
+      $('b-c').textContent = p.c; $('b-t').textContent = p.t; $('b-bar').style.width = (n.c && n.t ? a * 100 : n.c ? 100 : n.t ? 0 : 50) + '%';
+      $('b-say').textContent = !n.k ? 'Put a king on the board first.' : !n.t ? 'Now add some enemies.' : D.w !== 'all' ? 'The goal changes a lot: test it to be sure.' : 'Looks like: ' + verdict(a).toLowerCase() + '.';
+    };
+    $('b-fair').onclick = test;
+
+    // ---------- surprise me ----------
+    let luckyId = 0;   // (a surprise you didn't touch makes room for the next one)
+    $('b-lucky').onclick = () => {
+      const b = $('b-lucky'); dismiss(); res = null; drawTest(); const me = round, w = hire(); if (!w) { surprise(O.dream()); return; }
+      b.disabled = true; b.textContent = '🎲 Thinking…';
+      const end = d => { b.disabled = false; b.textContent = '🎲 Surprise me'; if (me === round) { dismiss(); if (d) surprise(d); } };
+      w.onmessage = e => end(O.check(e.data.made)); w.onerror = () => end(O.dream()); w.postMessage({ lucky: 1 });
+    };
+    function surprise(d) {
+      flush(); if (luckyId && id === luckyId && !past.length) list = list.filter(q => q.id !== luckyId);
+      show(d); D.c.forEach((c, i) => { if (c) { const e = els.get(i); if (e && !GS.calm()) e.classList.add('hop'); } });
+      dirty = true; flush(); luckyId = id; GS.sfx('level'); GS.toast(`${d.i} ${d.n}`);
+    }
     return {
       card, invite, over,
       // the battle that's saved is the one on the board again
