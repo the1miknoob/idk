@@ -1,8 +1,10 @@
 /* The campaign, the battle of the day, hints, looking back and medals */
 /* ---------- the start card ---------- */
 .card:has(.sides) { max-width: 560px; } .more-keys { display: grid; gap: 10px; margin: 0 0 14px; } .more-keys .big-key { margin: 0; } .more-keys .camp-key { background: var(--gold); color: var(--on-gold); box-shadow: 0 4px 0 var(--gold-edge); } .more-keys .camp-key small { color: inherit; opacity: .85; }
-.more-keys .camp-key:active { box-shadow: 0 0 0 var(--gold-edge); } .card .others { display: grid; gap: 0 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-@media (min-width: 561px) { .more-keys, .card .sides { grid-template-columns: 1fr 1fr; } }
+.more-keys .camp-key:active { box-shadow: 0 0 0 var(--gold-edge); } .card .others { display: grid; gap: 0 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); }
+.more-keys, .card .sides { grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); }
+/* a phone on its side: the card takes the whole width instead of the small board's */
+@media (max-height: 480px) and (min-width: 561px) { .stage:has(> .overlay.show .sides, > .overlay.show .modes) { width: min(100%, 640px); } .stage:has(> .overlay.show .sides, > .overlay.show .modes) > :not(.overlay) { display: none; } .stage > .overlay.show:has(.sides, .modes) { position: static; padding: 0; background: none; } .card:has(.modes) { max-width: 640px; } }
 /* ---------- the map ---------- */
 .camp { width: min(1080px, 100vw - 24px); height: min(640px, 100dvh - 24px); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 20px; background: var(--surface); color: var(--text); overflow: hidden; }
 .camp::backdrop { background: rgba(10, 14, 28, .6); } .camp[open] { display: flex; flex-direction: column; }

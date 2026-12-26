@@ -5,7 +5,7 @@
   const O = root.CVTOwn || (typeof require === 'function' && require('./own.js')), R = root.CVT, DAY = 864e5, T0 = Date.UTC(2026, 11, 20);
   // Which made-up battle belongs to which day: 3 signs for every day (which try, a good number of turns, how many pieces you may lose).
   // Every one of them was played by the computer against itself, so none of them is unfair. After the last one they start again, mirrored.
-  const PICK = '1z91ua3zb4ze1r51u80z50n71z62z72z40zb3z71z77zb3y91x60tbbz32k55zc6z94z60r30z83z90z91m94r72u60y90s52sb1mb1u63z60q80k93d90o90u90z92s52z40p90x93z96t54za2z42u70z61a50z43ta0x91l6az31z16z72u52q90e04za0q90r81z50k62z67u30za2z82za0z76z84ya1x60wa4k44z90900r51x84p21w52zb4y5';
+  const PICK = '1z91ua3zb4ze1r51u80z50n71z62z72z40zb3z71z77zb3y91x60tbbz32k55zc6z94z60r30z83z90z91m94r72u60y90s52sb1mb1u63z60q80k93d90o90u90z92s52z40p90x93z96t54za2z42u70z61a50z43ta0x91l6az31z16z72u52q90e04za0q90r81z50k62z67u30za2z82za0z76z84ya1x60wa4k44z90900r51x84p21w52zb4y54z93z97a40z50ya4z43j82xa0zf0z70za5o96k72z41w83za3j90z94zb7i62t82z62p60z90zb3z55i90m81z51n22ze1zb';
   // ✏️ EDIT: what General Clank says about his battles
   const LINES = ['I made this one in the bath.', 'Fresh from the workshop. Careful, still hot!', 'My best one yet. I say that every day.', 'I tested it on my cat. The cat won.', 'This one looks easy. It\'s a trap.', 'I drew the map on a napkin.', 'Same time as always? Good.', 'I didn\'t sleep. I made this.', 'Today I will win. Probably.', 'Please say something nice about it.', 'No pancakes were harmed.', 'I put my whole heart in it. And some screws.', 'If you win, you may pick tomorrow\'s snack.'];
   const GIFTS = [{}, { air: 1 }, { med: 1 }, { ice: 1 }, { vest: 1 }, { helm: 1 }, { air: 1 }, { pawn: 2 }, { med: 1 }];
