@@ -39,6 +39,8 @@
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/chess/', '♟️', 'Win a game of chess against the computer', 'chess-won', 1],
+      ['study/', '🧠', 'Finish a round of Learn in Study Buddy', 'study-round', 1],
+      ['study/', '📋', 'Hand in a practice test in Study Buddy', 'study-test', 1],
       ['games/chess/#learn', '🎓', 'Finish a chess lesson', 'chess-lesson', 1],
       ['games/chess/#rush', '⏱', 'Solve 5 chess puzzles in one rush', 'chess-rush', 5],
       ['games/modified-chess/', '⚔️', 'Win a battle in Modified Chess', 'battle-won', 1],
@@ -196,6 +198,8 @@
     ['crumbs9', '🌋', 'Handle with care', 'Win 9 stars in the Crumbs challenges', () => [Object.values(read('crumbs.stars', {})).reduce((s, n) => s + (+n || 0), 0), 9], 'games/crumbs/'],
     ['chunk3', '🧱', 'Model builder', 'Build 3 models step by step in Chunkworks', () => [num('game-best-chunk-models'), 3], 'chunkworks/'],
     ['study', '📚', 'Bookworm', 'Learn 50 flashcards in Study Buddy', () => [known(), 50], 'study/'],
+    ['plan5', '📅', 'Well planned', 'Do 5 days of a test plan in Study Buddy', () => [+read('study-stats', {}).days || 0, 5], 'study/'],
+    ['test90', '💯', 'Bring it on', 'Get 90% in a practice test in Study Buddy', () => [+read('study-stats', {}).test || 0, 90], 'study/'],
     ['armor', '🛡️', 'Tank buster', 'Destroy 5 targets in Armor Sim', () => [num('game-best-armor'), 5], 'armor-sim/'],
     ['try10', '🎲', 'Game hopper', 'Play 10 different games', () => [played(), 10], 'games/'],
     ['try20', '💯', 'Tried it all', 'Play 20 different games', () => [played(), 20], 'games/', () => all().length > 21],

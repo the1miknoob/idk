@@ -4,10 +4,10 @@
 // study-prog:<lang>:<title> (cards you know, best scores, your own notes and cards, when to review each card) and study-prefs.
 (function () {
   'use strict';
-  const B = window.StudyBrain, P = window.StudyPractice, S = window.StudySources, GS = window.GS;
+  const B = window.StudyBrain, P = window.StudyPractice, S = window.StudySources, M = window.StudyMemory, GS = window.GS;
   // the part that reads Word, PowerPoint and PDF files only comes along when somebody opens one
   const fileReader = () => (window.StudyOwn ? Promise.resolve(window.StudyOwn) : new Promise((yes, no) => { const x = document.createElement('script'); x.src = 'own.js'; x.onload = () => yes(window.StudyOwn); x.onerror = () => { x.remove(); no(Object.assign(new Error('Can\'t open files right now. Check your connection and try again, or paste the text.'), { sorry: true })); }; document.head.append(x); }));
-  if (!B || !P || !S || !GS) return;
+  if (!B || !P || !S || !M || !GS) return;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = GS.store;
@@ -31,25 +31,29 @@
     ['🫀', 'Human heart', '#cc1f3f', 'How many chambers does your heart have?', '4', ['2', '3'], 'Two atria at the top and two ventricles below.'],
     ['🧮', 'Quadratic equation', '#0c7a68', 'x² = 9. What can x be?', '3 or −3', ['Only 3', '4.5'], 'Because −3 × −3 is 9 too.'],
   ];
-  const TABS = [['notes', '📝 Notes'], ['cards', '🃏 Flashcards'], ['quiz', '❓ Quiz'], ['match', '🎯 Match'], ['write', '✍️ Write'], ['practice', '🧮 Practice'], ['read', '📖 Read']];
+  // (a third word: it's opened from ▦ More, and only then has a tab)
+  const TABS = [['notes', '📝 Notes'], ['learn', '🧠 Learn'], ['cards', '🃏 Flashcards'], ['quiz', '❓ Quiz'], ['match', '🎯 Match'], ['write', '✍️ Write'], ['practice', '🧮 Practice'], ['read', '📖 Read'],
+    ['test', '📋 Practice test', 'x'], ['dump', '💡 Brain dump', 'x'], ['tower', '🏗 Tower duel', 'x'], ['map', '🗺 Mind map', 'x'], ['listen', '🔊 Listen', 'x'], ['take', '📤 Print or take along', 'x'], ['more', '▦ More']];
 
   // ---------- your saved study sets ----------
   const keyOf = (lang, title) => `${lang}:${title}`;
   const index = () => { const l = store.get('study-index', []); return Array.isArray(l) ? l.filter(x => x && typeof x.key === 'string' && typeof x.title === 'string') : []; };
   const cached = key => store.get('study-set:' + key, null);
+  // the sets that are in a plan for a test: those have to stay
+  const planned = () => { const l = store.get('study-plans', []); return new Set((Array.isArray(l) ? l : []).flatMap(p => (p && Array.isArray(p.keys) ? p.keys : []))); };
   function remember(set, query) {
     const key = keyOf(set.lang, set.title), old = index().find(x => x.key === key);
     const qs = [...new Set([...(old ? old.qs || [] : []), (query || set.query || '').toLowerCase(), set.title.toLowerCase()].filter(Boolean))].slice(-6);
     const list = [{ key, title: set.title, lang: set.lang, desc: set.description, image: set.image, cards: B.cards(set).length, qs, at: Date.now() }, ...index().filter(x => x.key !== key)];
     // the 20 newest stay, and every set with something of your own in it: that can't be looked up again
-    let n = 0; const yours = x => x.lang === 'own' || (p => p.own.length || p.notes.trim())(progOf(x.key)), keep = list.filter(x => ++n <= 20 || yours(x));
+    let n = 0; const inPlan = planned(), yours = x => x.lang === 'own' || inPlan.has(x.key) || (p => p.own.length || p.notes.trim())(progOf(x.key)), keep = list.filter(x => ++n <= 20 || yours(x));
     for (const gone of list) if (!keep.includes(gone)) { try { localStorage.removeItem('study-set:' + gone.key); localStorage.removeItem('study-prog:' + gone.key); } catch (e) {} }
     store.set('study-index', keep); saveSet(key, set);
   }
   function saveSet(key, set) {
     for (let tries = 0; tries < 8; tries++) {   // (if the browser's storage is full, drop the oldest saved copies to make room)
       try { localStorage.setItem('study-set:' + key, JSON.stringify({ ...set, busy: undefined })); return true; } catch (e) {
-        const oldest = index().filter(x => x.key !== key && x.lang !== 'own').reverse().find(x => localStorage.getItem('study-set:' + x.key)); if (!oldest) return false;
+        const inPlan = planned(), oldest = index().filter(x => x.key !== key && x.lang !== 'own').sort((a, b) => inPlan.has(b.key) - inPlan.has(a.key)).reverse().find(x => localStorage.getItem('study-set:' + x.key)); if (!oldest) return false;
         try { localStorage.removeItem('study-set:' + oldest.key); } catch (er) {}
       }
     }
@@ -73,8 +77,9 @@
   // The cards of a set: yours first, then the ones from the article, minus the ones you hid
   const cardsOf = (set, prog) => prog.own.map(c => ({ id: c.id, front: c.front, back: c.back, more: '', kind: 'term', own: true })).concat(B.cards(set)).filter(c => !prog.hide[c.id]);
   // The set the quiz, match and write use: with your cards in it, and without the hidden ones
-  function liveSet() {
-    const { set, prog } = cur, own = prog.own.map(c => ({ term: c.front, def: c.back, more: '', masked: B.mask(c.back, c.front), lc: false, own: true }));
+  const liveSet = () => liveOf(cur.set, cur.prog);
+  function liveOf(set, prog) {
+    const own = prog.own.map(c => ({ term: c.front, def: c.back, more: '', masked: B.mask(c.back, c.front), lc: false, own: true }));
     return { ...set, terms: own.concat(set.terms.filter(t => !prog.hide['t:' + t.term])), facts: set.facts.filter(f => !prog.hide[f.id]), open: (set.open || []).filter(q => !prog.hide[q.id]) };
   }
   function refreshCards() {   // after adding, changing or hiding cards
@@ -106,12 +111,10 @@
   let made = 0;
   const newCard = (front, back) => ({ id: `o:${Date.now().toString(36)}${(++made).toString(36)}`, front, back });
 
-  // ---------- reviewing: a card you know comes back after 1 day, then 3, 7, 14, 30 and 60 (sooner when you forget it) ----------
-  const GAPS = [1, 3, 7, 14, 30, 60];
+  // ---------- reviewing: a card you know comes back after a day, then after longer and longer (sooner when you forget it): memory.js works out when ----------
   const dayNow = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
   function plan(prog, id, know) {
-    const [step = -1] = prog.plan[id] || [], next = know ? Math.min(GAPS.length - 1, step + 1) : -1;
-    prog.plan[id] = [next, dayNow() + (know ? GAPS[next] : 1)];
+    prog.plan[id] = M.next(prog.plan[id], know, dayNow());
     if (know) prog.known[id] = 1; else delete prog.known[id];
   }
   function dueCards() {   // every card from every set that's due for a look
@@ -152,10 +155,10 @@
   // ---------- screens ----------
   let cur = null;   // the open study set: { key, set, prog, cards, math, tab }
   function show(id) {
-    for (const s of ['home', 'loading', 'msg', 'set', 'review']) $('#' + s).hidden = s !== id;
+    for (const s of ['home', 'loading', 'msg', 'set', 'review', 'side']) $('#' + s).hidden = s !== id;
     stopSpeaking();
     $('#credit').hidden = id === 'set' && !!cur && cur.set.lang === 'own';
-    if (id === 'home') { document.title = 'Study Buddy · Mishmash'; renderRecent(); }
+    if (id === 'home') { document.title = 'Study Buddy · Mishmash'; renderRecent(); progs.clear(); drawPlans(); }
   }
   function renderRecent() {
     const list = index(), due = dueCards().length;
@@ -290,9 +293,9 @@
     const key = keyOf(set.lang, set.title);
     store.set('study-index', [{ ...(index().find(x => x.key === key) || {}), key, title: set.title, lang: set.lang, desc: set.description, image: set.image, cards: B.cards(set).length, at: Date.now() }, ...index().filter(x => x.key !== key)]);
     const mine = set.lang === 'own', m = mine ? { math: false } : P.detect(set.query, set.title, set.description);
-    const prog = progOf(key);
+    const prog = progOf(key); progs.clear();
     cur = { key, set, prog, cards: cardsOf(set, prog), math: m.math ? (m.ids.length ? m.ids : P.SKILLS.map(s => s.id)) : null };
-    const bare = mine && !set.text, has = t => (t !== 'practice' || cur.math) && !(bare && (t === 'notes' || t === 'read')), tab = TABS.some(t => t[0] === o.tab) && has(o.tab) ? o.tab : bare ? 'cards' : 'notes';   // (bare: only cards you typed, so no notes)
+    const bare = mine && !set.text, has = t => (t !== 'practice' || cur.math) && !(bare && (t === 'notes' || t === 'read' || t === 'map')), tab = TABS.some(t => t[0] === o.tab) && has(o.tab) ? o.tab : bare ? 'cards' : 'notes';   // (bare: only cards you typed, so no notes)
     store.set('study-index', index().map(x => x.key === key ? { ...x, cards: cur.cards.length } : x));
     $('#s-title').textContent = set.title;
     $('#s-desc').textContent = set.description ? set.description.charAt(0).toUpperCase() + set.description.slice(1) : '';
@@ -301,7 +304,7 @@
     head();
     $('#s-others').hidden = !(set.others && set.others.length);
     $('#s-others').innerHTML = set.others && set.others.length ? 'Not what you meant? ' + set.others.slice(0, 5).map(r => `<button data-pick="${esc(r.title)}">${esc(r.title)}</button>`).join('') : '';
-    $('#tabs').innerHTML = TABS.filter(t => has(t[0])).map(([id, label]) => `<button role="tab" id="tab-${id}" data-tab="${id}" aria-selected="false" aria-controls="pane">${label}</button>`).join('');
+    $('#tabs').innerHTML = TABS.filter(t => has(t[0])).map(([id, label, x]) => `<button role="tab" id="tab-${id}" data-tab="${id}"${x ? ' hidden data-x' : ''} aria-selected="false" aria-controls="pane">${label}</button>`).join('');
     document.title = `${set.title} · Study Buddy`;
     show('set'); scrollTo(0, 0);
     setTab(tab, o.push ? 'push' : 'replace');
@@ -314,16 +317,16 @@
   function setTab(tab, how = 'replace') {
     if (!cur) return;
     cur.tab = tab; cur.wait = false; stopSpeaking();
-    document.querySelectorAll('#tabs [data-tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    document.querySelectorAll('#tabs [data-tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); if ('x' in b.dataset) b.hidden = !on; b.tabIndex = on ? 0 : -1; if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
     $('#pane').setAttribute('aria-labelledby', 'tab-' + tab);
     if (how === 'push') history.pushState({ topic: cur.set.title }, '', urlFor(tab)); else history.replaceState({ topic: cur.set.title }, '', urlFor(tab));
     const el = $('#pane'); el.className = 'pane'; void el.offsetWidth;
-    ({ notes: paneNotes, cards: paneCards, quiz: paneQuiz, match: paneMatch, write: paneWrite, practice: panePractice, read: paneRead })[tab](el);
+    (({ notes: paneNotes, cards: paneCards, quiz: paneQuiz, match: paneMatch, write: paneWrite, practice: panePractice, read: paneRead })[tab] || paneLater)(el);
   }
   $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
   $('#tabs').addEventListener('keydown', e => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const bs = [...document.querySelectorAll('#tabs [data-tab]')], i = bs.findIndex(b => b.dataset.tab === cur.tab), n = bs[(i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length];
+    const bs = [...document.querySelectorAll('#tabs [data-tab]:not([hidden])')], i = bs.findIndex(b => b.dataset.tab === cur.tab), n = bs[(i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length];
     setTab(n.dataset.tab); n.focus();
   });
   $('#s-meta').addEventListener('click', async e => {
@@ -374,6 +377,7 @@
     const set = { ...cur.set, title: freeName(title) }, key = keyOf('own', set.title);
     if (!store.set('study-set:' + key, set) || !store.set('study-prog:' + key, { ...cur.prog, at: Date.now() })) { forget(key); GS.toast('Couldn\'t rename it: this browser\'s storage is full'); return; }
     store.set('study-index', index().map(x => x.key === was ? { ...x, key, title: set.title, qs: [set.title.toLowerCase()] } : x));
+    if (planned().has(was)) store.set('study-plans', store.get('study-plans', []).map(p => (p && Array.isArray(p.keys) && p.keys.includes(was) ? { ...p, keys: p.keys.map(k => (k === was ? key : k)), log: {} } : p)));
     forget(was); cur.set = set; cur.key = key; document.title = `${set.title} · Study Buddy`;
     $('#s-title').textContent = $('#mine-title').value = set.title; $('#mine-h').textContent = `My cards for ${set.title}`;
     history.replaceState(history.state, '', urlFor(cur.tab)); GS.toast(`Renamed to “${set.title}”`);
@@ -465,6 +469,7 @@
     add('pics', L('pics').length && `<h3>🖼 Pictures</h3><div class="pics">${L('pics').filter(p => web(p.url)).map(p => `<a href="${web(p.link)}" ${away}><img src="${web(p.url)}" alt="" loading="lazy"><span>${esc(p.title)}</span></a>`).join('')}</div>`);
     add('origin', set.origin && `<h3>🔤 Where the word comes from</h3><p>${esc(set.origin.t)}</p>`);
     out.push(['mine', '']);
+    if (cur.cards.length > 5) add('go', '<h3>🧠 Now make it stick</h3><p>Reading is a start. You remember things by asking yourself about them.</p><div class="row"><button class="btn primary" data-tab-to="learn">Learn the cards</button><button class="btn" data-tab-to="more">▦ More ways to study</button></div>');
     const list = sourcesOf(set), names = st => (set.tried || []).filter(t => t[1] === st && !list.some(x => x.place === t[0])).map(t => S.place(t[0]).name), none = names('none'), fail = names('fail'), old = !set.v || set.v < 2;
     add('src', `<h3 id="src-h" tabindex="-1">📚 Sources</h3><ul class="srcs">${list.map(x => `<li><span class="ic" aria-hidden="true">${S.place(x.place).ic}</span><span><b>${esc(x.name)}</b>${x.title ? `<br>${web(x.url) ? `<a href="${web(x.url)}" ${away}>${esc(x.title)} ↗</a>` : esc(x.title)}` : ''}<small>${[x.by && esc(x.by), web(x.licUrl) ? `<a href="${web(x.licUrl)}" ${away}>${esc(x.lic)}</a>` : esc(x.lic || ''), web(x.more) && `<a href="${web(x.more)}" ${away}>Read the whole book for free ↗</a>`].filter(Boolean).join(' · ')}</small></span></li>`).join('')}</ul>
       ${set.lang === 'own' && list.length < 2 ? '' : '<p class="muted small">Shortened and made into notes, cards and questions by this page.</p>'}${old && set.lang !== 'own' ? '<p class="small">This set is only from Wikipedia. Look it up again to add school textbooks and more.</p>' : ''}${none.length ? `<p class="muted small">Nothing about this in: ${esc(none.join(', '))}.</p>` : ''}${fail.length ? `<p class="muted small">Didn't answer: ${esc(fail.join(', '))}.</p>` : ''}
@@ -842,9 +847,47 @@
   $('#text-close').addEventListener('click', () => tbox.close());
   $('#use-text').addEventListener('click', () => openText(false));
 
+  // ---------- more ways to study: their files come along when somebody opens one ----------
+  const FILES = { learn: ['coach', 'modes'], test: ['coach', 'modes', 'exam'], dump: ['coach', 'modes', 'exam'], tower: ['coach', 'tower'], plan: ['coach', 'modes', 'planner'], map: ['extra'], listen: ['extra'], take: ['extra'], more: ['extra'] };
+  const got = {}, HERE = (document.currentScript || {}).src || location.href;
+  const need = f => got[f] || (got[f] = new Promise((yes, no) => {
+    const css = /css$/.test(f), x = document.createElement(css ? 'link' : 'script'); x.onload = () => yes(); x.onerror = () => { delete got[f]; x.remove(); no(new Error(f)); };
+    if (css) { x.rel = 'stylesheet'; x.href = new URL(f, HERE).href; } else x.src = new URL(f + '.js', HERE).href; document.head.appendChild(x);
+  }));
+  const way = async id => { const css = need('modes.css'); for (const f of FILES[id]) await need(f); await css; return window.StudyModes[id]; };
+  function paneLater(el) {
+    const id = cur.tab, key = cur.key; el.innerHTML = '';
+    way(id).then(f => { if (cur && cur.key === key && cur.tab === id) f(el, { key, items: kit.items([key]) }); })
+      .catch(e => { console.error(e); if (cur && cur.tab === id) el.innerHTML = `<div class="note"><p>That part didn't come through. Are you online?</p><div class="row"><button class="btn primary" data-tab-to="${id}">Try again</button></div></div>`; });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('#pane [data-tab-to]'); if (b && cur) { setTab(b.dataset.tabTo); scrollTo({ top: 0 }); } });
+  // screens that aren't about one set: the plan for a test, a duel somebody sent you
+  function side(id, o) { cur = null; show('side'); scrollTo(0, 0); const el = $('#side'); el.innerHTML = ''; return way(id).then(f => { if (!el.hidden) f(el, o || {}); }, () => message('<p>That part didn\'t come through. Are you online?</p>')); }
+  function drawPlans() { const el = $('#plans'), any = store.get('study-plans', []); el.innerHTML = ''; if (Array.isArray(any) && any.length) way('plan').then(() => { if (!$('#home').hidden) window.StudyModes.banner(el); }).catch(e => console.error(e)); else if (index().length) el.innerHTML = '<button class="btn" data-plan="new">📅 Got a test soon? Make a plan</button>'; }
+  $('#plans').addEventListener('click', e => { const b = e.target.closest('[data-plan]'); if (b) { history.pushState({}, '', location.pathname + '#plan'); side('plan', { id: b.dataset.plan, go: 'go' in b.dataset }); } });
+
+  // The toolbox for those files. An "item" is a card with its set: { key, set, card, name }
+  const progs = new Map();
+  const kit = {
+    $, esc, web, store, prefs, savePrefs, shuffle, index, cached, sourcesOf, setTab, goHome, openKey, openMine, side, show, S, TABS, need, get cur() { return cur; }, day: dayNow,
+    prog: key => (cur && cur.key === key ? cur.prog : progs.get(key) || progs.set(key, progOf(key)).get(key)),
+    save: key => { if (cur && cur.key === key) saveProg(); else store.set('study-prog:' + key, { ...kit.prog(key), at: Date.now() }); },
+    items: keys => keys.flatMap(key => { const set = cur && cur.key === key ? cur.set : cached(key); if (!set) return []; const prog = kit.prog(key), live = liveOf(set, prog); return cardsOf(set, prog).map(card => ({ key, set: live, card, name: set.title })); }),
+    source: (key, s) => { const set = cur && cur.key === key ? cur.set : cached(key), x = set && sourcesOf(set).length > 1 && srcOf(set, s); return x ? { ic: S.place(x.place).ic, name: x.name } : null; },
+    // something to print that isn't the page: the page itself stays out of it
+    sheet: html => { const x = document.createElement('div'); x.id = 'sheet'; x.innerHTML = html; document.body.append(x); document.body.classList.add('sheet'); const end = () => { x.remove(); document.body.classList.remove('sheet'); removeEventListener('afterprint', end); }; addEventListener('afterprint', end); setTimeout(() => print(), 60); },
+    file: (name, text, type) => { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); l.download = name.replace(/[\\/:*?"<>|]/g, ' '); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 3000); },
+    count: n => { const l = store.get('study-log', {}) || {}, d = dayNow(); l[d] = (+l[d] || 0) + n; for (const k of Object.keys(l)) if (k < d - 60) delete l[k]; store.set('study-log', l); },
+    part: () => esc(((cur && TABS.find(t => t[0] === cur.tab)) || [0, '📅 Plan for a test'])[1].replace(/^\S+\s/, '')),   // (the name of the open part, for screen readers)
+    stat: (name, f) => { const l = store.get('study-stats', {}) || {}, was = +l[name] || 0; store.set('study-stats', { ...l, [name]: f(was) }); if (window.Goals) Goals.check(); },   // (for the trophies: days, test)
+    result: (id, n) => { if (GS.result) GS.result(id, n); },
+  };
+
   // ---------- the address bar: ?topic=…&lang=simple#quiz ----------
   function route(push) {
     const u = new URLSearchParams(location.search), mine = u.get('own'), topic = u.get('topic') || mine, lang = mine ? 'own' : u.get('lang') === 'simple' ? 'simple' : 'en', shared = /^#cards=/.test(location.hash) ? location.hash.slice(7) : '', tab = shared ? 'cards' : location.hash.slice(1);
+    if (!topic && /^#duel=/.test(location.hash)) { side('tower', { link: location.hash.slice(6) }); return; }
+    if (!topic && location.hash === '#plan') { side('plan'); return; }
     if (!topic) { cur = null; show('home'); return; }
     if (cur && cur.set.title === topic && cur.set.lang === lang) { if (tab && tab !== cur.tab && TABS.some(t => t[0] === tab)) setTab(tab); return; }
     const k = keyOf(lang, topic);
@@ -854,6 +897,6 @@
     else study(topic, { title: topic, lang, tab, push: false });
   }
   addEventListener('popstate', () => route(false));
+  window.Study = { kit, study, later, freshNotes, get current() { return cur; }, setTab, get quiz() { return QZ; }, get match() { return MT; }, get write() { return WR; }, get practice() { return PR; } };   // (for tests)
   route(false);
-  window.Study = { study, later, freshNotes, get current() { return cur; }, setTab, get quiz() { return QZ; }, get match() { return MT; }, get write() { return WR; }, get practice() { return PR; } };   // (for tests)
 })();

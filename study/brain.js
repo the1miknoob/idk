@@ -451,5 +451,5 @@
       .concat((set.open || []).concat(set.drill || []).map(q => ({ id: q.id, front: q.q, back: q.a, more: '', kind: 'ask', s: q.s })));
   }
 
-  return { research, search, suggest, article, links, definitions, sections, sentences, clean, latex, read, candidates, terms, blanks, notes, mask, quiz, distractors, check, cards, rng, shuffle, HOST };
+  return { research, search, suggest, article, links, definitions, sections, sentences, clean, latex, read, candidates, terms, blanks, notes, mask, quiz, distractors, check, cards, rng, shuffle, similar, alike, tells, gist, HOST };
 });
