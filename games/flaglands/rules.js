@@ -158,12 +158,12 @@ FL.start = (map, o = {}) => {
   const teams = (o.teams || [{}, { ai: 1 }]).map((t, i) => Object.assign({ id: i, side: i, ai: 0, name: FL.NAMES[i], gen: '', money: o.money == null ? 500 : o.money, charge: 0, used: 0, tech: {}, rush: 0, slow: 0, out: 0, lost: 0, kills: 0, made: 0 }, t));
   const n = teams.length, s = { v: 1, w: map.w, h: map.h, t: map.t, th: map.th || 'grass', name: map.name || '', b: map.b.map(b => ({ i: b[0], k: b[1], o: b[2] == null || b[2] >= n ? -1 : b[2], s: -1, used: 0 })),
     teams, units: [], nid: 1, turn: 0, round: 1, fog: o.fog ? 1 : 0, seed: (o.seed || 1) | 0, wx: { on: o.weather ? 1 : 0, now: o.wx || 'sun', next: 'sun', left: 3 }, rel: new Array(n * n).fill(0), mood: new Array(n * n).fill(0),
-    f: {}, goals: o.goals || null, opt: Object.assign({ tech: 1, dip: 0, dom: .75, quit: 1, cap: 26, allow: null }, o.opt || {}), hist: [], over: null };
-  for (const u of map.u || []) if (u[2] < n) { const v = add(s, u[1], u[2], u[0]); if (u[3]) v.hp = u[3]; if (u[4]) v.xp = u[4]; if (u[5]) v.tag = u[5]; }
+    f: {}, goals: o.goals || null, waves: o.waves || [], opt: Object.assign({ tech: 1, dip: 0, dom: .75, quit: 1, cap: 26, allow: null }, o.opt || {}), hist: [], over: null };
+  for (const u of map.u || []) if (u[2] < n) { const v = add(s, u[1], u[2], u[0]); if (u[3]) v.hp = u[3]; if (u[4]) v.xp = u[4]; if (u[5]) v.tag = u[5]; if (u[6]) v.stay = u[6]; }
   FL.wake(s); for (const u of s.units) u.boat = FL.isSea(s, u.i) && U[u.t].mc < 3 || FL.isSea(s, u.i) && U[u.t].mc === 4 ? 1 : 0;
   begin(s, [], true); note(s); return s;
 };
-function add(s, t, team, i) { const u = { id: s.nid++, t, team, i, hp: 10, xp: 0, mv: 0, dn: 0, boat: 0, cut: 0, shown: 0 }; s.units.push(u); return u; }
+function add(s, t, team, i) { const u = { id: s.nid++, t, team, i, hp: 10, xp: 0, mv: 0, dn: 0, boat: 0, cut: 0, shown: 0, stay: 0 }; s.units.push(u); return u; }
 function note(s) { s.hist.push({ o: s.b.map(b => b.o < 0 ? '.' : b.o).join(''), a: s.teams.map((t, i) => Math.round(FL.army(s, i))) }); }
 
 /* ---------- seeing ---------- */
@@ -309,8 +309,10 @@ FL.act = (s, a) => {
 FL.fixable = (s, u) => { const L = []; for (let d = 0; d < 6; d++) { const j = s.g.nb[u.i * 6 + d], v = j < 0 ? null : s.g.at[j]; if (v && FL.friends(s, v.team, u.team) && v.hp < 10) L.push(v); } return L; };
 
 function next(s, ev) {
-  let k = s.turn; do { k++; if (k >= s.teams.length) { k = 0; s.round++; ev.push({ e: 'round', n: s.round }); weather(s, ev); note(s); } } while (s.teams[k].out); s.turn = k; ev.push({ e: 'turn', team: k }); begin(s, ev);
+  let k = s.turn; do { k++; if (k >= s.teams.length) { k = 0; s.round++; ev.push({ e: 'round', n: s.round }); weather(s, ev); note(s); waves(s, ev); } } while (s.teams[k].out); s.turn = k; ev.push({ e: 'turn', team: k }); begin(s, ev);
 }
+/* fresh enemies that arrive in some missions: [round, field, unit, team, health, xp, tag, stay] */
+function waves(s, ev) { for (const q of s.waves || []) if (q[0] === s.round && !s.g.at[q[1]] && !s.teams[q[3]].out) { const u = add(s, q[2], q[3], q[1]); s.g.at[u.i] = u; s.g.vis = []; ev.push({ e: 'buy', u: u.id, i: u.i, t: u.t, team: u.team, wave: 1 }); } }
 function weather(s, ev) {
   if (!s.wx.on || --s.wx.left > 0) return; s.wx.now = s.wx.next; const r = FL.rnd(s); s.wx.next = s.wx.now !== 'sun' ? 'sun' : r < .4 ? 'rain' : r < .7 ? 'mist' : 'storm'; s.wx.left = s.wx.now === 'sun' ? 3 : 2; costs(s); s.g.vis = []; ev.push({ e: 'wx', now: s.wx.now });
 }
@@ -331,13 +333,13 @@ function begin(s, ev, first) {
 FL.met = (s, c) => {
   if (c.k === 'take') return c.at.every(i => { const b = FL.bAt(s, i); return b && b.o >= 0 && FL.friends(s, b.o, 0); });
   if (c.k === 'kill') return !s.units.some(u => !FL.friends(s, u.team, 0) && (!c.tag || u.tag === c.tag));
-  if (c.k === 'hold') return s.round > c.n; if (c.k === 'reach') return s.units.some(u => u.tag === c.tag && c.at.includes(u.i));
+  if (c.k === 'hold') return s.round > c.n; if (c.k === 'out') return !!s.teams[c.team].out; if (c.k === 'reach') return s.units.some(u => u.tag === c.tag && c.at.includes(u.i));
   if (c.k === 'lost') return !s.units.some(u => u.tag === c.tag); if (c.k === 'late') return s.round > c.n;
   if (c.k === 'gone') return c.at.some(i => { const b = FL.bAt(s, i); return b && b.o >= 0 && FL.war(s, b.o, 0); }); if (c.k === 'own') return FL.cities(s, 0) >= c.n; return false;
 };
 function check(s, ev) {
   if (s.over) return; const live = s.teams.filter(t => !t.out);
-  for (const t of live) { if (s.units.some(u => u.team === t.id)) continue; if (!s.b.some(b => b.o === t.id && B[b.k].make)) knock(s, t.id, ev, 'gone'); }
+  for (const t of live) { if (s.units.some(u => u.team === t.id) || (s.waves || []).some(q => q[3] === t.id && q[0] > s.round)) continue; if (!s.b.some(b => b.o === t.id && B[b.k].make)) knock(s, t.id, ev, 'gone'); }
   if (s.opt.quit && !s.goals && s.round > 6) for (const t of live) if (t.ai && !t.out && t.id === s.turn) { const mine = FL.army(s, t.id) + 300 * FL.cities(s, t.id), best = Math.max(...live.filter(o => FL.war(s, o.id, t.id)).map(o => FL.army(s, o.id) + 300 * FL.cities(s, o.id)), 0); if (mine < best * .14) knock(s, t.id, ev, 'quit'); }
   const end = (side, why) => { s.over = { side, why, round: s.round }; note(s); ev.push({ e: 'over', side, why }); };
   if (s.goals) { if (s.teams[0].out) return end(-1, 'out'); for (const c of s.goals.lose || []) if (FL.met(s, c)) return end(-1, c.k); if ((s.goals.win || []).length && s.goals.win.every(c => FL.met(s, c))) return end(s.teams[0].side, 'goal'); }

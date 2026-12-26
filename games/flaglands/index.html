@@ -12,10 +12,49 @@
   <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
-    .game { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    /* the stage is as big as fits: --below is the room everything above and under it needs */
-    .stage { width: min(100%, calc((100dvh - var(--below, 250px)) * 1.6)); min-width: min(100%, 300px); aspect-ratio: 1.6; border-radius: 16px; }
-    canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); }
+    main.wrap.wide { max-width: none; padding-bottom: 8px; } main > .game { display: block !important; }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .game { display: block; }
+    .stage { position: relative; width: 100%; height: calc(100dvh - var(--nav, 78px)); min-height: 290px; border-radius: 18px; overflow: hidden; background: var(--surface-2); user-select: none; -webkit-user-select: none; }
+    #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+    #c:focus:not(:focus-visible) { outline: 0; } #c:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 18px; }
+    .bar { position: absolute; z-index: 2; left: 8px; right: 8px; top: 8px; display: flex; gap: 6px; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+    .bar > *, .dock > * { pointer-events: auto; }
+    .facts { display: flex; gap: 6px; align-items: center; background: var(--surface); color: var(--text); border-radius: 13px; padding: 7px 11px; box-shadow: 0 4px 0 var(--edge); font-weight: 600; font-size: 15px; flex-wrap: wrap; }
+    .facts b { font-weight: 800; font-variant-numeric: tabular-nums; } .facts small { color: var(--muted); font-size: 12.5px; }
+    .share { display: flex; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); } .share i { display: block; transition: flex-grow .4s; }
+    .tools { display: flex; gap: 6px; } .tools .icon-btn { width: 44px; height: 44px; } .tools .icon-btn.on { background: var(--accent); color: var(--on-accent); }
+    .dock { position: absolute; z-index: 2; left: 8px; right: 8px; bottom: 10px; display: flex; gap: 8px; align-items: flex-end; justify-content: space-between; pointer-events: none; }
+    .info { background: var(--surface); color: var(--text); border-radius: 15px; box-shadow: 0 4px 0 var(--edge); padding: 8px 11px; display: flex; gap: 9px; align-items: center; max-width: 520px; min-width: 0; font-size: 14.5px; line-height: 1.32; }
+    .info[hidden] { display: none; } .info b { font-weight: 700; font-size: 16px; } .info .txt { min-width: 0; } .info .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } .info .btn { min-height: 42px; padding: 6px 13px; }
+    .info .why { color: var(--muted); font-size: 12.5px; } .info .vs { display: flex; align-items: center; gap: 4px; } .info .vs b { font-size: 21px; } .num-bad { color: var(--bad); } .num-good { color: var(--good); }
+    .turnkeys { display: flex; gap: 8px; flex: none; margin-left: auto; } .turnkeys .btn { min-height: 48px; white-space: nowrap; }
+    .radio { position: absolute; z-index: 3; left: 50%; top: 66px; transform: translateX(-50%); width: min(94%, 520px); display: flex; gap: 10px; align-items: center; background: var(--surface); color: var(--text); border-radius: 16px; padding: 9px 12px; box-shadow: 0 5px 0 var(--edge); font-size: 15.5px; line-height: 1.35; cursor: pointer; border: 0; text-align: left; font-family: inherit; }
+    .radio[hidden] { display: none; } .radio small { display: block; color: var(--muted); font-weight: 600; }
+    .banner { position: absolute; z-index: 2; left: 0; right: 0; top: 38%; text-align: center; font-weight: 800; font-size: clamp(26px, 6vw, 46px); color: #fff; padding: 12px; pointer-events: none; opacity: 0; } .banner.show { animation: ban 1.15s ease-out; } @keyframes ban { 0% { opacity: 0; transform: translateX(-30px); } 16%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(30px); } }
+    .calm .banner.show { animation-name: banc; } @keyframes banc { 0%, 100% { opacity: 0; } 16%, 72% { opacity: 1; } }
+    .sheet { position: absolute; z-index: 4; right: 8px; top: 8px; bottom: 8px; width: min(430px, calc(100% - 16px)); background: var(--surface); color: var(--text); border-radius: 18px; box-shadow: 0 5px 0 var(--edge); display: flex; flex-direction: column; } .sheet[hidden] { display: none; }
+    .sheet header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 10px 8px 16px; } .sheet h2 { margin: 0; font-size: 20px; } .sheet .in { overflow-y: auto; padding: 4px 12px 14px; display: grid; gap: 9px; overscroll-behavior: contain; }
+    .buy { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; font: inherit; color: var(--text); background: var(--key); border: 0; border-radius: 14px; padding: 6px 12px 6px 6px; box-shadow: 0 4px 0 var(--edge); cursor: pointer; min-height: 62px; } .buy:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); } .buy:focus-visible { outline: 3px solid var(--accent); }
+    .buy span { flex: 1; min-width: 0; } .buy b { display: block; font-size: 15.5px; } .buy small { color: var(--muted); font-size: 13px; line-height: 1.3; display: block; } .buy .pr { flex: none; font-weight: 800; font-size: 16px; } .buy.no { box-shadow: none; background: var(--surface-2); } .buy.no .pr { color: var(--bad); } .buy.on { outline: 3px solid var(--good); }
+    .stage.demo .bar, .stage.demo .dock, .stage.demo .radio { display: none; } .facts .goal { width: 100%; color: var(--text); }
+    .overlay .card.fl { max-width: none; max-height: calc(100% - 16px); overflow-y: auto; width: min(560px, calc(100% - 16px)); overscroll-behavior: contain; } .card.fl .wide { width: 100%; margin: 4px 0 12px; min-height: 54px; font-size: 17px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; } .list { display: grid; gap: 8px; text-align: left; margin: 10px 0; }
+    .nr { flex: none !important; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--text); display: grid; place-items: center; font-weight: 800; font-size: 17px; } .nr.won { background: var(--gold); color: var(--on-gold); } .st { flex: none !important; font-weight: 700; letter-spacing: 1px; }
+    .mini { display: block; margin: 8px auto; border-radius: 10px; max-width: 100%; } .goals { list-style: none; padding: 0; margin: 8px auto; text-align: left; width: max-content; max-width: 100%; } .goals li { padding: 2px 0; } .goals .yes { font-weight: 700; }
+    .pick { margin: 8px 0; text-align: left; } .pick > small { display: block; color: var(--muted); font-weight: 600; margin: 0 0 4px 2px; } .pick .seg { display: flex; flex-wrap: wrap; } .pick .seg button { flex: 1 0 auto; min-height: 40px; padding: 4px 11px; } .pick .gd { min-height: 4.2em; margin-top: 6px; font-weight: 400; }
+    .faces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .faces button { border: 0; background: var(--surface-2); border-radius: 13px; padding: 3px; cursor: pointer; display: grid; place-items: center; min-height: 48px; } .faces canvas { max-width: 100%; height: auto !important; aspect-ratio: 1; } .faces .on { background: var(--accent); } .faces button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .togs { display: flex; flex-wrap: wrap; gap: 6px 14px; text-align: left; } .togs .toggle { min-height: 40px; display: flex; align-items: center; gap: 6px; } .cap { margin-top: -6px; color: var(--muted); } .film { display: grid; justify-items: center; gap: 4px; } .film input { width: min(300px, 90%); accent-color: var(--accent); min-height: 32px; }
+    .gen { display: flex; gap: 11px; background: var(--surface-2); border-radius: 14px; padding: 9px; align-items: flex-start; } .gen > div { flex: 1; min-width: 0; } .gen b { display: block; } .gen small { display: block; font-size: 13px; line-height: 1.35; margin-top: 2px; } .gen .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } .gen .btn { min-height: 42px; padding: 5px 11px; } .sheet h3 { margin: 8px 0 0; font-size: 17px; }
+    .load { height: 10px; border-radius: 5px; background: var(--border); overflow: hidden; margin: 7px 0 4px; } .load i { display: block; height: 100%; background: var(--gold); }
+    @media (min-width: 760px) { .overlay .card.fl:has(.setup) { width: min(860px, calc(100% - 16px)); } .setup { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; align-items: start; } }
+    .ed { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: 8px; background: var(--surface); border-radius: 16px; box-shadow: 0 4px 0 var(--edge); padding: 8px; display: none; gap: 8px; } .edit .ed { display: grid; } .edit .dock, .edit .bar { display: none; }
+    .ed .top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .ed .seg button { min-height: 40px; padding: 4px 12px; } .ed .strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; overscroll-behavior: contain; } .ed .strip button { flex: none; border: 0; border-radius: 12px; background: var(--surface-2); padding: 3px; cursor: pointer; min-width: 54px; min-height: 54px; display: grid; place-items: center; font: 700 11px Rubik, sans-serif; color: var(--text); } .ed .strip .on, .ed .own .on { outline: 3px solid var(--accent); outline-offset: -1px; } .ed .strip button:focus-visible { outline: 3px solid var(--good); }
+    .ed .own { display: flex; gap: 5px; } .ed .own button { width: 40px; height: 40px; border-radius: 11px; border: 0; cursor: pointer; font: 800 15px Rubik, sans-serif; color: #10162b; } .ed .end { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; } .ed .end .btn { min-height: 42px; padding: 5px 12px; }
+    .maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; } .maps > div { background: var(--surface-2); border-radius: 14px; padding: 8px; } .maps .btn { min-height: 40px; padding: 4px 10px; } .maps b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stage.busy .turnkeys .mine, .stage:not(.busy) .turnkeys .theirs { display: none; }
+    @media (max-width: 620px) { .radio { top: 108px; } .dock { flex-direction: column; align-items: stretch; } .info { max-width: none; } .turnkeys .btn { flex: 0 1 auto; } .stage { --nav: 70px; border-radius: 14px; } main.wrap { padding-left: 6px; padding-right: 6px; } .facts { font-size: 14px; padding: 6px 9px; } }
+    @media (max-height: 480px) { .stage { --nav: 58px; } .radio { top: 8px; } .facts { padding: 5px 9px; } }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Flaglands · Mishmash">
@@ -41,24 +80,29 @@
         <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
       </div>
     </nav>
-    <div class="g-title">
-      <h1><img class="h-ico" src="../../icons/flaglands.svg" width="36" height="36" alt="">Flaglands</h1>
-      <div class="hud">
-        <div class="chip"><small>Score</small><b id="score">0</b></div>
-        <div class="chip"><small>Best</small><b id="best">0</b></div>
-      </div>
-    </div>
+    <h1 class="vh">Flaglands</h1>
     <div class="game">
       <div class="stage" id="stage">
-        <canvas id="c" aria-label="Flaglands"></canvas>
+        <canvas id="c" tabindex="0" role="application" aria-label="The map. Arrow keys move the cursor, Enter selects, N next unit, E ends the turn."></canvas>
+        <div class="bar"><div class="facts" id="facts"></div><div class="tools" id="tools"></div></div>
+        <button class="radio" id="radio" hidden></button>
+        <div class="banner" id="banner" aria-hidden="true"></div>
+        <div class="dock"><div class="info" id="info" hidden></div><div class="turnkeys" id="turnkeys"></div></div>
+        <section class="sheet" id="sheet" hidden aria-label="Panel"></section>
         <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
       </div>
-      <div class="row" id="tools"></div>
-      <p class="help"><span class="keys">With a keyboard…</span><span class="touch">With your fingers…</span></p>
     </div>
   </main>
 
   <script src="../shared.js"></script>
+  <script src="rules.js"></script>
+  <script src="ai.js"></script>
+  <script src="maps.js"></script>
+  <script src="art.js"></script>
+  <script src="units.js"></script>
+  <script src="missions.js"></script>
   <script src="game.js"></script>
+  <script src="editor.js"></script>
+  <script src="screens.js"></script>
 </body>
 </html>

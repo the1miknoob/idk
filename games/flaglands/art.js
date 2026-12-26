@@ -1,6 +1,7 @@
 'use strict';
 /* art.js: draws the board: fields, borders, buildings. Everything is drawn in "tile units": a field is 100 wide, 0,0 is its middle. */
 const FA = {};
+(function () {
 FA.K = .82; // how flat the board lies
 /* ✏️ EDIT: army colors: c = main, d = dark edge, l = light, and a sign so nobody needs to tell colors apart */
 FA.TEAM = [{ c: '#2f7bff', d: '#1a4db5', l: '#a9caff', sign: 'circle' }, { c: '#ee4540', d: '#a82420', l: '#ffb9b0', sign: 'tri' }, { c: '#12a06a', d: '#0a6b46', l: '#9fe6c4', sign: 'square' }, { c: '#f5b800', d: '#b07f00', l: '#ffe89a', sign: 'star' }, { c: '#8f4dff', d: '#5c28b8', l: '#d3b8ff', sign: 'diamond' }, { c: '#ff7a1f', d: '#b84d06', l: '#ffcfa6', sign: 'cross' }];
@@ -58,7 +59,7 @@ const DECO = {
   '.': (c, th, t, v) => { if (v === 0) for (const [x, y] of [[-20, 8], [16, -6]]) { line(c, FA.shade(t.land[1], -.18), 2, x - 4, y, x - 6, y - 5); line(c, FA.shade(t.land[1], -.18), 2, x, y, x, y - 7); line(c, FA.shade(t.land[1], -.18), 2, x + 4, y, x + 6, y - 5); } else if (v === 1) { dot(c, FA.shade(t.land[1], -.16), 14, 9, 6, 3.4); dot(c, FA.shade(t.land[1], .5), 13, 7.6, 5, 3); } }
 };
 const win = (c, x, y, n, m) => { for (let a = 0; a < n; a++) for (let b = 0; b < m; b++) { c.fillStyle = (a + b * 2) % 3 ? '#7fc4ee' : '#ffe27a'; c.fillRect(x + a * 6, y + b * 7, 3.6, 4); } };
-/* buildings: k = team colors */
+FA.DECO = DECO; /* buildings: k = team colors */
 FA.BUILD = {
   city: (c, k) => { const w = '#fbf7ee'; box(c, -36, -46, 21, 50, w); win(c, -32, -38, 3, 5); box(c, -38, -51, 25, 9, k.c); box(c, 12, -38, 22, 40, '#efe6d6'); win(c, 16, -30, 3, 4); box(c, 10, -43, 26, 9, k.c); box(c, -13, -25, 24, 31, w); win(c, -9, -14, 3, 2); poly(c, k.d, -17, -23, 14, -23, 7, -36, -10, -36); poly(c, k.c, -17, -25, 14, -25, 7, -38, -10, -38); },
   hq: (c, k) => { const w = '#e4e8f2', d = '#c9cfde'; box(c, -40, -34, 20, 42, d); box(c, 20, -34, 20, 42, d); box(c, -28, -22, 56, 32, w, 3, 5); box(c, -15, -54, 30, 58, w); for (const x of [-40, 20]) for (const a of [0, 7.5, 15]) box(c, x + a - .5, -41, 5.5, 10, k.c, 1, 3); for (const a of [-16, -4.5, 7]) box(c, a, -62, 9, 12, k.c, 1, 3); c.fillStyle = '#3a4260'; rr(c, -8, -10, 16, 17, 7); FA.sign(c, k.sign || 'circle', 0, -30, 7.5, k.c); for (const x of [-34, 27]) { c.fillStyle = '#5b6685'; rr(c, x, -20, 7, 11, 3); } },
@@ -111,3 +112,4 @@ FA.ground = (c, s, v, vis) => {
     if (vis && !vis[i]) { at(x, y); c.fillStyle = 'rgba(24,30,66,.4)'; FA.hex(c, 1.012, sea(i) ? 5 : 0); c.fill(); c.setTransform(dpr, 0, 0, dpr, 0, 0); }
   }
 };
+})();

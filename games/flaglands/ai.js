@@ -36,12 +36,14 @@ function Think(s, me, P) {
   for (const e of foes) { const z = zoneE[e.team] || (zoneE[e.team] = FL.guarded(s, e.team)); const V = FL.danger(s, e, z), a = U[e.t].a, h = (e.hp + 2) / 12; E.set(e.id, V); for (let c = 0; c < 8; c++) if (a[c]) { const H = TH[c], x = a[c] * h; for (let i = 0; i < n; i++) if (V[i]) H[i] += x; } }
   const forget = e => { const V = E.get(e.id); if (!V) return; const a = U[e.t].a, h = (e.hp + 2) / 12; for (let c = 0; c < 8; c++) if (a[c]) for (let i = 0; i < n; i++) if (V[i]) TH[c][i] -= a[c] * h; E.delete(e.id); };
   const myHq = s.b.find(b => b.o === me && b.k === 'hq'), open = b => b.o !== me && (b.o < 0 || FL.war(s, b.o, me));
+  const aim = me === 0 && s.goals ? s.goals.win : [], star = new Set(aim.filter(c => c.at).flatMap(c => c.at));
   const seeds = k => {
     const K = U[k], L = [], sea = K.mc === 6, put = (i, v) => { if (sea) FL.around(s, i, K.r[1], j => { if (s.g.ct[6][j]) L.push([j, v]); }); else L.push([i, v]); };
-    if (K.take) { for (const b of s.b) if (open(b)) { const o = s.g.at[b.i]; put(b.i, 330 + (b.k === 'hq' ? 25 : b.k === 'mine' ? 12 : b.k === 'radar' || b.k === 'bunker' ? -25 : 0) - (claimed[b.i] || 0) - (o && o.team !== me ? 12 : 0)); } if (!L.length) for (const e of foes) put(e.i, 250); }
+    if (K.take) { for (const b of s.b) if (open(b)) { const o = s.g.at[b.i]; put(b.i, 330 + (star.has(b.i) ? 60 : 0) + (b.k === 'hq' ? 25 : b.k === 'mine' ? 12 : b.k === 'radar' || b.k === 'bunker' ? -25 : 0) - (claimed[b.i] || 0) - (o && o.team !== me ? 12 : 0)); } if (!L.length) for (const e of foes) put(e.i, 250); }
+    else if (!K.r[1] && aim.some(c => c.k === 'reach')) { for (const i of star) put(i, 400); }
     else if (!K.r[1]) for (const u of s.units) { if (u.team === me && U[u.t].cost >= 400 && u.t !== k) put(u.i, 250 + U[u.t].cost / 50); }
-    else { for (const e of foes) { if (!s.units.includes(e)) continue; const m = K.a[FL.cls(e)]; if (m > 5) put(e.i, 220 + m * .7 + U[e.t].cost / 60 + (myHq && FL.dist(s, e.i, myHq.i) < 5 ? 45 : 0)); }
-      for (const b of s.b) if (open(b) && b.o >= 0 && K.a[0] > 20) put(b.i, b.k === 'hq' ? 265 : 240); if (!L.length) for (const u of mine) if (U[u.t].cost >= 400 && u.t !== k) put(u.i, 200); if (!L.length) for (const b of s.b) if (b.o < 0) put(b.i, 200); }
+    else { for (const e of foes) { if (!s.units.includes(e)) continue; const m = K.a[FL.cls(e)]; if (m > 5) put(e.i, 220 + (e.tag ? 40 : 0) + m * .7 + U[e.t].cost / 60 + (myHq && FL.dist(s, e.i, myHq.i) < 5 ? 45 : 0)); }
+      for (const b of s.b) if (open(b) && b.o >= 0 && K.a[0] > 20) put(b.i, b.k === 'hq' ? 265 : 240); if (!L.length || (L.length < 3 && s.round > 12)) for (const b of s.b) if (open(b)) put(b.i, 200); if (!L.length) for (const u of mine) if (U[u.t].cost >= 400 && u.t !== k) put(u.i, 200); if (!L.length) for (const b of s.b) if (b.o < 0) put(b.i, 200); }
     if (P.side && L.length) { const cx = s.w / 2; for (const x of L) x[1] += ((x[0] % s.w) > cx ? 1 : -1) * P.side; }
     return L;
   };
@@ -51,11 +53,11 @@ function Think(s, me, P) {
     v -= Math.min(1.2, TH[boat ? 7 : K.cl][i] / 100 * (1 - cov / 100) * (K.arm || 1) * 10 / Math.max(3, u.hp)) * K.cost * P.fear * (K.still || !K.r[1] ? 1.6 : 1) + (boat ? 30 : 0); v += cov * .3;
     if (b) { if (K.take && !boat && open(b)) v += b.k === 'hq' && b.o >= 0 ? 2500 : 260 + B[b.k].pay * 1.5 + (b.o >= 0 ? 80 : 0);
       else if (b.o === me) { const heals = K.mc === 5 ? b.k === 'airport' : K.mc === 6 ? b.k === 'harbor' : 1; if (heals && u.hp < 8) v += (10 - u.hp) * K.cost * .03; else if (B[b.k].make) v -= 70; if (b.k === 'hq' && TH[0][i] > 0 && K.mc < 5) v += 60; } }
-    if (b && b.s === me && i === u.i) v += 2600; return v;
+    if (b && b.s === me && i === u.i) v += 2600; if (b && open(b) && !K.take && b.k !== 'bunker') v -= b.k === 'hq' ? 700 : 160; return v; // only soldiers can take it, so don't stand in their way
   };
   const best = u => {
     if (u.dn) return null; const K = U[u.t], here = place(u, u.i), R = u.mv ? { list: [u.i] } : FL.reach(s, u, z); let top = null; const base = here + (P.noise ? 0 : 0);
-    if (u.stay && !foes.some(e => s.units.includes(e) && FL.dist(s, e.i, u.i) <= Math.min(5, K.mv + K.r[1]))) return null; if (u.stay && u.stay > 1) R.list = [u.i];
+    if (u.stay && u.hp > 9 && !foes.some(e => s.units.includes(e) && FL.dist(s, e.i, u.i) <= Math.min(5, K.mv + K.r[1]))) return null; if (u.stay && u.stay > 1) R.list = [u.i];
     const near = foes.filter(e => e.hp > 0 && K.a[FL.cls(e)] && FL.dist(s, e.i, u.i) <= K.mv + K.r[1] + 5);
     for (const i of R.list) {
       const p = i === u.i ? here : place(u, i) + (P.noise ? (rnd() - .5) * P.noise : 0), dry = !(FL.isSea(s, i) && K.mc < 3 || FL.isSea(s, i) && K.mc === 4);
@@ -81,7 +83,7 @@ function Think(s, me, P) {
     }
   };
   run();
-  for (const u of mine) if (s.units.includes(u) && !u.dn && U[u.t].fix) { if (FL.fixable(s, u).length && go({ k: 'fix', u: u.id })) continue; if (P.save && u.mv === 0 && TH[0][u.i] > 20 && !FL.bAt(s, u.i)) go({ k: 'dig', u: u.id }); }
+  for (const u of mine) if (s.units.includes(u) && !u.dn && U[u.t].fix) { if (FL.fixable(s, u).length && go({ k: 'fix', u: u.id })) continue; const wet = [0, 1, 2, 3, 4, 5].map(d => s.g.nb[u.i * 6 + d]).find(j => j >= 0 && s.t[j] === 'r'); if (wet >= 0 && mine.some(v => U[v.t].mc === 2)) { let near = 0; FL.around(s, wet, 3, j => { if (s.t[j] === '=') near = 1; }); if (!near && go({ k: 'bridge', u: u.id, at: wet })) continue; } if (P.save && u.mv === 0 && TH[0][u.i] > 20 && !FL.bAt(s, u.i)) go({ k: 'dig', u: u.id }); }
   if (te.gen === 'nia' && te.charge >= FL.power(te) && rnd() < P.power && mine.filter(u => s.units.includes(u) && U[u.t].take && u.dn).length > 3) { go({ k: 'power' }); run(); }
   if (!s.over) spend(s, me, P, go, foes);
   return out;
