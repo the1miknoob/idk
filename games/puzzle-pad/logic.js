@@ -187,8 +187,8 @@
           const s = pick(two.filter(i => T.peers[p].includes(i) && (b === 2 ? bits(c[i] & c[p]) === 1 : !(c[i] & ~c[p]))), 2, ([x, y]) => {
             const z = c[x] & c[y]; if (!one(z) || (b === 2 ? z & c[p] || (c[x] | c[y]) !== (c[p] | z) : (c[x] | c[y]) !== c[p])) return null;
             const out = T.peers[x].filter(i => i !== p && c[i] & z && T.peers[y].includes(i) && (b === 2 || T.peers[p].includes(i))); if (!out.length) return null;
-            const d = digits(z)[0], q = digits(c[p] & ~z), wing = c[x] & 1 << q[0] - 1 ? 1 : 2;
-            return { r: 5, t: 'Two wings', at: out, see: [x, y], mid: [p], d, notes: c[p], out: out.map(i => [i, z]), why: () => `The middle cell is ${list(digits(c[p]), 'or')}. If it's ${q[0]}, wing ${wing} has to be ${d}. If it's ${q[1]}, wing ${3 - wing} has to be ${d}.` + (b === 3 ? ` Or it is the ${d} itself.` : '') + ` So one of them is ${d} in any case, and a cell that sees them all can't be ${d}.` };
+            const d = digits(z)[0], q = digits(c[p] & ~z);
+            return { r: 5, t: 'Two wings', at: out, see: [x, y], mid: [p], d, notes: c[p], out: out.map(i => [i, z]), why: () => `The middle cell is ${list(digits(c[p]), 'or')}. If it’s ${q[0]}, the wing with the ${q[0]} has to be ${d}. If it’s ${q[1]}, the wing with the ${q[1]} has to be ${d}.` + (b === 3 ? ` Or it is the ${d} itself.` : '') + ` So one of them is ${d} in any case, and a cell that sees them all can't be ${d}.` };
           }); if (s) return s;
         }
       }
@@ -211,17 +211,17 @@
 
   // every row, column and block adds up to 45. If just one cell sticks out (or in), you know it
   function rule45(P, v, T, name, r) {
-    const n = P.n, areas = r === 2 ? range(27).map(u => [u]) : range(16).map(k => { const u = k < 8 ? k : k + 1; return [u, u + 1]; });
+    const n = P.n, full = n * (n + 1) / 2, areas = r === 2 ? range(3 * n).map(u => [u]) : range(2 * n - 2).map(k => { const u = k < n - 1 ? k : k + 1; return [u, u + 1]; });
     for (const us of areas) {
-      const inside = new Set(us.flatMap(u => T.units[u])), all = 45 * us.length, inn = [], outs = []; let whole = 0, touch = 0;
+      const inside = new Set(us.flatMap(u => T.units[u])), all = full * us.length, inn = [], outs = []; let whole = 0, touch = 0;
       for (const [sum, cells] of P.cages) {
         const a = cells.filter(i => inside.has(i)); if (!a.length) continue;
         touch += sum; if (a.length === cells.length) whole += sum; else { inn.push(...a); outs.push(...cells.filter(i => !inside.has(i))); }
       }
-      const where = us.length > 1 ? (us[0] < n ? 'rows ' : 'columns ') + us.map(u => u % n + 1).join(' and ') : name(us[0]), each = us.length > 1 ? 'Two ' + (us[0] < n ? 'rows' : 'columns') + ' make 90 together.' : 'Every ' + (us[0] < n ? 'row' : us[0] < 2 * n ? 'column' : 'block') + ' adds up to 45.';
+      const where = us.length > 1 ? (us[0] < n ? 'rows ' : 'columns ') + us.map(u => u % n + 1).join(' and ') : name(us[0]), each = us.length > 1 ? 'Two ' + (us[0] < n ? 'rows' : 'columns') + ` make ${2 * full} together.` : 'Every ' + (us[0] < n ? 'row' : us[0] < 2 * n ? 'column' : 'block') + ` adds up to ${full}.`;
       const a = inn.filter(i => !v[i]), b = outs.filter(i => !v[i]), add = l => l.reduce((s, i) => s + v[i], 0);
-      if (a.length === 1) { const d = all - whole - add(inn); return { r, t: 'Rule of 45', at: a, see: [...inside], put: [[a[0], d]], why: () => `${each} In ${where}, everything else makes ${all - d}. So this cell is ${d}.` }; }
-      if (b.length === 1) { const d = touch - all - add(outs); return { r, t: 'Rule of 45', at: b, see: [...inside], put: [[b[0], d]], why: () => `${each} The cages that touch ${where} make ${touch}${outs.length > 1 ? `, or ${all + d} without the cells you already know outside` : ''}. That's ${d} too much, so the cell that sticks out is ${d}.` }; }
+      if (a.length === 1) { const d = all - whole - add(inn); return { r, t: 'Rule of ' + full, at: a, see: [...inside], put: [[a[0], d]], why: () => `${each} In ${where}, everything else makes ${all - d}. So this cell is ${d}.` }; }
+      if (b.length === 1) { const d = touch - all - add(outs); return { r, t: 'Rule of ' + full, at: b, see: [...inside], put: [[b[0], d]], why: () => `${each} The cages that touch ${where} make ${touch}${outs.length > 1 ? `, or ${all + d} without the cells you already know outside` : ''}. That's ${d} too much, so the cell that sticks out is ${d}.` }; }
     }
     return null;
   }
@@ -249,10 +249,12 @@
     done: (P, S) => S.v.every((d, i) => d === P.sol[i])
   };
 
-  // ✏️ EDIT: how many numbers are there at the start, for level 1 to 5
+  // ✏️ EDIT: how many numbers are there at the start, from easy to master (before that comes a mini one with 6 × 6 cells)
   const GIVEN = [0, 40, 33, 28, 25, 23];
   PP.kinds.sudoku = { ...numbers, make(l, seed) {
     if (!l) { const R = PP.rnd(seed), sol = full(4, R), P = { k: 'sudoku', n: 4, g: sol.slice(), sol }; for (const i of R.mix(range(16))) { const a = P.g[i]; P.g[i] = 0; if (!PP.think(P, 1).ok) P.g[i] = a; if (P.g.filter(d => d).length < 9) break; } return P; }
+    if (l === 1) { const R = PP.rnd(seed), sol = full(6, R), P = { k: 'sudoku', n: 6, g: sol.slice(), sol }; let left = 36; for (const i of R.mix(range(36))) { if (left <= 16) break; const a = P.g[i]; P.g[i] = 0; if (PP.think(P, 2).ok) left--; else P.g[i] = a; } return P; }
+    l--;
     for (let t = 0; ; t++) {
       const R = PP.rnd(seed + t * 7919), sol = full(9, R), P = { k: 'sudoku', n: 9, g: sol.slice(), sol }; let left = 81;
       for (const i of R.mix(range(41))) {   // take numbers away in pairs that mirror each other, as long as a person can still solve it
@@ -265,7 +267,7 @@
   } };
 
   PP.kinds.cages = { ...numbers, make(l, seed) {
-    const n = l ? 9 : 4, big = [2, 3, 3, 4, 4, 5][l];
+    const n = l > 1 ? 9 : l ? 6 : 4; if (l > 1) l--; const big = [2, 3, 3, 4, 4, 5][l];
     for (let t = 0; ; t++) {
       const R = PP.rnd(seed + t * 7919), sol = full(n, R), own = Array(n * n).fill(-1), T = grid(n); let cages = [];
       const near = i => [i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1, i - n, i + n].filter(j => j >= 0 && j < n * n);

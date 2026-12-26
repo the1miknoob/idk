@@ -3,7 +3,7 @@
 const VIEWS = {};
 (() => {
   const { range, bits, digits, grid, cands, list } = PP;
-  const opts = () => PAGE.opts;
+  const opts = () => PAGE.opts, SIX = ['Mini · 6 × 6', 'Easy', 'Medium', 'Hard', 'Expert', 'Master'];
 
   function size(P) {
     const T = grid(P.n), X = range(P.n).map(c => c * 40 + (c / T.bw | 0) * 5), Y = range(P.n).map(r => r * 40 + (r / T.bh | 0) * 5);
@@ -56,8 +56,7 @@ const VIEWS = {};
   }
 
   const numbers = {
-    size, under, cell, digit, erase, ring: true,
-    clear: (P, geo) => geo,
+    size, under, cell, digit, erase, ring: true, keysHelp: 'Type a number, N turns notes on, Backspace erases.',
     down(i, G) {
       if (G.held && !G.P.g[i] && (!G.S.v[i] || G.S.v[i] === G.held)) { put(G, i, G.held); return; }
       if (G.held && G.S.v[i]) { G.held = G.S.v[i]; PAGE.redraw(); return; }
@@ -82,7 +81,7 @@ const VIEWS = {};
     dress(st, G) { if (st.out) st.cand = cands(G.P, G.S); }
   };
 
-  VIEWS.sudoku = { ...numbers, name: 'Sudoku', color: '#1557ff', edge: '#0d3f8f', line: 'Every row, column and block gets each number once', levels: ['Easy', 'Medium', 'Hard', 'Expert', 'Master'], notes: true, print: true,
+  VIEWS.sudoku = { ...numbers, name: 'Sudoku', color: '#1557ff', edge: '#0d3f8f', line: 'Every row, column and block gets each number once', levels: SIX, dayUp: 1, notes: true, print: true,
     lesson: 'Every row, every column and every block of 4 gets the numbers 1, 2, 3 and 4. Each one just once.' };
 
   // ---- cages: colors so that neighbors look different, a dashed line around each and its sum in the corner ----
@@ -103,7 +102,7 @@ const VIEWS = {};
     }
     return `<path class="fence" d="${d}"/>` + P.cages.map(([sum, cells]) => { const x = geo.X[cells[0] % n], y = geo.Y[cells[0] / n | 0], w = sum > 9 ? 13 : 7.5; return `<rect class="sumbg t${P.tint[cells[0]]}" x="${x + 1.5}" y="${y + 1.5}" width="${w + 2}" height="11" rx="3"/><text class="sum" x="${x + 2.5}" y="${y + 10.6}">${sum}</text>`; }).join('');
   }
-  VIEWS.cages = { ...numbers, name: 'Cages', color: '#d9480f', edge: '#8a2c06', line: 'Sudoku where the colored cages add up', levels: ['Easy', 'Medium', 'Hard', 'Expert', 'Master'], notes: true, print: true,
+  VIEWS.cages = { ...numbers, name: 'Cages', color: '#d9480f', edge: '#8a2c06', line: 'Sudoku where the colored cages add up', levels: SIX, dayUp: 1, notes: true, print: true,
     size(P) { tint(P); return size(P); }, over: fence,
     lesson: 'Every row, column and block gets 1, 2, 3 and 4. And the numbers in a colored cage add up to the little number in its corner.' };
 })();

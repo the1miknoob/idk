@@ -9,7 +9,7 @@ const PAGE = (() => {
 
   // ---- what's saved ---- (anything broken is left out, the rest stays)
   const saved = obj(store.get('puzzle-pad', {}));
-  const D = { seen: obj(saved.seen), level: obj(saved.level), stats: obj(saved.stats), days: obj(saved.days), album: obj(saved.album) };
+  const D = { seen: obj(saved.seen), level: obj(saved.level), stats: obj(saved.stats), days: obj(saved.days), album: obj(saved.album), day: obj(saved.day) };
   const opts = { same: true, clean: true, show: false, clock: true, cross: true, ...obj(saved.opts) };
   const keep = () => store.set('puzzle-pad', { ...D, opts });
   const slots = { free: obj(store.get('puzzle-pad-now', {})), day: obj(store.get('puzzle-pad-day', {})) };
@@ -21,7 +21,7 @@ const PAGE = (() => {
   const weekday = day => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
   // ✏️ EDIT: how hard the daily puzzles are, from Sunday to Saturday (1 = easy, 5 = master)
   const DAY_LEVEL = [3, 1, 1, 2, 1, 2, 2];
-  const daySeed = (k, day) => PP.hash('puzzle-pad ' + k + ' ' + day), dayLevel = day => DAY_LEVEL[weekday(day)];
+  const daySeed = (k, day) => PP.hash('puzzle-pad ' + k + ' ' + day), dayLevel = (day, k) => DAY_LEVEL[weekday(day)] + (k && VIEWS[k].dayUp || 0);
   const didDay = (k, day = today()) => { const t = obj(D.days[day])[k]; return typeof t === 'number' ? t : null; };
   // days in a row with at least one daily puzzle. One day off never breaks it
   function streak() {
@@ -66,7 +66,9 @@ const PAGE = (() => {
       if (G.beat) toast(`Your friend needed ${time(G.beat)}. Can you beat that?`);
     }
     if (B.keys) $('board').focus({ preventScroll: true });
+    if (B.cell < 20 && !told.zoom) { told.zoom = 1; toast('Small cells? Tap Zoom, or use two fingers.'); }
   }
+  const told = {};
   const nice = day => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' }); };
 
   function side() {   // the keys under (or beside) the board
@@ -78,7 +80,7 @@ const PAGE = (() => {
   function fit() {
     if (!G) return; const play = $('play'), wide = getComputedStyle(play).gridTemplateColumns.split(' ').length > 1, y = play.getBoundingClientRect().top + scrollY, w = play.clientWidth;
     const sideH = $('fin').hidden ? $('side').offsetHeight : Math.max($('side').offsetHeight, 170);
-    if (wide) B.fit(w - 346, innerHeight - y - 14); else B.fit(w, Math.max(innerHeight - y - $('phead').offsetHeight - sideH - 32, Math.min(w * .7, 300)));
+    if (wide) B.fit(w - 366, innerHeight - y - 14); else B.fit(w, Math.max(innerHeight - y - $('phead').offsetHeight - sideH - 32, Math.min(w * .7, 300)));
   }
   addEventListener('resize', fit);
   const redraw = () => { if (!G) return; B.draw(); side(); };
@@ -140,12 +142,12 @@ const PAGE = (() => {
     G.done = true; G.hint = G.bad = null; G.sel = -1; const { k, l, mode, hints, slips } = G, t = Math.max(1, Math.round(G.t)), me = G; stopClock(); sfx('win'); GS.buzz(40);
     closeTip(); B.draw(); B.wave(range(V.count ? V.count(G.P) : B.geo.X.length * B.geo.Y.length), V.from ? V.from(at, G) : at, 60); if (V.finish) V.finish(G);
     let big = time(t), lines = [], keys;
-    if (mode === 'learn') { D.seen[k] = 1; keep(); big = ''; lines.push(V.after1 || 'Now you know how it works.'); keys = [['easy', 'Play an easy one', 'primary'], ['back', 'All puzzles', '']]; } else if (mode === 'trick') { big = ''; lines.push('And you know one more trick now.'); keys = [['moretrick', 'Another one', 'primary'], ['back', 'All puzzles', '']]; } else {
+    if (mode === 'learn') { D.seen[k] = 1; keep(); big = ''; lines.push(V.after1 || 'Now you know how it works.'); keys = afterLearn ? [['after', afterName, 'primary'], ['easy', 'An easy one', '']] : [['easy', 'Play an easy one', 'primary']]; keys.push(['back', 'All puzzles', '']); } else if (mode === 'trick') { big = ''; lines.push('And you know one more trick now.'); keys = [['moretrick', 'Another one', 'primary'], ['back', 'All puzzles', '']]; } else {
       D.seen[k] = 1; const st = D.stats[k] = obj(D.stats[k]), s = st[l] = { n: 0, best: 0, sum: 0, clean: 0, ...obj(st[l]) }; s.n++; s.sum += t; const best = !hints && (!s.best || t < s.best), first = !s.best; if (best) s.best = t; if (!hints && !slips) s.clean++;
       if (G.beat) lines.push(hints ? `Your friend’s time: ${time(G.beat)}.` : t < G.beat ? `You beat your friend’s ${time(G.beat)}!` : `Your friend’s ${time(G.beat)} is still faster.`);
       if (best && !first) lines.push('New best time!'); else if (hints) lines.push(`With ${hints} hint${hints > 1 ? 's' : ''}. Best times count without hints.`); else if (!slips) lines.push('No hints, no mistakes.'); else if (s.best && !best) lines.push(`Your best: ${time(s.best)}.`);
       if (mode === 'day') { const day = D.days[G.day] = obj(D.days[G.day]); if (typeof day[k] !== 'number') day[k] = t; const n = Object.keys(day).length; if (G.day === today()) { lines.push(`${n} of ${KINDS.length} done today.`); GS.result('puzzle-pad-day', n); } const row = streak(); if (row > 1) lines.push(`${row} days in a row.`); }
-      const [m, key] = slotOf(); if (obj(obj(slots[m][key]).P).s === G.P.s) delete slots[m][key]; store.set(slotKey(m), slots[m]); keep(); GS.best('puzzlepad', total());
+      const [m, key] = slotOf(); if (obj(obj(slots[m][key]).P).s === G.P.s) delete slots[m][key]; store.set(slotKey(m), slots[m]); if (D.day.d !== today()) D.day = { d: today(), n: 0 }; D.day.n = (+D.day.n || 0) + 1; keep(); GS.best('puzzlepad', total()); GS.result('puzzle-pad-solved', D.day.n);
       const more = mode === 'day' && KINDS.find(j => didDay(j, G.day) == null); keys = [mode === 'day' ? more ? ['nextday', `Next: ${VIEWS[more].name}`, 'primary'] : ['back', 'All done for this day', 'primary'] : ['next', 'Next puzzle', 'primary'], ['dare', '👥 Challenge a friend', ''], ['back', 'All puzzles', '']]; if (mode === 'day' && !more) keys.pop();
     }
     const title = G.title || ['Solved!', 'Nicely done!', 'You did it!'][G.undo.length % 3];
@@ -179,8 +181,8 @@ const PAGE = (() => {
     const g = obj(slots[mode][mode === 'free' ? k + l : k]); if (!g.P || g.P.k !== k || (mode === 'day' && g.day !== day)) return null;
     try { const S = PP.fresh(g.P); return g.v.length === S.v.length && g.n.length === S.n.length && g.v.every(Number.isInteger) && !PP.kinds[k].done(g.P, { v: g.v, n: g.n, x: g.x }) ? { ...g, t: +g.t || 0 } : null; } catch (_) { return null; }
   }
-  const startDay = (k, day = today()) => { if (day === today() && !D.seen[k]) toast('First a tiny one that shows how it works.'); if (!D.seen[k]) { afterLearn = () => startDay(k, day); return open(k, { mode: 'learn' }); } const from = game(k, 'day', day); open(k, { mode: 'day', day, level: dayLevel(day), from }); };
-  let afterLearn = null;
+  const startDay = (k, day = today()) => { if (day === today() && !D.seen[k]) toast('First a tiny one that shows how it works.'); if (!D.seen[k]) { afterLearn = () => startDay(k, day); afterName = 'Now today’s puzzle'; return open(k, { mode: 'learn' }); } const from = game(k, 'day', day); open(k, { mode: 'day', day, level: dayLevel(day, k), from }); };
+  let afterLearn = null, afterName = '';   // (what comes after the little lesson)
 
   // ---- the book ----
   function shelf() {
@@ -197,7 +199,7 @@ const PAGE = (() => {
   function sheet(k) {   // one kind: go on, today's puzzle, the levels
     dk = k; setTimeout(() => ahead(k, D.level[k] || 1), 200); const v = VIEWS[k], g = game(k, 'free'), t = didDay(k), st = obj(D.stats[k]);
     show(`<h2>${v.name}</h2><p>${v.line}.</p><div class="levels">` + (g ? `<button class="btn primary" data-a="resume">▶ Go on <small>${levelName(k, g.P.l)} · ${time(g.t)}</small></button>` : '') +
-      `<button class="btn${t == null ? ' gold' : ''}" data-a="today">${t == null ? '📅 Today’s puzzle' : '✓ Today’s puzzle'} <small>${t == null ? levelName(k, dayLevel(today())) : time(t)}</small></button>` +
+      `<button class="btn${t == null ? ' gold' : ''}" data-a="today">${t == null ? '📅 Today’s puzzle' : '✓ Today’s puzzle'} <small>${t == null ? levelName(k, dayLevel(today(), k)) : time(t)}</small></button>` +
       v.levels.map((n, i) => { const s = obj(st[i + 1]), h = game(k, 'free', null, i + 1); return `<button class="btn" data-l="${i + 1}">${n} <small>${h ? '▶ ' + time(h.t) + ' so far' : s.best ? 'Best ' + time(s.best) : s.n ? s.n + ' solved' : v.sizes ? v.sizes[i] : ''}</small></button>`; }).join('') +
       `</div><div class="two"><button class="btn" data-a="learn">❓ How it works</button>${typeof TRICKS === 'object' && TRICKS[k] ? '<button class="btn" data-a="tricks">🧠 Tricks</button>' : ''}${v.print ? '<button class="btn" data-a="print4">📄 Print some</button>' : ''}</div>`);
   }
@@ -212,11 +214,11 @@ const PAGE = (() => {
   addEventListener('keydown', () => { B.keys = true; }, true); addEventListener('pointerdown', () => { B.keys = false; }, true);   // (somebody with a keyboard sees where they are)
 
   const act = {
-    undo, redo, hint, check, notes: toggleNotes, zoom: () => { B.zoomTo(B.zoom > 1.02 ? 1 : Math.min(B.maxZoom, 2.2)); side(); }, doit: doHint, coach: () => { coach(); if (B.keys) $('board').focus(); }, close, pause: () => pause(!G.paused), back,
+    undo, redo, hint, check, notes: toggleNotes, zoom: () => { B.zoomTo(B.zoom > 1.02 ? 1 : Math.min(B.maxZoom, 2.2)); side(); if (B.zoom > 1.02 && !told.move) { told.move = 1; toast(V.clue ? 'Move around with two fingers, or drag the numbers at the edge.' : V.drag ? 'Move around with two fingers.' : 'Drag to move around.'); } }, doit: doHint, coach: () => { coach(); if (B.keys) $('board').focus(); }, close, pause: () => pause(!G.paused), back,
     tricks: () => tricks(dk), showtrick: () => { G.hints--; hint(); }, moretrick: () => trick(G.k, G.trick), surprise: () => { const k = KINDS[Math.random() * KINDS.length | 0]; open(k, D.seen[k] ? { level: D.level[k] || 1, from: game(k, 'free', null, D.level[k] || 1) } : { mode: 'learn' }); },
     backsteps: () => { closeTip(); for (let n = G.backSteps; n > 0; n--) undo(); }, closetip: () => { closeTip(); if (B.keys) $('board').focus(); }, showbad: () => { closeTip(); check(); }, skip: () => { const k = G.k; D.seen[k] = 1; keep(); if (afterLearn) { const f = afterLearn; afterLearn = null; f(); } else sheet(k); },
-    easy: () => { if (afterLearn) { const f = afterLearn; afterLearn = null; f(); } else open(G.k, { level: 1 }); }, next: () => { const { k, P } = G; if (!G.done && G.mode !== 'link') { G.undo = []; delete slots.free[k + P.l]; } open(k, { level: P.l }); }, nextday: () => { const k = KINDS.find(j => didDay(j, G.day) == null); if (k) startDay(k, G.day); },
-    resume: () => open(dk, { from: game(dk, 'free'), level: game(dk, 'free').P.l }), today: () => startDay(dk), learn: () => { afterLearn = null; open(G ? G.k : dk, { mode: 'learn' }); }, fill: () => { close(); V.fillNotes(G); },
+    easy: () => { afterLearn = null; open(G.k, { level: 1, from: game(G.k, 'free', null, 1) }); }, after: () => { const f = afterLearn; afterLearn = null; f(); }, next: () => { const { k, P } = G; if (!G.done && G.mode !== 'link') { G.undo = []; delete slots.free[k + P.l]; } open(k, { level: P.l }); }, nextday: () => { const k = KINDS.find(j => didDay(j, G.day) == null); if (k) startDay(k, G.day); },
+    resume: () => open(dk, { from: game(dk, 'free'), level: game(dk, 'free').P.l }), today: () => startDay(dk), learn: () => { afterLearn = null; if (G && G.mode !== 'learn' && G.mode !== 'trick' && !G.done) { const { k, mode, day, l, P, beat } = G; save(); afterName = 'Back to my puzzle'; afterLearn = () => open(k, { mode, day, level: l, seed: P.s, beat, from: game(k, mode === 'day' ? 'day' : 'free', day, l) }); } open(G ? G.k : dk, { mode: 'learn' }); }, fill: () => { close(); V.fillNotes(G); },
     restart: () => { close(); const { P, mode, day, beat, t } = G; const [m, key] = slotOf(); if (obj(obj(slots[m][key]).P).s === P.s) delete slots[m][key]; G.done = true; open(P.k, { mode, day, beat, from: { P, t } }); },
     link: () => GS.copyLink(link()), dare: () => { const url = link(true), text = `I solved this ${V.name} puzzle in ${time(G.t)}. Can you beat that?`; shareLink(text, url); }
   };
@@ -242,7 +244,7 @@ const PAGE = (() => {
     const m = /^#([a-z]+)(?:\.(\d)\.(\d{1,10})(?:\.(\d{1,6}))?)?$/.exec(location.hash); if (!m || !VIEWS[m[1]] || !KINDS.includes(m[1])) return; const k = m[1]; history.replaceState(null, '', location.pathname);
     if (m[2] === undefined) return D.seen[k] ? sheet(k) : open(k, { mode: 'learn' });
     const l = +m[2], s = +m[3]; if (l < 1 || l > VIEWS[k].levels.length || s > 4294967295) return; const o = { mode: 'link', level: l, seed: s, beat: +m[4] || 0 }, day = today();
-    const go = () => s === daySeed(k, day) && l === dayLevel(day) && didDay(k) == null ? open(k, { mode: 'day', day, level: l, beat: o.beat }) : open(k, o); if (D.seen[k]) go(); else { afterLearn = go; open(k, { mode: 'learn' }); }
+    const go = () => s === daySeed(k, day) && l === dayLevel(day, k) && didDay(k) == null ? open(k, { mode: 'day', day, level: l, beat: o.beat }) : open(k, o); if (D.seen[k]) go(); else { afterLearn = go; afterName = 'Now your friend’s puzzle'; open(k, { mode: 'learn' }); }
   }
   document.querySelector('.g-title').id = 'title';
   window.__t = { get G() { return G; }, open, act, D, opts, startDay, streak, make, change, shelf };

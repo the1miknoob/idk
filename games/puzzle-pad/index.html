@@ -54,14 +54,15 @@
     #side.over .tip { position: absolute; inset: 0 0 auto; min-height: 100%; z-index: 5; animation: card-in .18s; }
     .fin { text-align: center; box-shadow: 0 4px 0 var(--edge); padding: 12px 14px 16px; animation: card-in .25s; } .fin h2 { font-size: 21px; font-weight: 800; } .fin .big { font-size: 40px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; } .fin p { color: var(--muted); font-size: 15px; margin: 2px 0 10px; } .fin .row { justify-content: center; gap: 9px; }
     @media (min-width: 800px) and (min-aspect-ratio: 1/1), (orientation: landscape) and (max-height: 520px) {
-      #play { grid-template: "stage head" auto "stage side" 1fr / auto 320px; }
+      #play { grid-template: "stage head" auto "stage side" 1fr / auto 340px; }
       .numpad { grid-template-columns: repeat(3, 1fr); } .npk { min-height: 60px; } .numpad .rub { grid-column: 1 / -1; min-height: 46px; }
     }
     @media (orientation: landscape) and (max-height: 520px) {
       #play { grid-template-columns: auto minmax(250px, 320px); gap: 8px 20px; } .numpad { grid-template-columns: repeat(5, 1fr); } .npk { min-height: 48px; } .numpad .rub { grid-column: auto; }
       .numpad.n4 { grid-template-columns: repeat(5, 1fr); }
     }
-    .numpad.n4 { grid-template-columns: repeat(5, 1fr); } .numpad.n4 .rub { grid-column: auto; }
+    .numpad.n4 { grid-template-columns: repeat(5, 1fr); } .numpad.n4 .rub { grid-column: auto; } .numpad.n6 { grid-template-columns: repeat(4, 1fr); } .numpad.n6 .rub { grid-column: span 2; min-height: 0; }
+    @media (max-width: 400px) { .what b { font-size: 16.5px; letter-spacing: -.01em; } #b-pause { min-width: 80px; padding: 8px 9px; } #phead { gap: 7px; } }
 
     /* ---- what's drawn on the board ---- */
     #play, #paper { --cell: var(--surface); --tray: color-mix(in srgb, var(--text) 24%, var(--surface)); --peer: color-mix(in srgb, var(--accent) 11%, var(--surface)); --same: color-mix(in srgb, var(--accent) 32%, var(--surface)); --see: color-mix(in srgb, var(--good) 36%, var(--surface)); --mid: color-mix(in srgb, #a24bff 40%, var(--surface)); }
@@ -72,7 +73,7 @@
     .t0 { --tint: #ff8a3d; } .t1 { --tint: #2f9bff; } .t2 { --tint: #31b56a; } .t3 { --tint: #e25fc0; } .t4 { --tint: #e0b000; } .c[class*=" t"] { fill: color-mix(in srgb, var(--tint) 24%, var(--surface)); }
     .c.peer { fill: var(--peer); } .c[class*=" t"].peer { fill: color-mix(in srgb, var(--tint) 24%, var(--same)); } .c.same { fill: var(--same) !important; }
     .c.sel, .c.at { fill: var(--gold) !important; } .c.sel + .num, .c.at + .num { fill: var(--on-gold); } .c.sel ~ .note, .c.at ~ .note { fill: var(--on-gold); }
-    .c.see { fill: var(--see) !important; } .c.mid { fill: var(--mid) !important; } .c.dim { opacity: .7; } .c.bad { fill: color-mix(in srgb, var(--bad) 30%, var(--surface)) !important; }
+    .c.see { fill: var(--see) !important; } .c.mid { fill: var(--mid) !important; } .c.dim { opacity: .8; } .c.bad { fill: color-mix(in srgb, var(--bad) 30%, var(--surface)) !important; }
     .num { font-size: 27px; font-weight: 600; fill: var(--link); } .num.giv { font-weight: 700; fill: var(--text); } .num.wrong { fill: var(--bad) !important; text-decoration: line-through; }
     .c.dim + .num { opacity: .75; }
     .note { font-size: 11px; font-weight: 500; fill: var(--muted); } .note.on { fill: var(--text); font-weight: 700; } .notelit { fill: var(--same); } .c.sel ~ .notelit { fill: #fff; opacity: .5; }
@@ -89,7 +90,7 @@
     .wall { fill: color-mix(in srgb, var(--text) 78%, var(--surface)); } .wall.see { fill: var(--good) !important; } .wall.dim { opacity: .6; } .wn { font-size: 27px; font-weight: 700; fill: var(--surface); } .wn.ok { opacity: .55; } .wn.over { fill: #ff7584; }
     .c.lit { fill: color-mix(in srgb, #ffc21a 34%, var(--surface)); } .c.clash { fill: color-mix(in srgb, var(--bad) 34%, var(--surface)) !important; } .bulb { fill: #ffc21a; stroke: #b36b00; stroke-width: 2.500; } .shine { fill: #fff; } .glow { stroke: #e09600; stroke-width: 3; stroke-linecap: round; } .dot { fill: var(--muted); }
     .c.fix { fill: color-mix(in srgb, var(--text) 13%, var(--surface)); }
-    .ink { fill: color-mix(in srgb, var(--text) 84%, var(--accent)); } .cross { stroke: var(--muted); stroke-width: 3.500; stroke-linecap: round; opacity: .75; } .px { animation: pp-in .5s both; } @keyframes pp-in { from { fill: var(--text); } }
+    .ink { fill: color-mix(in srgb, var(--text) 84%, var(--accent)); } .cross { stroke: var(--muted); stroke-width: 3.500; stroke-linecap: round; opacity: .75; } .sky { fill: #cfe0f5; } .px { animation: pp-in .5s both; } @keyframes pp-in { from { fill: var(--text); } }
     .cbg { fill: var(--surface); } .cbg.on { fill: var(--same); } .cl { font-size: 25px; font-weight: 600; fill: var(--text); } .cl.ok { opacity: .38; }
     .sea { fill: color-mix(in srgb, #2aa6d8 24%, var(--surface)); } .way { stroke: color-mix(in srgb, var(--text) 13%, transparent); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; } .ile { fill: var(--surface); stroke: color-mix(in srgb, var(--text) 55%, var(--surface)); stroke-width: 1.500; } .ile-e { fill: color-mix(in srgb, var(--text) 45%, var(--surface)); } .ile.ok { fill: color-mix(in srgb, var(--good) 32%, var(--surface)); } .ile.over { fill: color-mix(in srgb, var(--bad) 40%, var(--surface)); } .ile.sel { stroke: var(--link); stroke-width: 4; } .ile.at { fill: var(--gold); } .in-t { font-size: 22px; font-weight: 700; fill: var(--text); pointer-events: none; } .ile.at + .in-t { fill: var(--on-gold); }
     .br { stroke: color-mix(in srgb, #9a5b34 82%, var(--text)); stroke-width: 5; stroke-linecap: round; } .br.wrong { stroke: var(--bad); } .hintway { stroke: var(--gold); stroke-width: 20; opacity: .75; } .aim { stroke: var(--link); stroke-width: 9; opacity: .45; stroke-linecap: round; }

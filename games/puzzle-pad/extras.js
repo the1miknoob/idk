@@ -13,7 +13,7 @@
     show(`<h2>Calendar</h2><p>${row > 1 ? `<b class="gold">🔥 ${row} days in a row.</b> ` : ''}Missing one day never breaks your row.</p>
       <div class="calhead"><button class="icon-btn" data-cal="${prev}" aria-label="Month before"${prev < FIRST ? ' disabled' : ''}>←</button><b>${first.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</b><button class="icon-btn" data-cal="${next}" aria-label="Next month"${next > now ? ' disabled' : ''}>→</button></div>
       <div class="cal"><small>Mo</small><small>Tu</small><small>We</small><small>Th</small><small>Fr</small><small>Sa</small><small>Su</small>${range(skip).map(() => '<span></span>').join('')}${range(n).map(k => { const d = id(k + 1), c = count(d), off = d > now || d < FIRST; return `<button data-cal="${d}" class="${d === day ? 'on' : ''}${c ? ' some' : ''}${c >= KINDS.length ? ' all' : ''}"${off ? ' disabled' : ''} aria-label="${PAGE.nice(d)}, ${c} done">${k + 1}<i style="--p:${c / KINDS.length}"></i></button>`; }).join('')}</div>
-      <h3>${day === now ? 'Today' : PAGE.nice(day)} <small>${levelName('sudoku', dayLevel(day))}</small></h3>
+      <h3>${day === now ? 'Today' : PAGE.nice(day)} <small>${levelName('sudoku', dayLevel(day, 'sudoku'))}</small></h3>
       <div class="daylist">${KINDS.map(k => { const t = didDay(k, day); return `<button class="btn${t == null ? '' : ' did'}" data-playday="${k}|${day}"${t == null ? '' : ' disabled'}>${ico(k)}<span>${VIEWS[k].name}</span><small>${t == null ? '▶' : '✓ ' + time(t)}</small></button>`; }).join('')}</div>`);
   }
 
@@ -25,7 +25,7 @@
   }
 
   // ---- the album ----
-  function draw(P) { const c = document.createElement('canvas'), x = c.getContext('2d'), s = Math.max(4, Math.floor(80 / P.w)); c.width = P.w * s; c.height = P.h * s; P.art.forEach((r, y) => [...r].forEach((k, i) => { if (k !== '.') { x.fillStyle = VIEWS.COLORS[k]; x.fillRect(i * s, y * s, s, s); } })); return c; }
+  function draw(P) { const c = document.createElement('canvas'), x = c.getContext('2d'), s = Math.max(4, Math.floor(80 / P.w)); c.width = P.w * s; c.height = P.h * s; x.fillStyle = '#cfe0f5'; x.fillRect(0, 0, c.width, c.height); P.art.forEach((r, y) => [...r].forEach((k, i) => { if (k !== '.') { x.fillStyle = VIEWS.COLORS[k]; x.fillRect(i * s, y * s, s, s); } })); return c; }
   function album() {
     show('<h2>My pictures</h2><p>Every hidden picture you find ends up here.</p><div class="album"></div><p>And after these there are endless little creatures.</p>'); const box = document.querySelector('.album');
     const add = (P, name) => { const f = document.createElement('figure'), t = document.createElement('figcaption'); if (P) f.append(draw(P)); else { const q = document.createElement('i'); q.textContent = '?'; f.append(q); } t.textContent = name; f.append(t); box.append(f); };
@@ -44,9 +44,9 @@
     PAGE.close(); setTimeout(() => print(), 60);
   }
   act.album = album;
-  act.print = () => { const { P, k, l } = PAGE.G; paper([P], `${VIEWS[k].name} · ${levelName(k, l)}`, VIEWS[k].lesson.replace('1, 2, 3 and 4', '1 to 9').replace('block of 4', 'block of 9'), false); };
+  act.print = () => { const { P, k, l } = PAGE.G; paper([P], `${VIEWS[k].name} · ${levelName(k, l)}`, VIEWS[k].lesson.replace('1, 2, 3 and 4', '1 to ' + P.n).replace('block of 4', 'block of ' + P.n), false); };
   act.print4 = () => { const k = PAGE.kind; show(`<h2>Print ${esc(VIEWS[k].name.toLowerCase())}</h2><p>Four new puzzles on one page, the answers on a second one.</p><div class="levels">${VIEWS[k].levels.map((n, i) => `<button class="btn" data-print="${i + 1}">${n} <small>📄 4 puzzles</small></button>`).join('')}</div>`); };
-  async function print4(k, l, btn) { btn.disabled = true; btn.querySelector('small').textContent = 'Making them…'; const list = await Promise.all(range(4).map(i => PAGE.make(k, l, k === 'picture' ? (Date.now() + i) % 2e9 : PAGE.newSeed(k, l)))); paper(list, `${VIEWS[k].name} · ${levelName(k, l)}`, VIEWS[k].lesson.replace('1, 2, 3 and 4', '1 to 9').replace('block of 4', 'block of 9'), true); }
+  async function print4(k, l, btn) { btn.disabled = true; btn.querySelector('small').textContent = 'Making them…'; const list = await Promise.all(range(4).map(i => PAGE.make(k, l, k === 'picture' ? (Date.now() + i) % 2e9 : PAGE.newSeed(k, l)))); paper(list, `${VIEWS[k].name} · ${levelName(k, l)}`, VIEWS[k].lesson.replace('1, 2, 3 and 4', '1 to ' + list[0].n).replace('block of 4', 'block of ' + list[0].n), true); }
 
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;

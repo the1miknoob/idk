@@ -99,7 +99,7 @@
     },
     under: tray, max: 56,
     cell(i, G) {
-      const v = G.S.v[i], P = G.P, x = i % P.w, y = i / P.w | 0; if (G.done) { const c = P.art[y][x], w = x % 5 === 4 && x < P.w - 1 && P.w > 5 ? 46 : 41, h = y % 5 === 4 && y < P.h - 1 && P.w > 5 ? 46 : 41; return `<rect class="${c === '.' ? 'c' : 'px'}" width="${w}" height="${h}"${c === '.' ? '' : ` style="fill:${COLORS[c]}"`}/>`; }
+      const v = G.S.v[i], P = G.P, x = i % P.w, y = i / P.w | 0; if (G.done) { const c = P.art[y][x], w = x % 5 === 4 && x < P.w - 1 && P.w > 5 ? 46 : 41, h = y % 5 === 4 && y < P.h - 1 && P.w > 5 ? 46 : 41; return `<rect class="${c === '.' ? 'sky' : 'px'}" width="${w}" height="${h}"${c === '.' ? '' : ` style="fill:${COLORS[c]}"`}/>`; }
       return `<rect class="c${B.cls(i)}${G.sel >= 0 && B.keys && (G.sel % P.w === x || (G.sel / P.w | 0) === y) ? ' peer' : ''}" x="1" y="1" width="38" height="38" rx="4"/>` + (v === 1 ? '<rect class="ink" x="3" y="3" width="34" height="34" rx="6"/>' : v === 2 ? '<path class="cross" d="M14 14l12 12M26 14L14 26"/>' : '');
     },
     clue(i, G, geo) {
