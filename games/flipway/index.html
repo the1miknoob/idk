@@ -25,9 +25,12 @@
     .pill { background: rgba(16, 24, 48, .78); border-radius: 12px; padding: 7px 11px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; } .pill:empty { display: none; }
     .bar { position: relative; flex: 1; height: 12px; border-radius: 6px; background: rgba(16, 24, 48, .6); } .bar i { position: absolute; inset: 2px; border-radius: 4px; background: #ffc21a; transform-origin: 0 0; transform: scaleX(0); } .two .bar i { background: #5b93ff; } .bar b { position: absolute; top: -4px; width: 10px; height: 20px; margin-left: -5px; border-radius: 4px; background: #ff9a47; border: 2px solid #fff; }
     .tip, .flash { position: absolute; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none; text-align: center; color: #fff; font-weight: 700; opacity: 0; width: max-content; max-width: calc(100% - 24px); }
-    .tip { top: calc(66px + env(safe-area-inset-top)); background: rgba(16, 24, 48, .86); border-radius: 14px; padding: 10px 16px; font-size: 17px; transition: opacity .2s; } .tip.show { opacity: 1; } .tip.wait { font-size: 19px; }
+    .tip { top: calc(66px + env(safe-area-inset-top)); background: rgba(16, 24, 48, .86); border-radius: 14px; padding: 10px 16px; font-size: 17px; transition: opacity .2s; } .tip.show { opacity: 1; } .tip.wait { font-size: 19px; } .tip.wait::after { content: '👆'; display: block; font-size: 30px; line-height: 1.2; animation: hand 1.6s ease-in-out infinite; } @keyframes hand { 0%, 100% { translate: -46px 0; } 50% { translate: 46px 0; } } html.calm .tip.wait::after { animation: none; } @media (prefers-reduced-motion: reduce) { .tip.wait::after { animation: none; } } .won-gems { font-weight: 700; color: var(--good) !important; margin-top: -8px !important; }
     .flash { top: 25%; font-size: clamp(22px, 5vw, 36px); font-weight: 800; text-shadow: 0 2px 0 rgba(16, 24, 48, .8), 0 0 14px rgba(16, 24, 48, .75); } .flash.small { font-size: 20px; top: 32%; } .flash.go { animation: flash 1.4s ease-out; } @keyframes flash { 0% { opacity: 0; translate: 0 10px; } 14%, 70% { opacity: 1; translate: 0; } 100% { opacity: 0; } }
     .stars { display: flex; justify-content: center; gap: 8px; font-size: 40px; margin: 4px 0; } .stars span { opacity: .22; filter: grayscale(1); } .stars .on { opacity: 1; filter: none; color: var(--gold-edge); } .news { display: grid; gap: 4px; margin: 0 0 14px; font-weight: 600; font-size: 15px; } .score2 { font-weight: 700; }
+    @media (max-width: 420px) { #tabs { width: 100%; flex-wrap: nowrap; } #tabs button { flex: 1; padding-inline: 2px; font-size: 14px; } }
+    .mk-road { display: flex; gap: 6px; flex-wrap: wrap; min-height: 84px; background: var(--surface-2); border-radius: 12px; padding: 8px; margin-bottom: 12px; } .mk { border: 0; border-radius: 10px; background: var(--key); color: var(--text); box-shadow: 0 3px 0 var(--edge); font: inherit; padding: 6px 4px 4px; cursor: pointer; display: grid; justify-items: center; align-content: start; gap: 3px; min-width: 44px; } .mk:active { translate: 0 2px; box-shadow: 0 1px 0 var(--edge); } .mk canvas { border-radius: 4px; background: #34406a; } .mk-road canvas { width: 34px; height: 52px; } .mk-all canvas { width: 44px; height: 52px; } .mk small { font-size: 12px; line-height: 1.15; } .mk.on { outline: 3px solid var(--accent); }
+    .mk-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; } #panel section > h3 { margin: 14px 0 8px; font-size: 16px; } #panel > .row { margin-bottom: 12px; } .mk-w { display: flex; gap: 6px; flex-wrap: wrap; } .mk-w button { width: 40px; height: 40px; border: 0; border-radius: 11px; cursor: pointer; box-shadow: inset 0 0 0 1px var(--border); } .mk-w .on { outline: 3px solid var(--accent); outline-offset: 1px; }
     #panel { width: min(100%, 860px); } .world { margin-bottom: 14px; } .world h3, #panel > h3 { font-size: 17px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .world h3 i { width: 22px; height: 22px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border); } .world h3 small { font-weight: 500; color: var(--muted); }
     .lvs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } .lv { min-height: 54px; border: 0; border-radius: 12px; background: var(--key); color: var(--text); box-shadow: 0 4px 0 var(--edge); font: inherit; cursor: pointer; display: grid; place-content: center; justify-items: center; gap: 3px; } .lv b { font-size: 17px; } .lv:active { translate: 0 3px; box-shadow: 0 1px 0 var(--edge); } .lv.new { background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 0 var(--accent-edge); } .lv.shut { background: var(--surface-2); color: var(--muted); box-shadow: none; }
     .pips { display: flex; gap: 3px; font-size: 13px; height: 9px; align-items: center; } .pips i { width: 9px; height: 9px; border-radius: 3px; background: color-mix(in srgb, currentColor 25%, transparent); } .pips .on { background: var(--gold); }
@@ -72,7 +75,7 @@
         <div class="tip" id="tip"></div><div class="flash" id="flash" aria-hidden="true"></div>
         <div class="overlay show" id="ov"><div class="card" id="card"></div></div>
       </div>
-      <div class="seg" id="tabs" role="group" aria-label="Menu"><button type="button" data-tab="levels" class="on">Levels</button><button type="button" data-tab="looks">Looks</button><button type="button" data-tab="missions">Missions</button><button type="button" data-tab="settings">Settings</button></div>
+      <div class="seg" id="tabs" role="group" aria-label="Menu"><button type="button" data-tab="levels" class="on">Levels</button><button type="button" data-tab="make">Make</button><button type="button" data-tab="looks">Looks</button><button type="button" data-tab="missions">Missions</button><button type="button" data-tab="settings">Settings</button></div>
       <div class="panel" id="panel"></div>
     </div>
   </main>
@@ -85,6 +88,7 @@
   <script src="show.js"></script>
   <script src="sound.js"></script>
   <script src="game.js"></script>
+  <script src="make.js"></script>
   <script src="menu.js"></script>
 </body>
 </html>

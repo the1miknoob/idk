@@ -117,13 +117,16 @@ function plan(T, r0, r1, shaky = 1) {
   return { V, A, r0, r1, chance: (p, x, side = 0) => { const k = clamp(Math.floor((p - r0) * Q), 0, K - 1); return V[side][k * XN + ((Math.round(x * 10) % XN) + XN) % XN]; }, act: (p, x, side) => { const k = Math.floor((p - r0) * Q); return k < 0 || k >= K ? 0 : A[side][k * XN + ((Math.round(x * 10) % XN) + XN) % XN]; } };
 }
 /* A computer player. skill 1 plays the plan, lower ones see late, press late and wobble like a beginner. */
-function bot(T, P, skill = 1, rnd = Math.random) {
+function bot(T, P, skill = 1, rnd = Math.random, greedy = false) {
   let k = -1, dir = 0, x0 = 0, p0 = 0, per = 0, end = 1, flips = 0, pads = 0, jump = false, was = true; const wait = [], late = Math.round((1 - skill) * 3), step = q => latOf(T.rows[Math.floor(q.p)].beat) * T.rows[Math.floor(q.p)].beat * 0.87 / (q.boost > 0 ? FEEL.boost : 1); // lanes per row
   const aim = (q, d, rows) => { x0 = q.x; p0 = q.p; per = d * step(q); end = rows + (rows > 1 ? Math.min(q.boost > 0 ? q.boost : 0, rows * FEEL.boost) * 0.26 - 0.05 : 0); }; // the line the plan had in mind, and where it ends
   return q => { const kk = Math.floor(q.p * Q), n = q.launches + q.flips; jump = false; if (was && !q.on && !q.jumped) aim(q, 0, 1); // rolled over an edge: straight down
     was = q.on;
     if (n !== pads) { const f = q.flips - flips & 1, a = P.act(Math.floor(q.p) + 0.01, q.x, q.side ^ f); aim(q, a > 7 ? (a - 10) / 2 : 0, f ? FEEL.flip : FEEL.launch); pads = n; flips = q.flips; } // a pad threw us: which way did the plan say?
     else if (kk !== k && q.on) { let a = P.act(q.p, q.x + (1 - skill) * 0.45 * (rnd() - 0.5), q.side); if (dir && a === -dir) { const s = step(q) / Q, at = (kk + 1.1) / Q; if (P.chance(at, q.x + dir * s, q.side) > P.chance(at, q.x + a * s, q.side) - 0.03) a = dir; } // no dithering between two ways that are as good
+      if (greedy && a < 2) { const r = Math.floor(q.p), s = step(q) / Q; // it also likes gems, as long as the way stays safe
+        for (let j = 0; j < 9; j++) { const R = T.rows[r + j], g = R && (q.side ? R.rg : R.g); if (!g) continue; let near = 99, w = 0; for (let l = 0; l < N; l++) if ((g[l] === 1 || g[l] === 2) && !q.got.has(id(r + j, q.side, l))) { let d = (l - q.x) % N; if (d > 8) d -= N; if (d < -8) d += N; if (Math.abs(d) < Math.abs(near)) { near = d; w = g[l]; } }
+          if (near > 90) continue; const go = Math.abs(near) < 0.3 ? 0 : Math.sign(near), at = (kk + 1.1) / Q, ahead = r + j + 0.5 - q.p; if (w === 2 && Math.abs(near) < 0.7 && ahead < 1.9 && P.chance(q.p + FEEL.jump, q.x, q.side) > 0.8) a = 5; else if (P.chance(at, q.x + go * s, q.side) > P.chance(at, q.x + a * s, q.side) * 0.93) a = go; break; } }
       wait.push(a); let b = late && rnd() < 0.5 ? wait[Math.max(0, wait.length - 1 - late)] : a; if (wait.length > 8) wait.shift();
       if (rnd() < (1 - skill) * 0.12) b = 0; if (b > 3) { jump = b < 8; dir = b < 8 ? b - 5 : 0; } else dir = b; aim(q, dir, jump ? FEEL.jump : 0.4); }
     k = kk; const d = clamp((x0 + per * Math.min(q.p - p0 + 0.12, end) - q.x) * 6, -1, 1); return { steer: q.side ? -d : d, to: null, jump }; };
