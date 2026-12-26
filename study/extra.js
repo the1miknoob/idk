@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const K = window.Study.kit, M = window.StudyMemory, GS = window.GS, { esc } = K, X = window.StudyModes = window.StudyModes || {};
-  const $ = (s, el) => el.querySelector(s), room = (box, name) => { box.innerHTML = `<div class="mode ${name}"></div>`; return box.firstChild; };
+  const $ = (s, el) => el.querySelector(s), room = (box, name) => { box.innerHTML = `<h2 class="sr-only">${K.part()}</h2><div class="mode ${name}"></div>`; return box.lastChild; };
   const due = (p, c) => { const l = M.read(p.plan[c.id]); return !!l && l.due <= K.day(); };
 
   // ---------- ▦ every way to study. ✏️ EDIT: [tab, icon, name, one line about it] ----------

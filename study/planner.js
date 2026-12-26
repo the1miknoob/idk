@@ -99,7 +99,7 @@
   // today's steps, one after the other
   function go(box, id) {
     const p = all().find(x => x.id === id); if (!p) return form(box, {}); const I = items(p), t = today(p, I), s = t.left[0], d = K.day(), back = () => { scrollTo(0, 0); show(box, id); };
-    if (!s) { if (!t.L.done) { t.L.done = 1; put(p); K.result('study-plan', 1); GS.sfx('win'); GS.confetti(); } return back(); }
+    if (!s) { if (!t.L.done) { t.L.done = 1; put(p); K.result('study-plan', 1); K.stat('days', n => n + 1); GS.sfx('win'); GS.confetti(); } return back(); }
     if (!t.L.on) { t.L.on = 1; put(p); }
     if (s.id === 'test') return quiz(box, I, score => { p.log[d].score = score; put(p); go(box, id); }, back);
     X.learn(box, { items: s.open, key: `plan ${id} ${s.id} ${d}`, only: true, stop: back, done: () => { GS.sfx('level'); go(box, id); } });

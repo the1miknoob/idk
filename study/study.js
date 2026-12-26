@@ -39,19 +39,21 @@
   const keyOf = (lang, title) => `${lang}:${title}`;
   const index = () => { const l = store.get('study-index', []); return Array.isArray(l) ? l.filter(x => x && typeof x.key === 'string' && typeof x.title === 'string') : []; };
   const cached = key => store.get('study-set:' + key, null);
+  // the sets that are in a plan for a test: those have to stay
+  const planned = () => { const l = store.get('study-plans', []); return new Set((Array.isArray(l) ? l : []).flatMap(p => (p && Array.isArray(p.keys) ? p.keys : []))); };
   function remember(set, query) {
     const key = keyOf(set.lang, set.title), old = index().find(x => x.key === key);
     const qs = [...new Set([...(old ? old.qs || [] : []), (query || set.query || '').toLowerCase(), set.title.toLowerCase()].filter(Boolean))].slice(-6);
     const list = [{ key, title: set.title, lang: set.lang, desc: set.description, image: set.image, cards: B.cards(set).length, qs, at: Date.now() }, ...index().filter(x => x.key !== key)];
     // the 20 newest stay, and every set with something of your own in it: that can't be looked up again
-    let n = 0; const yours = x => x.lang === 'own' || (p => p.own.length || p.notes.trim())(progOf(x.key)), keep = list.filter(x => ++n <= 20 || yours(x));
+    let n = 0; const inPlan = planned(), yours = x => x.lang === 'own' || inPlan.has(x.key) || (p => p.own.length || p.notes.trim())(progOf(x.key)), keep = list.filter(x => ++n <= 20 || yours(x));
     for (const gone of list) if (!keep.includes(gone)) { try { localStorage.removeItem('study-set:' + gone.key); localStorage.removeItem('study-prog:' + gone.key); } catch (e) {} }
     store.set('study-index', keep); saveSet(key, set);
   }
   function saveSet(key, set) {
     for (let tries = 0; tries < 8; tries++) {   // (if the browser's storage is full, drop the oldest saved copies to make room)
       try { localStorage.setItem('study-set:' + key, JSON.stringify({ ...set, busy: undefined })); return true; } catch (e) {
-        const oldest = index().filter(x => x.key !== key && x.lang !== 'own').reverse().find(x => localStorage.getItem('study-set:' + x.key)); if (!oldest) return false;
+        const inPlan = planned(), oldest = index().filter(x => x.key !== key && x.lang !== 'own').sort((a, b) => inPlan.has(b.key) - inPlan.has(a.key)).reverse().find(x => localStorage.getItem('study-set:' + x.key)); if (!oldest) return false;
         try { localStorage.removeItem('study-set:' + oldest.key); } catch (er) {}
       }
     }
@@ -375,6 +377,7 @@
     const set = { ...cur.set, title: freeName(title) }, key = keyOf('own', set.title);
     if (!store.set('study-set:' + key, set) || !store.set('study-prog:' + key, { ...cur.prog, at: Date.now() })) { forget(key); GS.toast('Couldn\'t rename it: this browser\'s storage is full'); return; }
     store.set('study-index', index().map(x => x.key === was ? { ...x, key, title: set.title, qs: [set.title.toLowerCase()] } : x));
+    if (planned().has(was)) store.set('study-plans', store.get('study-plans', []).map(p => (p && Array.isArray(p.keys) && p.keys.includes(was) ? { ...p, keys: p.keys.map(k => (k === was ? key : k)), log: {} } : p)));
     forget(was); cur.set = set; cur.key = key; document.title = `${set.title} · Study Buddy`;
     $('#s-title').textContent = $('#mine-title').value = set.title; $('#mine-h').textContent = `My cards for ${set.title}`;
     history.replaceState(history.state, '', urlFor(cur.tab)); GS.toast(`Renamed to “${set.title}”`);
@@ -875,6 +878,8 @@
     sheet: html => { const x = document.createElement('div'); x.id = 'sheet'; x.innerHTML = html; document.body.append(x); document.body.classList.add('sheet'); const end = () => { x.remove(); document.body.classList.remove('sheet'); removeEventListener('afterprint', end); }; addEventListener('afterprint', end); setTimeout(() => print(), 60); },
     file: (name, text, type) => { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); l.download = name.replace(/[\\/:*?"<>|]/g, ' '); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 3000); },
     count: n => { const l = store.get('study-log', {}) || {}, d = dayNow(); l[d] = (+l[d] || 0) + n; for (const k of Object.keys(l)) if (k < d - 60) delete l[k]; store.set('study-log', l); },
+    part: () => esc(((cur && TABS.find(t => t[0] === cur.tab)) || [0, '📅 Plan for a test'])[1].replace(/^\S+\s/, '')),   // (the name of the open part, for screen readers)
+    stat: (name, f) => { const l = store.get('study-stats', {}) || {}, was = +l[name] || 0; store.set('study-stats', { ...l, [name]: f(was) }); if (window.Goals) Goals.check(); },   // (for the trophies: days, test)
     result: (id, n) => { if (GS.result) GS.result(id, n); },
   };
 

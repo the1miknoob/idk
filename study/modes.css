@@ -13,7 +13,7 @@
 @keyframes wallpop { 35% { transform: translateY(-7px) scale(1.5); } 70% { transform: scale(.9); } }
 .wall-key { display: flex; justify-content: center; gap: 4px 16px; flex-wrap: wrap; color: var(--muted); font-size: 14.5px; margin: 0 0 18px; } .wall-key span { display: inline-flex; align-items: center; gap: 7px; } .wall-key i { width: 13px; height: 10px; }
 /* one question */
-.mode .qtop { min-height: 26px; }
+.mode .qtop { min-height: 26px; } .mode .prompt:focus { outline: none; }
 .mode .answers button.off { opacity: .35; box-shadow: none; } .mode .answers button { min-height: 52px; }
 .qhelp { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; } .qhelp:empty { display: none; }
 .letters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; } .letters[hidden] { display: none; }

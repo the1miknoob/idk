@@ -11,9 +11,9 @@
   // the mode that's open gets the keys
   let now = null;
   document.addEventListener('keydown', e => { if (now && now.key && now.el.isConnected && now.el.offsetParent && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]')) now.key(e); });
-  const room = (box, name) => { box.innerHTML = `<div class="mode ${name}"></div>`; return box.firstChild; };
+  const room = (box, name) => { box.innerHTML = `<h2 class="sr-only">${K.part()}</h2><div class="mode ${name}"></div>`; return box.lastChild; };
   // put the start of a mode right under the tabs when it doesn't fit on the screen
-  const settle = el => { const y = el.getBoundingClientRect().top, bar = document.getElementById('tabs'), h = el.offsetParent && bar.offsetParent ? bar.offsetHeight + 24 : 16; if (el.getBoundingClientRect().bottom > innerHeight && Math.abs(y - h) > 24) scrollTo({ top: scrollY + y - h }); };
+  const settle = el => { const y = el.getBoundingClientRect().top, bar = document.getElementById('tabs'), h = el.offsetParent && bar.offsetParent ? bar.offsetHeight + 36 : 16; if (el.getBoundingClientRect().bottom > innerHeight && Math.abs(y - h) > 24) scrollTo({ top: scrollY + y - h }); };
   const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
 
   // ---------- how far you are, as a wall: every card is a block (0 new, 1 halfway, 2 learned) ----------
@@ -51,9 +51,10 @@
       else { const no = C.hint(q); el.querySelectorAll('[data-o]').forEach(x => { if (no.includes(q.options[+x.dataset.o])) { x.disabled = true; x.classList.add('off'); } }); b.remove(); }
     };
     if (q.kind === 'type') {
-      const inp = $('input', el); inp.focus({ preventScroll: true });
+      const inp = $('input', el); if (!document.activeElement.matches('#tabs :focus-visible')) inp.focus({ preventScroll: true });
       $('form', el).addEventListener('submit', e => { e.preventDefault(); if (over) return; const v = inp.value.trim(); if (!v) { inp.focus(); return; } const right = C.right(q, v); inp.readOnly = true; inp.classList.add(right ? 'right' : 'wrong'); end(right, v); });
     }
+    else if (document.activeElement === document.body) { const p = $('.prompt', el); p.tabIndex = -1; p.focus({ preventScroll: true }); }   // (with the Tab key you go on from the question)
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.o != null) pick(q.options[+b.dataset.o]); else if ('look' in b.dataset) look(); else if (b.dataset.self) end(b.dataset.self === '1', null); else if ('hint' in b.dataset) hint();
@@ -118,7 +119,7 @@
         if (!a.right) { const b = $('[data-next]', fb); b.onclick = go; if (q.kind !== 'type') b.focus({ preventScroll: true }); box.classList.add('told'); if ($('.vs', fb)) box.classList.add('pair2'); fb.lastElementChild.scrollIntoView({ block: 'nearest', behavior: GS.calm() ? 'auto' : 'smooth' }); const ok = $('[data-ok]', fb); if (ok) ok.onclick = () => { g.wrong--; S.good++; p.known[g.i.card.id] = 1; p.plan[g.i.card.id] = M.next(null, true, K.day()); S.done.add(id(g.i)); K.save(g.i.key); go(); }; }
         else box.addEventListener('click', go);
       });
-      now = { el, key: view.key }; GS.say(`${q.prompt} ${q.quote || ''}`);
+      now = { el, key: view.key };
     };
     const foot = () => (S.only ? `<p class="count"><button class="linkbtn" data-stop>Stop for now</button></p>` : `<details class="how"><summary>⚙ Change what it asks</summary><div><div class="seg">${[['all', 'Everything'], ['term', 'Key words'], ['fact', 'Facts'], ['ask', 'Questions'], ['mine', 'My cards']].filter(k => k[0] === 'all' || o.items.some(i => (k[0] === 'mine' ? i.card.own : i.card.kind === k[0] && !(k[0] === 'term' && !o.items.some(x => x.card.kind !== 'term'))))).map(([k, l]) => `<button data-what="${k}" class="${what === k ? 'on' : ''}" aria-pressed="${what === k}">${l}</button>`).join('')}</div>
       <label class="toggle"><input type="checkbox" data-type ${K.prefs.noType ? '' : 'checked'}> Ask me to type answers</label></div></details>`);

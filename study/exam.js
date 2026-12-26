@@ -82,7 +82,7 @@
     const bar = () => { $('.cnt', el).textContent = `${have()} of ${n} done`; }, tell = () => { $('.clk', el).textContent = `⏱ ${clock(T.limit ? Math.max(0, T.limit - T.secs) : T.secs)}`; };
     const hand = () => { clearInterval(tick); T.done = true; const all = T.test.parts.flatMap(p => p.qs); T.good = all.filter(q => C.right(q, T.ans[q.no])).length; T.pct = Math.round(100 * T.good / n);
       const p = K.prog(o.key), was = Array.isArray(p.tests) ? p.tests : []; T.best = was.length ? Math.max(...was.map(t => +t.pct || 0)) : null; for (const q of all) remember(q.item, C.right(q, T.ans[q.no]), q.kind === 'type');
-      p.tests = [...was, { d: K.day(), pct: T.pct, n }].slice(-12); for (const k of T.keys) K.save(k); K.count(have()); K.result('study-test', 1); saveTest(); if (window.Goals) Goals.check(); GS.sfx(T.pct >= 50 ? 'win' : 'level'); if (T.pct >= 80) GS.confetti(); marks(box, o, again); };
+      p.tests = [...was, { d: K.day(), pct: T.pct, n }].slice(-12); for (const k of T.keys) K.save(k); K.count(have()); K.result('study-test', 1); if (n >= 10) K.stat('test', x => Math.max(x, T.pct)); saveTest(); if (window.Goals) Goals.check(); GS.sfx(T.pct >= 50 ? 'win' : 'level'); if (T.pct >= 80) GS.confetti(); marks(box, o, again); };
     const tick = setInterval(() => { if (!el.isConnected || TS !== T) { clearInterval(tick); return; } if (document.hidden || !el.offsetParent) return; T.secs++; tell(); if (T.secs % 10 === 0) saveTest(); if (T.limit && T.secs >= T.limit) { GS.toast('⏱ Time\'s up!', 2600); hand(); } }, 1000);
     el.oninput = e => { const q = e.target.dataset.q; if (!q) return; T.ans[q] = e.target.value.trim(); bar(); saveTest(); sure = false; $('[data-hand]', el).textContent = 'Hand in'; };
     el.onclick = e => {
