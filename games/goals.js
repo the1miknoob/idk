@@ -45,6 +45,7 @@
       ['games/flaglands/', '🚩', 'Win a battle in Flaglands', 'flaglands-won', 1],
       ['games/blockwing/', '✈', 'Win a mission in Blockwing', 'blockwing-won', 1],
       ['rocket-yard/', '🚀', 'Win a mission in Rocket Yard', 'rocket-yard-won', 1],
+      ['games/card-corner/', '🃏', 'Win any card game in Card Corner', 'card-won', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/word-hunt/', '🔤', 'Finish 3 of today\'s word games', 'word-set', 3],
@@ -71,6 +72,7 @@
       ['games/beltyard/', '🏭', 'Reach the goal Gears in Beltyard', 'beltyard', 4],
       ['games/blockwing/', '⏱', 'Finish a ring race in Blockwing', 'blockwing-race', 1],
       ['rocket-yard/', '📅', 'Fly the mission of the day in Rocket Yard', 'rocket-yard-daily', 1],
+      ['games/card-corner/', '📅', 'Win the deal of the day in Card Corner', 'card-day', 1],
     ],
   ];
 
@@ -201,6 +203,8 @@
     ['snk-way', '🧩', 'Way out', 'Solve 24 puzzles in Snake', () => [Object.keys(read('snake-puzzles', {})).length, 24], 'games/snake/'],
     ['block40', '🧩', 'Block explorer', 'Win 40 levels in the Block Pop adventure', () => [Object.keys((read('blockpop-adv', {}) || {}).s || {}).length, 40], 'games/block-pop/'],
     ['blocktasks', '🎯', 'Busy blocks', 'Do 20 tasks in Block Pop', () => [(read('blockpop-tasks', {}) || {}).done || 0, 20], 'games/block-pop/'],
+    ['cards10', '🃏', 'Good hands', 'Win 10 games in Card Corner', () => [num('game-best-card-corner'), 10], 'games/card-corner/'],
+    ['cardweek', '📅', 'Daily dealer', 'Win the deal of the day on 7 days in Card Corner', () => [Object.keys(read('card-corner', {}).days || {}).length, 7], 'games/card-corner/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
