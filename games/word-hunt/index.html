@@ -15,9 +15,16 @@
     /* ✏️ EDIT: the colors of a guess, and of the letters on them */
     :root { --hit: #15834a; --on-hit: #fff; --near: #ffc21a; --on-near: #10162b; --miss: #66708c; }
     body.cb { --hit: #ff8b3d; --on-hit: #10162b; --near: #7fc4ff; }
-    .g-title { flex-wrap: nowrap; } .g-title .modes { display: flex; align-items: center; gap: 12px; }
+    main.wrap { padding-bottom: 14px; } .g-title { gap: 10px 14px; margin-bottom: 14px; } .g-title .modes { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+    /* the games of the day: one key each */
+    .set { display: grid; grid-template-columns: repeat(7, minmax(0, 58px)); gap: 6px; }
+    .set button { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 49px; padding: 3px 0 5px; border: 0; border-radius: 12px; background: var(--key); color: var(--text); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); font-size: 12.5px; font-weight: 600; line-height: 1.1; cursor: pointer; touch-action: manipulation; transition: transform .08s, box-shadow .08s; }
+    .set button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
+    .set button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); }
+    .set svg { width: 23px; height: 23px; fill: currentColor; stroke: none; } .set .h { fill: var(--hit); } .set .n { fill: var(--near); } .set .s { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; } .set .on .h, .set .on .n { fill: currentColor; } .set .m { opacity: .45; }
+    .set button.done::after { content: "✓"; position: absolute; top: -5px; right: -3px; width: 19px; height: 19px; display: grid; place-items: center; border-radius: 7px; background: var(--gold); color: var(--on-gold); box-shadow: 0 2px 0 var(--gold-edge); font-size: 12px; }
     .game { display: flex; flex-direction: column; align-items: center; gap: 13px; }
-    .board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; width: min(100%, 340px, max(210px, (100dvh - 372px) / 1.2)); container-type: inline-size; }   /* (small enough that the keyboard fits under it) */
+    .board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; width: min(100%, 340px, max(190px, (100dvh - 405px) / 1.2)); container-type: inline-size; }   /* (small enough that the keyboard fits under it) */
     .line { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .line.shake { animation: shake .45s; }
     @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
@@ -45,9 +52,10 @@
     .key.hit { background: var(--hit); color: var(--on-hit); } .key.near { background: var(--near); color: var(--on-near); } .key.miss { background: color-mix(in srgb, var(--miss) 45%, var(--bg)); color: color-mix(in srgb, var(--text) 82%, var(--bg)); box-shadow: none; }
     .spacer { flex: .5; max-width: 22px; }
     /* a small laptop: lower keys, so the board can be bigger */
-    @media (min-width: 700px) and (max-height: 780px) { .key { height: 42px; } .keyboard { gap: 8px; } .board { width: min(100%, 340px, max(210px, (100dvh - 340px) / 1.2)); } }
+    @media (min-width: 700px) and (max-height: 780px) { .key { height: 42px; } .keyboard { gap: 8px; } .board { width: min(100%, 340px, max(210px, (100dvh - 314px) / 1.2)); } }
+    @media (max-width: 699px) and (max-height: 690px) { .key { height: 46px; } .board { width: min(100%, 340px, max(190px, (100dvh - 387px) / 1.2)); } }
     /* a phone on its side: the board on the left, the keys next to it */
-    @media (orientation: landscape) and (max-height: 520px) { main > .game { grid-template-columns: auto minmax(0, 480px); } main > .game > .board { grid-column: 1; grid-row: 1 / span 3; width: max(180px, (100dvh - 112px) / 1.2); } }
+    @media (orientation: landscape) and (max-height: 520px) { main > .game { grid-template-columns: auto minmax(0, 480px); } main > .game > .board { grid-column: 1; grid-row: 1 / span 3; width: max(180px, (100dvh - 122px) / 1.2); } .set { grid-template-columns: repeat(7, minmax(0, 56px)); gap: 5px; } .set button { min-height: 42px; font-size: 11.5px; } .set svg { width: 19px; height: 19px; } .g-title h1 .h-ico, #puzzle-no { display: none; } }
 
     dialog { width: min(410px, calc(100vw - 24px)); } dialog h2 { text-align: center; }
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 4px; margin-bottom: 16px; }
@@ -65,6 +73,8 @@
     .how p { margin-bottom: 8px; }
     .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--border); cursor: pointer; line-height: 1.35; }
     @media (max-width: 480px) { .g-nav [data-full] { display: none !important; } #puzzle-no { display: none; } }   /* (there's no room for it, and the board fits anyway) */
+    @media (max-width: 699px) { .set { order: 3; flex: 1 0 100%; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; } .set button { font-size: 11.5px; } .g-title h1 .h-ico { display: none; } }
+    @media (max-width: 400px) { .g-title h1 { font-size: 22px; } .modes .seg button { padding: 7px 10px; } }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Word Hunt · Mishmash">
@@ -79,7 +89,7 @@
   <script src="../../site.js" defer></script>
 </head>
 <body>
-  <main class="wrap">
+  <main class="wrap wide">
     <nav class="g-nav">
       <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
       <a href="../">← Games</a>
@@ -93,14 +103,24 @@
       </div>
     </nav>
     <div class="g-title"><h1><img class="h-ico" src="../../icons/word-hunt.svg" width="36" height="36" alt="">Word Hunt</h1>
-      <div class="modes"><span class="muted" id="puzzle-no"></span><div class="seg" id="mode"><button data-v="daily">Daily</button><button data-v="practice">Practice</button></div></div>
+      <nav class="set" id="set" aria-label="Word games">
+        <button data-g="word" title="Today's word" class=on><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="h" x="0" y="7.5" width="7" height="9" rx="2"/><rect class="n" x="8.5" y="7.5" width="7" height="9" rx="2"/><rect class="m" x="17" y="7.5" width="7" height="9" rx="2"/></svg>Word</button>
+        <button data-g="twins" title="Two words at once"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="h" x="2" y="2" width="9" height="9" rx="2"/><rect class="m" x="13" y="2" width="9" height="9" rx="2"/><rect class="n" x="2" y="13" width="9" height="9" rx="2"/><rect class="h" x="13" y="13" width="9" height="9" rx="2"/></svg>Two</button>
+        <button data-g="pot" title="Letter pot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10.5h20v2.5h-1.5l-1.2 6.2a3.5 3.5 0 0 1-3.4 2.8H8.1a3.5 3.5 0 0 1-3.4-2.8L3.5 13H2z"/><rect class="n" x="4.5" y="3" width="5.5" height="5.5" rx="1.5"/><rect class="h" x="13" y="1.5" width="6.5" height="6.5" rx="1.7"/></svg>Pot</button>
+        <button data-g="ladder" title="Word ladder"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M6 2v20M18 2v20M6 7h12M6 12.5h12M6 18h12"/></svg>Ladder</button>
+        <button data-g="cross" title="Mini crossword"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 1.5h6.5v7H22.5V15h-7v7.5H9V15H1.5V8.5H9z"/></svg>Cross</button>
+        <button data-g="search" title="Word search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="s" cx="10" cy="10" r="7"/><path class="s" d="M15.5 15.5 21 21"/><rect class="n" x="7" y="7" width="6" height="6" rx="1.5"/></svg>Search</button>
+        <button data-g="more" title="More word games and past days"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4.5" cy="12" r="2.7"/><circle cx="12" cy="12" r="2.7"/><circle cx="19.5" cy="12" r="2.7"/></svg>More</button>
+      </nav>
+      <div class="modes"><span class="muted" id="puzzle-no"></span><button class="icon-btn" id="hint" aria-label="Hint" title="Hint">💡</button><div class="seg" id="mode"><button data-v="daily">Daily</button><button data-v="practice">Practice</button></div></div>
     </div>
 
-    <div class="game">
+    <div class="game" id="g-word">
       <div class="board" id="board"></div>
       <p class="tip" id="tip" hidden></p>
       <div class="keyboard" id="keyboard"></div>
     </div>
+    <div class="game" id="g-set" hidden></div>
   </main>
 
   <dialog id="how" class="how">
@@ -119,6 +139,8 @@
   <dialog id="stats">
     <h2 id="stats-title">Statistics</h2>
     <div class="answer" id="answer"></div>
+    <p class="muted" id="meaning" style="text-align:center;margin:-6px 0 10px" hidden></p>
+    <div class="row" id="after" style="justify-content:center;margin-bottom:14px" hidden><button class="btn gold" id="next-game"></button><button class="btn" id="look-back">🔎 Look back</button></div>
     <div class="stats">
       <div><b id="s-played">0</b><small>Played</small></div>
       <div><b id="s-win">0</b><small>Win %</small></div>
@@ -158,9 +180,9 @@
 
     // ---------- Scoring a guess (handles repeated letters correctly) ----------
     function score(guess, ans) {
-      const res = Array(5).fill('miss'), left = {};
-      for (let i = 0; i < 5; i++) { if (guess[i] === ans[i]) res[i] = 'hit'; else left[ans[i]] = (left[ans[i]] || 0) + 1; }
-      for (let i = 0; i < 5; i++) if (res[i] !== 'hit' && left[guess[i]]) { res[i] = 'near'; left[guess[i]]--; }
+      const res = Array(ans.length).fill('miss'), left = {};
+      for (let i = 0; i < ans.length; i++) { if (guess[i] === ans[i]) res[i] = 'hit'; else left[ans[i]] = (left[ans[i]] || 0) + 1; }
+      for (let i = 0; i < ans.length; i++) if (res[i] !== 'hit' && left[guess[i]]) { res[i] = 'near'; left[guess[i]]--; }
       return res;
     }
 
@@ -193,6 +215,7 @@
       document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
       render();
       if (mode === 'practice' && !guesses.length) GS.played('wordhunt');
+      if (window.WH) showHint();
     }
 
     function save() {
@@ -224,7 +247,9 @@
 
     // Your first game explains itself: how to start, and what the colors mean once you see them (❓ has the full rules)
     let knows = stats.played > 0 || GS.store.get('wordhunt-seen-help', false);
+    let hinted = '';
     function tip() {
+      if (hinted) { $('tip').hidden = false; $('tip').textContent = hinted; return; }
       $('tip').hidden = knows; if (knows) return;
       $('tip').innerHTML = guesses.length ? '<span><i class="tile hit"></i>right spot</span><span><i class="tile near"></i>in the word, other spot</span><span><i class="tile miss"></i>not in it</span>' : 'Find the hidden word. Type any 5-letter word and press Enter.';
     }
@@ -296,6 +321,7 @@
         GS.played('wordhunt');
         GS.best('wordhunt', stats.streak);
       }
+      if (mode === 'daily') noteWord();
       setTimeout(showStats, 1800);
     }
 
@@ -311,6 +337,7 @@
       $('share').hidden = !done;
       $('practice-next').textContent = mode === 'practice' && done ? '🔁 Next word' : '🔁 Practice word';
       updateCountdown();
+      after();
       if (!$('stats').open) $('stats').showModal();
     }
     function updateCountdown() {
@@ -327,7 +354,7 @@
       try { await navigator.clipboard.writeText(text); GS.toast('Copied! Paste it anywhere 📋'); }
       catch (e) { prompt('Copy your result:', text); }
     });
-    $('practice-next').addEventListener('click', () => { $('stats').close(); start('practice', !(mode === 'practice' && done)); });
+    $('practice-next').addEventListener('click', () => { $('stats').close(); go('word'); start('practice', !(mode === 'practice' && done)); });
 
     // ---------- Settings ----------
     function applySettings() {
@@ -344,19 +371,79 @@
     // ---------- Input ----------
     $('keyboard').addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (k) { press(k.dataset.k); k.blur(); } });
     addEventListener('keydown', e => {
+      if (WH.now !== 'word') return;   // (the other games have their own keys, see set.js)
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open], .sj-back.open')) return;
       if (e.key === 'Enter' && e.target.closest && e.target.closest('button, a')) return;   // (Enter presses the button you're on)
       if (e.key === 'Enter' || e.key === 'Backspace') { e.preventDefault(); press(e.key); }
       else if (/^[a-zA-Z]$/.test(e.key)) { if (document.activeElement) document.activeElement.blur(); press(e.key.toLowerCase()); }   // (so Enter then sends your word, not the last button you used)
     });
-    $('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== mode) start(b.dataset.v); });
-    $('help').addEventListener('click', () => $('how').showModal());
+    $('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (WH.now !== 'word') WH.kind(b.dataset.v); else if (b.dataset.v !== mode) start(b.dataset.v); });
+    $('help').addEventListener('click', () => WH.now === 'word' ? $('how').showModal() : WH.help());
     $('stats-btn').addEventListener('click', showStats);
     $('settings-btn').addEventListener('click', () => { applySettings(); $('settings').showModal(); });
 
+    // ---------- The other word games: each one loads when you open it (set.js and its friends) ----------
+    const plain = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    const WH = window.WH = { now: 'word', games: {}, day: dayNumber, daily: dailyWord, score, S, plain, $, SPOKEN };
+    const loaded = {};
+    WH.load = (...files) => Promise.all(files.map(f => loaded[f] = loaded[f] || new Promise((ok, no) => {
+      const css = f.endsWith('.css'), el = document.createElement(css ? 'link' : 'script');
+      if (css) { el.rel = 'stylesheet'; el.href = f; } else el.src = f;
+      el.onload = ok; el.onerror = () => { delete loaded[f]; el.remove(); no(Error(f)); }; document.head.append(el);
+    })));
+    // what you finished, day by day: { 359: { word: [stars, '4/6'], twins: … } }
+    WH.past = () => plain(GS.store.get('wordhunt-past', {}));
+    WH.note = (day, game, stars, short, late) => {
+      const all = WH.past(), d = all[day] = plain(all[day]);
+      if (!d[game] || d[game][0] < stars) d[game] = late ? [stars, short, 1] : [stars, short];
+      for (const k of Object.keys(all)) if (k < dayNumber() - 400) delete all[k];
+      GS.store.set('wordhunt-past', all); ticks();
+    };
+    const SET = WH.SET = ['word', 'twins', 'pot', 'ladder', 'cross', 'search'];
+    const ticks = WH.ticks = () => {
+      const d = plain(WH.past()[dayNumber()]); let n = 0;
+      document.querySelectorAll('#set button').forEach(b => { const r = !!d[b.dataset.g]; if (r && SET.includes(b.dataset.g)) n++; b.classList.toggle('done', r); b.classList.toggle('on', b.dataset.g === (WH.tab || 'word')); b.setAttribute('aria-label', b.title + (r ? ', done today' : '')); b.setAttribute('aria-current', b.classList.contains('on')); });
+      if (n) GS.result('word-set', n);
+      return n;
+    };
+    const wordStars = n => n <= 3 ? 3 : n <= 5 ? 2 : 1;
+    function noteWord() { WH.note(dayNumber(), 'word', won ? wordStars(guesses.length) : 0, `${won ? guesses.length : 'X'}/6`); }
+    async function go(g, opt) {
+      if (g === 'word') { if (WH.now === 'word') return; if (WH.leave) WH.leave(); WH.now = WH.tab = 'word'; $('g-set').hidden = true; $('g-word').hidden = false; history.replaceState(null, '', location.pathname); start(mode); return ticks(); }
+      try { await WH.load('set.css', 'set.js'); await WH.open(g, opt); } catch (e) { console.warn(e); GS.toast('That game did not load. Are you online?'); }
+    }
+    WH.go = go;
+    $('set').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { GS.sfx('click'); go(b.dataset.g); } });
+    const nextGame = WH.next = () => { const d = plain(WH.past()[dayNumber()]); return SET.find(g => !d[g]); };
+    // after the word: its meaning, the next game of the day, a look back
+    function after() {
+      const own = WH.now === 'word' && done, n = nextGame(); $('after').hidden = $('meaning').hidden = !own; if (!own) return;
+      $('next-game').hidden = !n; if (n) $('next-game').textContent = '▶ Next: ' + $('set').querySelector(`[data-g=${n}]`).title;
+      $('meaning').textContent = ''; WH.load('set.js', 'w5.js').then(() => { $('meaning').textContent = WH.mean[answer] || ''; }).catch(() => {});
+    }
+    $('next-game').addEventListener('click', () => { $('stats').close(); go(nextGame()); });
+    $('look-back').addEventListener('click', () => WH.load('set.css', 'set.js', 'look.js').then(() => WH.look(guesses, answer)).catch(() => GS.toast('That did not load. Are you online?')));
+    // a hint: first a letter, then what the word means
+    $('hint').addEventListener('click', async () => {
+      if (WH.now !== 'word') return WH.hint();
+      if (done) return GS.toast('You have already finished this word');
+      const seen = GS.store.get('wordhunt-hints', null), key = mode === 'daily' ? dayNumber() : answer, h = seen && seen.key === key ? seen : { key, n: 0 };
+      const open = [...new Set(answer)].filter(l => !guesses.some(g => g.includes(l)));
+      if (h.n && h.n < 2 || !open.length) h.n = 2; else if (!h.n) { h.n = 1; h.letter = open[Math.floor(open.length / 2)]; }
+      if (h.n === 2) try { await WH.load('set.js', 'w5.js'); } catch (e) { return GS.toast('That did not load. Are you online?'); }
+      GS.store.set('wordhunt-hints', h); showHint(); GS.sfx('point'); GS.say(hinted);
+    });
+    function showHint() {
+      const h = GS.store.get('wordhunt-hints', null); hinted = '';
+      if (h && !done && h.key === (mode === 'daily' ? dayNumber() : answer)) hinted = h.n === 2 && WH.mean ? 'It means: ' + WH.mean[answer] : h.letter ? `There is ${'aefhilmnorsx'.includes(h.letter) ? 'an' : 'a'} ${h.letter.toUpperCase()} in it. Tap 💡 again for what it means.` : '';
+      tip();
+    }
+
     applySettings();
-    start(mode);
-    if (done && mode === 'daily') setTimeout(showStats, 400);
+    start(mode); ticks();
+    if (done && mode === 'daily') { if (!plain(WH.past()[dayNumber()]).word) noteWord(); if (!location.hash) setTimeout(showStats, 400); }
+    const from = /^#(w=.+|twins|four|w4|w6|w7|pot|ladder|cross|search|more|past|friend)$/.exec(location.hash);
+    if (from) go(from[1].startsWith('w=') ? 'friend' : from[1], from[1].startsWith('w=') ? { code: from[1].slice(2) } : undefined);
   </script>
 </body>
 </html>
