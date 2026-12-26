@@ -25,7 +25,7 @@
     seal: 3,             // the fortress: how many parts have to be broken before the reactor lies open
     climb: 3,            // the mechs: the armor of an empty mech when an enemy pilot climbs in
     need: 2,             // the ambush: how many trucks have to get through
-    help: 9,             // …and after how many of their turns one more raider shows up (0: never)
+    help: 12,            // …and after how many of their turns one more raider shows up (0: never)
   };
   // what losing a piece or unit is worth to the computer
   const WORTH = { p: 100, n: 310, b: 330, r: 500, q: 900, k: 20000, w: 420 }, worth = u => u.s === 'c' ? WORTH[u.t] : 160 + 170 * u.hp + (u.cargo || 0) * 300;
@@ -389,7 +389,7 @@
       for (const a of list) if (a.kind === 'attack' && c[a.to].k === 'emitter') a.dmg = C.scratch;   // (its armor is too thick for a chess piece)
       if (u.s === 't') {
         if (TANKS[u.k].turns) for (const k in m) if (dist(from, +k) <= TANKS[u.k].turns) { const b = beam(c, flipped(m, k)), hits = b ? b.hits.filter(i => c[i].s === 'c') : []; list.push({ side: 't', kind: 'flip', from, to: +k, burns: hits.length ? hits : undefined }); }
-        return list;
+        return list.filter(a => a.kind !== 'move' || m[a.to] === undefined);   // (nobody hovers over a mirror)
       }
       // move a piece into a mirror and it turns (the piece stays where it was)
       const flip = (tx, ty) => { if (inside(tx, ty) && m[at(tx, ty)] !== undefined) list.push({ side: 'c', kind: 'flip', from, to: at(tx, ty) }); };

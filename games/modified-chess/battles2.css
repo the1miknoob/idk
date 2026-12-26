@@ -90,7 +90,7 @@
 .clicks button.hit.flip::after, .clicks button.hit.bump::after, .clicks button.hit.tow.soft::after { border-color: #5fe0ff; box-shadow: 0 0 10px rgba(95, 224, 255, .7); background: rgba(95, 224, 255, .12); }
 .clicks button.hit.flip.burn::after { border-color: #ff3b3b; box-shadow: 0 0 10px rgba(255, 59, 59, .8); background: rgba(255, 59, 59, .16); }
 .clicks button.hit.flip::before { content: '🔄'; font-size: 17px; color: #d8f8ff; } .clicks button.hit.flip.burn::before { color: #ffd0c8; }
-.clicks button.hit.bump::before { content: '➜'; font-size: 19px; color: #d8f8ff; } .clicks button.hit.tow::before { content: '🧲'; font-size: 17px; } .clicks button.hit.rew::before { content: '⏮'; font-size: 17px; }
+.clicks button.hit.bump::before { content: '→'; font-size: 19px; color: #d8f8ff; } .clicks button.hit.tow::before { content: '🧲'; font-size: 17px; } .clicks button.hit.rew::before { content: '⏮'; font-size: 17px; }
 
 /* the list of battles: the new ones first */
 .modes-h { margin: 16px 0 0; font-size: 16px; font-weight: 700; text-align: left; } .modes-h + .modes { margin-top: 9px; }

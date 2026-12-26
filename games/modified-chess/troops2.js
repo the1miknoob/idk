@@ -160,7 +160,7 @@
       pick: 'Pick one robot: move, fire, or turn a mirror with a mirror bot.', gone: 'switched off', move: 'moves', tutKey: 'tutLaserDone', board: 'lab',
       blurb: 'One huge laser fires after every single move, and its beam bounces from mirror to mirror. Move a piece into a mirror to turn it. The robots aim the beam at you, so turn it around: their cannon can hit itself!', goal: 'Destroy the laser cannon (or every robot)!',
       chessSub: '16 pieces between lasers and mirrors.', enemySub: 'Turn the mirrors and burn them. Get the king!',
-      rules: 'the laser fires after every move, yours and theirs, and burns the first thing in its way: a chess piece is gone, a robot loses 2 armor. Move a piece into a mirror to turn it (your piece stays where it was). Pieces only scratch the cannon for 1, but its own beam takes 2 from it. Destroy it and you win.' }),
+      rules: 'the laser fires after every move, yours and theirs, and its beam burns right through 2 chess pieces in a row. A robot stops the beam and loses 2 armor. Move a piece into a mirror to turn it (your piece stays where it was). Pieces only scratch the cannon for 1, but its own beam takes 2 from it. Destroy it and you win.' }),
     mechs: T('Mechs', '🕹️', { one: 'unit', a: 'a unit', the: 'the mechs', many: 'units', Many: 'Units', are: 'are', win: 'win', turn: 'The mechs\' turn', count: 7, hpWord: 'armor', army: 'Mech army', your: 'Your mechs', comp: 'Computer mechs' }, {
       pick: 'Pick one: walk, fire, or send a pilot to an empty mech.', gone: 'knocked out', move: 'walks', tutKey: 'tutMechDone',
       blurb: 'Giant fighting machines, and you can steal them! Knock a mech out with a move and your piece climbs into the cockpit: it can shoot now, and the mech takes the next hit for it. Two empty mechs are waiting on the board. Be faster than the pilots!', goal: 'Knock out every mech and pilot!',
@@ -175,7 +175,7 @@
       pick: 'Pick one raider: drive, block the road, or fire.', gone: 'chased away', move: 'drives', tutKey: 'tutAmbushDone',
       blurb: 'You\'re bringing three supply trucks through an ambush! The trucks drive by themselves, but only while one of your pieces is right next to them and the road is free. Get 2 of the 3 to the far side.', goal: 'Bring 2 of your 3 trucks to the far side!',
       chessSub: '13 pieces guarding 3 trucks.', enemySub: 'Block the road and stop 2 trucks (or get the king)!',
-      rules: 'after the raiders\' turn every truck drives 1 square up the board, if one of your pieces is right next to it and nothing is in its way. A truck survives 1 hit; the second one destroys it. Bring 2 trucks to the last row and you win; lose 2 trucks (or your king) and the raiders win.' }),
+      rules: 'after the raiders\' turn every truck drives 1 square up the board, if one of your pieces is right next to it and nothing is in its way. A truck survives 1 hit; the second one destroys it. Bring 2 trucks to the last row and you win; lose 2 trucks (or your king) and the raiders win. After 12 turns one more raider shows up.' }),
   };
 
   // what the special squares of these battles are: [name, text] (shown when you tap one)

@@ -116,7 +116,7 @@
     // a unit's lines in the box next to the board
     function stats(T, u) {
       const move = T.rail && !T.foot ? '🚂 rolls with the train' : T.glide ? `🚀 glides ${T.glide === 'all' ? 'any way' : 'along rows and columns'}` : T.part ? '🏰 part of the fortress' : T.emits ? '🔦 fires after every move' : T.float ? `🚀 flies ${T.move}` : '', more = [];
-      if (T.ram) more.push('💥 rams, no matter how far'); if (T.tow) more.push(T.tow.pull ? '🧲 drags a piece closer' : '💨 throws a piece away'); if (T.rewind) more.push('⏮ takes back a move'); if (T.trample) more.push('🐾 charges 3 squares');
+      if (T.ram) more.push('💥 rams, no matter how far'); if (T.tow) more.push(T.tow.pull ? '🧲 drags a piece closer' : '🧲 throws a piece away'); if (T.rewind) more.push('⏮ takes back a move'); if (T.trample) more.push('🐾 charges 3 squares');
       if (T.turns) more.push(`🔄 turns mirrors ${T.turns} squares away`); if (T.mech) more.push('🕹️ knock it out with a move to drive it'); if (T.pilot) more.push('🕹️ climbs into empty mechs'); if (T.part && T.core || T.emits) more.push('🎯 destroy it and you win');
       if (!T.gun && !T.special && T.reload) more.push(u.cd ? `⟳ ready in ${u.cd} turn${u.cd > 1 ? 's' : ''}` : '✅ ready'); if (T.rewind) more.push(u.cd ? `⟳ rewinds again in ${u.cd} turn${u.cd > 1 ? 's' : ''}` : '✅ ready to rewind');
       return { move, more };
@@ -141,7 +141,7 @@
     }
     // how the square of a special action looks (a.kind → css class), and its name in the menu when there's a choice
     const BUTTON = { steam: a => a.hits ? 'crush' : 'dot steam', bump: () => 'hit bump', ram: () => 'hit', tow: a => 'hit tow' + (a.hits ? '' : ' soft'), rewind: () => 'hit rew', trample: () => 'crush', flip: a => 'hit flip' + (a.burns ? ' burn' : ''), blast: () => 'hit', walk: a => a.hits ? 'crush' : 'dot', wait: () => 'dot' };
-    const LABEL = { steam: '🚂 Full steam', bump: '🪐 Bump the asteroid', ram: '💥 Ram it', tow: '🧲 Grab it', rewind: '⏮ Take it back', trample: '🐾 Trample it', flip: '🔄 Turn the mirror', blast: '🎯 Shoot', walk: '🏰 Walk here', wait: '⏳ Wait', attack: '🥊 Move in and hit' };
+    const LABEL = { steam: '🚂 Full steam', bump: '🪐 Bump the asteroid', ram: '💥 Ram it', tow: '🧲 Grab it', rewind: '⏮ Take it back', trample: '🐾 Trample it', flip: '🔄 Turn the mirror', blast: '🎯 Shoot', walk: '🏰 Walk here', wait: '⏳ Wait', move: '🏁 Move here', attack: '💥 Move in and hit' };
     const button = a => BUTTON[a.kind] ? BUTTON[a.kind](a) : '';
 
     // ---------- moving things around ----------
@@ -318,7 +318,7 @@
       if (ev.took) say(big(`🕹️ ${u.s === 'c' ? who : T(u).name} climbed into the ${R.TANKS[ev.took.k].name}!`));
       for (const s of ev.saved || []) say(s.unit.t === 'w' ? `🚚 ${cap(my('c'))}truck took a hit. One more and it's gone!` : `🛡️ ${T(u).name} hit ${my('c')}${R.PIECE[s.unit.t].toLowerCase()}, but only the mech is gone!`);
       if (a.kind === 'walk' && dead.length) say(`🏰 The fortress crushed ${names(dead)}!`);
-      if (before.army === 'fortress' && B.fortress.sealed(before) && !B.fortress.sealed(next) && !next.over) say('🔑 The reactor is open! Get it!', 'c');
+      if (before.army === 'fortress' && B.fortress.sealed(before) && !B.fortress.sealed(next) && !next.over) say('🏰 The reactor is open! Get it!', 'c');
       if (ev.home) say(`🚚 ${ev.home.length > 1 ? ev.home.length + ' trucks' : 'A truck'} made it through! (${next.x.saved} of ${next.x.need})`, 'c');
       if (ev.arrived !== undefined) say('⚠️ One more raider showed up!', 't');
       if (a.kind === 'fire' && dead.length && ev.saved) say(`💥 ${T(u).name} hit ${names(dead)}!`);
