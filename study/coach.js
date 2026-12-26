@@ -107,7 +107,7 @@
 
   // ---------- the brain dump ----------
   const norm = s => low(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/(\d)[,.](?=\d{3})/g, '$1').replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\b(the|a|an|of)\b/g, ' ').replace(/\s+/g, ' ').trim();
-  const stem = w => (w.length > 4 ? w.replace(/(?:ies|es|s|ing|ed|y|e)$/, '') : w);
+  const stem = w => { if (w.length > 4) w = w.replace(/mata$/, 'ma').replace(/(?:ies|es|s|ing|ed|y|e)$/, ''); return w.length > 6 ? w.replace(/(?:um|on|us|u|a|i)$/, '') : w; };   // (nucleus and nuclei, bacterium and bacteria)
   function near(a, b) {   // the same word, or one small slip in a longer word
     if (a === b) return true; if (/\d/.test(a + b) || Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
     let i = 0, j = a.length, k = b.length; while (i < j && i < k && a[i] === b[i]) i++; while (j > i && k > i && a[j - 1] === b[k - 1]) { j--; k--; }

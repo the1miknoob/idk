@@ -12,6 +12,8 @@
   let now = null;
   document.addEventListener('keydown', e => { if (now && now.key && now.el.isConnected && now.el.offsetParent && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]')) now.key(e); });
   const room = (box, name) => { box.innerHTML = `<div class="mode ${name}"></div>`; return box.firstChild; };
+  // put the start of a mode right under the tabs when it doesn't fit on the screen
+  const settle = el => { const y = el.getBoundingClientRect().top, bar = document.getElementById('tabs'), h = el.offsetParent && bar.offsetParent ? bar.offsetHeight + 24 : 16; if (el.getBoundingClientRect().bottom > innerHeight && Math.abs(y - h) > 24) scrollTo({ top: scrollY + y - h }); };
   const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
 
   // ---------- how far you are, as a wall: every card is a block (0 new, 1 halfway, 2 learned) ----------
@@ -111,9 +113,9 @@
         const fb = $('.fb', box), good = a.right && q.kind !== 'self';
         if (a.right) { if (q.kind !== 'self') fb.innerHTML = `<div class="feedback right">✅ ${a.helped ? 'Right! Next time without the hint.' : lev(g.i) === 2 ? 'Learned!' : 'Right!'}</div>`; }
         else fb.innerHTML = `<div class="feedback wrong">${why(q, a, g.i)}${source(g.i, q.s)}</div><div class="next">${q.kind === 'type' && !a.skipped ? '<button class="btn" data-ok>I was right</button>' : ''}<button class="btn primary" data-next>Next →</button></div>`;
-        const go = () => { if (now && now.wait) clearTimeout(now.wait); if (el.isConnected && box.isConnected) ask(); };
+        const go = () => { if (now && now.wait) clearTimeout(now.wait); if (el.isConnected && box.isConnected) { ask(); settle(el); } };
         now = { el, key: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }, wait: a.right ? setTimeout(go, good ? QUICK : 250) : 0 };
-        if (!a.right) { const b = $('[data-next]', fb); b.onclick = go; if (q.kind !== 'type') b.focus({ preventScroll: true }); fb.scrollIntoView({ block: 'nearest', behavior: GS.calm() ? 'auto' : 'smooth' }); const ok = $('[data-ok]', fb); if (ok) ok.onclick = () => { g.wrong--; S.good++; p.known[g.i.card.id] = 1; p.plan[g.i.card.id] = M.next(null, true, K.day()); S.done.add(id(g.i)); K.save(g.i.key); go(); }; }
+        if (!a.right) { const b = $('[data-next]', fb); b.onclick = go; if (q.kind !== 'type') b.focus({ preventScroll: true }); box.classList.add('told'); if ($('.vs', fb)) box.classList.add('pair2'); fb.lastElementChild.scrollIntoView({ block: 'nearest', behavior: GS.calm() ? 'auto' : 'smooth' }); const ok = $('[data-ok]', fb); if (ok) ok.onclick = () => { g.wrong--; S.good++; p.known[g.i.card.id] = 1; p.plan[g.i.card.id] = M.next(null, true, K.day()); S.done.add(id(g.i)); K.save(g.i.key); go(); }; }
         else box.addEventListener('click', go);
       });
       now = { el, key: view.key };
@@ -140,8 +142,9 @@
       else if (d.what) { K.prefs.learn = d.what; K.savePrefs(); learn(box, o); const h = $('.how', box); if (h) h.open = true; }
     });
     el.addEventListener('change', e => { if ('type' in e.target.dataset) { K.prefs.noType = !e.target.checked; K.savePrefs(); GS.toast(e.target.checked ? 'It asks you to type now and then' : 'No typing: choose, or think and check', 2200); } });
-    if (S.group.some(g => lev(g.i) < 2)) ask(); else { S.list = []; nextGroup(); if (S.group.length) ask(); else finish(); }
+    if (S.group.some(g => lev(g.i) < 2)) ask(); else if (!all.length) { el.innerHTML = '<div class="note"><p>No cards here yet. Add some in Flashcards.</p></div>'; } else { S.list = []; nextGroup(); if (S.group.length) ask(); else finish(); }
+    settle(el);
   }
 
-  Object.assign(window.StudyModes = window.StudyModes || {}, { learn, wall, drawQ, why, source, room, plural, levelOf, setKeys: m => { now = m; } });
+  Object.assign(window.StudyModes = window.StudyModes || {}, { learn, wall, drawQ, why, source, room, settle, plural, levelOf, setKeys: m => { now = m; } });
 })();

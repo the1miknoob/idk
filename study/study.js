@@ -860,7 +860,7 @@
   document.addEventListener('click', e => { const b = e.target.closest('#pane [data-tab-to]'); if (b && cur) { setTab(b.dataset.tabTo); scrollTo({ top: 0 }); } });
   // screens that aren't about one set: the plan for a test, a duel somebody sent you
   function side(id, o) { cur = null; show('side'); scrollTo(0, 0); const el = $('#side'); el.innerHTML = ''; return way(id).then(f => { if (!el.hidden) f(el, o || {}); }, () => message('<p>That part didn\'t come through. Are you online?</p>')); }
-  function drawPlans() { const el = $('#plans'), any = store.get('study-plans', []); el.innerHTML = ''; if (Array.isArray(any) && any.length) way('plan').then(() => { if (!$('#home').hidden) window.StudyModes.banner(el); }, () => {}); else if (index().length) el.innerHTML = '<button class="btn" data-plan="new">📅 Got a test soon? Make a plan</button>'; }
+  function drawPlans() { const el = $('#plans'), any = store.get('study-plans', []); el.innerHTML = ''; if (Array.isArray(any) && any.length) way('plan').then(() => { if (!$('#home').hidden) window.StudyModes.banner(el); }).catch(e => console.error(e)); else if (index().length) el.innerHTML = '<button class="btn" data-plan="new">📅 Got a test soon? Make a plan</button>'; }
   $('#plans').addEventListener('click', e => { const b = e.target.closest('[data-plan]'); if (b) { history.pushState({}, '', location.pathname + '#plan'); side('plan', { id: b.dataset.plan, go: 'go' in b.dataset }); } });
 
   // The toolbox for those files. An "item" is a card with its set: { key, set, card, name }
@@ -871,6 +871,9 @@
     save: key => { if (cur && cur.key === key) saveProg(); else store.set('study-prog:' + key, { ...kit.prog(key), at: Date.now() }); },
     items: keys => keys.flatMap(key => { const set = cur && cur.key === key ? cur.set : cached(key); if (!set) return []; const prog = kit.prog(key), live = liveOf(set, prog); return cardsOf(set, prog).map(card => ({ key, set: live, card, name: set.title })); }),
     source: (key, s) => { const set = cur && cur.key === key ? cur.set : cached(key), x = set && sourcesOf(set).length > 1 && srcOf(set, s); return x ? { ic: S.place(x.place).ic, name: x.name } : null; },
+    // something to print that isn't the page: the page itself stays out of it
+    sheet: html => { const x = document.createElement('div'); x.id = 'sheet'; x.innerHTML = html; document.body.append(x); document.body.classList.add('sheet'); const end = () => { x.remove(); document.body.classList.remove('sheet'); removeEventListener('afterprint', end); }; addEventListener('afterprint', end); setTimeout(() => print(), 60); },
+    file: (name, text, type) => { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); l.download = name.replace(/[\\/:*?"<>|]/g, ' '); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 3000); },
     count: n => { const l = store.get('study-log', {}) || {}, d = dayNow(); l[d] = (+l[d] || 0) + n; for (const k of Object.keys(l)) if (k < d - 60) delete l[k]; store.set('study-log', l); },
     result: (id, n) => { if (GS.result) GS.result(id, n); },
   };

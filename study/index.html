@@ -87,7 +87,7 @@
     .tabs button { flex: 1 0 auto; border: 0; background: none; border-radius: 10px; padding: 9px 13px; cursor: pointer; font-weight: 500; font-size: 16px; white-space: nowrap; transition: background .12s; }
     .tabs button:not([aria-selected="true"]):hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
     .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 0 var(--accent-edge); }
-    .tabs [data-tab="more"] { position: sticky; right: 0; box-shadow: -7px 0 0 var(--surface-2), 7px 0 0 var(--surface-2); } .tabs [data-tab="more"]:not([aria-selected="true"]) { background: var(--surface); }   /* (always there, however far the row is scrolled) */
+    .tabs { scroll-padding: 0 104px 0 8px; } .tabs [data-tab="more"] { position: sticky; right: 0; box-shadow: -7px 0 0 var(--surface-2), 7px 0 0 var(--surface-2); } .tabs [data-tab="more"]:not([aria-selected="true"]) { background: var(--surface); }   /* (always there, however far the row is scrolled) */
     #plans:not(:empty) { margin-top: 22px; }
     .pane { animation: fadein .18s; }
     @keyframes fadein { from { opacity: 0; transform: translateY(6px); } }
