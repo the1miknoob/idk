@@ -6,7 +6,8 @@ const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); fo
 const S = (() => { const o = GS.store.get(KEY, null) || {}, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}; const s = { done: obj(o.done), sci: +o.sci || 0, places: obj(o.places), got: Array.isArray(o.got) ? o.got.filter(q => typeof q === 'string') : [], paint: RY.paint[o.paint] ? o.paint : 'classic', mine: (Array.isArray(o.mine) ? o.mine : []).map(RY.clean).filter(q => q && q.p.length).slice(0, 24), yard: RY.clean(o.yard), rec: obj(o.rec), day: +o.day || 0, days: +o.days || 0, help: o.help !== false, tries: obj(o.tries), free: !!o.free }; for (const k in s.done) if (!RY.missions.some(m => m.id === k)) delete s.done[k]; return s; })();
 const save = () => GS.store.set(KEY, S), count = () => Object.keys(S.done).length, next = () => RY.missions.find(m => !S.done[m.id]), openM = m => { const i = RY.missions.indexOf(m); return !!S.done[m.id] || i === 0 || RY.missions.slice(0, i).filter(q => !S.done[q.id]).length < 3 && !!S.done[RY.missions[0].id]; }; // you may skip up to two hard ones
 const EXTRA = { atom: 80, ion: 120, panel: 40, duck: 5, dome: 20 }; // ✏️ EDIT: parts you can also open early with science
-const has = RY.has = id => S.free || S.got.includes(id) || RY.missions.some(m => S.done[m.id] && m.opens.includes(id)); const skill = id => RY.missions.some(m => S.done[m.id] && m.skill === id);
+const START = ['pod', 't1', 't2', 'thump', 'fin', 'chute'];   // ✏️ EDIT: the parts you have from the start, enough for a small rocket
+const has = RY.has = id => S.free || START.includes(id) || S.got.includes(id) || RY.missions.some(m => S.done[m.id] && m.opens.includes(id)); const skill = id => RY.missions.some(m => S.done[m.id] && m.skill === id);
 F.paint = S.paint;
 
 let m = null, st = null, mode = 'home', endT = 0, design = null, opts = {}, free = false;

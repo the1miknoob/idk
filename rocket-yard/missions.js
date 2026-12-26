@@ -19,8 +19,8 @@ var RY = globalThis.RY || (globalThis.RY = {});
   const list = RY.missions = [], M = (id, ch, name, rocket, teach, steps, o = {}) => list.push({ id, ch, name, rocket, teach, steps, nr: list.length + 1, opens: [], ...o });
   RY.chapters = ['Up', 'Around', 'The moon', 'Far away'];
   // ✏️ EDIT: names, texts, heights. auto = what the autopilot does in the test to prove that it can be done
-  M('hop', 0, 'First hop', 'hopper', 'Push Launch and hold on. The rest happens by itself.', [up(1)], { auto: ['up'], opens: ['pod', 't1', 't2', 'thump', 'fin', 'chute', 'nose'] });
-  M('soft', 0, 'Soft landing', 'hopper', 'What goes up comes down. Tap Chute any time: it opens when it is safe.', [up(3), home('Land softly with the parachute')], { auto: ['up', 'down'], opens: ['t4', 'beam', 'beam2'] });
+  M('hop', 0, 'First hop', 'hopper', 'Push Launch and hold on. The rest happens by itself.', [up(1)], { auto: ['up'], opens: ['nose', 't4'] });
+  M('soft', 0, 'Soft landing', 'hopper', 'What goes up comes down. Tap Chute any time: it opens when it is safe.', [up(3), home('Land softly with the parachute')], { auto: ['up', 'down'], opens: ['beam', 'beam2'] });
   M('boom', 0, 'Faster than sound', 'arrow', 'Sound needs a second for 340 m. A long burn makes you faster than that.', [fast(400)], { auto: ['up'], opens: ['leg', 'tip'] });
   M('lean', 0, 'Lean a little', 'arrow', 'Hold the right key to lean. Land at least 5 km away from the pad.', [{ t: 'Land more than 5 km away', down: 'marble', ok: (w, st) => !!st.land && st.land.body === 'marble' && Math.abs(st.land.s) > 5000 }], { auto: ['side:12', 'down'], opens: ['cracker', 'clip', 'sep'] });
   M('twin', 0, 'Two helpers', 'twins', 'Boosters push at the start. When they are empty they drop, because empty things are only heavy.', [up(20), home()], { auto: ['up', 'down'], opens: ['ts', 'pack'] });

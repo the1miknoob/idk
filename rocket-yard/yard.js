@@ -1,7 +1,7 @@
 'use strict';
 // The yard: a grid where parts snap together. Drag them, or tap a part and then the place.
 (() => {
-  const P = RY.parts, C = RY.COLS, ROWS = RY.ROWS, cv = $('c'), g = cv.getContext('2d'), Y = RY.yard = { d: { n: 'My rocket', p: [] }, mirror: true }; let cat = 'crew', hand = null, ghost = null, back = [], fore = [], sel = -1, view = { px: 20, x0: 0, y0: 0 }, goalOf = null, exact = false, cursor = [7, 0], scroll = 0;
+  const P = RY.parts, C = RY.COLS, ROWS = RY.ROWS, cv = $('c'), g = cv.getContext('2d'), Y = RY.yard = { d: { n: 'My rocket', p: [] }, mirror: true }; let cat = 'fuel', hand = null, ghost = null, back = [], fore = [], sel = -1, view = { px: 20, x0: 0, y0: 0 }, goalOf = null, exact = false, cursor = [7, 0], scroll = 0;
   const side = t => !!P[t].root || P[t].k === 'clip', box = q => [q[1], q[2], P[q[0]].w, P[q[0]].h], list = () => Y.d.p, hits = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3], freeAt = (b, skip) => b[0] >= 0 && b[0] + b[2] <= C && !list().some((q, i) => i !== skip && hits(b, box(q)));
   const keep = () => { back.push(JSON.stringify(Y.d)); if (back.length > 60) back.shift(); fore = []; }, changed = () => { Y.d = { n: Y.d.n, p: Y.d.p }; S.yard = Y.d; save(); info(); keys(); };
   const undo = (a, b) => { if (!a.length) return; b.push(JSON.stringify(Y.d)); const n = Y.d.n; Y.d = JSON.parse(a.pop()); Y.d.n = n; sel = -1; changed(); GS.sfx('click'); };
