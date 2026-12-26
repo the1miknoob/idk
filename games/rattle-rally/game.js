@@ -61,7 +61,7 @@
   let view = 'home', G = null, last = 0, acc = 0, slow = 0, shake = 0; const cam = { x: 0, y: 0, w: 24, fx: .36, fy: .6 }, shown = () => $('overlay').classList.contains('show');
   // m: what is being driven: { kind: 'level' | 'daily' | 'endless' | 'dare' | 'test', tr, car, id, gold, ghosts: [{ n, k, car, name }] }
   function play(m) {
-    if (!m.car) m.car = myCar(); G = { m, tr: m.tr, car: m.car, run: new Run(m.tr, m.car), keys: [], go: false, end: 0, said: 0, crash: 0, splits: [], wake: false, ghosts: (m.ghosts || []).map(g => ({ run: new Run(m.tr, g.car), k: g.k, i: 0, car: g.car, name: g.name, f: [] })) };
+    if (!m.car) m.car = myCar(); G = { m, tr: m.tr, car: m.car, run: new Run(m.tr, m.car), keys: [], go: false, end: 0, far: -1e9, slowT: 0, said: 0, crash: 0, splits: [], wake: false, ghosts: (m.ghosts || []).map(g => ({ run: new Run(m.tr, g.car), k: g.k, i: 0, car: g.car, name: g.name, f: [] })) };
     acc = 0; art.bits.length = 0; art.says.length = 0; closeCard(); go('play'); const f = document.activeElement; if (f && stage.contains(f)) f.blur();   // (or Space would press the last button again)
     follow(0, true); $('fire').hidden = !G.run.ch.cells.some(c => R.PARTS[c.t].jet);
   }
@@ -70,6 +70,8 @@
   function tick() {
     const r = G.run; let b = shown() ? 0 : keysHeld | padHeld | joyHeld; if (!G.go) { if (!(b & 31)) return false; G.go = true; GS.played(KEY); }
     if (r.over === 'crash') { if (r.dead > 150 || G.wake && r.dead > 28) { if (G.m.kind === 'endless') { if (!G.end) finish(); } else if (r.flags) b = AGAIN; else { const m = G.m; if (m.fresh) m.fresh(m); play(m); return false; } } else b = 0; } else G.wake = false;
+    // no meter won for 6 seconds, but still trying? Then say how to start again
+    if (r.ch.x > G.far + 1 || G.m.kind === 'endless' || r.over) { G.far = Math.max(G.far, r.ch.x); G.slowT = 0; } else if (b & 31 && ++G.slowT > 720) { G.slowT = 0; art.say('Stuck? Press ' + (lastKey ? 'R' : '↻'), '#ffd23e'); }
     if (G.stuck && b & 31 && r.stuck > 700 && !r.tr.endless) b = AGAIN;
     if (r.over !== 'done' && G.keys.length < 80000) G.keys.push(b); r.step(b); for (const q of G.ghosts) if (q.i < q.k.length + 400) { q.run.step(q.k[q.i++] || 0); for (const e of q.run.ev) if (e[0] === 'flag') q.f[e[1]] = q.run.n; q.run.ev.length = 0; }
     for (const e of r.ev) happen(e); r.ev.length = 0; return true;

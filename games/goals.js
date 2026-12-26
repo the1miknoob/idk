@@ -218,11 +218,13 @@
     return TROPHIES.filter(t => !t[6] || have[t[0]] || t[6]()).map(([id, emoji, name, how, at, page]) => { let p = [0, 1]; try { p = at(); } catch (e) {} return { id, emoji, name, how, page, have: Math.min(p[0], p[1]), need: p[1], since: since(id) }; });
   }
   function check(quiet) {   // hands out new trophies (once you have one, you keep it)
-    const have = read('trophies', {}), fresh = trophies().filter(t => !t.since && t.have >= t.need);
-    if (!fresh.length) return;
-    for (const t of fresh) have[t.id] = dayKey();
-    write('trophies', have);
-    if (quiet) return;
+    const have = read('trophies', {}), list = trophies(); let fresh = list.filter(t => !t.since && t.have >= t.need);
+    if (fresh.length) { for (const t of fresh) have[t.id] = dayKey(); write('trophies', have); }
+    // While you play, trophies for something else ("Weekend player") wait until you're back on one of these pages: the message would cover the start of a game
+    const waiting = [].concat(read('trophies-later', [])).filter(id => typeof id === 'string'), at = (S() && S().here && S().here() || [])[2], menu = at === undefined || ['', 'games/', 'games/trophies/', 'your-data/'].includes(at);
+    if (quiet || menu) { if (waiting.length) write('trophies-later', []); fresh = [...list.filter(t => waiting.includes(t.id) && !fresh.includes(t)), ...fresh]; }
+    else { const other = fresh.filter(t => t.page.split('#')[0] !== at); if (other.length) write('trophies-later', [...waiting, ...other.map(t => t.id)]); fresh = fresh.filter(t => !other.includes(t)); }
+    if (quiet || !fresh.length) return;
     if (fresh.length > 2) announce(`🏆 ${fresh.length} new trophies! Look at them on the Trophies page.`); else for (const t of fresh) announce(`🏆 New trophy: ${t.emoji} ${t.name}!`);
   }
 

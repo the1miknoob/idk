@@ -120,7 +120,7 @@ const Menus = (() => {
     });
   }
   function play(k) {
-    const d = LV[k]; hush(); if (!lv) { keepNow(); before = C.dirty ? { s: E.snapshot(), n: C.name, m: mineId } : { id: ready }; } if (!lv) lv = { size: S.size, tool: S.tool, mat: S.mat }; lv = { size: lv.size, tool: lv.tool, mat: lv.mat, k, d, t: 0, turns: 0, go: false, end: false }; C.level = lv; C.rules = null; C.pad = d.turns ? pad : null; C.block = d.turns ? () => true : null;
+    const d = LV[k]; hush(); if (C.quiet) C.quiet(); if (!lv) { keepNow(); before = C.dirty ? { s: E.snapshot(), n: C.name, m: mineId } : { id: ready }; } if (!lv) lv = { size: S.size, tool: S.tool, mat: S.mat }; lv = { size: lv.size, tool: lv.tool, mat: lv.mat, k, d, t: 0, turns: 0, go: false, end: false }; C.level = lv; C.rules = null; C.pad = d.turns ? pad : null; C.block = d.turns ? () => true : null;
     S.size = d.size || 2; S.tool = 'pen'; C.load(() => Levels.build(k), d.name, { counting: true, paused: !!(d.wait || d.hold) }); if (d.dir !== undefined) S.dir = d.dir; lv.data = Levels.begin(d); if (!d.turns) C.rules = { left: { ...d.give }, used: 0, mine: new Uint8Array(E.W * E.H), area: d.area || null };
     C.brush(); C.mats(); if (!d.turns) C.pick(Object.keys(d.give)[0]); C.hideTip(); goal(); C.over = zones; C.tick = tick; C.begun = () => { if (d.wait && !lv.go) { lv.go = true; C.pause(false); } }; GS.say(`Challenge ${k + 1}: ${d.name}. ${d.say}`);
   }

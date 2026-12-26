@@ -279,6 +279,7 @@ const Crumbs = (() => {
     const p = BOOK[id]; if (found.has(p.key)) return; found.add(p.key); store.set('crumbs.found', [...found]); const fresh = unlock(p); $('#found').textContent = found.size; GS.best('crumbs', found.size); GS.result('crumbs-found', found.size);
     if (cardsLeft.length < 3) cardsLeft.push([p, fresh]); else more++; if (fresh && !rules) mats(); if (!cardT) nextCard(); idea();
   }
+  const quiet = () => { cardsLeft.length = more = 0; clearTimeout(cardT); cardT = 0; $('#news').classList.remove('show'); };   // a new challenge starts with a clean picture
   function nextCard() {
     const n = $('#news'), c = cardsLeft.shift(); if (!c) { n.classList.remove('show'); cardT = 0; more = 0; return; } const [p, fresh] = c, f = el('div', 'f'), outs = p.out.slice(0, 2); f.append(icon(p.a), '+', icon(p.b)); if (outs.length) f.append('=', ...outs.map(icon));
     n.textContent = ''; n.append(f, el('small', '', (outs.length ? big(outs.map(word).join(' and ')) + '. ' : '') + (p.text || '') + (fresh ? ' You can use it now!' : '') + (more && !cardsLeft.length ? ` (${more} more in your book)` : ''))); n.classList.add('show'); GS.sfx('point'); GS.say(`New in your book: ${word(p.a)} and ${word(p.b)}${outs.length ? ' make ' + outs.map(word).join(' and ') : ''}`); cardT = setTimeout(nextCard, 2700);
@@ -310,5 +311,5 @@ const Crumbs = (() => {
     party() { if (!GS.calm()) party = { at: performance.now() + 700, n: 0 }; }, start() { requestAnimationFrame(frame); } };
   home(); small.addEventListener('change', () => { home(); }); makeBar(); tabs(); brush(); mats(); about(); turner(); $('#found').textContent = found.size;
   new ResizeObserver(() => fit()).observe(stage); document.addEventListener('visibilitychange', () => { if (document.hidden) Snd.stop(); else Snd.resume(); });
-  return api;
+  api.quiet = quiet; return api;
 })();

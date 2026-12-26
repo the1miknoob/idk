@@ -25,7 +25,7 @@
     .bar { grid-area: 2 / 1; display: flex; gap: 7px; justify-content: center; align-items: center; }
     .bar .gap { width: 8px; }
     .bar .icon-btn { font-weight: 600; font-size: 17px; }
-    .icon-btn[aria-pressed="true"], .tool[aria-pressed="true"], .tog[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); }
+    .icon-btn[aria-pressed="true"]:not([data-mute-toggle]), .tool[aria-pressed="true"], .tog[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); }
     .bar .icon-btn.gold { background: var(--gold); color: var(--on-gold); box-shadow: 0 3px 0 var(--gold-edge); }
     .flip { display: inline-block; transform: scaleX(-1); }
     .side { grid-area: 1 / 2 / 3 / 3; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
@@ -68,7 +68,7 @@
     .mat .left { position: absolute; top: -3px; right: -3px; background: var(--gold); color: var(--on-gold); border-radius: 8px; padding: 3px 6px; font-size: 12.5px; font-weight: 700; } .level .mats { grid-template-columns: repeat(3, 1fr); padding-top: 6px; }
     .dirs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .dirs .btn { min-height: 58px; font-size: 24px; padding: 0; } .dirs .btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); }
     .stars { display: inline-flex; gap: 3px; } .stars i { font-style: normal; color: var(--rim); } .stars i.on { color: var(--gold); } .stars.huge { font-size: 44px; gap: 8px; margin: 10px 0 2px; }
-    .lvs { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 11px; } .lv { display: grid; justify-items: start; gap: 5px; border: 0; border-radius: 14px; padding: 10px 12px 12px; background: var(--key); color: var(--text); box-shadow: 0 4px 0 var(--edge); font: 600 14.5px/1.25 "Site Icons", Rubik, sans-serif; text-align: left; cursor: pointer; } .lv b { font-size: 21px; } .lv span:nth-child(2) { min-height: 36px; } .lv.next { box-shadow: 0 0 0 3px var(--gold), 0 4px 0 var(--edge); } .lv:active { transform: translateY(2px); }
+    .lvs { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 11px; } .lv { display: grid; justify-items: start; gap: 5px; border: 0; border-radius: 14px; padding: 10px 12px 12px; background: var(--key); color: var(--text); box-shadow: 0 4px 0 var(--edge); font: 600 14.5px/1.25 "Site Icons", Rubik, sans-serif; text-align: left; cursor: pointer; } .lv b { font-size: 21px; } .lv span:nth-child(2) { min-height: 36px; } .lv.next { box-shadow: 0 0 0 3px var(--gold), 0 4px 0 var(--edge); } .lv:active { transform: translateY(2px); }
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 9px 8px; } .grid2 .btn { padding: 0 8px; } .tline { display: flex; gap: 12px; align-items: center; margin: 0 0 11px; font-weight: 500; cursor: pointer; } .tline small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; } .temp { margin: 12px 0; } .temp input { flex: 1; min-width: 0; accent-color: var(--accent); height: 32px; } .temp output { min-width: 56px; text-align: right; font-weight: 600; } .tight { margin-top: 10px; }
     .mine { position: relative; } .mine .del { position: absolute; top: 6px; right: 6px; }
     .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 8px; } .pg { display: grid; grid-template-columns: auto 1fr; gap: 9px; align-items: center; background: var(--surface-2); border-radius: 12px; padding: 8px 10px; font-size: 13.5px; line-height: 1.3; text-align: left; border: 0; color: var(--text); font-family: "Site Icons", Rubik, sans-serif; min-height: 50px; } .pg i + i { margin-left: 3px; } .pg.no { color: var(--muted); cursor: pointer; } .pg b { font-weight: 600; display: block; }
@@ -93,6 +93,7 @@
       .big { display: none !important; } .only-small { display: grid; } .bar .icon-btn { width: 40px; height: 40px; } .tabs { gap: 3px; } .tabs button { height: 40px; } .mat { min-height: 60px; }
       .brush { position: absolute; z-index: 30; left: 10px; bottom: 10px; width: 330px; display: none; background: var(--surface); padding: 12px; border-radius: 16px; box-shadow: 0 0 0 2px var(--border), 0 10px 30px rgba(0, 0, 0, .25); } .brush.open { display: grid; }
     }
+    @media (pointer: coarse) { canvas:focus-visible, .stage:focus-visible { outline: none; } }   /* no blue ring around the game on a phone */
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Crumbs · Mishmash">

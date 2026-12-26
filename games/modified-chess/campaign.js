@@ -73,6 +73,7 @@
       side.append(go);
     }
     function levels() {
+      if (!G.S.campEasy && G.S.level === 'medium' && !Object.keys(P.s).length) { G.S.campEasy = 1; G.S.level = 'easy'; G.saveS(); }   // somebody new starts on Easy (one tap changes it)
       const seg = make('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'How good the enemy is');
       for (const [v, n] of [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]) { const b = make('button', G.S.level === v ? 'on' : '', n); b.type = 'button'; b.setAttribute('aria-pressed', G.S.level === v); b.onclick = () => { G.S.level = v; G.saveS(); GS.sfx('click'); [...seg.children].forEach(c => { c.classList.toggle('on', c === b); c.setAttribute('aria-pressed', c === b); }); }; seg.append(b); }
       return seg;
