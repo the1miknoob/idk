@@ -74,6 +74,8 @@ function online(now) {
 let sums = null;
 const fingerprints = () => sums = sums || look(BOX, BASE + 'sums.json').then(r => r ? r.json() : {}).then(s => s.v === VERSION && s.files || {}).catch(() => ({}));
 const fingerprint = async res => [...new Uint8Array(await crypto.subtle.digest('SHA-1', await res.clone().arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+// Is this file from this version? (Just after an update the website is already one version further, and its files don't belong in this box)
+async function ours(key, res) { const sum = (await fingerprints())[key.slice(BASE.length) || './']; return !sum || await fingerprint(res) === sum; }
 async function bring(key, again) {   // makes sure this version's box has a file (again: even if it's there, look if it's still the same)
   let old = await look(BOX, key); if (old && !again) return;
   if (!old) for (const n of (await boxes()).slice(1)) if ((old = await look(n, key))) break;
@@ -210,9 +212,9 @@ async function openPage(e, key) {
   let used = false;   // (does the page read this answer, or did it get a saved copy?)
   e.waitUntil(load.then(async res => {
     const copy = res.status === 200 ? res.clone() : null, current = copy && await version === VERSION; await wait(60); if (!used) drop(res);
-    if (!current) { drop(copy); return; }
+    if (!current || !await ours(key, copy)) { drop(copy); return; }
     if (changed(res)) { const box = await caches.open(BOX); if (PAGES.includes(page) && !CORE.includes(page || './')) await box.delete(stamp(page)); await put(key, copy); } else drop(copy);
-    if (PAGES.includes(page)) { await wait(2500); await savePage(page); }   // (after the page itself has loaded)
+    if (PAGES.includes(page)) { await wait(2500); if (await online(true) === VERSION) await savePage(page); }   // (after the page itself has loaded)
   }).catch(() => {}));
   if (have && Date.now() < slowUntil) return saved();
   try {
@@ -229,7 +231,7 @@ const young = (key, res) => { const keep = +(/max-age=(\d+)/.exec(res.headers.ge
 async function openFile(e, key) {
   const from = await placeOf(e.clientId), picture = PICTURE.test(key), steady = STEADY.test(key), boxed = number(from) > 0;
   if (boxed) { const hit = await look(from, key); if (hit) return hit; }
-  const mine = await look(BOX, key), keep = async copy => { if (copy.status === 200 && await online() === VERSION) await put(key, copy); else drop(copy); };
+  const mine = await look(BOX, key), keep = async copy => { if (copy.status === 200 && await online() === VERSION && await ours(key, copy)) await put(key, copy); else drop(copy); };
   if (picture) {   // a saved picture shows right away; if it's an old one, a new one is fetched for next time
     const hit = mine || await anywhere(key);
     if (hit) { if (!mine || Date.now() - (checked.get(key) || Date.parse(mine.headers.get('date')) || 0) > 864e5) e.waitUntil(fetch(key, { cache: 'no-cache' }).then(keep).catch(() => {})); return hit; }
