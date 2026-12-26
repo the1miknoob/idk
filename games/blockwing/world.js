@@ -53,7 +53,7 @@ function height(L, x, z) {
     const dx = Math.abs(x - s.x), dz = Math.abs(z - s.z); if (dx > 3000 || dz > 3000) continue;
     if (s.k === 'city') { const w = 1 - ss(0, 340, Math.hypot(dx, dz) - s.rad); if (w > 0) h = mix(h, s.h, w); continue; }
     const a = s.d ? dx : dz, c = s.d ? dz : dx, hl = s.len / 2 + 60; // a: along the runway, c: across
-    if (c < 480 && a < 2800) { const lim = s.h + 4 + Math.max(0, a - hl) * .09; if (h > lim) h = mix(h, lim, (1 - ss(170, 480, c)) * (1 - ss(1900, 2800, a))); }
+    if (c < 480 && a < 2800) { const lim = s.h + Math.max(0, a - hl - 60) * .045; if (h > lim) h = mix(h, lim, (1 - ss(170, 480, c)) * (1 - ss(1900, 2800, a))); }
     const w = 1 - ss(0, 260, Math.hypot(Math.max(0, c - 130), Math.max(0, a - hl))); if (w > 0) h = mix(h, s.h, w);
   }
   return h;

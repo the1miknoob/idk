@@ -104,11 +104,14 @@ BW.steer = function (p, d, o = {}) {
 };
 // how steep you have to climb to get over the ground ahead (radians; very negative when all is free)
 BW.guard = function (p, S, h, room = 26, T = 5) { const v = Math.max(20, p.speed || len(p.v)); let need = -9; for (let i = 1; i <= 6; i++) { const s = v * T * i / 6, g = BW.solid(S.L, p.pos[0] + Math.sin(h) * s, p.pos[2] - Math.cos(h) * s) + room; need = Math.max(need, Math.atan2(g - p.pos[1], s)); } return need; };
+// if the way we are flying now ends in the ground: wings level and up, everything else can wait
+BW.safe = function (p, S, d, room, T = 3.4) { const hv = V.head(p.v), now = Math.asin(cl(p.v[1] / Math.max(1, len(p.v)), -1, 1)), need = BW.guard(p, S, hv, room, T); if (need < now - .03) return null; return V.dir(hv + cl(V.wrap(V.head(d) - hv), -.35, .35), cl(Math.max(need + .16, Math.asin(cl(d[1], -1, 1))), -1.1, 1.15)); };
 // easy flying: stick left and right turns, up and down climbs. Let go and the plane flies level again
 BW.easy = function (p, x, y, S, free) {
   const h0 = p.t.heli || p.hov ? p.h : V.head(p.speed > 3 ? norm(p.v) : p.F); if (p.t.heli || p.hov) { p.c.x = x; p.c.y = y; if (!p.ground && !free && p.agl < 9 && y > -.1 && p.spd > 12) p.c.y = Math.max(y, .5); return; }
   if (p.ground) { p.c.n = null; p.c.pitch = p.speed > p.t.vs * .95 ? Math.max(y, .55) : 0; p.c.roll = x; p.c.yaw = 0; return; }
   let climb = y * 1.0; const slow = p.speed < p.t.vs * 1.35; if (slow) climb = Math.min(climb, (p.speed / p.t.vs - 1.12) * .8); if (!free) { const need = BW.guard(p, S, h0 + x * .3, 16 + p.t.span * .5, 3.4); if (need > climb) climb = Math.min(1.1, need + .06); }
+  const up = !free && !slow && BW.safe(p, S, V.dir(h0 + x * 1.05, climb), 12 + p.t.span * .5, 2.6); if (up) return BW.steer(p, up, { soft: 1, g: 1, k: 3.2 });
   BW.steer(p, V.dir(h0 + x * 1.05, climb), { soft: 1, k: 2.1 + Math.abs(x) * 1.2, g: .45 + .5 * Math.max(Math.abs(x), Math.abs(y)) });
 };
 // full control: stick left and right rolls, back pulls
