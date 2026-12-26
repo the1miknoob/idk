@@ -88,6 +88,7 @@
     .tabs button:not([aria-selected="true"]):hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
     .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 0 var(--accent-edge); }
     .tabs { scroll-padding: 0 104px 0 8px; } .tabs [data-tab="more"] { position: sticky; right: 0; box-shadow: -7px 0 0 var(--surface-2), 7px 0 0 var(--surface-2); } .tabs [data-tab="more"]:not([aria-selected="true"]) { background: var(--surface); }   /* (always there, however far the row is scrolled) */
+    .tabs [data-tab="more"][aria-selected="true"] { box-shadow: 0 2px 0 var(--accent-edge), -7px 0 0 var(--surface-2), 7px 0 0 var(--surface-2); }
     #plans:not(:empty) { margin-top: 22px; }
     .pane { animation: fadein .18s; }
     @keyframes fadein { from { opacity: 0; transform: translateY(6px); } }
