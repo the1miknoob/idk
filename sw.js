@@ -12,6 +12,7 @@ importScripts('site.js');   // (only for its list of pages: a page you add there
 // ✏️ EDIT: files that a page's own scripts load (a Worker, a list of words, a map…), so they can't be found in its HTML. Addresses start in the page's folder.
 // Everything the HTML names itself (src="…", href="…", url(…)) is found without a line here. Naming it anyway is fine.
 const FILES = {
+  'games/modified-chess/': ['own-worker.js'],
   'games/chess/': ['engine.js', 'puzzles.js'],
   'games/word-hunt/': ['words.js'],
   'world-watch/': ['../lib/countries-110m.json'],
