@@ -12,10 +12,61 @@
   <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
-    .game { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    /* the stage is as big as fits: --below is the room everything above and under it needs */
-    .stage { width: min(100%, calc((100dvh - var(--below, 250px)) * 1.6)); min-width: min(100%, 300px); aspect-ratio: 1.6; border-radius: 16px; }
-    canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); }
+    /* ✏️ EDIT: the colors of the table */
+    :root { --felt: #1d7a56; --felt-2: #17644a; --ink-on: #ffffff; --s0: #1b2236; --s1: #cf1f3d; --s2: #1b2236; --s3: #cf1f3d; --card: #ffffff; --card-line: #aab4cb; --card-edge: #8b96b0; }
+    :root[data-theme="dark"] { --felt: #155640; --felt-2: #0f4231; }
+    .f-blue { --felt: #1f5fb8; --felt-2: #184c95; } [data-theme="dark"] .f-blue { --felt: #173f7c; --felt-2: #123263; }
+    .f-plum { --felt: #7a3f9c; --felt-2: #63327f; } [data-theme="dark"] .f-plum { --felt: #51296a; --felt-2: #402054; }
+    .f-clay { --felt: #a8512f; --felt-2: #8a4125; } [data-theme="dark"] .f-clay { --felt: #6f351f; --felt-2: #582917; }
+    .f-slate { --felt: #44506b; --felt-2: #364058; } [data-theme="dark"] .f-slate { --felt: #29324a; --felt-2: #1f273b; }
+    .four { --s2: #0a7440; --s3: #1550d8; }
+    .darkcards { --card: #242c42; --card-line: #4a5676; --card-edge: #121829; --s0: #eef1fa; --s1: #ff8496; --s2: #eef1fa; --s3: #ff8496; }
+    .darkcards.four { --s2: #63dc9d; --s3: #8db8ff; }
+
+    /* the menu with all games */
+    .strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .go-on { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 0; border-radius: 16px; text-align: left; font: inherit; cursor: pointer; background: var(--gold); color: var(--on-gold); box-shadow: 0 5px 0 var(--gold-edge); min-height: 84px; }
+    .go-on.day { background: var(--surface); color: var(--text); box-shadow: 0 5px 0 var(--edge), inset 0 0 0 1px var(--border); }
+    .go-on:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--gold-edge); } .go-on.day:active { box-shadow: 0 1px 0 var(--edge); }
+    .go-on b { display: block; font-size: 19px; line-height: 1.25; } .go-on small { display: block; font-size: 14.5px; line-height: 1.35; margin-top: 2px; } .go-on .ic { font-size: 32px; line-height: 1; }
+    .days { display: flex; gap: 4px; margin-top: 7px; } .days i { width: 17px; height: 17px; border-radius: 5px; background: var(--surface-2); font-size: 12px; line-height: 17px; text-align: center; font-style: normal; } .days i.on { background: var(--gold); color: var(--on-gold); } .days i.now { box-shadow: 0 0 0 2px var(--accent); }
+    #lobby h2 { font-size: 20px; margin: 6px 0 10px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .tile { border: 0; padding: 0; border-radius: 16px; background: var(--key); color: var(--text); box-shadow: 0 5px 0 var(--edge), inset 0 0 0 1px var(--border); text-align: left; font: inherit; cursor: pointer; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+    .tile:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); } .tile svg { display: block; width: 100%; background: var(--felt); font-family: Rubik, sans-serif; }
+    .tile span { padding: 9px 12px 12px; } .tile b { display: block; font-size: 17px; line-height: 1.25; } .tile small { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.3; margin-top: 2px; }
+    .tile em { position: absolute; top: 8px; right: 8px; font-style: normal; font-weight: 600; font-size: 12.5px; padding: 3px 8px; border-radius: 8px; background: var(--gold); color: var(--on-gold); }
+
+    /* the table */
+    body.playing .g-title, body.playing #lobby { display: none; } body.playing main { padding-bottom: 6px; }
+    .game { display: flex; flex-direction: column; align-items: stretch; gap: 8px; } .game[hidden] { display: none; }
+    .bar { display: flex; align-items: center; gap: 8px; min-height: 40px; } .bar h2 { font-size: 18px; margin: 0; line-height: 1.15; } .bar h2 small { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+    .bar .hud { margin-left: auto; flex-wrap: nowrap; } .bar .chip { min-width: 58px; padding: 3px 9px 4px; } .bar .chip b { font-size: 17px; } .bar .chip small { font-size: 11.5px; }
+    .stage { width: 100%; border-radius: 16px; background: var(--felt); box-shadow: 0 5px 0 var(--felt-2); overflow: hidden; }
+    #table { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-family: Rubik, sans-serif; }
+    .slot { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * .13); background: var(--felt-2); display: grid; place-items: center; color: #ffffffa8; font-weight: 700; font-size: calc(var(--cw) * .42); border: 0; padding: 0; }
+    .slot svg { width: 62%; opacity: .5; } .slot.aim { box-shadow: 0 0 0 3px var(--gold); }
+    .pc { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); transition: transform var(--t, .2s) cubic-bezier(.22, .8, .3, 1), visibility 0s; cursor: pointer; border-radius: calc(var(--cw) * .13); contain: layout style; }
+    .pc svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; font-family: Rubik, sans-serif; } .pc .bk .ln, .bk .ln { stroke: var(--ln); }
+    .pc .b { display: none; } .pc.down .b { display: block; } .pc.down .f { display: none; } .pc.down { cursor: default; } .ce { fill: var(--card-edge); } .cf { fill: var(--card); stroke: var(--card-line); stroke-width: 2; }
+    .pc.turn svg { animation: turn .22s ease-out; } @keyframes turn { from { transform: scaleX(0); } }
+    .pc.held { transition: none; filter: drop-shadow(0 7px 5px #0005); } .pc.deep { visibility: hidden; transition: transform var(--t, .2s) cubic-bezier(.22, .8, .3, 1), visibility 0s .3s; }
+    .pc.no svg { animation: no .3s; } @keyframes no { 25% { transform: translateX(-5px); } 60% { transform: translateX(5px); } }
+    .pc.aim::after, .pc.glow::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; box-shadow: 0 0 0 3px var(--gold), inset 0 0 0 2px var(--gold); pointer-events: none; }
+    .pc:focus, .slot:focus { outline: 0; } .pc:focus-visible::before, .slot:focus-visible::before { content: ""; position: absolute; inset: -4px; border-radius: calc(var(--cw) * .17); border: 4px solid #ffd23f; box-shadow: 0 0 0 2px #10162b, inset 0 0 0 2px #10162b; z-index: 2; pointer-events: none; }
+    .count { position: absolute; left: 0; top: 0; color: #fff; font-weight: 600; font-size: 13px; line-height: 18px; padding: 0 7px; border-radius: 9px; background: #0009; pointer-events: none; z-index: 900; }
+    .line { position: absolute; left: 50%; bottom: 10px; transform: translate(-50%, 14px); max-width: calc(100% - 20px); width: max-content; padding: 8px 14px; border-radius: 12px; background: #10162b; color: #fff; font-weight: 500; font-size: 15px; line-height: 1.3; text-align: center; opacity: 0; transition: opacity .16s, transform .16s; pointer-events: none; z-index: 3500; }
+    .line.show { opacity: 1; transform: translate(-50%, 0); }
+    .auto { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3400; } .auto[hidden] { display: none; }
+    .tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; width: 100%; max-width: 620px; margin: 5px auto 0; }
+    .tools button { border: 0; border-radius: 12px; background: var(--key); color: var(--text); box-shadow: 0 4px 0 var(--edge), inset 0 0 0 1px var(--border); font: 600 12.5px/1.2 Rubik, sans-serif; padding: 6px 2px 7px; min-height: 48px; cursor: pointer; }
+    .tools button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); } .tools button:disabled { opacity: .5; } .tools i { display: block; font-style: normal; font-size: 20px; line-height: 1.15; }
+    .calm .pc { --t: 0s; } .calm .pc.turn svg, .calm .pc.no svg { animation: none; }
+    @media (max-width: 560px) { main.wrap { padding-left: 8px; padding-right: 8px; } .strip { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+    @media (orientation: landscape) and (max-height: 520px) {
+      main > .game { grid-template-columns: minmax(0, 1fr) 132px; gap: 6px 12px; justify-items: stretch; } .bar { flex-wrap: wrap; min-height: 0; } .bar .hud { margin: 0; } .bar .chip { min-width: 0; padding: 3px 7px; } .bar .chip b { font-size: 14px; } .bar .chip small { display: none; }
+      .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; } .tools button { min-height: 44px; padding: 4px 2px 5px; } body.lefty main > .game { grid-template-columns: 132px minmax(0, 1fr); } body.lefty main > .game > .stage { grid-column: 2; } body.lefty main > .game > :not(.stage) { grid-column: 1; }
+    }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Card Corner · Mishmash">
@@ -44,21 +95,26 @@
     <div class="g-title">
       <h1><img class="h-ico" src="../../icons/card-corner.svg" width="36" height="36" alt="">Card Corner</h1>
       <div class="hud">
-        <div class="chip"><small>Score</small><b id="score">0</b></div>
-        <div class="chip"><small>Best</small><b id="best">0</b></div>
+        <div class="chip"><small>Won</small><b id="wins">0</b></div>
+        <div class="chip"><small>Daily streak</small><b id="streak">0</b></div>
       </div>
     </div>
-    <div class="game">
-      <div class="stage" id="stage">
-        <canvas id="c" aria-label="Card Corner"></canvas>
-        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+    <div id="lobby"></div>
+    <div class="game" id="play" hidden>
+      <div class="bar">
+        <button class="icon-btn" id="back" aria-label="All card games" title="All card games">←</button>
+        <h2 id="gname">Klondike</h2>
+        <div class="hud"><div class="chip"><small>Time</small><b id="time">0:00</b></div><div class="chip"><small id="mlabel">Moves</small><b id="moves">0</b></div></div>
       </div>
-      <div class="row" id="tools"></div>
-      <p class="help"><span class="keys">With a keyboard…</span><span class="touch">With your fingers…</span></p>
+      <div class="stage" id="stage"><div id="table" role="application" aria-label="Card table"></div><div class="overlay" id="overlay"><div class="card" id="card"></div></div></div>
+      <div class="tools" id="tools"></div>
     </div>
   </main>
 
   <script src="../shared.js"></script>
+  <script src="rules.js"></script>
+  <script src="art.js"></script>
+  <script src="table.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
