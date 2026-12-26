@@ -38,7 +38,7 @@
       shopping = false; D.classList.remove('shopping'); title.textContent = `${ch + 1}. ${M.CHAPTERS[ch].n}`; prev.disabled = ch === 0; next.disabled = ch === 4;
       purseEl.textContent = `⭐ ${total()}`; purseEl.append(make('span', 'of', ` / ${HUGE}`)); purseEl.setAttribute('aria-label', `${total()} of ${HUGE} stars`);
       const free = purse(), can = M.UPS.some(u => upCount(u) < u.cost.length && u.cost[upCount(u)] <= free);
-      shopB.textContent = '🛒 Shop'; shopB.classList.toggle('primary', can); if (free) shopB.append(make('span', 'camp-n', '⭐ ' + free)); shopB.hidden = !total();
+      shopB.textContent = '🛒'; shopB.append(make('span', 'txt', ' Shop')); shopB.classList.toggle('primary', can); if (free) shopB.append(make('span', 'camp-n', '⭐ ' + free)); shopB.hidden = !total();
       mapBox.textContent = ''; mapBox.append(canvas); body.textContent = ''; body.append(mapBox, side);
       const list = M.LIST.slice(ch * 6, ch * 6 + 6), spots = A.spots(ch), done = list.findIndex(m => !(P.s[m.id] & 1));
       const here = nextUp();
@@ -112,10 +112,11 @@
     const goalEl = make('p', 'mode-goal'); goalEl.hidden = true; $('status-sub').before(goalEl);
     const ready = () => now && !G.busy && !G.tut && !G.st.over && G.st.turn === 'c' && now.side === 'c';
     function helpers() {
-      const k = now && G.st.kit; box.textContent = ''; box.hidden = !(k && now.side === 'c' && (k.air || k.med || k.ice || k.skip)); if (box.hidden) return;
+      const k = now && G.st.kit, at = [...box.children].indexOf(document.activeElement); box.textContent = ''; box.hidden = !(k && now.side === 'c' && (k.air || k.med || k.ice || k.skip)); if (box.hidden) return;
       const add = (n, text, fn, on) => { if (!n) return; const b = button(text + (n > 1 ? ' ×' + n : ''), fn, on ? 'primary' : ''); b.disabled = !ready(); b.setAttribute('aria-pressed', !!on); box.append(b); };
       add(k.air, armed ? '🎯 Pick an enemy' : '🎯 Airstrike', () => { armed = !armed; GS.sfx('click'); document.body.classList.toggle('aiming', armed); helpers(); if (armed) GS.say('Pick the enemy that gets hit'); }, armed);
       add(k.med, '➕ Doctor', doctor); add(k.ice, '❄ Freeze', freeze); if (k.skip) box.append(make('span', 'frozen', '❄ The enemy is frozen: move twice!'));
+      if (at >= 0) { const b = box.children[at]; (b && !b.disabled ? b : $('undo')).focus({ preventScroll: true }); }   // (the buttons are new, the keyboard stays where it was)
     }
     const change = (st, text, sq) => { G.stop(); G.push(); st.over = R.result(st); G.st = st; G.addLog(text, 'c'); G.render(); if (sq !== undefined) { G.explode(sq, true); G.sound('boom'); } G.save(); if (st.over) G.gameOver(); };
     function tap(i) {   // a square was tapped while the airstrike is ready
@@ -149,7 +150,7 @@
       c.append(make('h2', '', won ? (all ? '🏆 You did it!' : m.boss ? `🎉 ${M.CHAPTERS[m.ch].n} is free!` : `🎉 Mission ${m.nr} done!`) : o.winner === 'draw' ? '🤝 Nobody won' : '💥 Not this time'));
       if (won) { c.append(starRow(got), bubble(m.end)); }
       else c.append(make('p', '', o.why + '.'), make('p', 'tip', '💡 ' + m.tip));
-      c.append(aimList(m, won ? got : 0), make('p', 'muted small', `${O.turns(f.turns)}, ${m.hurt ? `${f.hurt} damage taken` : `${f.lost} ${f.lost === 1 ? 'piece' : 'pieces'} lost`}` + (m.waves || m.ko ? `, ${f.ko} knocked out` : '')));
+      if (won) c.append(aimList(m, got)); c.append(make('p', 'muted small', `${O.turns(f.turns)}, ${m.hurt ? `${f.hurt} damage taken` : `${f.lost} ${f.lost === 1 ? 'piece' : 'pieces'} lost`}` + (m.waves || m.ko ? `, ${f.ko} knocked out` : '')));
       const row = make('div', 'row'), nx = M.LIST[m.nr], again = button(won ? '↻ Play again' : '↻ Try again', () => play(m), won ? '' : 'gold');
       if (won && nx) row.append(button(fresh && purse() ? `▶ Next (⭐ ${purse()} to spend)` : '▶ Next mission', () => open(nx), 'gold')); if (won && !nx && G.modes().day) row.append(button('📅 Clank\'s battle of the day', () => { leave(); G.modes().day.open(); }, 'gold')); row.append(again);
       if (won && !nx) c.querySelector('.say').after(make('p', '', `The end! You have ${total()} of ${HUGE} stars.`));
@@ -159,7 +160,7 @@
     }
     function leave() { if (!now) return; now = null; armed = false; document.body.classList.remove('aiming'); box.hidden = goalEl.hidden = true; if (G.S.army === 'own' || back) G.S.army = back || 'tanks'; back = null; }
     const API = {
-      key: 'camp', tag: () => ({ id: now.id, ups, back }), dress: st => M.dress(st, now, ups), over, open: () => open(), status, moved, tap,
+      key: 'camp', label: '🗺 Map', tag: () => ({ id: now.id, ups, back }), dress: st => M.dress(st, now, ups), over, open: () => open(), status, moved, tap,
       refresh(t) { const m = t && M.byId(t.id); if (!m) return false; API.restore(m, obj(t.ups), t.back); return true; },
       leave,
       invite() { const n = nextUp(), w = wins(), b = make('button', 'big-key camp-key'), t = make('span'); b.type = 'button'; b.innerHTML = '<span class="ic">🗺</span>'; t.append(make('b', '', 'Campaign'), make('small', '', w ? (w >= 30 ? `All 30 missions won. ⭐ ${total()} of ${HUGE}` : `Mission ${n.nr} of 30: ${n.n}`) : 'Win back the board in 30 missions.')); b.append(t); b.onclick = () => open(); return b; },

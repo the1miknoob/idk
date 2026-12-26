@@ -63,11 +63,11 @@
       const v0 = R.evaluate({ ...all[0], over: null }), vals = all.map(s => 1 / (1 + Math.exp(-mine * (R.evaluate({ ...s, over: null }) - v0) / 700))); if (end.over && end.over.winner !== 'draw') vals[vals.length - 1] = (end.over.winner === 'c') === (mine === 1) ? 1 : 0;
       // the turning point: the turn that changed the most, for the side that won in the end
       const up = vals[vals.length - 1] >= .5 ? 1 : -1; let turn = 1, top = -9; for (let k = 2; k < vals.length - 1; k++) { const d = (vals[k] - vals[k - 2]) * up; if (d > top + .005) { top = d; turn = k; } }
-      view = { all, logs, moves, texts, vals, turn: Math.min(turn, all.length - 1), k: 0, end, log: G.log, last: G.lastMove }; slider.max = all.length - 1; $('overlay').classList.remove('show'); document.body.classList.add('looking'); $('clicks').inert = true; bar.hidden = false; paint(); go(view.turn); $('stage').scrollIntoView({ block: 'nearest' }); slider.focus({ preventScroll: true }); GS.result('looked-back', 1);
+      view = { all, logs, moves, texts, vals, up, turn: Math.min(turn, all.length - 1), k: 0, end, log: G.log, last: G.lastMove }; slider.max = all.length - 1; $('overlay').classList.remove('show'); document.body.classList.add('looking'); $('clicks').inert = true; bar.hidden = false; paint(); go(view.turn); $('stage').scrollIntoView({ block: 'nearest' }); slider.focus({ preventScroll: true }); GS.result('looked-back', 1);
     }
     function go(k) {
       if (!view) return; view.k = k = Math.max(0, Math.min(view.all.length - 1, k)); G.stop(); G.st = view.all[k]; G.lastMove = view.moves[k] || null; G.render(); slider.value = k;
-      const t = Math.ceil(k / 2), who = k ? `Turn ${t}. ` : 'The start. '; text.textContent = ''; if (k === view.turn) text.append(make('b', '', '🚩 The turning point. ')); text.append(who + (view.texts[k] || (k ? 'A quiet move.' : 'Everybody is ready.'))); slider.setAttribute('aria-valuetext', text.textContent);
+      const t = Math.ceil(k / 2), who = k ? `Turn ${t}. ` : 'The start. '; text.textContent = ''; if (k === view.turn) text.append(make('b', '', view.up > 0 ? '🚩 From here it went your way. ' : '🚩 Here it went wrong. ')); text.append(who + ((k === view.turn ? view.texts[k - 1] + ' ' : '') + (view.texts[k] || (k ? 'A quiet move.' : 'Everybody is ready.'))).trim()); slider.setAttribute('aria-valuetext', text.textContent);
       flag.disabled = k === view.turn; back.disabled = !k; on.disabled = k === view.all.length - 1; again.disabled = k === view.all.length - 1 && !!view.end.over; paint();
     }
     function paint() {   // the line: high is good for you

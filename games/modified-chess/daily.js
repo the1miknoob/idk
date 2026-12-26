@@ -5,7 +5,7 @@
   const O = root.CVTOwn || (typeof require === 'function' && require('./own.js')), R = root.CVT, DAY = 864e5, T0 = Date.UTC(2026, 11, 20);
   // Which made-up battle belongs to which day: 3 signs for every day (which try, a good number of turns, how many pieces you may lose).
   // Every one of them was played by the computer against itself, so none of them is unfair. After the last one they start again, mirrored.
-  const PICK = '1z91ua3zb4ze1r51u80z50n71z62z72z40zb3z71z77zb3y91x60tbbz32k55zc6z94z60r30z83z90z91m94r72u60y90s52sb1mb1u63z60q80k93d90o90u90z92s52z40p90x93z96t54za2z42u70z61a50z43ta0x91l6az31z16z72u52q90e04za0q90r81z50k62z67u30za2z82za0z7';
+  const PICK = '1z91ua3zb4ze1r51u80z50n71z62z72z40zb3z71z77zb3y91x60tbbz32k55zc6z94z60r30z83z90z91m94r72u60y90s52sb1mb1u63z60q80k93d90o90u90z92s52z40p90x93z96t54za2z42u70z61a50z43ta0x91l6az31z16z72u52q90e04za0q90r81z50k62z67u30za2z82za0z76z84ya1x60wa4k44z90900r51x84p21w52zb4y5';
   // ✏️ EDIT: what General Clank says about his battles
   const LINES = ['I made this one in the bath.', 'Fresh from the workshop. Careful, still hot!', 'My best one yet. I say that every day.', 'I tested it on my cat. The cat won.', 'This one looks easy. It\'s a trap.', 'I drew the map on a napkin.', 'Same time as always? Good.', 'I didn\'t sleep. I made this.', 'Today I will win. Probably.', 'Please say something nice about it.', 'No pancakes were harmed.', 'I put my whole heart in it. And some screws.', 'If you win, you may pick tomorrow\'s snack.'];
   const GIFTS = [{}, { air: 1 }, { med: 1 }, { ice: 1 }, { vest: 1 }, { helm: 1 }, { air: 1 }, { pawn: 2 }, { med: 1 }];
@@ -89,7 +89,7 @@
       if (won) { G.sound('win'); GS.confetti(got === 7 ? 160 : 90); } else G.sound('lose');
     }
     const API2 = {
-      key: 'day', tag: () => ({ n: C.now().day, undos, back: C.back() }), dress: C.dress, status: C.status, moved: C.moved, tap: C.tap, leave: C.leave, over, open: () => open(), undo() { undos++; },
+      key: 'day', label: '📅 All days', tag: () => ({ n: C.now().day, undos, back: C.back() }), dress: C.dress, status: C.status, moved: C.moved, tap: C.tap, leave: C.leave, over, open: () => open(), undo() { undos++; },
       refresh(t) { const m = t && battle(t.n); if (!m || t.n > today() + 1) return false; undos = t.undos | 0; C.restore(m, {}, t.back); return true; },
       invite() { const n = today(), q = of(n), s = streak(P.days, n), b = make('button', 'big-key day-key'), t = make('span'); b.type = 'button'; b.innerHTML = '<span class="ic">📅</span>'; t.append(make('b', '', 'Battle of the day'), make('small', '', q.s & 1 ? `Won with ${bits(q.s)} of 3 stars.${s > 1 ? ` 🔥 ${days(s)}` : ''}` : battle(n).n + (s > 1 ? `. 🔥 ${days(s)}` : ''))); b.append(t); b.onclick = () => open(); return b; },
       get test() { return { P, open, play, share: shareIt, battle, today, D }; }, streak: () => streak(P.days, today()), won: () => Object.values(P.days).filter(d => d && d.s & 1).length, best: () => P.best | 0,

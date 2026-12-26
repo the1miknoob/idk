@@ -577,7 +577,7 @@
     $('rules').querySelectorAll('[data-title]').forEach(li => { li.hidden = !allRules && li.dataset.title !== at.title; });   // (just this battle's rules)
     document.title = at.title + ' · Modified Chess';
     document.body.classList.toggle('own-on', st.army === 'own' && !tut && !MODE); document.body.classList.toggle('mode-on', !!MODE && !tut);
-    const extra = MODE && !tut ? MODE.status() : '';
+    const extra = MODE && !tut ? MODE.status() : ''; $('new').textContent = MODE && !tut ? MODE.label : '＋ New battle';
     let txt, sub = '';
     // the slow Kaiju: the chess army moves twice for each of its moves
     const jammed = st.turn === 'c' ? st.cells.map((u, i) => u && u.s === 'c' && (u.jam || R.isGas(ground(i))) ? R.PIECE[u.t].toLowerCase() : null).filter(Boolean) : [];
@@ -2037,7 +2037,7 @@
   if (window.CVT_DAY && window.CVTMissions) MODES.day = window.CVT_DAY(G1); if (!MODES.day) delete MODES.day;
   if (window.CVT_REPLAY && $('hint')) REPLAY = window.CVT_REPLAY(G1);
   if (window.CVT_MEDALS) MEDALS = window.CVT_MEDALS(G1);
-  G0.newGame = () => { leaveMode(); newGame(); };   // (a battle from the editor)
+  G0.newGame = () => { const army = S.army; leaveMode(); S.army = army; saveS(); newGame(); };   // (a battle from the editor)
   OWN = window.CVT_BUILD && window.CVTOwn ? window.CVT_BUILD(G0) : null;
   resume();
   if (OWN) OWN.start();
