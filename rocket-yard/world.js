@@ -37,19 +37,22 @@ var RY = globalThis.RY || (globalThis.RY = {});
         const s = this.ship, P = this.pilot; if (this.docked) { this.t += left; this.cling(); break; } if (s.dead) { this.t += left; break; }
         if (s.landed && !(s.burning() && s.power().F > 0)) { let q = left; if (P) q = Math.min(q, P.wait > this.t ? P.wait - this.t : .05); this.t += q; left -= q; this.k = null; this.list = null; this.drive(); continue; }
         if (s.landed) { s.landed = false; s.still = 0; this.list = null; if (!this.flew) this.flew = 1; }
+        if (this.shed(Math.min(left, .05), true)) continue;
         if (this.coasting()) {
-          const L = this.path(), g = L[0]; let q = Math.min(left, g.t1 - this.t), busy = P && !(P.wait > this.t); if (busy) q = Math.min(q, .05); else if (P) q = Math.min(q, P.wait - this.t);
+          const L = this.path(), g = L[0]; let q = Math.min(left, g.t1 - this.t), busy = P && !(P.wait > this.t); if (busy) q = Math.min(q, .05); else if (P) q = Math.min(q, P.wait - this.t); if (this.empty > 0 && s.gas > 0) q = Math.min(q, .05);
           q = Math.max(q, 0); this.t += q; left -= q; RY.fall(W[g.body].mu, g.s, this.t - g.t0, s); if (q < 1) { let n = Math.min(q, .3); while (n > 1e-6) { const h = Math.min(n, .03); s.spin(h); n -= h; } } else if (s.aim != null) { s.a = s.aim; s.w = 0; } else s.w = 0; s.force = 0; s.sp = Math.hypot(s.vx, s.vy); s.rho = 0; s.hot = 0; for (const e of s.eng) e.now = 0; if (s.warm) for (const p of s.p) p.heat *= Math.exp(-.045 * q);
           if (this.t >= g.t1 - 1e-7) { this.list = null; if (g.end === 'out' || g.end === 'in') { const p = RY.pos(g.end === 'out' ? g.body : g.next, this.t), f = g.end === 'out' ? 1 : -1; s.x += f * p.x; s.y += f * p.y; s.vx += f * p.vx; s.vy += f * p.vy; s.body = g.next; this.say('world', { from: g.body, to: g.next }); } else if (g.end === 'down') { const r = Math.hypot(s.x, s.y), b = W[s.body], k = (b.R + b.top - .01) / r; if (k < 1) { s.x *= k; s.y *= k; } this.say(b.air ? 'air' : 'low'); } }
           this.drive(); this.marks(); continue;
         }
         if (slow <= 1e-9) break; const h = Math.min(slow, left, this.warp > 1 ? .025 : .0201); slow -= h; left -= h; this.h = h; this.t += h; this.list = null; s.step(h, this); if (s.dead) break;
         // empty stages fall off by themselves
-        if (this.auto && this.started && s.gas > 0 && !s.landed) { const e = s.nextDrop(true); if (e.length) { this.empty = (this.empty || 0) + h; if (this.empty > .25) { this.empty = 0; this.junk.push(...s.drop(e)); s.light(); this.say('stage', { n: e.length, auto: true }); } } }
+        this.shed(h);
         this.drive(); this.marks(); if (s.jet || this.stuff.length) this.hook();
       }
       this.debris(Math.min(dt * this.warp, .25)); for (const o of this.stuff) this.place(o);
     }
+    // an empty stage falls off after a short moment. In free fall (dry) time has to go on a little for that
+    shed(h, dry) { const s = this.ship; if (!this.auto || !this.started || !(s.gas > 0) || s.landed || dry && s.burning()) return false; const e = s.nextDrop(true); if (!e.length) return false; this.empty = (this.empty || 0) + h; if (this.empty > .25) { this.empty = 0; this.list = null; this.junk.push(...s.drop(e)); s.light(); this.say('stage', { n: e.length, auto: true }); return !!dry; } return false; }
     marks() { const s = this.ship, t = this.top, h = s.height(); if (s.body === 'marble' && h > t.h) t.h = h; if (s.sp > t.v) t.v = s.sp; if (s.force > t.g) t.g = s.force; }
     drive() { const P = this.pilot; if (!P || P.wait > this.t + 1e-9) return; const r = P.it.next(); if (r.done) { if (this.pilot === P) { this.pilot = null; this.halt = true; const s = this.ship; s.aim = null; s.keep = s.a; s.jet = null; if (!P.keepGas && !s.landed) s.gas = 0; this.say('pilot', { name: P.name, ok: r.value !== false, why: P.why }); } } else { const was = P.wait; P.wait = typeof r.value === 'number' ? r.value : 0; if (was && !P.wait) this.halt = true; } }
     fly(name, ...args) { this.pilot = { name, wait: 0, it: RY.pilot[name](this, ...args) }; }

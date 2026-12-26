@@ -126,9 +126,20 @@ var RY = globalThis.RY || (globalThis.RY = {});
   RY.nextBurn = (w, step) => {
     const s = w.ship, b = W[s.body], o = orb(w), tied = o.T && o.ra < (b.soi || 1e99), safe = o.rp > b.R + b.top, ask = (n, ...a) => { w.dry = []; try { const it = RY.pilot[n](w, ...a); let r, i = 0; do r = it.next(); while (!r.done && i++ < 3 && typeof r.value !== 'number'); if (r && !r.done && !w.dry.length && r.value > w.t) return { wait: r.value }; } catch (e) { if (e !== DRY) throw e; } finally { const d = w.dry; w.dry = null; w.last = d && d[0]; s.aim = null; s.gas = 0; } return w.last ? { ...w.last } : null; };
     const id = step.to || step.ring || step.down; if (!id) return null;
-    if (s.body === id) { if (step.to) return null; if (!tied) return ask('round', 'low'); if (step.ring) { if (step.top && safe) return ask('height', step.top * 1000 + 4e3); if (!safe) return ask('round', 'high'); if (step.a && o.rp < b.R + step.a * 1000) return ask('height', step.a * 1000 + 4e3); return null; } if (!safe) return null; if (b.air) return ask('home'); return ask('land', step.s); }
-    const way = w.path().find(q => q.body === id); if (way) { const c = W[id], low = step.down && c.air ? c.R + c.air.top * .55 : lowGoal(c); if (abs(way.o.rp - low) > max(4e3, c.R * .1)) { const f = fix(w, id, low, 60), d = add(f.q, f.x[0], f.x[1]); if (hypot(f.x[0], f.x[1]) < 400) return { t: w.t + 60, dx: d.vx - f.q.vx, dy: d.vy - f.q.vy }; } return { wait: way.t0 + 2 }; }
+    const steer = low => { const q = later(w, 60), f = dig(([d, e]) => abs(RY.orbit(b.mu, add(q, d, e)).rp - low) + hypot(d, e) * 40, [0, 0], [3, 3], 110), n = add(q, f.x[0], f.x[1]); return { t: w.t + 60, dx: n.vx - q.vx, dy: n.vy - q.vy }; }, inward = s.x * s.vx + s.y * s.vy < 0;
+    if (s.body === id) {
+      if (step.to) return null; const dive = step.down && b.air; if (!tied || dive && !safe) { const low = dive ? b.R + b.air.top * .55 : lowGoal(b), off = abs(o.rp - low); if (inward && rad(s) > b.R * 2.5 && off > (dive ? b.air.top * .2 : o.rp < b.R + b.top + 800 ? 0 : b.R * 2)) return steer(low); if (dive) { const t = RY.until(o, b.R + b.air.top, false); return t > 60 && t < 1e9 ? { wait: w.t + t - 25 } : null; } return ask('round', 'low'); }
+      if (step.ring) { if (step.top && safe) return ask('height', step.top * 1000 + 4e3); if (!safe) return ask('round', 'high'); if (step.a && o.rp < b.R + step.a * 1000) return o.ra > b.R + step.a * 1000 + 500 ? ask('round', 'high') : ask('height', step.a * 1000 + 4e3); return null; }
+      if (!safe) return null; if (b.air) return ask('home'); return ask('land', step.s);
+    }
+    const way = w.path().find(q => q.body === id); if (way) { const c = W[id], low = step.down && c.air ? c.R + c.air.top * .55 : lowGoal(c); if (!step.to && abs(way.o.rp - low) > max(4e4, c.R * 1.5) && way.t0 - w.t > 3600) { const f = fix(w, id, low, 60), d = add(f.q, f.x[0], f.x[1]); if (hypot(f.x[0], f.x[1]) < 400) return { t: w.t + 60, dx: d.vx - f.q.vx, dy: d.vy - f.q.vy }; } return { wait: way.t0 + 2 }; }
+    if (id === 'lantern' && b.up === id) return tied ? safe ? ask('leave') : ask('round', 'high') : { wait: w.path()[0].t1 + 2 };
     if (!tied) return null; if (!safe) return ask('round', 'high'); const c = W[id]; if (c.up === s.body) return ask('moon', id); if (b.up === id) return ask('back'); if (c.up === b.up) return ask('planet', id); if (b.up && W[b.up].up === c.up) return ask('back', 5e4); return null;
+  };
+  RY.nextMeet = (w, id) => {
+    const s = w.ship, o = w.stuff.find(q => q.id === id); w.place(o); const dx = o.now.x - s.x, dy = o.now.y - s.y, d = hypot(dx, dy), rx = s.vx - o.now.vx, ry = s.vy - o.now.vy, rel = hypot(rx, ry), closing = (rx * dx + ry * dy) / d;
+    if (d > 2e4 || d > 5000 && rel > 60) { w.dry = []; try { const it = RY.pilot.meet(w, id); let i = 0; while (i++ < 3 && !it.next().done); } catch (e) { if (e !== DRY) throw e; } const n = w.dry[0]; w.dry = null; s.aim = null; s.gas = 0; return n || null; }
+    if (d < 260) return rel < .6 ? null : { t: w.t + 12, dx: -rx, dy: -ry }; const v = clamp(d / 50, 3, 45); if (closing > v * .55 && closing / rel > .985) return { t: w.t + max(8, (d - 110) / closing), dx: -rx, dy: -ry }; return { t: w.t + 15, dx: dx / d * v - rx, dy: dy / d * v - ry };
   };
   RY.pilot = { straight, leave, catch: catch_, launch, round, height, moon, planet, back, home, land, meet, dock, hold, burn };
   RY.tools = { add, later, time, orb, lowGoal };
