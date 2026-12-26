@@ -38,7 +38,7 @@ const UPS = BB.UPS = {
   wall2: ['🧱', 'Tough walls', 'Walls hold three times as much', 1, m => m.wall2 = 1, 'wall'], buddy2: ['👥', 'Best buddies', 'They stay twice as long and shoot faster', 1, m => m.buddy2 = 1, 'buddy'],
 };
 const fwd = BB.fwd = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
-const ev = (S, k, o) => { const e = o || {}; e.k = k; S.ev.push(e); };
+const ev = (S, k, o) => { S.ev.push({ ...o, k }); };
 
 BB.mods = up => { const m = { dmg: 1, rate: 1, fill: 1, hp: 100, jumps: 1, dashes: 2, dashCd: 1.5, leech: 0, crit: 2, slide: 0, ram: 0, air: 0, chain: 0, pop: 0, shield: 0, cold: 0, magnet: 3.5, hookFar: MOVE.hookFar, hookCd: 1, speed: 1, again: 0, combo: 4.5, twin: 0, pellets: 8, boomR: 3.7 }; for (const k in up) if (UPS[k]) for (let i = 0; i < up[k]; i++) UPS[k][4](m); return m; };
 // o: arena, mode ('waves', 'trial', 'range', 'show'), seed, tools, hard (how much robots hurt), pace (how fast they are), assist (aim help in degrees), up (upgrades to start with)
