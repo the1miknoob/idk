@@ -9,7 +9,7 @@
     { name: 'Easy', think: .5, late: .34, noise: 330, ahead: .4, nap: .34 },
     { name: 'Normal', think: .3, late: .2, noise: 150, ahead: .55, nap: .14 },
     { name: 'Hard', think: .17, late: .1, noise: 55, ahead: .7, nap: .04 },
-    { name: 'Champion', think: .09, late: .035, noise: 12, ahead: .9, nap: 0 },
+    { name: 'Pro', think: .09, late: .035, noise: 12, ahead: .9, nap: 0 },
   ];
   // a level like 1.5 is something between two levels (the career uses that)
   function level(n) { const a = Math.max(0, Math.min(3, n)), i = Math.min(2, a | 0), k = a - i, o = {}; for (const q of ['think', 'late', 'noise', 'ahead', 'nap']) o[q] = LEVELS[i][q] + (LEVELS[i + 1][q] - LEVELS[i][q]) * k; return o; }
