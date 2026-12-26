@@ -61,3 +61,8 @@ body[data-task] .player-bar { display: none; } body[data-task] .board-wrap { wid
 #ways .seg, .seg[data-seg=mode], .seg[data-seg=side] { display: grid; grid-template-columns: repeat(3, 1fr); } #ways .seg button, .seg[data-seg=mode] button, .seg[data-seg=side] button { padding: 7px 3px; font-size: 14.5px; white-space: nowrap; justify-content: center; text-align: center; }
 @media (max-height: 480px) and (min-width: 640px) { .clocks .player-bar.top { height: 46px; } .clocks .player-bar.bottom { height: 38px; } .clk { height: 34px; min-width: 80px; font-size: 20px; } .far-card { margin: 0 0 10px; } }
 @media (min-width: 861px) { #coach-slot .far-card { margin-top: 12px; } }
+
+/* Looking back */
+.coach.long { flex-wrap: wrap; } .coach.long p { flex: 1 1 68%; margin: 0; line-height: 1.35; } .coach.long .btn { flex: 1 1 38%; min-height: 42px; padding: 7px 8px; font-size: 15px; }
+.moment small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.35; color: var(--text); font-weight: 400; } #graph { height: 104px; cursor: pointer; } #an-sum { margin: 0 0 2px; font-size: 15px; color: var(--text); }
+.ways-clk button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); }

@@ -289,10 +289,10 @@
         </div>
 
         <div class="panel only-play">
-          <div class="label" style="margin-top:0">📈 Game analysis</div>
+          <div class="label" style="margin-top:0">📈 Look back</div>
           <div id="an-start">
-            <p class="moves-empty" style="margin-bottom:10px">The computer checks every move and shows your best moves, mistakes and blunders.</p>
-            <button class="btn primary" id="analyze" style="width:100%">🔍 Analyze this game</button>
+            <p class="moves-empty" style="margin-bottom:10px">See where the game turned, why, and what was better. Then try again from there.</p>
+            <button class="btn primary" id="analyze" style="width:100%">🔎 Look back at this game</button>
           </div>
           <div id="an-progress" hidden>
             <div class="progress"><div id="an-bar"></div></div>
@@ -300,12 +300,14 @@
             <button class="btn" id="an-cancel" style="width:100%;margin-top:6px">Cancel</button>
           </div>
           <div id="an-result" hidden>
-            <div class="acc"><div class="aw"><b id="acc-w">–</b><small>White accuracy</small></div><div class="ab"><b id="acc-b">–</b><small>Black accuracy</small></div></div>
+            <p class="moves-empty" id="an-sum"></p>
+            <div class="label">Accuracy (100% is perfect)</div>
+            <div class="acc"><div class="aw"><b id="acc-w">–</b><small id="acc-wl">White</small></div><div class="ab"><b id="acc-b">–</b><small id="acc-bl">Black</small></div></div>
             <svg class="graph" id="graph" preserveAspectRatio="none" aria-label="Evaluation graph"></svg>
             <table class="cls-table" id="cls-table"></table>
-            <div class="label">Key moments</div>
+            <div class="label">Turning points <span style="font-weight:400">(tap one to see why)</span></div>
             <div class="moments" id="moments"></div>
-            <button class="btn" id="analyze-again" style="width:100%;margin-top:10px">↻ Analyze again</button>
+            <button class="btn" id="analyze-again" style="width:100%;margin-top:10px">↻ Look again</button>
           </div>
         </div>
 
@@ -496,7 +498,7 @@
       if (fromSave) {
         if (['ai', 'friend'].includes(fromSave.mode) || (fromSave.mode === 'far' && fromSave.far)) game.mode = fromSave.mode;
         if (fromSave.wait) { game.wait = true; game.mode = 'friend'; }   // (an empty board until the real game has loaded)
-        game.far = fromSave.far || '';
+        game.far = fromSave.far || ''; game.practice = !!fromSave.practice;   // (practice: trying something from the middle of an old game)
         if (fromSave.clock && window.Ways) game.clock = Ways.make(fromSave.clock.t, fromSave.clock);
         if (typeof fromSave.level === 'string') game.level = ChessPeople.idOf(fromSave.level);
         if (/^[wb]$/.test(fromSave.human)) game.human = fromSave.human;
@@ -529,7 +531,7 @@
     const humanTurn = () => !game.over && !game.wait && !thinking && !firing && (game.mode === 'friend' || cur().turn === game.human) && !(puzzle && puzzle.done);
 
     function save() {
-      if (puzzle || game.wait) return;   // (your game waits while you do puzzles)
+      if (puzzle || game.wait || game.practice) return;   // (your game waits while you do puzzles)
       if (game.mode === 'far') return Far.save();   // (games by link have their own list, so your game against the computer stays where it is)
       store.set('chess-game', {
         mode: game.mode, level: game.level, human: game.human, over: game.over, result: game.result, fen: game.fen, kind: game.kind, n: game.n, clock: game.clock ? Ways.snap() : null, counted: game.counted, helped: game.helped,
@@ -617,15 +619,16 @@
 
     function showGameOver() {
       const r = game.result; if (!r || !game.over) return;
+      if (game.practice) return LookBack.over(r);
       let title, text;
       if (r.winner === 'draw') { title = '🤝 Draw'; text = r.why; }
       else if (game.mode === 'ai') { title = r.winner === game.human ? '🎉 You win!' : '😵 The computer wins'; text = r.why; }
       else { title = `🏆 ${r.winner === 'w' ? 'White' : 'Black'} wins!`; text = r.why; }
-      if (game.mode === 'ai') Play.overCard(r); else if (game.mode === 'far') Far.overCard(r); else $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><button class="btn primary" id="again">Play again</button><button class="btn" id="go-an">🔍 Analyze</button><button class="btn" id="look">Look at the board</button></div>`;
+      if (game.mode === 'ai') Play.overCard(r); else if (game.mode === 'far') Far.overCard(r); else $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><button class="btn primary" id="again">Play again</button><button class="btn" id="go-an">🔎 Look back</button><button class="btn" id="look">Look at the board</button></div>`;
       $('overlay').classList.add('show');
       $('again').onclick = () => game.mode === 'far' ? Far.again() : newGame();
       $('look').onclick = () => $('overlay').classList.remove('show');
-      $('go-an').onclick = () => { $('overlay').classList.remove('show'); runAnalysis(); $('an-progress').closest('.panel').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); };
+      $('go-an').onclick = () => { $('overlay').classList.remove('show'); runAnalysis(true); };
     }
 
     function askPromotion(moves) {
@@ -923,8 +926,8 @@
     });
 
     $('new-game').addEventListener('click', () => {
-      if (game.mode === 'far') return Far.create(S.side === 'random' ? (Math.random() < .5 ? 'w' : 'b') : S.side, S.kind);   // (the old one stays in the list)
-      if (game.moves.length && !game.over && !confirm(Play.leaveText())) return; Play.gaveUp();
+      if (S.mode === 'far') return Far.create(S.side === 'random' ? (Math.random() < .5 ? 'w' : 'b') : S.side, S.kind);   // (the old one stays in the list)
+      if (game.moves.length && !game.over && !game.practice && !confirm(Play.leaveText())) return; Play.gaveUp();
       newGame();
     });
     $('undo').addEventListener('click', () => {
@@ -1016,54 +1019,14 @@
     const reviewFor = k => review && review.sig === gameSig() && review.moves[k] ? review.moves[k] : null;
     const gameSig = () => game.moves.map(x => x.san).join(' ');
 
-    function classifyMove(k) {
-      const before = game.positions[k], after = game.positions[k + 1], played = game.moves[k].m;
-      const mover = before.turn, sign = mover === 'w' ? 1 : -1;
-      const a = analyzePos(before), b = analyzePos(after);
-      const legalCount = legalMoves(before).length;
-      const bestScore = a.score * sign, playedScore = b.score * sign;
-      const isBest = sameMove(played, a.best);
-      const loss = isBest ? 0 : Math.max(0, winPct(bestScore) - winPct(playedScore));
-      let cls;
-      if (legalCount === 1) cls = 'forced';
-      else if (isBest) cls = 'best';
-      else if (loss <= 2) cls = 'excellent';
-      else if (loss <= 5) cls = 'good';
-      else if (loss <= 10) cls = 'inaccuracy';
-      else if (loss <= 20) cls = 'mistake';
-      else cls = 'blunder';
-      const acc = cls === 'forced' ? 100 : Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
-      return { cls, loss, acc, mover, best: a.best, bestSan: a.san, bestScore: a.score, after: b.score, missedMate: isMate(bestScore) && bestScore > 0 && !(isMate(playedScore) && playedScore > 0) };
-    }
-
-    function runAnalysis() {
-      if (!game.moves.length) return;
-      const run = ++analysisRun, n = game.moves.length, sig = gameSig();
-      const results = [];
-      $('an-start').hidden = true; $('an-result').hidden = true; $('an-progress').hidden = false;
-      let k = 0;
-      const step = () => {
-        if (run !== analysisRun) return;
-        const t0 = performance.now();
-        // do a few moves per step, then let the page breathe
-        while (k < n && performance.now() - t0 < 60) { results.push(classifyMove(k)); k++; }
-        $('an-bar').style.width = (k / n * 100) + '%';
-        $('an-progress-text').textContent = `Analyzing move ${Math.min(n, k + 1)} of ${n}…`;
-        if (k < n) return setTimeout(step, 0);
-        const acc = c => { const xs = results.filter(r => r.mover === c).map(r => r.acc); return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null; };
-        review = { sig, moves: results, acc: { w: acc('w'), b: acc('b') } };
-        $('an-progress').hidden = true;
-        render();
-        if (!S.evalBar) $('evalbar').hidden = false;
-      };
-      setTimeout(step, 30);
-    }
+    // Every move gets a mark, and the turning points an explanation: lookback.js
+    function runAnalysis(tour) { need('lookback.js').then(() => LookBack.start(tour === true), () => GS.toast('That didn\'t load. Check your internet.')); }
 
     function renderAnalysisPanel() {
       if (!$('an-progress').hidden) return;
       const ok = review && review.sig === gameSig();
       $('an-start').hidden = !!ok; $('an-result').hidden = !ok;
-      $('analyze').disabled = !game.moves.length || thinking || (game.mode === 'far' && !game.over);
+      $('analyze').disabled = !game.moves.length || thinking || (game.mode === 'far' && !game.over) || !!game.kind || !!game.practice;
       if (!ok) return;
       $('acc-w').textContent = review.acc.w == null ? '–' : review.acc.w.toFixed(1) + '%';
       $('acc-b').textContent = review.acc.b == null ? '–' : review.acc.b.toFixed(1) + '%';
@@ -1076,24 +1039,18 @@
       }).join('');
       // graph
       drawGraph();
-      // key moments
-      const moments = review.moves.map((r, k) => ({ r, k })).filter(({ r }) => ['mistake', 'blunder'].includes(r.cls) || r.missedMate);
-      $('moments').innerHTML = moments.length ? moments.slice(0, 12).map(({ r, k }) => {
-        const num = `${Math.floor(k / 2) + 1}${k % 2 ? '…' : '.'}`;
-        return `<button class="moment" data-ply="${k + 1}"><span class="cls" style="background:${CLASSES[r.cls].color}">${CLASSES[r.cls].icon}</span>
-          <b>${num} ${game.moves[k].san}</b> · ${r.missedMate ? 'missed a checkmate!' : CLASSES[r.cls].label.toLowerCase()}. Better: <b>${r.bestSan || '–'}</b></button>`;
-      }).join('') : '<p class="moves-empty">No big mistakes. Well played! 🎉</p>';
+      $('moments').innerHTML = LookBack.list(); $('an-sum').textContent = LookBack.sum();
+      const lab = c => `${c === 'w' ? 'White' : 'Black'}${game.mode === 'friend' ? '' : `: ${LookBack.person(c).toLowerCase() === 'you' ? 'you' : LookBack.person(c)}`}`; $('acc-wl').textContent = lab('w'); $('acc-bl').textContent = lab('b');
     }
 
     function drawGraph() {
       const svg = $('graph'), n = game.positions.length - 1;
       const W = 300, H = 90;
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      const scores = [analyzePos(game.positions[0]).score, ...review.moves.map(r => r.after)];
+      const scores = [review.first, ...review.moves.map(r => r.after)];
       const pts = scores.map((s, i) => [n ? i / n * W : 0, H - winPct(s) / 100 * H]);
       const line = pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
-      const marks = review.moves.map((r, k) => ['mistake', 'blunder'].includes(r.cls)
-        ? `<circle cx="${pts[k + 1][0].toFixed(1)}" cy="${pts[k + 1][1].toFixed(1)}" r="3.5" fill="${CLASSES[r.cls].color}" stroke="#fff" stroke-width="1"/>` : '').join('');
+      const marks = review.turns.map(t => { const [x, y] = pts[t.k + 1]; return `<ellipse cx="${x.toFixed(1)}" cy="${Math.max(6, Math.min(H - 6, y)).toFixed(1)}" rx="4" ry="5.5" fill="${t.seen ? '#1f9d63' : CLASSES[t.cls].color}" stroke="#fff" stroke-width="1.5"/>`; }).join('');
       const vx = n ? shownPly() / n * W : 0;
       svg.innerHTML = `<rect width="${W}" height="${H}" fill="#26262e"/>
         <polygon points="0,${H} ${line} ${W},${H}" fill="#f4f4f4"/>
@@ -1179,6 +1136,7 @@
       const last = game.positions.length - 1;
       if (ply === null || ply >= last) viewIndex = null;
       else viewIndex = Math.max(0, ply);
+      Play.leftNote(shownPly());
       selected = -1; targets = []; hintMove = null;
       render();
       seeBoard();
@@ -1194,8 +1152,8 @@
     $('nav-next').addEventListener('click', () => goTo(shownPly() + 1));
     $('nav-last').addEventListener('click', () => goTo(null));
     $('back-live').addEventListener('click', () => goTo(null));
-    $('analyze').addEventListener('click', runAnalysis);
-    $('analyze-again').addEventListener('click', () => { evalCache.clear(); runAnalysis(); });
+    $('analyze').addEventListener('click', () => runAnalysis(true));
+    $('analyze-again').addEventListener('click', () => { runAnalysis(); });
     $('an-cancel').addEventListener('click', () => { analysisRun++; $('an-progress').hidden = true; render(); });
     document.addEventListener('keydown', e => {
       if (e.target.closest('input, textarea, select, dialog, .sj-back') || $('overlay').classList.contains('show') || puzzle) return;
