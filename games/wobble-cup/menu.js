@@ -31,7 +31,7 @@ const MENU = (() => {
   function home() {
     if (!demo || GAME.G.phase === 'idle' || GAME.G.phase === 'over') show0(); const nx = nextHat(), dare = GS.dare;
     show('menu', h('h2', { class: 'logo' }, 'Wobble Cup'), h('p', {}, '15 silly sports, one key each. Hop, kick, fall over, win.'),
-      h('div', { class: 'row main' }, btn('▶ Play', () => st.games ? sports(false) : quick(['soccer'], false), 'gold big-b'), btn('👥 2 players', () => sports(true), 'primary big-b')),
+      h('div', { class: 'row main' }, btn('▶ Play', () => st.games ? sports(false) : quick(['soccer'], false), 'gold big-b'), btn('👥 2 players', () => sports(true), 'two big-b')),
       h('div', { class: 'tiles' }, tile('🎯', 'Solo run', dare ? `Beat ${dare.score} points!` : 'Three lives. How far can you get?', run), tile('🗺', 'Career', car.n >= 20 ? 'All 20 teams beaten!' : `Team ${car.n + 1} of 20 is waiting`, career), tile('🏆', 'Tournament', '2 to 8 friends, one winner', cup), tile('👑', 'Hats and looks', nx ? `Next hat: ${NEED[nx] - st.stars} more ★` : 'You have every hat', () => looks(0)), tile('📊', 'Numbers', 'What you did so far', numbers)));
   }
   const nextHat = () => Object.keys(NEED).find(k => !has(k));
