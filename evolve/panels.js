@@ -5,7 +5,7 @@ const TABS = [['body', '🐾', 'Body'], ['rules', '⚙', 'Rules'], ['tasks', '�
 const Panels = {}; let tab = 'body', live = null;
 const keys = (list, on, pick) => { const row = el('div', { class: 'keysrow' }); for (const [v, t, tip] of list) { const b = el('button', { onclick: () => { for (const x of row.children) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); } pick(v); } }, t); if (tip) b.title = tip; b.classList.toggle('on', v === on); b.setAttribute('aria-pressed', v === on); row.append(b); } return row; };
 const flip = (name, small, on, pick) => { const i = el('input', { type: 'checkbox', checked: on, onchange: () => pick(i.checked) }); return el('label', { class: 'toggle' }, el('span', {}, name, el('small', {}, small)), i); };
-const part = (title, ...kids) => el('div', {}, title ? el('h3', {}, title) : null, ...kids);
+const part = (title, ...kids) => el('div', {}, title ? el('h2', {}, title) : null, ...kids);
 const board = (h, label) => { const c = el('canvas', { class: 'board', role: 'img' }); c.style.cssText = `width:100%;height:${h}px;display:block`; c.setAttribute('aria-label', label); return c; };
 const fit = c => { const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth || 340, h = c.clientHeight || 200; if (c.width !== Math.round(w * d)) c.width = Math.round(w * d); if (c.height !== Math.round(h * d)) c.height = Math.round(h * d); const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); return [x, w, h]; };
 

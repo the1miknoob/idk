@@ -27,8 +27,8 @@ App.raceDraw = (s, v) => {
 };
 App.raceEnd = s => {
   const up = [...s.list].sort((a, b) => b.w.score - a.w.score), F = c => App.fmt(c.w.score, s.opt.goal), card = $('#card'), close = () => { $('#overlay').classList.remove('show'); App.show = null; const h = App.run.hist; if (h.length && h[h.length - 1].pop) newShow(h[h.length - 1]); pump(); };
-  GS.result('evolve-race', 1); GS.sfx('win'); const mine = s.back && s.back.friend ? up[0].q !== s.back.friend : null;
-  setTimeout(() => { if (App.show !== s) return; card.replaceChildren(el('h2', {}, `${up[0].name} wins!`), el('p', { class: 'big' }, F(up[0])), el('p', {}, up.slice(1).map(c => `${c.name}: ${F(c)}`).join(' · ')), mine === null ? '' : el('p', {}, mine ? 'Send yours back and see what your friend says.' : 'Let yours learn a little longer, then try again.'),
+  const tie = up[1] && F(up[0]) === F(up[1]); GS.result('evolve-race', 1); GS.sfx('win'); const mine = s.back && s.back.friend ? up[0].q !== s.back.friend && !tie : null;
+  setTimeout(() => { if (App.show !== s) return; card.replaceChildren(el('h2', {}, tie ? 'A tie!' : `${up[0].name} wins!`), el('p', { class: 'big' }, F(up[0])), el('p', {}, up.slice(1).map(c => `${c.name}: ${F(c)}`).join(' · ')), mine === null ? '' : el('p', {}, mine ? 'Send yours back and see what your friend says.' : 'Let yours learn a little longer, then try again.'),
     el('div', { class: 'row' }, mine ? el('button', { class: 'btn gold', onclick: () => share(up[0].q) }, '🔗 Send mine back') : el('button', { class: 'btn gold', onclick: close }, 'Back to the lab'), el('button', { class: 'btn', onclick: () => App.race(s.who, s.title, s.back) }, '↻ Again'), mine ? el('button', { class: 'btn', onclick: close }, 'Back to the lab') : '')); $('#overlay').classList.add('show'); GS.say(`${up[0].name} wins with ${F(up[0])}`); }, 1100);
 };
 App.thenNow = gen => { const h = App.run.hist, m = App.run.marks, from = m ? m[m.length - 1].gen : 0, a = gen ? h.slice(from).filter(g => g.champ && g.gen <= gen).pop() || h.slice(from).find(g => g.champ) : h.slice(from).find(g => g.champ), b = today('Today'); if (!a || !b || h.length < 3) { GS.toast('Wait for a few more generations first.'); return; } App.race([Object.assign({}, b, { name: 'Generation ' + b.gen }), Object.assign({}, b, { name: 'Generation ' + a.gen, brain: a.champ, fam: a.fam[0] })], 'Then and now'); };
@@ -72,9 +72,9 @@ const TRY = 60, TASKS = [                                      // ✏️ EDIT: t
   { id: 'throw', name: 'Long throw', text: 'Swing the ball and let go in time.', goal: 'throw', ground: 'flat', body: 'slinger', at: [3, 5, 8], tip: 'A long arm on a steady body.' },
   { id: 'load', name: 'Heavy load', text: 'With a big crate on the back.', goal: 'walk', ground: 'flat', load: true, at: [5, 11, 18], tip: 'More legs carry more.' },
   { id: 'hills', name: 'Hill walk', text: 'Up and down and up again.', goal: 'walk', ground: 'hills', at: [3, 8, 13], tip: 'Bigger changes can help at first.' },
-  { id: 'gaps', name: 'Mind the gap', text: 'Fall in and it\'s over.', goal: 'walk', ground: 'gaps', at: [3, 5.5, 9], tip: 'The holes get wider. Long bodies reach across.' },
-  { id: 'stairs', name: 'Up the stairs', text: 'Every step is a little higher.', goal: 'walk', ground: 'stairs', at: [2.5, 5, 9], tip: 'Lift those knees.' },
-  { id: 'tour', name: 'The big tour', text: 'Bumps, ice, stairs and a gap, all in one go.', goal: 'walk', ground: 'mix', at: [3.5, 7.5, 13], tip: 'Good all-round legs win here.' }
+  { id: 'gaps', name: 'Mind the gap', text: 'Fall in and it\'s over.', goal: 'walk', ground: 'gaps', at: [5, 8, 12], tip: 'The holes get wider. Long bodies reach across.' },
+  { id: 'stairs', name: 'Up the stairs', text: 'Every step is a little higher.', goal: 'walk', ground: 'stairs', at: [5, 8, 11], tip: 'Lift those knees.' },
+  { id: 'tour', name: 'The big tour', text: 'Bumps, ice, stairs and a gap, all in one go.', goal: 'walk', ground: 'mix', at: [5, 10, 12.5], tip: 'Good all-round legs win here.' }
 ];
 const Stars = (() => { const s = GS.store.get('evolve-tasks', {}); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; })(), starsOf = v => el('span', { class: 'stars', 'aria-label': `${v} of 3 stars` }, '★'.repeat(v), el('i', {}, '★'.repeat(3 - v)));
 App.play = id => {
