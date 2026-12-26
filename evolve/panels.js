@@ -21,9 +21,19 @@ App.change = (key, v) => {
   App.set[key] = v; const s = App.set, r = App.run, t = App.task; GS.played('evolve'); if (key === 'body' && t) { App.play(t.id); return; } if (key !== 'size') App.task = null;
   if (key === 'goal' || key === 'body' || key === 'shape') { App.start(); return; }
   Pool.stop(); busy = false; r.opt = Object.assign({}, r.opt, { ground: s.ground, grav: s.grav, load: s.load, size: s.size, fall: s.fall && canStand(r.opt.body), from: undefined });
-  if (key !== 'size') { App.best = 0; App.bestAt = r.hist.length; r.marks = (r.marks || []).concat({ gen: r.hist.length, text: key === 'ground' ? GROUNDS[v] : key === 'grav' ? (v < 0.3 ? 'Moon' : v < 0.7 ? 'Mars' : v > 1.2 ? 'Heavy' : 'Earth') : key === 'load' ? (v ? 'Load' : 'No load') : 'Falling' }); GS.toast('The same creatures, a new world. Can they get used to it?'); App.show = null; }
+  if (key !== 'size') { App.best = 0; App.bestAt = r.hist.length; r.marks = (r.marks || []).concat({ gen: r.hist.length, text: key === 'ground' ? groundName(v) : key === 'grav' ? (v < 0.3 ? 'Moon' : v < 0.7 ? 'Mars' : v > 1.2 ? 'Heavy' : 'Earth') : key === 'load' ? (v ? 'Load' : 'No load') : 'Falling' }); GS.toast('The same creatures, a new world. Can they get used to it?'); App.show = null; }
   if (r.hist.length >= App.until - 10) App.until = r.hist.length + REST; if (App.paused) App.pause(false); pump();
 };
+
+/* a strip to draw your own ground: 20 meters, then it starts again */
+function drawGround() {
+  const N = 40, own = /^own:([0-9a-z]{40})$/.exec(App.set.ground), v = own ? [...own[1]].map(q => parseInt(q, 36)) : Array.from({ length: N }, (_, i) => Math.round(6 + 6 * Math.sin(i / 3) - 6 * (i < 2))), c = board(92, 'Draw the ground. Left and right pick a place, up and down change its height.'); c.tabIndex = 0; c.style.touchAction = 'none'; c.style.borderRadius = '10px'; let at = 0, last = -1, wait = 0;
+  c.paint = () => { const [x, w, h] = fit(c), X = i => i / (N - 1) * w, Y = q => h - 12 - q / 35 * (h - 22); x.fillStyle = Art.P.sky; x.fillRect(0, 0, w, h); x.beginPath(); x.moveTo(0, h); v.forEach((q, i) => x.lineTo(X(i), Y(q))); x.lineTo(w, h); x.fillStyle = Art.P.dirt; x.fill(); x.strokeStyle = Art.P.grass; x.lineWidth = 7; x.lineJoin = 'round'; x.beginPath(); v.forEach((q, i) => x.lineTo(X(i), Y(q))); x.stroke(); if (document.activeElement === c) { x.fillStyle = css('--accent'); x.fillRect(X(at) - 1.5, 0, 3, h); } };
+  const use = () => { clearTimeout(wait); wait = setTimeout(() => App.change('ground', 'own:' + v.map(q => q.toString(36)).join('')), 450); }, put = e => { const r = c.getBoundingClientRect(), i = Phys.clamp(Math.round((e.clientX - r.left) / r.width * (N - 1)), 0, N - 1), q = Phys.clamp(Math.round((r.height - 12 - e.clientY + r.top) / (r.height - 22) * 35), 0, 35), from = last < 0 ? i : last, a = v[from]; for (let k = Math.min(i, from); k <= Math.max(i, from); k++) v[k] = i === from ? q : Math.round(a + (q - a) * (k - from) / (i - from)); last = at = i; c.paint(); };
+  c.onpointerdown = e => { last = -1; c.setPointerCapture(e.pointerId); put(e); }; c.onpointermove = e => { if (last >= 0) put(e); }; c.onpointerup = () => { last = -1; use(); }; c.onpointercancel = () => { last = -1; }; c.onfocus = c.onblur = c.paint;
+  c.onkeydown = e => { const k = e.key; if (k === 'ArrowLeft') at = Math.max(0, at - 1); else if (k === 'ArrowRight') at = Math.min(N - 1, at + 1); else if (k === 'ArrowUp' || k === 'ArrowDown') { v[at] = Phys.clamp(v[at] + (k === 'ArrowUp' ? 2 : -2), 0, 35); use(); } else return; e.preventDefault(); c.paint(); };
+  return el('div', { style: 'margin-top:11px' }, c, el('p', { class: 'muted', style: 'margin-top:6px' }, 'Draw hills and holes with your finger or mouse. It\'s 20 meters long, then it starts again.'));
+}
 
 const ABOUT = { pup: 'Four legs. Learns quickly.', strider: 'Two legs. Falls over a lot before it gets it.', hopper: 'One big leg and a tail. Good at jumping.', crawler: 'No legs at all. It has to find its own way.', crab: 'Wide and stable, with four thin legs.', star: 'Five arms. Will it walk or roll?', eel: 'Long and bendy. Let it swim.', slinger: 'Two legs and a long arm for throwing.', own: 'Drawn by you.' };
 Panels.body = box => {
@@ -33,9 +43,10 @@ Panels.body = box => {
 };
 Panels.rules = box => {
   const s = App.set, water = s.goal === 'swim', seed = el('input', { class: 'field', inputMode: 'numeric', value: App.run.opt.seed, 'aria-label': 'Start number', maxLength: 6 }); seed.style.width = '110px';
+  const strip = drawGround(); strip.hidden = !!GROUNDS[s.ground]; if (!strip.hidden) setTimeout(() => strip.querySelector('canvas').paint(), 0);
   const size = el('p', { class: 'muted' }), sizeText = v => { size.textContent = ['', 'Safe but slow: children are almost like mom.', 'Small steps.', 'A good start.', 'Risky: many children fail, some surprise.', 'Wild: hardly anything good gets passed on.'][v]; }; sizeText(s.size);
   box.append(part('Goal', keys(Object.entries(GOALS).map(([k, g]) => [k, g.ic + ' ' + g.name]), s.goal, v => { App.change('goal', v); openTab('rules'); }), el('p', { class: 'muted', style: 'margin-top:9px' }, GOALS[s.goal].line)));
-  if (!water && s.goal !== 'climb') box.append(part('Ground', keys(Object.entries(GROUNDS), s.ground, v => App.change('ground', v))));
+  if (!water && s.goal !== 'climb') box.append(part('Ground', keys(Object.entries(GROUNDS).concat([['own', '✏ Draw it']]), GROUNDS[s.ground] ? s.ground : 'own', v => { strip.hidden = v !== 'own'; if (v !== 'own') App.change('ground', v); else strip.querySelector('canvas').paint(); }), strip));
   if (!water) box.append(part('Gravity', keys([[0.17, 'Moon'], [0.38, 'Mars'], [1, 'Earth'], [1.6, 'Heavy']], s.grav, v => App.change('grav', v))));
   box.append(part('Size of the random changes', keys([[1, 'Tiny'], [2, 'Small'], [3, 'Medium'], [4, 'Big'], [5, 'Huge']], s.size, v => { App.change('size', v); sizeText(v); }), size));
   if (!water) box.append(flip('A heavy crate on the back', 'More than half their own weight', s.load, v => App.change('load', v)), flip('Falling over ends the try', 'Off: rolling and crawling count too', s.fall, v => App.change('fall', v)));
@@ -79,8 +90,8 @@ Panels.graph = box => {
     say(last.mid < last.best * 0.4 ? `One from the middle only makes ${F(last.mid)}. Most children are worse than their mother: random changes break more than they fix.` : `One from the middle makes ${F(last.mid)}. Most of the family can do it now.`);
     const still = n - App.bestAt; if (still > 20) say(`Nothing new for ${still} generations. They found something that works, and every small change makes it worse. Bigger changes or new ground can shake them up.`);
   }; draw();
-  past.append(el('button', { class: 'btn', onclick: () => App.thenNow && App.thenNow() }, '🏁 First ones against today'));
-  return what => { if (what === 'show' || what === 'theme' || what === 'start' || (what === 'gen' && App.set.pace === 'fast')) draw(); };
+  const slide = el('input', { type: 'range', min: 1, max: Math.max(2, App.run.hist.length - 1), value: 1, 'aria-label': 'Generation to race against', style: 'width:100%;accent-color:var(--accent);min-height:40px' }), go = el('button', { class: 'btn', onclick: () => App.thenNow(+slide.value) }), name = () => { go.textContent = `🏁 Generation ${slide.value} against today`; }; slide.oninput = name; name(); past.append(part('Race against the past', slide, go)); past.style.display = 'block';
+  return what => { if (what === 'show' || what === 'theme' || what === 'start' || (what === 'gen' && App.set.pace === 'fast')) { slide.max = Math.max(2, App.run.hist.length - 1); draw(); } };
 };
 
 /* ---- Why does it work? With a look into the head of the one in front ---- */

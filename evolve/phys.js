@@ -34,7 +34,8 @@
         }
       }
     };
-    if (make[kind]) make[kind]();
+    const own = /^own:([0-9a-z]{40})$/.exec(kind);              // drawn by hand: 40 heights, one every half meter, over and over again
+    if (own) while (x < END) for (const q of own[1]) { x += 0.5; to(x, parseInt(q, 36) * 0.05); } else if (make[kind]) make[kind]();
     to(Math.max(END, X[X.length - 1]) + 40, Y[Y.length - 1]);
     const n = X.length - 1, first = [], top = [];
     for (let b = 0, i = 0; b < 720; b++) {                    // a small index: which piece of ground is at which place

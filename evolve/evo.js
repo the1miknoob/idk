@@ -14,7 +14,7 @@
   function newborn(P, d, shape) {                              // the very first ones: a random brain
     const g = new Int16Array(genes(P)); g[0] = q(d.bell() * 180); g[1] = q(d.bell() * 250);
     for (let i = 2; i < 2 + 2 * P; i++) { const v = d.bell(); g[i] = shape ? bodyGene(v * 40) : 0; }
-    for (let i = 2 + 2 * P; i < g.length; i++) g[i] = q(d.bell() * 260); return g;
+    for (let i = 2 + 2 * P; i < g.length; i++) g[i] = q(d.bell() * 200); return g;
   }
   function child(mom, dad, P, d, size, shape) {
     const g = Int16Array.from(mom), z = SIZE[size] * 512, from = 2 + 2 * P;

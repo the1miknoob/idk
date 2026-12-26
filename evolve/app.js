@@ -10,12 +10,13 @@ const GOALS = {                                                // ✏️ EDIT: n
   throw: { ic: '🎯', name: 'Throw far', line: 'Hold the ball, swing, let go.', cant: 'Nobody knows how to throw yet.', unit: ' m', dig: 1 }
 };
 const GROUNDS = { flat: 'Flat', bumps: 'Bumpy', hills: 'Hills', stairs: 'Stairs', ice: 'Ice', gaps: 'Gaps', mix: 'A bit of all' };
+const okGround = g => typeof g === 'string' && (!!GROUNDS[g] || /^own:[0-9a-z]{40}$/.test(g)), groundName = g => GROUNDS[g] || 'My own ground';
 const NAMES = { pup: 'Pup', strider: 'Strider', hopper: 'Hopper', crawler: 'Crawler', crab: 'Crab', star: 'Star', eel: 'Eel', slinger: 'Slinger', own: 'My own' };
 const PLAN = [1, 2, 4, 8, 14, 22, 32, 45, 60, 80, 100];     // ✏️ EDIT: which generations you see at normal speed
 const REST = 100;                                              // after so many generations they rest (saves your battery)
 
 const App = {
-  set: { body: 'pup', own: null, goal: 'walk', ground: 'flat', grav: 1, load: false, size: 3, shape: true, fall: true, pace: 'normal' }, run: null, show: null, paused: false, mode: 'walk', seen: 0, until: REST, best: 0, bestAt: 0, live: new Set(), task: null, frames: [],
+  set: { body: 'pup', own: null, goal: 'walk', ground: 'flat', grav: 1, load: false, size: 3, shape: true, fall: true, pace: 'normal' }, run: null, show: null, paused: false, mode: 'walk', seen: 0, until: REST, best: 0, bestAt: 0, live: new Set(), told: new Set(), task: null, frames: [],
   bodyOf(s) { return s.body === 'own' && s.own ? s.own : Evo.BODIES[s.body] || Evo.BODIES.pup; },
   fmt(v, goal) { const g = GOALS[goal || App.run.opt.goal]; return v.toFixed(g.dig) + g.unit; },
   on(f) { App.live.add(f); }, tell(what) { for (const f of App.live) f(what); }
@@ -40,7 +41,7 @@ const Pool = (() => {
 App.start = (more = {}) => {
   const s = App.set, body = App.bodyOf(s); Pool.stop();
   App.run = Evo.newRun(Object.assign({ seed: Math.floor(Math.random() * 90000) + 10000, body, name: s.body, goal: s.goal, ground: s.ground, grav: s.grav, load: s.load, size: s.size, shape: s.shape, fall: s.fall && canStand(body) }, more));
-  App.show = null; App.seen = 0; App.best = 0; App.bestAt = 0; App.until = REST; App.paused = false; busy = false; App.tell('start'); ui(); pump(); save();
+  App.show = null; App.seen = 0; App.best = 0; App.told = new Set(); App.bestAt = 0; App.until = REST; App.paused = false; busy = false; App.tell('start'); ui(); pump(); save();
 };
 /* "don't touch the ground with your body" only makes sense for creatures with legs below the body */
 function canStand(body) { let low = 9; for (const p of body.slice(1)) low = Math.min(low, p.y2 - p.w / 2); return low < Math.min(body[0].y1, body[0].y2) - body[0].w / 2 - 0.12; }
@@ -61,9 +62,9 @@ function save() {
     hist: r.hist.slice(-400).map((h, i, a) => { const big = h.best > top * 1.05 + 0.02 || i === a.length - 1; if (big) top = h.best; return [h.gen, +h.best.toFixed(3), +h.mid.toFixed(3), h.fell || 0, b64(h.fam), b64(h.mom), big ? b64(h.champ) : 0]; }) });
 }
 function load() {
-  const s = GS.store.get('evolve-set', null); if (s && typeof s === 'object') { const own = checkBody(s.own); for (const k in App.set) if (typeof s[k] === typeof App.set[k] && k !== 'own') App.set[k] = s[k]; App.set.own = own; if (!GOALS[App.set.goal]) App.set.goal = 'walk'; if (!GROUNDS[App.set.ground]) App.set.ground = 'flat'; if (!Evo.BODIES[App.set.body] && !(App.set.body === 'own' && own)) App.set.body = 'pup'; App.set.grav = Phys.clamp(App.set.grav, 0.1, 2) || 1; App.set.size = Phys.clamp(Math.round(App.set.size), 1, 5) || 3; if (!['slow', 'normal', 'fast'].includes(App.set.pace)) App.set.pace = 'normal'; }
+  const s = GS.store.get('evolve-set', null); if (s && typeof s === 'object') { const own = checkBody(s.own); for (const k in App.set) if (typeof s[k] === typeof App.set[k] && k !== 'own') App.set[k] = s[k]; App.set.own = own; if (!GOALS[App.set.goal]) App.set.goal = 'walk'; if (!okGround(App.set.ground)) App.set.ground = 'flat'; if (!Evo.BODIES[App.set.body] && !(App.set.body === 'own' && own)) App.set.body = 'pup'; App.set.grav = Phys.clamp(App.set.grav, 0.1, 2) || 1; App.set.size = Phys.clamp(Math.round(App.set.size), 1, 5) || 3; if (!['slow', 'normal', 'fast'].includes(App.set.pace)) App.set.pace = 'normal'; }
   try {
-    const r = GS.store.get('evolve-run', null); if (!r || r.v !== 1) return false; const body = checkBody(r.opt.body), G = Phys.genes(body.length); if (!GOALS[r.opt.goal] || !GROUNDS[r.opt.ground]) return false; r.opt.body = body;
+    const r = GS.store.get('evolve-run', null); if (!r || r.v !== 1) return false; const body = checkBody(r.opt.body), G = Phys.genes(body.length); if (!GOALS[r.opt.goal] || !okGround(r.opt.ground)) return false; r.opt.body = body;
     const pop = r.pop.map(t => un64(t, Int16Array)); if (pop.length !== Evo.POP || pop.some(g => g.length !== G)) return false;
     const hist = r.hist.map(h => ({ gen: h[0], best: h[1], mid: h[2], fell: h[3], fam: un64(h[4], Uint8Array), mom: un64(h[5], Int8Array), champ: h[6] ? un64(h[6], Int16Array) : null })); if (hist.some(h => h.fam.length !== Evo.POP || h.mom.length !== Evo.POP || (h.champ && h.champ.length !== G) || !(h.best >= 0))) return false;
     App.run = { opt: r.opt, dice: r.dice | 0, gen: r.gen, pop, mom: un64(r.mom, Int8Array), fam: un64(r.fam, Uint8Array), hist }; App.until = Math.max(REST, r.until | 0); App.best = +r.best || 0; App.bestAt = r.bestAt | 0; App.seen = Math.min(hist.length, r.seen | 0); App.task = r.task || null;
@@ -93,7 +94,10 @@ function story(d) {                                            // one plain line
   if (was && up > Math.max(0.15, was.best * 0.12)) return `${App.fmt(d.best)}! Generation ${was.gen} only made ${App.fmt(was.best)}.`;
   if (d.gen < 5) return 'Most changes are useless. The few good ones spread.';
   if (d.gen - App.bestAt > 28) return `No progress for ${d.gen - App.bestAt} generations. Try bigger changes (Rules).`;
-  if (fams === 1 && d.gen < 60 && d.gen % 2) return `All of them now come from one single creature of generation 1.`;
+  const once = (k, t) => (t && !App.told.has(k) ? (App.told.add(k), t) : ''); let t = '';
+  if (d.gen >= App.until) return `${d.gen} generations are done, they rest now. Press Fast for ${REST} more.`;
+  if (fams === 1 && (t = once('fam', `All of them now come from number ${d.fam[0] + 1} of generation 1. The other families died out.`))) return t;
+  if (opt.shape && opt.body.length > 1) { let l = 0; for (let i = 1; i < opt.body.length; i++) l += d.champ[2 + 2 * i]; l = Math.round(l / (opt.body.length - 1) / 5.12); if (Math.abs(l) >= 8 && (t = once('legs' + Math.round(l / 12), `The best one's legs are ${Math.abs(l)}% ${l > 0 ? 'longer' : 'shorter'} than in the beginning.`))) return t; }
   if (d.fell > 0 && d.fell < 24) return `${48 - d.fell} of 48 stay on their feet now.`;
   if (d.fell >= 24) return `${d.fell} of 48 fell over. Their brains won't be passed on.`;
   return ['Nobody tells them how. The best just have more children.', 'One creature never learns. Only the family gets better.', 'The changes are random. The choosing is not.'][d.gen % 3];
@@ -103,7 +107,7 @@ function tick() {
   for (const c of s.list) if (!c.w.done || c.limp < 80) { c.w.step(); if (c.w.done) c.limp++; }
   if (!s.judge) {
     const all = s.list.every(c => c.w.done); if (s.race) { if (all) { s.judge = 1; App.raceEnd(s); } return; } const hist = App.run.hist, newer = App.set.pace === 'fast' && s.t > 210 && hist[hist.length - 1].best > s.d.best * 1.04;
-    if (all || s.list[0].w.done || newer) { s.judge = 1; if (!newer) tell(s.d.gen < 3 ? 'The best 10 of 48 have children. The others don\'t.' : `Best of generation ${s.d.gen}: ${App.fmt(s.d.best)}.`); App.tell('judge'); }
+    if (all || s.list[0].w.done || newer) { s.judge = 1; if (!newer) tell(s.d.gen === 1 ? `Pure luck: the best random brain made ${App.fmt(s.d.best)}. Only the best 10 have children.` : s.d.gen < 5 ? 'The best 10 of 48 have children. The others don\'t.' : `Best of generation ${s.d.gen}: ${App.fmt(s.d.best)}.`); App.tell('judge'); }
   } else if (s.race) s.judge++; else if (++s.judge > (App.set.pace === 'fast' ? 40 : 110)) { const h = App.run.hist, d = h[h.length - 1]; if (d.pop && (d !== s.d || h.length >= App.until)) newShow(d); else if (!Pool.busy) pump(); }
 }
 function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = Math.round(r.width * dpr); Hh = Math.round(r.height * dpr); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; freshCam = true; } }
@@ -140,4 +144,6 @@ const paint = () => { const [r, g, b] = getComputedStyle(document.documentElemen
 new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
 new ResizeObserver(size).observe($('#stage')); size(); paint();
 App.boot = () => { if (!load()) App.start(); ui(); App.tell('start'); pump(); requestAnimationFrame(frame); };
+/* the steps of the one in front, very quiet, and only after you've touched something */
+let foot = 0; App.on(what => { if (what !== 'draw' || GS.muted || App.paused || !App.lead || !(navigator.userActivation || {}).hasBeenActive) return; const w = App.lead.w; if (!w || w.done || w.gr.water) return; let f = 0; for (let i = 1; i < w.P; i++) if (w.touch[i]) f |= 1 << i; if (f & ~foot && time - (App.stepT || 0) > 5) { App.stepT = time; GS.tone(105 + (f % 5) * 14, 0.05, 'triangle', 0.025, 0, 70); } foot = f; });
 window.__t = { App, Pool, get many() { return many; }, get cost() { return cost; }, tick, draw };

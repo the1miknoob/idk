@@ -6,13 +6,13 @@ const Saved = { all: [] };
 const FIELDS = { grav: [0.1, 2], score: [0, 500], gen: [1, 99999], fam: [0, 47] };
 /* one saved or sent creature: only what makes sense gets through */
 function checkOne(q) {
-  if (!q || typeof q !== 'object' || !GOALS[q.goal] || !GROUNDS[q.ground] || typeof q.g !== 'string' || q.g.length > 4000) return null; const body = checkBody(q.body); if (!body) return null; let g; try { g = un64(q.g, Int16Array); } catch (e) { return null; } if (g.length !== Phys.genes(body.length)) return null;
+  if (!q || typeof q !== 'object' || !GOALS[q.goal] || !okGround(q.ground) || typeof q.g !== 'string' || q.g.length > 4000) return null; const body = checkBody(q.body); if (!body) return null; let g; try { g = un64(q.g, Int16Array); } catch (e) { return null; } if (g.length !== Phys.genes(body.length)) return null;
   const o = { name: String(q.name || 'Nobody').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 16) || 'Nobody', kind: NAMES[q.kind] ? q.kind : 'own', goal: q.goal, ground: q.ground, load: !!q.load, fall: q.fall !== false, body, g: q.g, brain: g }; for (const k in FIELDS) o[k] = typeof q[k] === 'number' && isFinite(q[k]) ? Phys.clamp(q[k], ...FIELDS[k]) : FIELDS[k][0]; if (!q.grav) o.grav = 1; return o;
 }
 const keepAll = () => GS.store.set('evolve-saved', Saved.all.map(o => Object.assign({}, o, { brain: undefined })));
 { const l = GS.store.get('evolve-saved', []); if (Array.isArray(l)) Saved.all = l.slice(0, 30).map(checkOne).filter(Boolean); }
 const today = name => { const r = App.run, d = r.hist[r.hist.length - 1]; if (!d) return null; let t = d; for (const h of r.hist) if (h.champ && h.gen > (r.marks ? r.marks[r.marks.length - 1].gen : 0) && h.best > t.best) t = h; const o = r.opt; return { name, kind: o.name, goal: o.goal, ground: o.ground, grav: o.grav, load: !!o.load, fall: !!o.fall, body: o.body, brain: t.champ, g: b64(t.champ), score: t.best, gen: t.gen, fam: t.fam[0] }; };
-const envFor = o => Evo.envOf(o), where = o => `${GOALS[o.goal].name}${o.goal === 'walk' ? ', ' + GROUNDS[o.ground].toLowerCase() : ''}${o.load ? ', with load' : ''}${o.grav < 0.3 ? ', Moon' : o.grav < 0.7 ? ', Mars' : o.grav > 1.2 ? ', heavy gravity' : ''}`;
+const envFor = o => Evo.envOf(o), where = o => `${GOALS[o.goal].name}${o.goal === 'walk' ? ', ' + groundName(o.ground).toLowerCase() : ''}${o.load ? ', with load' : ''}${o.grav < 0.3 ? ', Moon' : o.grav < 0.7 ? ', Mars' : o.grav > 1.2 ? ', heavy gravity' : ''}`;
 
 /* ---- Races: 2 to 6 creatures at the same time, same rules for all ---- */
 App.race = (who, title, back) => {
@@ -31,7 +31,7 @@ App.raceEnd = s => {
   setTimeout(() => { if (App.show !== s) return; card.replaceChildren(el('h2', {}, `${up[0].name} wins!`), el('p', { class: 'big' }, F(up[0])), el('p', {}, up.slice(1).map(c => `${c.name}: ${F(c)}`).join(' · ')), mine === null ? '' : el('p', {}, mine ? 'Send yours back and see what your friend says.' : 'Let yours learn a little longer, then try again.'),
     el('div', { class: 'row' }, mine ? el('button', { class: 'btn gold', onclick: () => share(up[0].q) }, '🔗 Send mine back') : el('button', { class: 'btn gold', onclick: close }, 'Back to the lab'), el('button', { class: 'btn', onclick: () => App.race(s.who, s.title, s.back) }, '↻ Again'), mine ? el('button', { class: 'btn', onclick: close }, 'Back to the lab') : '')); $('#overlay').classList.add('show'); GS.say(`${up[0].name} wins with ${F(up[0])}`); }, 1100);
 };
-App.thenNow = () => { const h = App.run.hist, m = App.run.marks, from = m ? m[m.length - 1].gen : 0, a = h.slice(from).find(g => g.champ), b = today('Today'); if (!a || !b || h.length < 3) { GS.toast('Wait for a few more generations first.'); return; } App.race([Object.assign({}, b, { name: 'Generation ' + b.gen }), Object.assign({}, b, { name: 'Generation ' + a.gen, brain: a.champ, fam: a.fam[0] })], 'Then and now'); };
+App.thenNow = gen => { const h = App.run.hist, m = App.run.marks, from = m ? m[m.length - 1].gen : 0, a = gen ? h.slice(from).filter(g => g.champ && g.gen <= gen).pop() || h.slice(from).find(g => g.champ) : h.slice(from).find(g => g.champ), b = today('Today'); if (!a || !b || h.length < 3) { GS.toast('Wait for a few more generations first.'); return; } App.race([Object.assign({}, b, { name: 'Generation ' + b.gen }), Object.assign({}, b, { name: 'Generation ' + a.gen, brain: a.champ, fam: a.fam[0] })], 'Then and now'); };
 
 /* ---- Links ---- */
 const small = b => b.map(q => [q.p, ...['x1', 'y1', 'x2', 'y2', 'w'].map(k => Math.round(q[k] * 1000)), q.far ? 1 : 0, q.lo === undefined ? 0 : Math.round(q.lo * 100), q.hi === undefined ? 0 : Math.round(q.hi * 100)]);
