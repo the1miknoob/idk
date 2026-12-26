@@ -102,8 +102,7 @@ function tick() {
   const s = App.show; if (!s) return; s.t++;
   for (const c of s.list) if (!c.w.done || c.limp < 80) { c.w.step(); if (c.w.done) c.limp++; }
   if (!s.judge) {
-    const all = s.list.every(c => c.w.done), hist = App.run.hist, newer = App.set.pace === 'fast' && s.t > 210 && hist[hist.length - 1].best > s.d.best * 1.04;
-    if (s.race) { if (all) { s.judge = 1; App.raceEnd(s); } return; }
+    const all = s.list.every(c => c.w.done); if (s.race) { if (all) { s.judge = 1; App.raceEnd(s); } return; } const hist = App.run.hist, newer = App.set.pace === 'fast' && s.t > 210 && hist[hist.length - 1].best > s.d.best * 1.04;
     if (all || s.list[0].w.done || newer) { s.judge = 1; if (!newer) tell(s.d.gen < 3 ? 'The best 10 of 48 have children. The others don\'t.' : `Best of generation ${s.d.gen}: ${App.fmt(s.d.best)}.`); App.tell('judge'); }
   } else if (s.race) s.judge++; else if (++s.judge > (App.set.pace === 'fast' ? 40 : 110)) { const h = App.run.hist, d = h[h.length - 1]; if (d.pop && (d !== s.d || h.length >= App.until)) newShow(d); else if (!Pool.busy) pump(); }
 }

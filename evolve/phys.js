@@ -24,7 +24,7 @@
       stairs() { while (x < END) { to(x, y); y += Math.min(0.24, 0.06 + k * 0.012); to(x + 0.02, y); x += 0.75; k++; } },
       ice() { to(0.4, 0); to(END, 0, 0.06); },
       gaps() { x = 2.6; while (x < END) { const g = Math.min(1.3, 0.3 + k * 0.07); to(x, 0); to(x + 0.02, -2.5); to(x + g - 0.02, -2.5); to(x + g, 0); x += g + 2.4; k++; } },
-      climb() { while (x < END) { to(x, y); x += 0.5; y += 0.5 * Math.min(1.3, 0.08 + k * 0.035); k++; } },
+      climb() { while (x < END) { to(x, y); x += 0.5; y += 0.5 * Math.min(1.3, 0.05 + k * 0.02); k++; } },
       mix() {
         while (x < END) {
           to(x, 0); for (let i = 0; i < 8; i++) { x += 0.45; to(x, r() * 0.16); } x += 0.5; to(x, 0); x += 1; to(x, 0);
@@ -82,7 +82,7 @@
         if (L[i] > 0.75) { cir.push([i, 0, 0, wd / 2]); if (L[i] > 1.3) cir.push([i, h / 2, 0, wd / 2], [i, -h / 2, 0, wd / 2]); }
       }
       let M = 0; for (let i = 0; i < P; i++) M += m[i];
-      for (let i = 1; i < P; i++) this.tq[i] = 0.23 * M * 9.8 * clamp(W[i] / 0.13, 0.75, 1.5);      // ✏️ EDIT: 0.23 = how strong muscles are
+      for (let i = 1; i < P; i++) this.tq[i] = 0.2 * M * 9.8 * clamp(W[i] * W[i] / 0.017, 0.6, 2.6);      // ✏️ EDIT: 0.2 = how strong muscles are. Thicker = stronger, like real ones (it's the cut through the muscle that counts)
       let e = P;
       if (load) {                                              // the crate on its back
         const z = 0.5; m[e] = M * 0.6; ii[e] = 6 / (m[e] * z * z); c[e] = 1; L[e] = 0; W[e] = z; this.kind[e] = 1; this.par[e] = 0;
@@ -204,7 +204,7 @@
         const v = this.mx, up = goal === 'climb' ? heightAt(this.gr, v) : 0; this.score = Math.max(0, goal === 'climb' ? up : v); this.fit = v + 4 * up + 0.06 * sec;
         if (v > this.far + 0.12) { this.far = v; this.farT = t; } if (t - this.farT > 210) this.done = true;      // stuck for 3.5 seconds: that's it
       }
-      if (hit && this.fall && t > 12) { this.done = true; this.fell = true; if (goal === 'throw' && this.kind[this.ball] !== 3) this.score = 0; }
+      if (hit && this.fall && t > 12) { this.done = true; this.fell = true; if (goal !== 'throw') this.fit *= 0.75; if (goal === 'throw' && this.kind[this.ball] !== 3) this.score = 0; }
       if (t >= this.end && goal !== 'throw' || t >= this.end + 240) this.done = true;
     }
   }
