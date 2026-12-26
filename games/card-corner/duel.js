@@ -34,7 +34,7 @@ const Duel = (() => {
       draw() {
         const s = D.s, { W, H, cw, ch } = F, mine = s.turn === 0 && s.win < 0, ok = Eights.legal(s, 0); seatInfo(p => [s.h[p].length + (s.h[p].length === 1 ? ' card' : ' cards'), s.turn === p]); hand(sorted(s.h[0]), { ok: mine ? ok : [] });
         const y = top + (H - low - 40 - top - ch) / 2, x = W / 2; s.stock.forEach((c, i) => put(c, x - cw * 1.25, y - (i > 9 ? 2 : 0), i + 1, true, i < s.stock.length - 2)); s.pile.forEach((c, i) => put(c, x + cw * .25, y, i + 1, false, i < s.pile.length - 4, (c * 37 % 11 - 5) * 1.6));
-        s.h.forEach((h, p) => { if (p) h.forEach((c, i) => put(c, seatAt(p)[0] - cw / 2, 8, i, true, true)); }); tag(0, x + cw * 1.25 + 36, y + ch / 2, '', 'suitx'); tags[0].hidden = false; tags[0].innerHTML = `<svg viewBox="0 0 100 100" width="34" height="34">${Art.suit(s.suit, 50, 50, 84)}</svg>`; tags[0].setAttribute('aria-label', 'Suit now: ' + Rules.SUIT[s.suit]);
+        s.h.forEach((h, p) => { if (p) h.forEach((c, i) => put(c, seatAt(p)[0] - cw / 2, 8, i, true, true)); }); tag(0, x + cw * 1.25 + 36, y + ch / 2, '', 'suitx'); tags[0].hidden = false; tags[0].innerHTML = `<svg viewBox="0 0 100 100" width="34" height="34">${Art.suit(s.suit, 50, 50, 84)}</svg>`; tags[0].setAttribute('role', 'img'); tags[0].setAttribute('aria-label', 'Suit now: ' + Rules.SUIT[s.suit]);
         hud('Your cards', s.h[0].length, 'Suit', Rules.SUIT[s.suit]); tap3(mine ? sorted(ok) : []); F.els[s.stock[s.stock.length - 1]] && F.els[s.stock[s.stock.length - 1]].classList.toggle('glow', false);
       },
       step() {
