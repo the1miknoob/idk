@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flipway · Mishmash</title>
+  <meta name="description" content="A 3D runner on roads that roll up into tunnels and flip upside down">
+  <link rel="icon" href="../../icons/flipway.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    /* the stage is as big as fits, on phones it fills the whole screen while you play (body.on) */
+    .game { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .stage { width: min(100%, calc((100dvh - 186px) * 1.78)); min-width: min(100%, 300px); aspect-ratio: 1.78; border-radius: 16px; background: #8cc8f2; overflow: hidden; user-select: none; -webkit-user-select: none; box-shadow: 0 6px 0 var(--edge); }
+    canvas#c { width: 100%; height: 100%; display: block; touch-action: none; } canvas#c:focus:not(:focus-visible) { outline: 0; }
+    @media (max-width: 640px) and (orientation: portrait) { .stage { aspect-ratio: auto; height: calc(100dvh - 232px); min-height: 420px; } }
+    @media (orientation: landscape) and (max-height: 520px) { main > .game { display: flex; } main > .game > .stage { width: 100%; height: calc(100dvh - 92px); min-height: 230px; aspect-ratio: auto; } }
+    body.on { overflow: hidden; } body.on .stage { position: fixed; inset: 0; width: auto; height: auto; min-height: 0; aspect-ratio: auto; border-radius: 0; z-index: 60; box-shadow: none; }
+    .overlay { background: rgba(16, 24, 48, .28); z-index: 5; overflow: auto; }
+    .card.home .row + .row { margin-top: 12px; } .card .wide { flex: 1; font-size: 19px; } .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .three .btn { padding-inline: 4px; font-size: 14.5px; }
+    .top { position: absolute; inset: 0 0 auto 0; padding: calc(10px + env(safe-area-inset-top)) 12px 0; display: flex; align-items: center; gap: 10px; color: #fff; pointer-events: none; z-index: 3; } .top[hidden] { display: none; } .top button { pointer-events: auto; flex: none; }
+    .pill { background: rgba(16, 24, 48, .78); border-radius: 12px; padding: 7px 11px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; } .pill:empty { display: none; }
+    .bar { position: relative; flex: 1; height: 12px; border-radius: 6px; background: rgba(16, 24, 48, .6); } .bar i { position: absolute; inset: 2px; border-radius: 4px; background: #ffc21a; transform-origin: 0 0; transform: scaleX(0); } .two .bar i { background: #5b93ff; } .bar b { position: absolute; top: -4px; width: 10px; height: 20px; margin-left: -5px; border-radius: 4px; background: #ff9a47; border: 2px solid #fff; }
+    .tip, .flash { position: absolute; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none; text-align: center; color: #fff; font-weight: 700; opacity: 0; width: max-content; max-width: calc(100% - 24px); }
+    .tip { top: calc(66px + env(safe-area-inset-top)); background: rgba(16, 24, 48, .86); border-radius: 14px; padding: 10px 16px; font-size: 17px; transition: opacity .2s; } .tip.show { opacity: 1; } .tip.wait { font-size: 19px; }
+    .flash { top: 25%; font-size: clamp(22px, 5vw, 36px); font-weight: 800; text-shadow: 0 2px 0 rgba(16, 24, 48, .8), 0 0 14px rgba(16, 24, 48, .75); } .flash.small { font-size: 20px; top: 32%; } .flash.go { animation: flash 1.4s ease-out; } @keyframes flash { 0% { opacity: 0; translate: 0 10px; } 14%, 70% { opacity: 1; translate: 0; } 100% { opacity: 0; } }
+    .stars { display: flex; justify-content: center; gap: 8px; font-size: 40px; margin: 4px 0; } .stars span { opacity: .22; filter: grayscale(1); } .stars .on { opacity: 1; filter: none; color: var(--gold-edge); } .news { display: grid; gap: 4px; margin: 0 0 14px; font-weight: 600; font-size: 15px; } .score2 { font-weight: 700; }
+    #panel { width: min(100%, 860px); } .world { margin-bottom: 14px; } .world h3, #panel > h3 { font-size: 17px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .world h3 i { width: 22px; height: 22px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border); } .world h3 small { font-weight: 500; color: var(--muted); }
+    .lvs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } .lv { min-height: 54px; border: 0; border-radius: 12px; background: var(--key); color: var(--text); box-shadow: 0 4px 0 var(--edge); font: inherit; cursor: pointer; display: grid; place-content: center; justify-items: center; gap: 3px; } .lv b { font-size: 17px; } .lv:active { translate: 0 3px; box-shadow: 0 1px 0 var(--edge); } .lv.new { background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 0 var(--accent-edge); } .lv.shut { background: var(--surface-2); color: var(--muted); box-shadow: none; }
+    .pips { display: flex; gap: 3px; font-size: 13px; height: 9px; align-items: center; } .pips i { width: 9px; height: 9px; border-radius: 3px; background: color-mix(in srgb, currentColor 25%, transparent); } .pips .on { background: var(--gold); }
+    .shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-bottom: 18px; } .look { border: 0; border-radius: 14px; background: var(--key); color: var(--text); box-shadow: 0 4px 0 var(--edge); font: inherit; padding: 8px 4px 9px; cursor: pointer; display: grid; justify-items: center; gap: 2px; } .look canvas { width: 72px; height: auto; } .look small { color: var(--muted); } .look .can { color: var(--good); font-weight: 700; } .look.on { outline: 3px solid var(--accent); outline-offset: -3px; } .look:active { translate: 0 3px; box-shadow: 0 1px 0 var(--edge); }
+    .mission { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; background: var(--surface-2); border-radius: 12px; padding: 12px 14px; margin-top: 10px; } .mission small { color: var(--muted); } .mbar { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: var(--border); overflow: hidden; } .mbar i { display: block; height: 100%; background: var(--accent); } #panel .toggle { margin-top: 12px; } #panel .toggle span { display: grid; } #panel p { margin: 8px 0; }
+  </style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Flipway · Mishmash">
+  <meta property="og:description" content="A 3D runner on roads that roll up into tunnels and flip upside down">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/flipway.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <script src="../../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
+      <a href="../">← Games</a>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title">
+      <h1><img class="h-ico" src="../../icons/flipway.svg" width="36" height="36" alt="">Flipway</h1>
+      <div class="hud">
+        <div class="chip"><small>Gems</small><b id="bank">0</b></div>
+        <div class="chip"><small>Stars</small><b id="nstars">0</b></div>
+      </div>
+    </div>
+    <div class="game">
+      <div class="stage" id="stage">
+        <canvas id="c" aria-label="Flipway: a road in 3D. Steer with the arrow keys, jump with Space"></canvas>
+        <div class="top" id="top" hidden><button class="icon-btn" id="pause" aria-label="Pause" title="Pause (P)">⏸</button><span class="pill" id="lab">0%</span><div class="bar" aria-hidden="true"><i id="fill"></i><b id="mark" hidden></b></div><span class="pill" id="ps" aria-label="Shields"></span><span class="pill" id="pg">0</span></div>
+        <div class="tip" id="tip"></div><div class="flash" id="flash" aria-hidden="true"></div>
+        <div class="overlay show" id="ov"><div class="card" id="card"></div></div>
+      </div>
+      <div class="seg" id="tabs" role="group" aria-label="Menu"><button type="button" data-tab="levels" class="on">Levels</button><button type="button" data-tab="looks">Looks</button><button type="button" data-tab="missions">Missions</button><button type="button" data-tab="settings">Settings</button></div>
+      <div class="panel" id="panel"></div>
+    </div>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script src="rules.js"></script>
+  <script src="roads.js"></script>
+  <script src="gl.js"></script>
+  <script src="looks.js"></script>
+  <script src="show.js"></script>
+  <script src="sound.js"></script>
+  <script src="game.js"></script>
+  <script src="menu.js"></script>
+</body>
+</html>
