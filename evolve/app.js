@@ -11,7 +11,7 @@ const GOALS = {                                                // ✏️ EDIT: n
 };
 const GROUNDS = { flat: 'Flat', bumps: 'Bumpy', hills: 'Hills', stairs: 'Stairs', ice: 'Ice', gaps: 'Gaps', mix: 'A bit of all' };
 const NAMES = { pup: 'Pup', strider: 'Strider', hopper: 'Hopper', crawler: 'Crawler', crab: 'Crab', star: 'Star', eel: 'Eel', slinger: 'Slinger', own: 'My own' };
-const PLAN = [1, 2, 3, 5, 8, 12, 17, 23, 30, 38, 47, 57, 68, 80, 100];     // ✏️ EDIT: which generations you see at normal speed
+const PLAN = [1, 2, 4, 8, 14, 22, 32, 45, 60, 80, 100];     // ✏️ EDIT: which generations you see at normal speed
 const REST = 100;                                              // after so many generations they rest (saves your battery)
 
 const App = {
@@ -91,7 +91,7 @@ function story(d) {                                            // one plain line
   if (d.gen === 1) return opt.from ? 'They start with the brain you saved.' : 'Random brains. ' + g.cant;
   if (d.gen === 2) return 'The children of the best. Same brain as mom, plus small random changes.';
   if (was && up > Math.max(0.15, was.best * 0.12)) return `${App.fmt(d.best)}! Generation ${was.gen} only made ${App.fmt(was.best)}.`;
-  if (d.gen === 3) return 'Most changes are useless. The few good ones spread.';
+  if (d.gen < 5) return 'Most changes are useless. The few good ones spread.';
   if (d.gen - App.bestAt > 28) return `No progress for ${d.gen - App.bestAt} generations. Try bigger changes (Rules).`;
   if (fams === 1 && d.gen < 60 && d.gen % 2) return `All of them now come from one single creature of generation 1.`;
   if (d.fell > 0 && d.fell < 24) return `${48 - d.fell} of 48 stay on their feet now.`;

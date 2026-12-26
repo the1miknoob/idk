@@ -6,7 +6,7 @@
   const CX = 48, CY = 32, CELL = 20, W = CX * CELL, H = CY * CELL, B = 80, BX = W / B, BY = H / B;
   const YEAR = 480, IN = 13, HID = 5, OUT = 3, BRAIN = IN * HID + OUT * (HID + 1), MAX = 420;       // ✏️ EDIT: YEAR = steps per year
   // ✏️ EDIT: how the world works: costs per step, what food is worth…
-  const R = { grow: 0.0027, bite: 0.02, food: 0.42, base: 0.0008, move: 0.0016, eye: 0.0002, meat: 0.8, rest: 110, grab: 0.16, crowd: 0.0005 };
+  const R = { grow: 0.0027, bite: 0.02, food: 0.42, base: 0.0008, move: 0.0016, eye: 0.0002, meat: 1, rest: 110, grab: 0.2, crowd: 0.0008, sprint: 0.7 };
   const GREEN = 0.3, SAND = 0.12, tint = (h, g) => { let d = Math.abs(h - g); if (d > 0.5) d = 1 - d; return Math.min(1, d / 0.25); };
   class World {
     constructor(seed) {
@@ -45,7 +45,7 @@
       const b = c.brain, h = c.hid || (c.hid = new Float64Array(HID)); let n = 0; for (let i = 0; i < HID; i++) { let v = 0; for (let j = 0; j < IN; j++) v += inp[j] * b[n++]; v *= 0.001953125; h[i] = v / Math.sqrt(1 + v * v); }
       const out = c.out || (c.out = new Float64Array(OUT)); for (let i = 0; i < OUT; i++) { let v = 0; for (let j = 0; j < HID; j++) v += h[j] * b[n++]; v = (v + b[n++]) * 0.001953125; out[i] = v / Math.sqrt(1 + v * v); } c.turn = out[0]; c.go = (out[1] + 1) / 2; c.mem = out[2];
     }
-    shows(z) { const i = this.at(z.x, z.y), l = this.land[i]; return clamp(0.32 + 0.68 * tint(z.hue, l === 1 ? SAND : GREEN) - 0.12 * this.plant[i], 0.2, 1); }
+    shows(z) { const i = this.at(z.x, z.y), l = this.land[i]; return clamp(0.38 + 0.62 * tint(z.hue, l === 1 ? SAND : GREEN) - 0.12 * this.plant[i], 0.2, 1); }
     tick() {
       const { list, d, land, plant, fert } = this; this.t++; if (this.cold > 0) this.cold--; if (this.lush > 0) this.lush--;
       const g = R.grow * 12 * this.warmth(); for (let i = this.t % 12; i < plant.length; i += 12) if (fert[i]) { const p = plant[i]; plant[i] = p + g * fert[i] * (0.06 + p) * (1 - p); }
@@ -57,7 +57,7 @@
         if ((this.t + c.id) % 4 === 0) this.think(c);
         const a = c.turn * 0.13, a2 = a * a, cs = 1 - a2 / 2, sn = a * (1 - a2 / 6), nx = c.dx * cs - c.dy * sn, ny = c.dx * sn + c.dy * cs, q = 1 / Math.sqrt(nx * nx + ny * ny); c.dx = nx * q; c.dy = ny * q;
         const v = c.go * c.spd * (wet ? 0.45 : 1); c.x += c.dx * v; c.y += c.dy * v; if (c.x < 0) c.x += W; else if (c.x >= W) c.x -= W; if (c.y < 0) c.y += H; else if (c.y >= H) c.y -= H;
-        c.e -= R.base * Math.sqrt(c.size * Math.sqrt(c.size)) + R.move * c.size * v * v * (c.go * c.spd > 0 ? 1 : 0) + R.eye * (0.3 + c.eye);
+        c.e -= R.base * Math.sqrt(c.size * Math.sqrt(c.size)) + R.move * (c.kind ? R.sprint : 1) * c.size * v * v + R.eye * (0.3 + c.eye);
         if (!c.kind) { const p = plant[cell], bite = Math.min(p, R.bite * p * c.size * (1.2 - c.go)); plant[cell] = p - bite; c.e = Math.min(c.size, c.e + bite * R.food); }
         else { if (c.sees && c.sees[2] < 30) this.hunt(c); let near = 0; if ((this.t + c.id) % 8 === 0) { for (const z of grid[Math.min(BX - 1, Math.floor(c.x / B)) + Math.min(BY - 1, Math.floor(c.y / B)) * BX]) if (z.kind && z !== c && !z.gone) near++; c.e -= 8 * R.crowd * near; } }
         if (c.e <= 0) { this.kill(c, 'hunger'); gone++; } else if (c.age > c.till) { this.kill(c, 'old'); gone++; } else if (c.e > 0.88 * c.size && c.age > YEAR * 0.5 && list.length < MAX) this.child(c);

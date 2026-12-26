@@ -13,7 +13,7 @@ function openTab(id, jump) {
   tab = id; live = null; const p = $('#panel'); p.replaceChildren(); live = Panels[id](p) || null; p.scrollTop = 0;
   for (const b of $('#tabs').children) { b.classList.toggle('on', b.dataset.tab === id); b.setAttribute('aria-pressed', b.dataset.tab === id); } if (jump && p.getBoundingClientRect().top > innerHeight - 90) p.scrollIntoView({ block: 'end', behavior: GS.calm() ? 'auto' : 'smooth' });
 }
-for (const [id, ic, name] of TABS) $('#tabs').append(el('button', { 'data-tab': id, onclick: () => openTab(id, true) }, ic, el('span', {}, name)));
+const setTabs = list => { $('#tabs').replaceChildren(); for (const [id, ic, name] of list) $('#tabs').append(el('button', { 'data-tab': id, onclick: () => openTab(id, true) }, ic, el('span', {}, name))); }; setTabs(TABS);
 App.on(what => { if (live && App.mode === 'walk') live(what); });
 
 /* Change one rule. The creatures stay: they have to get used to the new world. Only another goal or body starts from zero. */
