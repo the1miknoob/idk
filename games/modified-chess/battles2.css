@@ -1,0 +1,99 @@
+/* Modified Chess: the looks of the newer battles (their drawings are in troops2.js and show2.js) */
+/* two layers between the board and the pieces: the drawing (rails, mirrors, roads…), and the red stripes on top of it */
+.under { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; overflow: hidden; }
+.board.new .under { display: block; }
+.squares.zones { display: none; pointer-events: none; }
+.board.new .squares.zones { display: grid; }
+.squares.zones div, .squares.zones div.dk { background: none; }
+.squares.zones div::before, .board.new #squares div::after { display: none; }
+.board.new #squares div.g-rock { background-image: none; }
+
+/* ✏️ EDIT: the colors of the board in space and in the laser base */
+.board[data-theme="space"] #squares div { background-color: #2f3663; } .board[data-theme="space"] #squares div.dk { background-color: #1d2247; }
+.board[data-theme="lab"] #squares div { background-color: #454d60; } .board[data-theme="lab"] #squares div.dk { background-color: #323846; }
+.board[data-theme="space"] #squares div::before, .board[data-theme="lab"] #squares div::before { display: none; }
+.board:is([data-theme="space"], [data-theme="lab"]) .clicks button.dot:not(.risky)::after { background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 2px rgba(0, 0, 0, .3); }
+.board:is([data-theme="space"], [data-theme="lab"]) .squares div.danger::after { background: repeating-linear-gradient(135deg, rgba(255, 84, 60, .62) 0 3px, transparent 3px 10px); }
+
+/* the arrows on the ground */
+.under .chev { fill: none; stroke: #fff6dc; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+.under .chev.off { opacity: .14; }
+.under .chev.next { stroke: #ffd23f; stroke-width: 9; opacity: 1; }
+.under .chev.pull { stroke: #ff8a6b; opacity: .8; } .under .chev.pull.two { opacity: .5; }
+.under .chev.go { stroke: #4fe07e; stroke-width: 9; opacity: 1; }
+.under .stop { stroke: #ffc53d; stroke-width: 7; stroke-linecap: round; }
+
+/* the train */
+.under path.bal, .under path.ties, .under path.rail { fill: none; }
+.under .bal { stroke: #8f7f69; stroke-width: 54; opacity: .9; } .under .bal.in { stroke-width: 25; opacity: 1; }
+.under .ties { stroke: #5a4433; stroke-width: 46; stroke-dasharray: 9 16; } .under .ties.in { stroke-width: 25; }
+.under .rail { stroke: #cdd2d6; stroke-width: 34; }
+.lever .lb { fill: #3b4048; stroke: #17191d; stroke-width: 3; } .lever .lp { fill: #6d747f; stroke: #17191d; stroke-width: 3; } .lever .lh { fill: none; stroke: #c9ced6; stroke-width: 7; stroke-linecap: round; } .lever .lk { fill: #ff5a3d; stroke: #17191d; stroke-width: 3; }
+.unit svg.tk.flat { transform: rotate(var(--rot, 0deg)); }
+.board[data-army="train"] .unit.tank { transition-duration: .24s; transition-timing-function: linear; }
+.fx .steam { border-radius: 50%; background: radial-gradient(circle, #fff 0, rgba(255, 255, 255, .75) 45%, rgba(255, 255, 255, 0) 70%); }
+
+/* space: asteroids and the black hole */
+.rock path { fill: #a39a8a; stroke: #2e2a22; stroke-width: 3; stroke-linejoin: round; } .rock path.sh { fill: #7d7566; stroke: none; } .rock circle { fill: #746c5d; stroke: #575042; stroke-width: 1.6; }
+.fx .astr svg { width: 100%; height: 100%; overflow: visible; }
+.hole path, .gpic svg.under path { fill: none; stroke-linecap: round; }
+.hole .spin { transform-origin: 400px 300px; animation: spin 7s linear infinite; }
+.fx .suck { border-radius: 50%; border: 5px solid #b58bff; box-shadow: 0 0 18px #8a5cff, inset 0 0 18px #8a5cff; }
+.fx .beam.tractor { border-radius: 10px; background: repeating-linear-gradient(90deg, rgba(130, 255, 235, .85) 0 7px, rgba(130, 255, 235, .3) 7px 15px); box-shadow: 0 0 12px 3px rgba(90, 240, 220, .6); }
+
+/* time travelers */
+.crystal path { fill: #55d8f2; stroke: #15586b; stroke-width: 3; stroke-linejoin: round; } .crystal path.m { fill: #8ff0ff; } .crystal path.hl { fill: none; stroke: #fff; stroke-width: 2.6; opacity: .8; }
+.under .crystal .m { animation: shine 2.2s ease-in-out infinite; }
+@keyframes shine { 50% { fill: #dcfbff; } }
+.bigclock circle { fill: rgba(255, 238, 196, .2); stroke: #b98a3c; stroke-width: 9; } .bigclock path { fill: none; stroke: #b98a3c; stroke-width: 9; stroke-linecap: round; } .bigclock { opacity: .6; }
+.board.rewinding { filter: sepia(.85) saturate(.8); } .board.rewinding .unit { transition: transform .4s cubic-bezier(.5, 0, .2, 1); }
+.board.frozen { animation: frozen .9s; }
+@keyframes frozen { 20%, 60% { filter: grayscale(1) brightness(1.18); } }
+.fx .clock svg { width: 100%; height: 100%; } .fx .clock circle { fill: rgba(255, 246, 220, .9); stroke: #6b4a1e; stroke-width: 5; } .fx .clock path { fill: none; stroke: #6b4a1e; stroke-width: 5; stroke-linecap: round; }
+.fx .clock g { transform-origin: 50px 50px; } .fx .clock .h1 { animation: back .5s linear infinite; } .fx .clock .h2 { animation: back 2.4s linear infinite; }
+@keyframes back { to { transform: rotate(-360deg); } }
+.fx .boulder { border-radius: 46% 54% 50% 50%; background: radial-gradient(circle at 38% 32%, #c3c6cc, #6e727b 75%); box-shadow: 0 0 0 2px #2b2d33; }
+
+/* the laser maze */
+.under .ray { fill: none; stroke: #ff5b4d; stroke-width: 5; stroke-dasharray: 3 11; stroke-linecap: round; } .under .ray.b { stroke: rgba(255, 80, 66, .25); stroke-width: 16; stroke-dasharray: none; }
+.mb { fill: #262b36; stroke: #12151b; stroke-width: 3; } .mir rect { fill: #cfeaf7; stroke: #12151b; stroke-width: 3; } .mir path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; } .mir path.g { stroke: #7fb4cf; stroke-width: 3; }
+.fx .ray svg { width: 100%; height: 100%; overflow: visible; } .fx .ray polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 100; } .fx .ray .o { stroke: #ff4634; stroke-width: 20; opacity: .55; } .fx .ray .i { stroke: #fff; stroke-width: 7; }
+
+/* the mechs: empty ones on the ground, and your pieces driving one */
+.under svg.tk { overflow: visible; }
+.under .free { fill: rgba(255, 255, 255, .16); stroke: #4fe07e; stroke-width: 5; stroke-dasharray: 14 10; animation: turn 9s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.unit .mymech { width: 100%; height: 100%; } .unit .mymech svg, .unit.chess .mymech svg.tk { width: 100%; height: 100%; }
+.unit .driver { position: absolute; left: -2%; top: -8%; width: 56%; height: 56%; } .unit.chess .driver svg.pc { width: 100%; height: 100%; }
+
+/* the walking fortress: plates that fit together without gaps */
+.deck rect { fill: #3f4450; stroke: #15170f; stroke-width: 5; } .deck path { fill: none; stroke: #2b2e37; stroke-width: 5; } .deck path.z { stroke: #565c6b; stroke-width: 5; stroke-linecap: round; }
+.unit.plate svg.tk { width: 100.6%; height: 100.6%; filter: none; } .unit.plate .hp { left: 24%; right: 24%; bottom: 7%; }
+.board.sealed .unit { --seal: 1; }
+.board.stomping .unit.plate svg.tk { animation: stomping .26s ease-in-out infinite; }
+@keyframes stomping { 50% { transform: rotate(var(--rot, 0deg)) translateY(-3%) rotate(1.2deg); } }
+.board.new .unit.tank svg.tk { transition: transform .3s, filter .5s .5s; }
+.board.wrecked .unit.tank svg.tk { filter: grayscale(1) brightness(.5); } .board.wrecked .unit.tank .hp, .board.wrecked .unit.tank .reload { visibility: hidden; }
+.board.wrecked .unit.plate:nth-child(odd) svg.tk { transform: rotate(-7deg) scale(.94); } .board.wrecked .unit.plate:nth-child(even) svg.tk { transform: translate(3%, 5%) rotate(9deg) scale(.9); }
+.unit.plate { z-index: 0; } .board[data-army="fortress"] .unit.chess { z-index: 1; }
+
+/* the row of pictures above the board: nine parts have to fit into one line */
+.bar .army[data-army="fortress"] svg.tk { width: 20px; height: 20px; margin: 0 -1px; }
+
+/* the ambush */
+.under .road { fill: #4b4f59; stroke: #2c2f36; stroke-width: 4; } .under .line { stroke: #f4e7b8; stroke-width: 4; stroke-dasharray: 22 20; opacity: .7; }
+.smoking { position: absolute; left: 34%; top: -14%; width: 44%; height: 44%; border-radius: 50%; background: radial-gradient(circle, rgba(40, 40, 44, .85) 0, rgba(70, 70, 76, .5) 45%, rgba(90, 90, 96, 0) 70%); animation: smoking 1.4s ease-out infinite; }
+@keyframes smoking { from { transform: translateY(35%) scale(.6); opacity: 1; } to { transform: translateY(-45%) scale(1.4); opacity: 0; } }
+
+/* what you can do there: turn a mirror, bump an asteroid, grab, take back… */
+.clicks button.dot.steam::after { background: #ffd23f; box-shadow: 0 0 0 2px #2a3038; }
+.clicks button.hit.flip::after, .clicks button.hit.bump::after, .clicks button.hit.tow.soft::after { border-color: #5fe0ff; box-shadow: 0 0 10px rgba(95, 224, 255, .7); background: rgba(95, 224, 255, .12); }
+.clicks button.hit.flip.burn::after { border-color: #ff3b3b; box-shadow: 0 0 10px rgba(255, 59, 59, .8); background: rgba(255, 59, 59, .16); }
+.clicks button.hit.flip::before { content: '🔄'; font-size: 17px; color: #d8f8ff; } .clicks button.hit.flip.burn::before { color: #ffd0c8; }
+.clicks button.hit.bump::before { content: '→'; font-size: 19px; color: #d8f8ff; } .clicks button.hit.tow::before { content: '🧲'; font-size: 17px; } .clicks button.hit.rew::before { content: '⏮'; font-size: 17px; }
+
+/* the list of battles: the new ones first */
+.modes-h { margin: 16px 0 0; font-size: 16px; font-weight: 700; text-align: left; } .modes-h + .modes { margin-top: 9px; }
+.info .pic .gpic svg { width: 100%; height: 100%; } .info .pic .gpic svg.under { display: block; position: static; }
+.info .pic:has(.gpic svg) .gpic { background: none; display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .hole .spin, .under .free, .under .crystal .m, .smoking { animation: none; } }

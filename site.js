@@ -29,10 +29,13 @@
     ['🔢', '2048', 'games/2048/', 'tiles numbers puzzle', 'game', '#f0a500', 'Slide the tiles to make 2048'],
     ['⚡', 'Reaction Lab', 'games/reaction-lab/', 'reaction time aim memory', 'game', '#ff6a1a', 'Test your reactions, aim and memory'],
     ['♟️', 'Chess', 'games/chess/', 'board strategy analysis puzzle puzzles checkmate mate pgn fen', 'game', '#1f9d5f', 'Play the computer or a friend'],
-    ['⚔️', 'Modified Chess', 'games/modified-chess/', 'chess vs tanks aircraft planes helicopter drones bomber kaiju monster boss artillery howitzer sniper mortar night raid special forces dark engineers mines minefield trenches barbed wire flamethrower ww1 drones swarm jammer electronic warfare paratroopers airborne parachute mountains alpine avalanche snow rocks gas hazmat cbrn chemical navy ships battleship submarine carrier beach landing marines air defense missiles radar helicopters guerrillas jungle tunnels ambush spies double agents swarm bugs aliens infection robots ai core laser ufo saucer tripod castling castle en passant promotion check war army battle strategy shoot military modes', 'game', '#9a2743', 'Chess in 19 battle modes: tanks, aircraft, a Kaiju, the navy, spies, robots, aliens and more'],
+    ['⚔️', 'Modified Chess', 'games/modified-chess/', 'chess vs tanks aircraft planes helicopter drones bomber kaiju monster boss artillery howitzer sniper mortar night raid special forces dark engineers mines minefield trenches barbed wire flamethrower ww1 drones swarm jammer electronic warfare paratroopers airborne parachute mountains alpine avalanche snow rocks gas hazmat cbrn chemical navy ships battleship submarine carrier beach landing marines air defense missiles radar helicopters guerrillas jungle tunnels ambush spies double agents swarm bugs aliens infection robots ai core laser ufo saucer tripod castling castle en passant promotion check war army battle strategy shoot military modes train rails zero gravity asteroids black hole time machine travel laser mirrors mechs walking fortress boss ambush convoy trucks', 'game', '#9a2743', 'Chess in 27 battle modes: tanks, a Kaiju, a black hole, laser mirrors, mechs you can steal and more'],
+    ['🏰', 'Hold the Road', 'games/hold-the-road/', 'tower defense defence towers tank tanks army maze boss map maker level editor strategy chess base', 'game', '#2f7d32', 'Build towers, stop the giants'],
+    ['🚗', 'Rattle Rally', 'games/rattle-rally/', 'car cars driving drive race racing physics hill climb hills jumps loops tank bike bathtub sofa build a car track editor level editor endless road fuel garage upgrades ghost daily', 'game', '#1c6fb8', 'Drive over hills and loops, build a car, draw your own tracks'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
+    ['🧱', 'Chunkworks', 'chunkworks/', '3d build builder building blocks bricks cubes voxel castle house robot ship dragon city world island moon landscape sandbox creative model step by step instructions walk first person stl obj 3d print printer gif film picture to blocks art design', 'app', '#1557ff', 'Build anything in 3D, block by block'],
     ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
 
@@ -52,6 +55,8 @@
     { id: 'reaction', page: 'games/reaction-lab/', tags: ['Quick', 'Brain'], playKey: 'reactionlab', best: 'Fastest', less: true, fmt: v => v + '\u00a0ms' },
     { id: 'armor', page: 'armor-sim/', tags: ['Action', 'Strategy'], best: 'Targets destroyed' },
     { id: 'chess', page: 'games/chess/', tags: ['Strategy', 'Brain', '2 players'] },
+    { id: 'hold-the-road', page: 'games/hold-the-road/', tags: ['Strategy', 'Building', 'Brain'] },
+    { id: 'rattle-rally', page: 'games/rattle-rally/', tags: ['Action', 'Building'], best: 'Endless road', fmt: v => v.toLocaleString('en') + '\u00a0m' },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -66,6 +71,9 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/rattle-rally/',
+    'chunkworks/',
+    'games/hold-the-road/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
