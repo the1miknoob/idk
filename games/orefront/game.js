@@ -84,7 +84,8 @@ function order(px, py, o = {}) {
 }
 let lastTap = { t: 0, i: -1 };
 function tap(px, py, o = {}) {   // a click, a tap, or Enter
-  const s = G.sim, v = G.view; tip.hidden = true; if (G.watch) return; if (G.mode) return act(px, py, o);
+  const s = G.sim, v = G.view; tip.hidden = true; if (G.watch) return; if (G.mode) return act(px, py, o); const sign = o.key ? null : (v.signs || []).find(g => Math.hypot(g.x - px, g.y - py) < 27); if (sign) return v.look(sign.q.x, sign.q.y);   // the gold arrow at the edge shows where to go
+ 
   const i = v.hit(px, py, o.touch, j => mine(j)), now = performance.now(), t = i >= 0 ? kind(i) : null;
   if (i >= 0 && !t.b) { const again = lastTap.i === s.type[i] && now - lastTap.t < 380; lastTap = { t: now, i: s.type[i] }; if (again || o.ctrl) return G.select(all(j => s.type[j] === s.type[i] && onScreen(j)), o.shift); if (o.shift && G.sel.has(i)) { G.sel.delete(i); G.shown = ''; return hud(true); } if (o.touch && G.sel.size === 1 && G.sel.has(i)) return G.select([]); return G.select([i], o.shift); }
   lastTap = { t: 0, i: -1 }; const orders = o.touch || o.key; if (orders && G.sel.size) { if (!(i >= 0 && t.b && !(t.role === 'refinery' && [...G.sel.keys()].some(j => kind(j).load)))) return order(px, py, o); }
@@ -96,7 +97,7 @@ function boxed([a, b, c, d], add) { const x0 = Math.min(a, c), x1 = Math.max(a, 
 function cancelMode() { if (!G.mode) return; G.mode = null; G.ui.ghost = G.ui.zone = G.ui.aim = null; G.shown = ''; }
 G.cancel = cancelMode;
 function place(k) {
-  const s = G.sim, v = G.view; G.sel.clear(); G.house = -1; G.mode = { t: 'build', k }; G.ui.zone = zone(k); const [x, y] = mouse && !G.touch ? v.toWorld(...mouse) : v.toWorld(...v.mid); ghost(x, y, false);
+  const s = G.sim, v = G.view; G.sel.clear(); G.house = -1; talk.hidden = true; G.mode = { t: 'build', k }; G.ui.zone = zone(k); const [x, y] = mouse && !G.touch ? v.toWorld(...mouse) : v.toWorld(...v.mid); ghost(x, y, false);
   if (G.touch) { let q = null; if (k.startsWith('refinery')) { const f = s.oreSpots.filter(f => s.left(f) > 1500).sort((a, b) => Math.hypot(a.x - v.cam.x, a.y - v.cam.y) - Math.hypot(b.x - v.cam.x, b.y - v.cam.y))[0]; if (f && Math.hypot(f.x - v.cam.x, f.y - v.cam.y) < 26) q = s.find(G.me, k, f.x, f.y, 12); } q = q || s.find(G.me, k, x, y, 15); if (!q) for (let i = 0; i < s.top && !q; i++) if (mine(i) && kind(i).b && s.prog[i] >= 1) q = s.find(G.me, k, s.x[i], s.y[i], 12); if (q) { ghost(q[0] + T[I[k]].bw / 2, q[1] + T[I[k]].bh / 2); const [a, b] = v.toScreen(q[0] + 1, q[1] + 1), p = v.pad; if (a < 40 || a > stage.clientWidth - p.r - 50 || b < p.t + 60 || b > stage.clientHeight - p.b - 110) v.look(q[0] + 1, q[1] + 1); } if (G.tall) { G.fold = true; dock.classList.add('fold'); layout(); } }
   G.shown = ''; hud(true);
 }
@@ -189,7 +190,7 @@ function hud(now) {
   text('t-ore', String(Math.floor(P.money))); text('t-pow', P.us + '/' + P.mk); $('t-pow').parentNode.classList.toggle('bad', P.us > P.mk); text('t-cap', P.n + '/' + s.rules.cap); text('t-time', clock(s.tick / TPS));
   const que = {}, run = {}; for (let i = 0; i < s.top; i++) if (mine(i) && kind(i).b) { if (s.prog[i] < 1) { const k = kind(i).key; que[k] = (que[k] || 0) + 1; run[k] = Math.max(run[k] || 0, s.prog[i]); } (s.que[i] || []).forEach((q, n) => { const u = q < 0 ? UPS[-1 - q] : T[q]; que[u.key] = (que[u.key] || 0) + 1; if (!n) run[u.key] = Math.max(run[u.key] || 0, s.st[i] ? s.tm[i] / (u.secs * TPS) : 0); }); }
   for (const o of items) { const w = why(o); let n = que[o.k] || 0, p = run[o.k] || 0, c = o.cost ? String(o.cost) : ''; o.q = n; if (o.t === 'pow' && !w) { const left = P.cool[o.k] - s.tick; if (left > 0) { c = Math.ceil(left / TPS) + ' s'; p = 1 - left / (POWERS[o.k].wait * TPS); } else { c = 'Ready'; p = 0; } } const poor = o.cost && P.money < o.cost && !w, on = G.mode && G.mode.k === o.k, hint = G.hint && (G.hint === o.k || G.hint + P.side === o.k), sig = [w, n, poor, on, c, hint].join(); if (sig !== o.was) { o.was = sig; o.el.className = 'it' + (w === 'Done' ? ' done' : w ? ' locked' : '') + (poor ? ' poor' : '') + (on ? ' on' : '') + (hint ? ' tip-me' : ''); o.c.textContent = w === 'Done' ? '✓' : c; o.n.textContent = n || ''; o.el.setAttribute('aria-label', o.name + (c ? ', ' + c : '') + (w ? ', ' + w : '') + (n ? ', ' + n + ' in the making' : '')); } o.p.style.setProperty('--p', p); }
-  for (const b of tabsBox.children) b.classList.toggle('tip-me', !!G.hint && !(b.dataset.tab === G.tab && !G.fold) && list(b.dataset.tab).some(o => o.k === G.hint || o.k === G.hint + P.side));
+  for (const b of tabsBox.children) b.classList.toggle('on', b.dataset.tab === G.tab && !(G.tall && G.fold)), b.classList.toggle('tip-me', !!G.hint && !(b.dataset.tab === G.tab && !G.fold) && list(b.dataset.tab).some(o => o.k === G.hint || o.k === G.hint + P.side));
   selBar(s, P); quickBar(s); goals(s); assist(s, P);
   G.ui.rally = []; G.ui.reach = []; if (G.house >= 0) { const i = G.house, t = kind(i); if (s.hx[i] >= 0 && s.que !== undefined && AT_ROLES.includes(t.role)) G.ui.rally.push([i, s.hx[i], s.hy[i]]); if (t.w) G.ui.reach.push([i, t.w.reach]); } else if (G.sel.size === 1) { const [i] = G.sel.keys(), t = kind(i); if (t.w) G.ui.reach.push([i, t.w.reach]); else if (t.heal) G.ui.reach.push([i, t.heal.r]); }
   if (G.mode && G.mode.t === 'build' && s.tick % 40 < 3) G.ui.zone = zone(G.mode.k); if (mouse && !ges) { G.ui.hover = G.view.hit(mouse[0], mouse[1], false); const j = G.ui.hover, foe = j >= 0 && s.own[j] >= 0 && s.P[s.own[j]].team !== G.team; canvas.className = G.mode ? 'crosshair' : foe && G.sel.size ? 'attack' : j >= 0 ? 'pointer' : ''; }
@@ -212,6 +213,7 @@ function selBar(s, P) {
       if (G.sel.size) { const ord = el('div', 'ord'); ord.append(order2('🏃', 'Run', () => button('run'), G.run), order2('✋', 'Hold', () => button('hold')), order2('⏹', 'Stop', () => button('stop')), order2('➕', 'Group', () => { let n = 1; while (n < 4 && G.groups[n] && G.groups[n].some(([i, r]) => s.on[i] && s.ser[i] === r)) n++; group(n, true); }), order2('✕', 'Done', () => G.select([]))); ord.children[0].title = 'R: go without stopping to fight'; selBox.append(ord); }
     }
   }
+  const sh = selBox.offsetHeight; if (sh !== selBar.h) { selBar.h = sh; UI.style.setProperty('--selh', sh + 'px'); }
   if (G.house >= 0 && !m && G.hpText) { const i = G.house, t = kind(i); G.hpText.textContent = s.prog[i] < 1 ? 'Building… ' + Math.round(s.prog[i] * 100) + '%' : t.line + (s.hp[i] < t.hp ? ' ' + Math.round(s.hp[i] / t.hp * 100) + '% health.' : ''); } else if (by.size && G.chips && !m) for (const [h, k] of G.chips) { let a = 0, b = 0; for (const i of by.get(k) || []) { a += s.hp[i]; b += T[k].hp; } h.style.setProperty('--h', b ? a / b : 0); h.style.background = a / b > .6 ? 'var(--good)' : a / b > .3 ? 'var(--warn)' : 'var(--bad)'; }
 }
 let quickSig = ''; function quickBar(s) {

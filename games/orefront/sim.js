@@ -208,6 +208,7 @@ class Sim {
     if (!w) { if (o0 === MOVE || o0 === FIGHT) this.goOn(i); else if (t.load && ++this.tm[i] > 240) { this.ord[i] = DIG; this.st[i] = 0; } else if (t.heal && this.spot[i] > 0) { const j = this.spot[i] - 1; if (this.on[j] && this.gap(i, j) > 1.5) this.walk(i, this.x[j], this.y[j]); } return; }
     let j = this.tgt[i];
     if (j >= 0 && !this.valid(i, j)) { if (o0 === ATTACK) { if (this.on[j] && this.ser[j] === this.tser[i] && this.foe(i, j)) { this.ord[i] = FIGHT; this.gx[i] = this.x[j]; this.gy[i] = this.y[j]; } else this.next(i); } j = this.tgt[i] = -1; }
+    if (o0 === ATTACK && j >= 0 && t.cls !== 3 && (tick + i) % 8 === 0) { const q = T[this.type[j]]; if (q.b && !q.w) { const n = this.look(i, 0); if (n >= 0 && n !== j && T[this.type[n]].w) { this.ord[i] = FIGHT; this.gx[i] = this.x[j]; this.gy[i] = this.y[j]; this.tgt[i] = j = n; this.tser[i] = this.ser[n]; } } }   // sent to a house, but somebody guards it: the guards first
     const o = this.ord[i];
     if (o !== ATTACK && (tick + i) % 8 === 0 && (j < 0 || this.gap(i, j) > this.reach(i, j) || (tick + i) % 32 === 0)) { const n = this.look(i, o === MOVE || o === HOLD ? 0 : 2.4); if (n >= 0) { j = this.tgt[i] = n; this.tser[i] = this.ser[n]; } }
     if (j >= 0) {

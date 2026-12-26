@@ -7,8 +7,8 @@ const OF = globalThis.OF = globalThis.OF || {}, { T, I, UPS, POWERS, ORD, TPS } 
 const LEVELS = OF.LEVELS = [
   { name: 'Easy', line: 'Slow and forgetful. Good for learning.', every: 80, trucks: 3, refs: 1, build: 1, queue: 1, army: 14, start: 210, pause: 100, first: .5, grow: 1.12, lazy: .4, ups: 0 },
   { name: 'Medium', line: 'Plays fine, but gives you time.', every: 36, trucks: 5, refs: 2, build: 1, queue: 1, army: 34, start: 130, pause: 60, first: .8, grow: 1.3, lazy: .12, ups: 1, take: 1 },
-  { name: 'Hard', line: 'Scouts, grows, picks the right units.', every: 18, trucks: 8, refs: 4, build: 2, queue: 2, army: 60, start: 0, pause: 25, first: 1, grow: 1.35, lazy: 0, ups: 3, take: 1, back: 1, powers: 1, counter: 1 },
-  { name: 'Expert', line: 'Thinks fast and never sleeps.', every: 9, trucks: 11, refs: 5, build: 3, queue: 2, army: 70, start: 0, pause: 10, first: 1, grow: 1.3, lazy: 0, ups: 5, take: 1, back: 1, powers: 1, counter: 1, micro: 1 },
+  { name: 'Hard', line: 'Scouts, grows, picks the right units.', every: 24, trucks: 6, refs: 3, build: 2, queue: 1, army: 48, start: 60, pause: 40, first: .9, grow: 1.35, lazy: .05, ups: 2, take: 1, back: 1, powers: 1, counter: 1 },
+  { name: 'Expert', line: 'Thinks fast and never sleeps.', every: 9, trucks: 8, refs: 4, build: 2, queue: 2, army: 60, start: 0, pause: 25, first: 1, grow: 1.35, lazy: 0, ups: 5, take: 1, back: 1, powers: 1, counter: 1, micro: 1 },
 ];
 // ✏️ EDIT: the characters. order = what they build one after the other · first = how strong the first attack is (in ore) · w = which units they like (1 = normal)
 const CHARS = OF.CHARS = {
