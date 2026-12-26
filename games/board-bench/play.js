@@ -36,7 +36,7 @@ const optOf = id => S.opts[id] === 1 ? 1 : 0;
 function begin(id, o = {}) {   // o: foe, level, me (which player you are: 0 starts), swap, opt, text (moves already played), names
   forget(); clearTimeout(begin.t); const G = Games[id], foe = o.foe || (S.foe === 'far' ? 'two' : S.foe), old = stat(id); let me = o.me; if (me === undefined) me = foe === 'cpu' ? (S.first[id] === 1 ? 1 : 0) : 0;
   const opt = o.opt === undefined ? optOf(id) : o.opt, read = o.text ? gameRead(G, opt, o.text) : null;
-  g = { id, G, V: Looks[id], foe, level: o.level || S.level, me, opt, swap: o.swap === undefined ? foe === 'cpu' ? me : S.first[id] === 1 ? 1 : 0 : o.swap, states: read ? read.states : [G.start(opt)], moves: read ? read.moves : [], names: o.names || null, extra: o.extra || null, counted: !!o.counted, helped: !!o.helped, tip: old.n < 2 };
+  g = { id, G, V: Looks[id].pick ? Looks[id].pick() : Looks[id], foe, level: o.level || S.level, me, opt, swap: o.swap === undefined ? foe === 'cpu' ? me : S.first[id] === 1 ? 1 : 0 : o.swap, states: read ? read.states : [G.start(opt)], moves: read ? read.moves : [], names: o.names || null, extra: o.extra || null, counted: !!o.counted, helped: !!o.helped, tip: old.n < 2 };
   sel = []; drag = null; cursor = -1; $('overlay').classList.remove('show'); document.body.classList.add('playing'); $('shelf').hidden = true; $('game').hidden = false; $('title').textContent = INFO[id].name; $('stage').style.setProperty('--ar', (g.V.w / g.V.h).toFixed(4)); document.title = `${INFO[id].name} · Board Bench`;
   board.set(g.V, cur(), { swap: g.swap, turn: foe !== 'two' && me === 1 }); $('c').setAttribute('aria-label', `${INFO[id].name}. Move with the arrow keys, choose with Enter.`); if (Hook.begin) Hook.begin(); GS.played(KEY); keep(); turn(true); if (!matchMedia('(pointer: coarse)').matches) $('c').focus({ preventScroll: true });
 }
@@ -47,11 +47,11 @@ function choose(id) {   // a tap on the shelf
 }
 function say(text, loud = true) { $('say').textContent = text; if (loud) GS.say(text); }
 function chips() {
-  const s = cur(), n = g.G.count ? g.G.count(s) : null, first = g.swap; [0, 1].forEach(k => { const p = k ^ first, x = $('p' + k); x.classList.toggle('on', s.w < 0 && s.t === p); x.classList.toggle('won', s.w === p); x.querySelector('b').textContent = nameOf(p); x.querySelector('small').textContent = g.foe === 'cpu' && k ? FOES[g.level - 1][1] : s.w === p ? 'won' : COLORS[k]; const c = Hook.count ? Hook.count(p) : n && n[p]; x.querySelector('i').textContent = c === undefined || c === null ? '' : c; });
+  const s = cur(), n = g.G.count ? g.G.count(s) : null, first = g.swap; [0, 1].forEach(k => { const p = k ^ first, x = $('p' + k); x.classList.toggle('on', s.w < 0 && s.t === p); x.classList.toggle('won', s.w === p); x.querySelector('b').textContent = nameOf(p); const left = g.id === 'mill' ? Games.mill.hand(s, p) : 0; x.querySelector('small').textContent = [g.foe === 'cpu' && k ? FOES[g.level - 1][1] : nameOf(p) === COLORS[k] || nameOf(p) === 'You' ? '' : COLORS[k].toLowerCase(), g.id === 'hex' ? p ? 'left to right' : 'top to bottom' : left ? left + ' to put' : UNITS[g.id]].filter(Boolean).join(' · ') || COLORS[k]; const c = Hook.count ? Hook.count(p) : n && n[p]; x.querySelector('i').textContent = c === undefined || c === null ? '' : c; });
 }
 function turn(first) {   // whose turn it is, and what this player can do
   const s = cur(), G = g.G; g.P = s.w < 0 ? G.moves(s).map(m => ({ m, p: G.path(s, m) })) : []; chips(); marks(); extras(); $('undo').disabled = !g.moves.length || g.foe === 'daily' && !!g.done; $('hint').disabled = s.w >= 0;
-  if (s.w >= 0) return over(); const you = isYou(s.t), who = you ? 'Your turn' : `${nameOf(s.t)}'s turn`;
+  if (g.cover) return; if (s.w >= 0) return over(); const you = isYou(s.t), who = you ? 'Your turn' : `${nameOf(s.t)}'s turn`;
   if (human(s.t)) { const must = g.id === 'checkers' && s.m[0].x.length, tip = first && g.tip && !g.moves.length ? ' ' + INFO[g.id].tip : ''; const other = nameOf(1 - s.t); say(Hook.words && Hook.words(s, first) || (s.pass ? `${other === 'You' ? 'You' : other} can't move. ${you ? 'Your turn again.' : `${nameOf(s.t)} again.`}` : must ? `${who}. You have to take a piece.` : `${who}.${tip}`), !g.heard); }
   else { say(`${nameOf(s.t)} is thinking…`, false); if (g.foe === 'cpu') think(); }
   g.heard = false;
@@ -82,6 +82,7 @@ function card(title, text) {   // the end card
 // ---------- Marks on the board ----------
 const step = () => g.P.filter(x => sel.every((c, k) => x.p[k] === c));
 function marks() {
+  if (board.pre >= 0 && !sel.length) { board.pre = null; board.show(cur()); }
   const s = cur(), ui = board.ui = { win: board.ui.win, cursor: document.activeElement === $('c') && cursor >= 0 && matchMedia('(hover: hover), (pointer: fine)').matches && keysUsed ? cursor : -1 }; const m = g.moves[g.moves.length - 1], prev = g.states[g.states.length - 2];
   if (m !== undefined && prev) { const p = g.G.path(prev, m).filter(i => typeof i === 'number'); ui.last = g.V.last ? g.V.last(prev, m, s) : s.at >= 0 && p.length < 2 ? [s.at] : p; }
   if (!live()) { board.draw(); return; }
@@ -90,6 +91,7 @@ function marks() {
   board.draw();
 }
 function extras() {   // moves that are buttons: turning the wheel, swapping
+  if (g.id === 'fleet') return extraFleet();
   const s = cur(), box = $('extra'), own = g.id === 'tumble' ? [['left', '↺ Turn left'], ['right', 'Turn right ↻']] : g.id === 'hex' && g.opt && s.n === 1 ? [['swap', '⇄ Take over this piece']] : []; box.hidden = !own.length; if (!own.length) return box.replaceChildren();
   const left = g.id === 'tumble' ? Games.tumble.left(s, s.t) : 1; box.replaceChildren(...own.map(([key, label]) => { const mv = live() && g.P && g.P.find(x => x.p[0] === key), b = el('button', { className: 'btn', textContent: label, disabled: !mv }); b.onclick = () => mv && live() && play(mv.m); return b; }));
   if (g.id === 'tumble') box.append(el('small', { className: 'muted', textContent: left === 1 ? '1 turn of the wheel left' : `${left} turns of the wheel left` }));
@@ -145,17 +147,19 @@ function hint() {
   if (!g || !live()) return; if (Hook.hint && Hook.hint()) return; const s = cur(), at = g, n = g.moves.length; g.helped = true; $('hint').disabled = true; say('Let me think…', false);
   ask({ game: g.id, pos: posText(s), level: 4, ms: 800 }, r => { $('hint').disabled = false; if (g !== at || g.moves.length !== n) return; const m = g.G.moves(s)[r.i]; if (m === undefined) return say('No idea this time.'); sel = []; marks(); const p = g.G.path(s, m); board.ui.hint = p.filter(i => typeof i === 'number'); if (typeof p[0] === 'string') board.ui.hint = null; board.wake(); say((Hook.because ? Hook.because(s, m, r) : '') || `Try ${g.G.tell(s, m)}.`); });
 }
+const UNITS = { checkers: 'pieces', reversi: 'pieces', mancala: 'stones', dots: 'boxes', ultimate: 'boards', takeover: 'squares', fleet: 'ships' };   // what the number next to a name counts
 const Hook = {};   // more.js and extras.js plug in here
 
 // ---------- The shelf ----------
 function shelf() { forget(); clearTimeout(begin.t); board.stop(); g = null; if (location.hash) history.pushState(null, '', location.pathname); document.body.classList.remove('playing'); $('game').hidden = true; $('shelf').hidden = false; $('title').textContent = 'Board Bench'; document.title = 'Board Bench · Mishmash'; tiles(); }
-function picture(canvas, id, s, ui = {}, swap = 0) { const d = Math.min(2, window.devicePixelRatio || 1), b = Board(canvas); if (!canvas.clientWidth) return; b.set(Looks[id], s, { swap }); b.ui = ui; b.draw(); return b; }
+function picture(canvas, id, s, ui = {}, swap = 0) { const d = Math.min(2, window.devicePixelRatio || 1), b = Board(canvas); if (!canvas.clientWidth) return; b.set(Looks[id].pick ? HEXES[0] : Looks[id], s, { swap }); b.ui = ui; b.draw(); return b; }
 function tiles() {
   const pick = (box, key) => $(box).querySelectorAll('button').forEach(b => { const on = b.dataset.v === String(S[key]); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); pick('foe', 'foe'); pick('levels', 'level'); $('levels').hidden = S.foe !== 'cpu'; $('wins').textContent = wins();
   if (!$('tiles').children.length) $('tiles').append(...IDS.map(id => { const b = el('button', { className: 'tile', data: { id } }, el('canvas', { 'aria-hidden': 'true' }), el('b', { textContent: INFO[id].name }), el('small', { textContent: INFO[id].line }), el('span', { className: 'pips', 'aria-hidden': 'true' }, ...FOES.map(() => el('i')))); if (INFO[id].own) b.append(el('em', { textContent: 'Only here' })); b.onclick = () => { GS.sfx('click'); choose(id); }; return b; }));
-  for (const b of $('tiles').children) { const id = b.dataset.id, x = stat(id), cv = b.querySelector('canvas'); b.querySelectorAll('.pips i').forEach((i, k) => i.classList.toggle('on', x.by[k] > 0)); b.classList.toggle('going', !!S.open[id]); b.setAttribute('aria-label', `${INFO[id].name}. ${INFO[id].line}.${S.open[id] ? ' A game is waiting for you.' : ''}`); if (!cv.dataset.done && cv.clientWidth) { cv.dataset.done = 1; const r = DEMO[id] && gameRead(Games[id], DEMO.opt && DEMO.opt[id], DEMO[id]); picture(cv, id, r ? r.states[r.states.length - 1] : Games[id].start()); } }
+  for (const b of $('tiles').children) { const id = b.dataset.id, x = stat(id), cv = b.querySelector('canvas'); b.querySelectorAll('.pips i').forEach((i, k) => i.classList.toggle('on', x.by[k] > 0)); b.classList.toggle('going', !!S.open[id]); b.setAttribute('aria-label', `${INFO[id].name}. ${INFO[id].line}.${S.open[id] ? ' A game is waiting for you.' : ''}`); if (!cv.dataset.done && cv.clientWidth) { cv.dataset.done = 1; picture(cv, id, demo(id)); } }
   if (Hook.shelf) Hook.shelf();
 }
+const demo = id => { if (typeof DEMO[id] === 'function') return DEMO[id](); const r = DEMO[id] && gameRead(Games[id], 0, DEMO[id]); return r ? r.states[r.states.length - 1] : Games[id].start(); };
 const DEMO = {};   // (positions for the little pictures, see words.js)
 function go() {
   for (const [box, key, num] of [['foe', 'foe'], ['levels', 'level', 1]]) $(box).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = num ? +b.dataset.v : b.dataset.v; save(); GS.sfx('click'); tiles(); });

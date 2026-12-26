@@ -97,7 +97,7 @@ function Board(cv) {
   function draw() {
     if (!B.V || !W) return; const V = B.V, ui = B.ui, t = calm() ? 0 : clock; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); stick(layers.floor);
     c.save(); const turnTo = () => { if (angle) { const [x, y] = V.mid, k = 1 / (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle)) * .92); units(); c.translate(x, y); c.rotate(angle); c.scale(k, k); c.translate(-x, -y); } else units(); }, paste = l => { if (!l) return; if (angle) { turnTo(); c.drawImage(l, -ox / px, -oy / px, W / px, H / px); } else stick(l); };
-    paste(layers.base); turnTo(); (V.under || Marks.under)(c, B, t); for (const it of B.items.slice().sort((a, b) => a.z - b.z || a.y - b.y)) (V.item || Marks.item).call(V, c, it, B); paste(layers.front); turnTo(); Marks.over(c, B, t); c.restore();
+    paste(layers.base); turnTo(); (V.under || Marks.under).call(V, c, B, t); for (const it of B.items.slice().sort((a, b) => a.z - b.z || a.y - b.y)) (V.item || Marks.item).call(V, c, it, B); paste(layers.front); turnTo(); if (V.labels) V.labels(c, B); Marks.over(c, B, t); c.restore();
   }
   B.draw = draw; B.busy = () => run.length > 0;
   const needs = () => run.length || B.ui.hint || (B.ui.win && !calm()); let before = 0;
@@ -123,12 +123,13 @@ function Board(cv) {
 // ---------- Marks: possible moves, the last move, hints, the keyboard cursor, the winning line ----------
 const Marks = {
   shape(c, V, i, g = 0) { if (V.shape) return V.shape(c, i, g); const [x, y] = V.at(i); c.beginPath(); c.arc(x, y, .46 + g, 0, TAU); },
-  under(c, B) { const { V, ui } = B; for (const i of ui.last || []) if (!V.front) { Marks.shape(c, V, i, .02); c.fillStyle = 'rgba(255,214,74,.5)'; c.fill(); } for (const i of ui.must || []) { Marks.shape(c, V, i, .02); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(); } },
+  under(c, B) { const { V, ui } = B; for (const i of ui.last || []) if (!V.drop) { Marks.shape(c, V, i, .02); c.fillStyle = 'rgba(255,214,74,.5)'; c.fill(); } for (const i of ui.must || []) { Marks.shape(c, V, i, .02); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(); } },
   item(c, it, B) { const lift = B.ui.sel === it.c && !it.top ? .32 : 0; Draw.piece(c, it.x, it.y, this.r * (this.scale || 1), B.hue(it.o), { ...it, z: it.z + lift, back: B.hue(1 - it.o), k: it.o ^ B.swap }); },
   over(c, B, t) {
     const { V, ui, s } = B, own = B.hue(s.t);
     for (const i of ui.dots || []) { const [x, y] = V.at(i); c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(x, y, V.dot || .17, 0, TAU); c.fill(); c.fillStyle = own.top; c.beginPath(); c.arc(x, y, (V.dot || .17) - .05, 0, TAU); c.fill(); }
-    if (ui.last && V.front) for (const i of ui.last) { const [x, y] = V.at(i); c.strokeStyle = PAINT.gold; c.lineWidth = .08; c.beginPath(); c.arc(x, y, .43, 0, TAU); c.stroke(); }
+    for (const i of ui.take || []) { Marks.shape(c, V, i, .05); c.strokeStyle = '#fff'; c.lineWidth = .16; c.stroke(); c.strokeStyle = '#1b1f2e'; c.lineWidth = .09; c.setLineDash([.2, .16]); c.stroke(); c.setLineDash([]); }
+    if (ui.last && V.front && V.drop) for (const i of ui.last) { const [x, y] = V.at(i); c.strokeStyle = PAINT.gold; c.lineWidth = .08; c.beginPath(); c.arc(x, y, .43, 0, TAU); c.stroke(); }
     if (ui.aim >= 0 && ui.aim !== null) { const [x, y] = V.at(ui.aim); if (V.cross && ui.finger) { c.strokeStyle = own.top; c.globalAlpha = .5; c.lineWidth = .07; c.beginPath(); c.moveTo(x, .5); c.lineTo(x, V.h - .8); c.moveTo(.5, y); c.lineTo(V.w - .5, y); c.stroke(); c.globalAlpha = 1; } if (V.ghost) V.ghost(c, ui.aim, B); else { if (V.drop) Draw.piece(c, x, V.top, V.r, own, { k: s.t ^ B.swap }); c.globalAlpha = .55; Draw.piece(c, x, y, V.r, own, { k: s.t ^ B.swap }); c.globalAlpha = 1; } }
     if (ui.win) ui.win.forEach((i, k) => { Marks.shape(c, V, i, .02 + .03 * Math.sin(t / 160 - k)); c.strokeStyle = '#fff'; c.lineWidth = .16; c.stroke(); c.strokeStyle = PAINT.gold; c.lineWidth = .09; c.stroke(); });
     if (ui.hint) { const g = .04 + .05 * Math.sin(t / 170); const l = ui.hint; if (l.length > 1) { c.strokeStyle = PAINT.gold; c.lineWidth = .13; c.lineCap = 'round'; c.setLineDash([.02, .22]); c.beginPath(); l.forEach((i, k) => { const [x, y] = V.at(i); if (k) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); c.setLineDash([]); } for (const i of l) { Marks.shape(c, V, i, g); c.strokeStyle = 'rgba(60,30,0,.55)'; c.lineWidth = .17; c.stroke(); c.strokeStyle = PAINT.gold; c.lineWidth = .1; c.stroke(); } }
