@@ -185,6 +185,7 @@ const UI = (() => {
   }
   function extras(o) {
     const p = plan(); if (p) { o.adds = p.adds; o.dels = p.dels; o.box = p.box; o.boxRed = p.red; }
+    else if (host.hint && host.hint()) o.adds = host.hint();
     o.pick = picked; o.cursor = cursor; o.grid = tool.t !== 'look'; return o;
   }
   return { use(s, h) { sim = s; host = h; undo = []; redo = []; stroke = picked = hover = cursor = null; planKey = ''; Object.assign(tool, { t: 'look', k: 0 }); $('info').hidden = true; build(); },

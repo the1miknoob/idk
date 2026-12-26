@@ -135,7 +135,7 @@ const VIEW = (() => {
     else if (k === K.STEAM) spin(ART.part('fly'), x + 2.08 * Z, y + 1.68 * Z, t * 2);
     else if (k === K.REACTOR) { g.globalAlpha = m.busy ? .75 + (calm ? 0 : .2 * Math.sin(now / 300)) : .15; g.fillStyle = '#86f05a'; g.beginPath(); g.arc(x + 1.5 * Z, y + 1.42 * Z, .6 * Z, 0, TAU); g.fill(); g.globalAlpha = 1; }
     else if (k === K.BOX) { if (m.buf) { large(m.item, x + Z, y + .9 * Z, Z * .82); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + .5 * Z, y + 1.42 * Z, Z, .1 * Z); g.fillStyle = '#46b872'; g.fillRect(x + .5 * Z, y + 1.42 * Z, Z * m.buf / SIM.BOXMAX, .1 * Z); } }
-    else if (k === K.SOURCE) large(m.set, x + Z, y + .92 * Z, Z * 1.15);
+    else if (k === K.SOURCE) { if (m.mix) { large(m.set, x + .72 * Z, y + .74 * Z, Z * .8); large(m.mix, x + 1.3 * Z, y + 1.14 * Z, Z * .8); } else large(m.set, x + Z, y + .92 * Z, Z * 1.15); }
     else if (k === K.SINK) { const f = Math.min(1, m.fill / m.need); large(m.set, x + Z, y + .78 * Z, Z * .95); g.fillStyle = '#e3c3a4'; g.beginPath(); g.roundRect(x + .34 * Z, y + 1.3 * Z, 1.32 * Z, .2 * Z, .1 * Z); g.fill(); g.fillStyle = f >= 1 ? '#2fa35c' : '#f28f4b'; g.beginPath(); g.roundRect(x + .34 * Z, y + 1.3 * Z, 1.32 * Z * f, .2 * Z, .1 * Z); g.fill(); }
     if (on && m.pr > 0 && Z > 30 && m.r && k !== K.SOURCE) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + .3 * Z, y + (m.s - .22) * Z, (m.s - .6) * Z, .07 * Z); g.fillStyle = '#fff'; g.fillRect(x + .3 * Z, y + (m.s - .22) * Z, (m.s - .6) * Z * m.pr, .07 * Z); }
   }

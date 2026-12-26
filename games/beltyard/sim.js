@@ -53,6 +53,7 @@ const SIM = (() => {
         this.clear(q); this.kind[q] = k; this.at[q] = m; cnt[this.ground[q]]++;
       }
       if (d.on) { for (const g of d.on) if (cnt[g] > (cnt[m.ore] || 0) || !m.ore && cnt[g]) m.ore = g; m.rate = cnt[m.ore] * (d.mine || 0); m.item = m.ore; }
+      m.mix = p.mix | 0;
       if (k === SOURCE) { m.item = m.set; m.rate = m.rate || 2; }
       if (d.fuel) m.r = d.fuel; else if (d.makes && RECIPES[m.set] && RECIPES[m.set].by === k) m.r = m.set;
       this.machs.push(m);
@@ -65,7 +66,7 @@ const SIM = (() => {
       if (!m) return { k, x, y, d: this.dir[t], set: this.set[t] };
       const p = { k, x: m.x, y: m.y, d: m.d, set: m.set };
       if (m.out) p.out = m.out;
-      if (m.fixed) { p.fixed = 1; p.need = m.need; p.rate = m.rate; }
+      if (m.fixed) { p.fixed = 1; p.need = m.need; p.rate = m.rate; p.mix = m.mix; }
       return p;
     }
     remove(x, y) {
@@ -155,7 +156,7 @@ const SIM = (() => {
         const k = this.kind[u], side = (s + 2) & 3;
         if (k >= 10) {
           const o = this.at[u];
-          if (o.k !== m.k && this.uses(o, item) && !A.some(q => q.to === -2 - o.i)) A.push({ to: -2 - o.i, side, u, s });
+          if (o.k !== m.k && (this.uses(o, item) || m.mix && this.uses(o, m.mix)) && !A.some(q => q.to === -2 - o.i)) A.push({ to: -2 - o.i, side, u, s });
         } else if ((k === BELT || k === TIN) && this.dir[u] !== side && (m.out || !this.comesBack(u, m))) (this.dir[u] === s ? A : B).push({ to: u, side, u, s });
       });
       m.outs = A.length ? A : B;
@@ -296,7 +297,7 @@ const SIM = (() => {
           }
         } else if (d.gives) { sup += d.gives * (m.k === K.WHEEL ? m.rate0 || 1 : 1); m.run++; m.st = 0; }
         else if (m.k === SOURCE) { m.st = 0; if (m.buf < 3) { m.pr += m.rate / TPS; if (m.pr >= 1) { m.pr -= 1; m.buf++; } } }
-        else if (m.k === SINK) { if (m.rate && m.fill > 0) m.fill = Math.min(m.need + 1, Math.max(0, m.fill - m.rate * .9 / TPS)); }
+        else if (m.k === SINK) { if (m.rate && m.fill > 0) m.fill = Math.min(m.need + 1, Math.max(0, m.fill - m.rate * .75 / TPS)); }
         else if (d.makes && !m.set && m.k !== BOX) m.st = 4;
         if (m.buf > 0 && m.outs.length && m.k !== K.DRONE) this.hand(m);
       }
@@ -308,7 +309,7 @@ const SIM = (() => {
       const o = m.outs, c = o.length;
       for (let i = 0; i < c; i++) {
         const q = o[(m.rr + i) % c];
-        if (this.pushTo(q.to, q.side, m.item, 0, 0)) { m.buf--; m.rr = (m.rr + i + 1) % c; return; }
+        if (this.pushTo(q.to, q.side, m.item, 0, 0)) { m.buf--; m.rr = (m.rr + i + 1) % c; if (m.mix) m.item = m.item === m.set ? m.mix : m.set; return; }
       }
     }
     count() {                                             // every 2 seconds one more dot for the graphs
@@ -324,6 +325,10 @@ const SIM = (() => {
       for (let i = 1; i <= n; i++) sum += h[what][item * HIST + (h.at - i + HIST) % HIST];
       return n ? sum * 60 * TPS / EVERY / n : 0;
     }
+    flush() {                                             // everything empty again, the parts stay
+      this.n.fill(0); this.n2.fill(0); this.want.fill(0); this.dirty = true;
+      for (const m of this.machs) { m.inv = [0, 0, 0]; m.buf = m.pr = m.fill = m.idle = 0; m.busy = false; if (KIND[m.k].auto && !m.set) m.r = 0; }
+    }
     solved() { let any = false; for (const m of this.machs) if (m.k === SINK) { any = true; if (m.fill < m.need) return false; } return any; }
     parts() { let c = 0; for (let t = 0; t < this.N; t++) if (this.kind[t] && this.kind[t] < 10) c++; for (const m of this.machs) if (!m.fixed) c++; return c; }
 
@@ -333,6 +338,7 @@ const SIM = (() => {
       if (m.k === HUB || m.k === BIN) return d.line;
       if (m.k === BOX) return m.buf >= BOXMAX ? 'Full.' : m.buf ? 'Holds ' + m.buf + ' ' + nm(m.item) + '.' : 'Empty.';
       if (m.k === SINK) return 'Wants ' + nm(m.set) + (m.rate ? ', ' + Math.round(m.rate * 60) + ' a minute.' : '.');
+      if (m.k === SOURCE) return 'Gives ' + nm(m.set) + (m.mix ? ' and ' + nm(m.mix) : '') + '.';
       if (m.st === 4) return 'Choose what it makes.';
       if (m.st === 6) return 'No belt leads away. Drag one out of it.';
       if (m.st === 2) return 'Full: nobody takes the ' + nm(m.item) + '.';

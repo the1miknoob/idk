@@ -74,8 +74,8 @@ const BUILD = (() => {
 
   /* plans: parts counted from their own top left corner */
   const size = l => l.reduce((a, p) => [Math.max(a[0], p.x + KIND[p.k].s), Math.max(a[1], p.y + KIND[p.k].s)], [0, 0]);
-  const turn = l => { const h = size(l)[1]; return l.map(p => Object.assign({}, p, { x: h - p.y - KIND[p.k].s, y: p.x, d: p.d + 1 & 3 }, p.out ? { out: (p.out & 3) + 1 } : {})); };
-  const flip = l => { const w = size(l)[0], f = d => d & 1 ? d : d + 2 & 3; return l.map(p => Object.assign({}, p, { x: w - p.x - KIND[p.k].s, d: f(p.d) }, p.out ? { out: f(p.out - 1) + 1 } : {})); };
+  const turn = (l, h = size(l)[1]) => { return l.map(p => Object.assign({}, p, { x: h - p.y - KIND[p.k].s, y: p.x, d: p.d + 1 & 3 }, p.out ? { out: (p.out & 3) + 1 } : {})); };
+  const flip = (l, w = size(l)[0]) => { const f = d => d & 1 ? d : d + 2 & 3; return l.map(p => Object.assign({}, p, { x: w - p.x - KIND[p.k].s, d: f(p.d) }, p.out ? { out: f(p.out - 1) + 1 } : {})); };
   const move = (l, x, y) => l.map(p => Object.assign({}, p, { x: p.x + x, y: p.y + y }));
   function cut(sim, x0, y0, x1, y1) {                     // everything inside a box
     const l = [], seen = new Set();
