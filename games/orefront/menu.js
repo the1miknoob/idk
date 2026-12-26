@@ -70,7 +70,7 @@ function missions() {
 }
 const HARD = [[0, 'Relaxed'], [1, 'Normal'], [2, 'Tough']], starText = m => ['Win', m.bonus ? m.bonus[0] : null, m.par ? 'In less than ' + clock(m.par) : null].filter(Boolean).concat(m.bonus && m.par ? [] : ['Finish it']).slice(0, 3);
 function brief(id) {
-  const i = OF.MISSIONS.findIndex(m => m.id === id), m = OF.MISSIONS[i], w = OF.WHO[m.who], c = card('talk-card', 'Mission ' + (i + 1) + ': ' + m.name, missions), D = wins()[id], q = get('hard', { v: 1 }), row = el('div', 'speech'), t = el('div'); t.append(el('small', '', w.name), ...m.text.map(x => el('p', '', x))); row.append(w.pic(168), t); c.append(row);
+  const i = OF.MISSIONS.findIndex(m => m.id === id), m = OF.MISSIONS[i], w = OF.WHO[m.who], c = card('talk-card', 'Mission ' + (i + 1) + ': ' + m.name, missions), D = wins()[id], q = get('hard', { v: count() < 3 ? 0 : 1 }), row = el('div', 'speech'), t = el('div'); t.append(el('small', '', w.name), ...m.text.map(x => el('p', '', x))); row.append(w.pic(168), t); c.append(row);
   const l = el('ul', 'want'); starText(m).filter(x => x !== 'Finish it').forEach((x, k) => add(l, add(el('li', D && D.s > k ? 'got' : ''), el('i', '', '⭐'), el('span', '', x)))); c.append(l); const go = btn('btn gold', '▶ Start', () => start(OF.missionCfg(id, q.v), { kind: 'mission', id, hard: q.v })); c.append(add(el('div', 'row foot'), seg('How hard', HARD, q.v, v => { q.v = v; put('hard', q); }), go)); focus(go);
 }
 
