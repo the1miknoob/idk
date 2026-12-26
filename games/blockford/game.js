@@ -21,10 +21,11 @@ function show(city, meta) {
 const keep = () => { if (!S || G.meta.demo || G.meta.slot === undefined || !S.t && !S.past.length) return; const o = S.save(); o.meta = Object.assign({}, G.meta, { cam: [V.cam.x, V.cam.z, V.cam.size, G.yaw], day: V.day, people: S.people, when: Date.now() }); if (GS.store.set(KEY + '-city-' + G.meta.slot, o) === false) say('⚠', 'No room left to save this city'); GS.store.set(KEY + '-last', G.meta.slot); };
 
 // ---- every picture ----
-let last = 0, acc = 0, hudT = 0, slowN = 0, frames = 0, saveT = 0; const idle = () => document.hidden || !S;
+let lazy = 0, last = 0, acc = 0, hudT = 0, slowN = 0, frames = 0, saveT = 0; const idle = () => document.hidden || !S;
 function loop(t) {
-  requestAnimationFrame(loop); if (idle()) { last = t; return; } const real = (t - last) / 1000, dt = Math.min(.1, real); last = t; const open = $('#overlay').classList.contains('show'), run = G.meta.demo ? 1 : open || G.paused || G.busy ? 0 : G.speed;
-  if (set.look === 'auto' && !G.busy && real < .5) { frames++; if (real > .027) slowN++; if (frames > 70) { if (slowN > 42 && V.dpr > .8) { V.dpr = Math.max(.75, V.dpr * .8); life.max = Math.max(140, life.max - 80); V.shadows = false; } frames = slowN = 0; } }
+  requestAnimationFrame(loop); if (idle()) { last = t; return; } if ((G.paused || G.busy) && !fingers.size && !held.size && !G.view && lazy++ % 3) return;   // paused: fewer pictures, saves battery
+  const real = (t - last) / 1000, dt = Math.min(.1, real); last = t; const open = $('#overlay').classList.contains('show'), run = G.meta.demo ? 1 : open || G.paused || G.busy ? 0 : G.speed;
+  if (set.look === 'auto' && !G.busy && !G.paused && real < .5) { frames++; if (real > .027) slowN++; if (frames > 70) { if (slowN > 42 && V.dpr > .8) { V.dpr = Math.max(.75, V.dpr * .8); life.max = Math.max(140, life.max - 80); V.shadows = false; } frames = slowN = 0; } }
   if (run && !G.meta.demo) { acc += dt * TICKS[run]; const t0 = performance.now(); while (acc >= 1) { acc--; S.tick(); if (performance.now() - t0 > 7) { acc = 0; break; } } news(); saveT += dt; if (saveT > 20) { saveT = 0; keep(); } }
   if (set.sun === 'move') { if (run) V.day = (V.day + dt / DAY * (V.day > .84 || V.day < .2 ? 1.7 : 1)) % 1; } else V.day = set.sun === 'night' ? .93 : .42;
   const s = (S.t / MONTH + 2) % 12 / 3, winter = s % 4 >= 3 ? Math.min(1, (s - 3) * 5, (4 - s) * 5) * .85 : 0; V.season = s; V.snow += ((S.now && S.now.id === 'snow' ? 1 : winter) - V.snow) * Math.min(1, dt * 2); V.calm = GS.calm(); 
@@ -60,7 +61,7 @@ function tray() {
   const el = $('#tray'); el.hidden = G.group < 0; if (G.group < 0) return; el.textContent = ''; closeSheet(); for (const id of GROUPS[G.group][2]) {
     const d = THINGS[id], shut = locked(id), b = document.createElement('button'), s = document.createElement('small'); b.className = 'item' + (G.tool === id ? ' on' : '') + (shut ? ' shut' : ''); b.dataset.id = id; b.title = LINES[id]; if (ICON[id]) { const i = document.createElement('span'); i.className = 'ic'; i.textContent = ICON[id]; b.append(i); } else b.append(pics[id] || (pics[id] = V.thumb(id, id === 'factory' || id === 'shop' ? 2 : 1))); b.append(nameOf(id)); s.textContent = shut === 'from' ? '🔒 ' + d.from + ' people' : shut ? '🔒' : S.free ? 'free' : '🪙 ' + (d ? money(d.price) : { doze: 2, tree: 6 }[id] || 45); s.style.fontFamily = '"Site Icons", Rubik, sans-serif'; b.append(s); b.onclick = () => { if (shut) { snd.no(); say('🔒', shut === 'ban' ? 'Not allowed in this city' : nameOf(id) + ': grow to ' + d.from + ' people first'); return; } pickTool(id); }; el.append(b); }
 }
-function pickTool(id) { G.tool = G.tool === id ? '' : id; G.plan = null; V.setGhost(null); G.sel = -1; if (G.tool) { GS.sfx('click'); closeSheet(); const g = GROUPS.findIndex(q => q[2].includes(id)); if (G.group >= 0 || !G.tool) G.group = innerWidth < 700 || innerHeight < 500 ? -1 : g; bar(); } tray(); line(); paint(); }
+function pickTool(id) { G.tool = G.tool === id ? '' : id; G.plan = null; V.setGhost(null); G.sel = -1; if (G.tool) { GS.sfx('click'); closeSheet(); const g = GROUPS.findIndex(q => q[2].includes(id)); if (G.group >= 0 || !G.tool) G.group = innerWidth < 700 || innerHeight < 500 ? -1 : g; bar(); } tray(); line(); paint(); if (G.tool) cv.focus({ preventScroll: true }); }
 function line() { const id = G.tool, el = $('#line'); el.hidden = !id && !S.past.length; $('#drop').hidden = !id; el.children[0].textContent = id ? nameOf(id) : 'Undo'; el.children[1].textContent = id ? LINES[id] : ''; $('#undo').disabled = !S.past.length; el.style.display = !id && !S.past.length ? 'none' : ''; }
 function undo() { const u = S.undo(); if (!u) { snd.no(); return; } snd.road(); V.sync(true); life.look(); GS.say('Undone'); line(); paint(); hud(); }
 
