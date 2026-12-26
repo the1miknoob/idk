@@ -85,7 +85,7 @@ const Menus = (() => {
   }
   function page(p) {
     const both = big(word(p.a)) + ' + ' + word(p.b), outs = p.out.map(word).join(' and ');
-    if (C.found.has(p.key)) { const n = el('div', 'pg'), l = el('span'), r = el('span'); l.append(icon(p.a), icon(p.b)); r.append(el('b', '', both), [outs ? big(outs) + '.' : '', p.text].filter(Boolean).join(' ') || 'They change each other.'); n.append(l, r); return n; }
+    if (C.found.has(p.key)) { const n = el('div', 'pg'), l = el('span'), r = el('span'); l.append(icon(p.a), icon(p.b)); r.append(el('b', '', both), [outs ? big(outs) + '.' : '', p.text].filter(Boolean).join(' ') || { 'water+sugar': 'The sugar disappears in the water.', 'nitrogen+fire': 'The fire goes out at once.' }[p.key] || 'They hiss and are gone.'); n.append(l, r); return n; }
     const n = btn('pg no', '', '', () => { if (n.dataset.open) { close(); const k = [p.a, p.b].find(q => Stuff.TOOLS[q] || MATS[ID[q]] && C.can(MATS[ID[q]])); if (k) C.pick(k, true); return; } n.dataset.open = 1; l.textContent = ''; l.append(icon(p.a), icon(p.b)); r.textContent = ''; r.append(el('b', '', both), 'Tap again to try it'); }), l = el('span'), r = el('span'); n.removeAttribute('title'); n.removeAttribute('aria-label');
     l.append(icon(p.a), el('i', 'bit word', '?')); r.append(el('b', '', big(word(p.a)) + ' + ?'), 'Tap for a hint'); n.append(l, r); return n;
   }

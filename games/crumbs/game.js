@@ -1,7 +1,8 @@
 'use strict';
 /* Crumbs, part 5: the page. The picture, your finger, the keys and the sounds. The menus are in menus.js. */
 const Crumbs = (() => {
-  const E = Engine, { MATS, ID, BOOK, TOOLS, TABS, KIND, inTab } = Stuff, $ = q => document.querySelector(q), store = GS.store;
+  const E = Engine, { MATS, ID, BOOK, TOOLS, KIND } = Stuff, tabOf = m => m.tab === 'gas' ? 'liquid' : m.tab, inTab = t => t === 'things' ? Stamps.LIST : t === 'liquid' ? [...Stuff.inTab('liquid'), ...Stuff.inTab('gas')] : Stuff.inTab(t),
+    TABS = Stuff.TABS.filter(t => t[0] !== 'gas').map(t => t[0] === 'liquid' ? [t[0], t[1], 'Liquids and gases'] : t), $ = q => document.querySelector(q), store = GS.store;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const btn = (cls, text, name, fn) => { const b = el('button', cls, text); b.type = 'button'; if (name) { b.setAttribute('aria-label', name); b.title = name; } b.onclick = e => { if (e.detail) b.blur(); fn(b); }; return b; };
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = (a, b) => a + Math.random() * (b - a);
@@ -15,7 +16,7 @@ const Crumbs = (() => {
   /* ---- what the visitor chose, kept for next time ---- */
   const S = { mat: 'sand', tab: 'best', tool: 'pen', size: rough ? 9 : 7, square: false, over: false, mirror: false, sky: 'day', drawn: false, speed: 1, glow: true, all: false, blocks: 1, ideas: true, dir: 1, col: 0 };
   { const old = store.get('crumbs.set', null); if (old && typeof old === 'object') for (const k in S) if (typeof old[k] === typeof S[k]) S[k] = old[k]; }
-  const matOf = k => TOOLS[k] || MATS[ID[k]];
+  TABS.splice(1, 0, ['things', '🏘', 'Things to place']); const matOf = k => TOOLS[k] || Stamps.BY[k] || MATS[ID[k]];
   if (!matOf(S.mat)) S.mat = 'sand'; if (!TABS.some(t => t[0] === S.tab)) S.tab = 'best'; if (!SIZES.includes(S.size)) S.size = 7; if (!SPEEDS.includes(S.speed)) S.speed = 1; S.dir &= 3; S.col &= 7; S.blocks = clamp(S.blocks | 0, 0, 2);
   let keepT = 0; const keep = () => { clearTimeout(keepT); keepT = setTimeout(() => store.set('crumbs.set', S), 300); };
   const list = store.get('crumbs.found', []), found = new Set(Array.isArray(list) ? list.filter(k => typeof k === 'string') : []), known = new Set();
@@ -80,10 +81,12 @@ const Crumbs = (() => {
   function jump(from, to) { const s = from.pop(); if (!s) return; to.push(shot()); if (rules && s.rules) { Object.assign(rules, { left: { ...s.rules.left }, used: s.rules.used, mine: s.rules.mine.slice() }); counts(); } if (!E.restore(s)) { const n = E.make(s.w, s.h, s.room); E.use(n); E.restore(s); setup(); } else paintSky(); o.counting = true; dirty = true; bar(); }
   function begin(x, y, wipe) {
     const m = matOf(S.mat); remember(); o.counting = true; dirty = true; party = null; stage.classList.add('drawing');
-    hand = { x, y, lx: x, ly: y, x0: x, y0: y, t: 0, moved: true, erase: erase || wipe, m, id: m.tool ? 0 : m.id, aux: auxOf(m), shape: S.tool !== 'pen' && !wipe, since: performance.now() };
-    if (api.begun) api.begun(); if (!begin.once) { begin.once = 1; GS.played('crumbs'); if (!S.drawn) { S.drawn = true; keep(); idea(); } } if (S.tool === 'fill' || S.tool === 'pick') { hand.shape = false; if (S.tool === 'pick') choose(x, y); else bucket(x, y); hand = null; stage.classList.remove('drawing'); }
+    hand = { x, y, lx: x, ly: y, x0: x, y0: y, t: 0, moved: true, erase: erase || wipe, m, id: m.tool ? 0 : m.id, aux: auxOf(m), shape: S.tool !== 'pen' && !wipe && !(m.stamp && !erase), since: performance.now() };
+    if (api.begun) api.begun(); if (!begin.once) { begin.once = 1; GS.played('crumbs'); if (!S.drawn) { S.drawn = true; keep(); idea(); } } if ((S.tool === 'fill' && !m.stamp) || S.tool === 'pick') { hand.shape = false; if (S.tool === 'pick') choose(x, y); else bucket(x, y); hand = null; stage.classList.remove('drawing'); }
   }
-  function finish() { if (!hand) return; if (hand.shape) shape(); hand = null; stage.classList.remove('drawing'); if (!paused) return; o.redraw.fill(2); }
+    const stamping = () => hand && hand.m.stamp && !hand.erase;
+  const land = (m, x, y) => { const c = clamp(x | 0, 1, W - 2), free = b => E.open[o.type[b * W + c]]; let b = clamp(y | 0, 1, H - 2); if (!free(b)) { for (let k = 0; k < 50 && b > 1 && !free(b); k++) b--; } else while (b < H - 2 && free(b + 1)) b++; return [Math.round(x - m.w / 2), b]; };      // things land on the ground below your finger
+  function finish() { if (!hand) return; if (stamping()) { Stamps.place(hand.m, ...land(hand.m, hand.x, hand.y)); o.redraw.fill(2); GS.sfx('place'); GS.buzz(12); } else if (hand.shape) shape(); hand = null; stage.classList.remove('drawing'); if (!paused) return; o.redraw.fill(2); }
   function choose(x, y) { const i = (y | 0) * W + (x | 0), t = o.type[i]; past.pop(); bar(); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return; if (!t) { setErase(true); return; } let k = MATS[t] ? MATS[t].key : ''; if (k === 'melt') k = MATS[o.aux[i]].key; if (k === 'sprout') k = 'seed'; if (k) pick(k, true); }
   function bucket(x, y) { const m = matOf(S.mat); if (m.tool || m.kind === KIND.BUG) return; const a = auxOf(m); E.flood(x | 0, y | 0, i => { if (rules) { if (erase || !here(i % W, i / W | 0) || !E.open[o.type[i]] || !spend(m.key)) return; rules.mine[i] = m.id; } E.put(i % W, i / W | 0, erase ? 0 : m.id, a); }); }
   const here = (x, y) => { const z = rules && rules.area; return !z || (x >= z[0] && y >= z[1] && x <= z[2] && y <= z[3]); };
@@ -110,7 +113,7 @@ const Crumbs = (() => {
     }
   }
   function input() {                                    // before every step, while the finger is down
-    if (!hand || hand.shape) return; const { x, y, lx: a, ly: b, m, t } = hand, still = !hand.moved; hand.moved = false; hand.lx = x; hand.ly = y; hand.t++;
+    if (!hand || hand.shape || stamping()) return; const { x, y, lx: a, ly: b, m, t } = hand, still = !hand.moved; hand.moved = false; hand.lx = x; hand.ly = y; hand.t++;
     if (m.tool && !hand.erase) {
       if (m.key === 'bolt') { if (t % 14 === 0) for (const q of S.mirror ? [x, W - x] : [x]) E.bolt(clamp(q + rand(-26, 26), 2, W - 3) | 0, E.D < 0 && E.D !== -1 ? H - 2 : 1, clamp(q, 1, W - 2) | 0, clamp(y, 1, H - 2) | 0); }
       else if (m.key === 'wind') { if (!still) { E.wind(x | 0, y | 0, clamp((x - a) * .5, -4, 4), clamp((y - b) * .5, -4, 4), Math.max(6, S.size)); E.toss(x + rand(-4, 4), y + rand(-4, 4), (x - a) * .3, (y - b) * .3, E.SPARK, 8, 9); } }
@@ -133,7 +136,7 @@ const Crumbs = (() => {
     const v = m.turn === 'color' ? o.aux[i] + 1 & 7 : m.turn === 'side' ? o.aux[i] ^ 1 : o.aux[i] + 1 & 3; remember(); E.flood(x | 0, y | 0, q => { o.aux[q] = v; E.wake(q); }); if (m.turn === 'color') S.col = v; else S.dir = m.turn === 'side' ? v ? 1 : 3 : v; turner(); GS.sfx('click'); return true;
   }
   function brushRing() {
-    const h = hand && hand.shape ? hand : null; if (!h && !(mouse.on || mouse.keys)) return; const { x, y } = h || mouse, r = S.size / 2, to = (u, v) => [X + u * K, Y + v * K]; g.save();
+    const h = hand && hand.shape ? hand : null; if (!h && !(mouse.on || mouse.keys || stamping())) return; const { x, y } = h || mouse, r = S.size / 2, m = matOf(S.mat); if (m.stamp && !erase && !h) { const q = hand || mouse, [a, b] = land(m, q.x, q.y); g.save(); g.globalAlpha = .8; g.imageSmoothingEnabled = false; g.drawImage(Stamps.picture(m), X + a * K, Y + (b - m.h + 1) * K, m.w * K, m.h * K); g.restore(); return; } const to = (u, v) => [X + u * K, Y + v * K]; g.save();
     g.beginPath(); if (h) {
       const [a, b] = to(h.x0, h.y0), [c, d] = to(x, y), T = S.tool; g.globalAlpha = .55; g.strokeStyle = g.fillStyle = erase ? '#ffffff' : (h.m.color || '#fff').split(' ')[0]; g.lineWidth = Math.max(2, S.size * K); g.lineCap = S.square ? 'square' : 'round';
       if (T === 'line') { g.moveTo(a, b); g.lineTo(c, d); g.stroke(); } if (T === 'box') { g.lineCap = 'square'; g.lineJoin = 'miter'; g.rect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); g.stroke(); } if (T === 'block') { g.rect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); g.fill(); } if (T === 'ring' || T === 'disc') { g.arc(a, b, Math.hypot(c - a, d - b), 0, 7); T === 'ring' ? g.stroke() : g.fill(); }
@@ -147,7 +150,7 @@ const Crumbs = (() => {
   const ptr = new Map(); let pinch = null, pan = null;
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); Snd.start(); shut(); cv.focus({ preventScroll: true }); try { cv.setPointerCapture(e.pointerId); } catch { /* fine */ } ptr.set(e.pointerId, e); mouse.keys = false; const [x, y] = cell(e);
-    if (ptr.size === 2) { if (hand) { if (performance.now() - hand.since < 350 && past.length) { hand = null; E.restore(past.pop()); } else finish(); stage.classList.remove('drawing'); bar(); } const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, z: eye.z, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; return; }
+    if (ptr.size === 2) { if (hand) { if ((stamping() || performance.now() - hand.since < 350) && past.length) { hand = null; E.restore(past.pop()); } else finish(); stage.classList.remove('drawing'); bar(); } const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, z: eye.z, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; return; }
     if (ptr.size > 2) return; if (e.button === 1) { pan = { x: e.clientX, y: e.clientY, far: 0 }; return; }
     if (api.block && api.block(x, y)) return; if (e.button === 0 && tapOn(x, y)) return; begin(x, y, e.button === 2 || e.buttons & 32);
   });
@@ -198,7 +201,7 @@ const Crumbs = (() => {
 
   /* ---- keys around the world ---- */
   { const c = canvas(256, 128), x = c.getContext('2d'); for (const m of MATS) { const i = x.createImageData(16, 16); Art.sample(m.id, 16, new Uint32Array(i.data.buffer)); x.putImageData(i, (m.id & 15) * 16, (m.id >> 4) * 16); } document.documentElement.style.setProperty('--sheet', `url(${c.toDataURL()})`); }
-  function icon(k) { const hot = k.startsWith('melt:'), key = hot ? k.slice(5) : k, n = el('i', 'bit'), id = ID[key]; if (SIGNS[key]) { n.classList.add('word'); n.textContent = SIGNS[key]; } else { n.style.backgroundPosition = `${-(id & 15) * 32}px ${-(id >> 4) * 32}px`; n.style.backgroundSize = '512px 256px'; } if (hot) n.classList.add('melted'); n.setAttribute('aria-hidden', 'true'); return n; }
+  function icon(k) { if (Stamps.BY[k]) { const p = Stamps.picture(Stamps.BY[k]), c = canvas(p.width, p.height); c.getContext('2d').drawImage(p, 0, 0); c.className = 'bit pict'; c.setAttribute('aria-hidden', 'true'); return c; } const hot = k.startsWith('melt:'), key = hot ? k.slice(5) : k, n = el('i', 'bit'), id = ID[key]; if (SIGNS[key]) { n.classList.add('word'); n.textContent = SIGNS[key]; } else { n.style.backgroundPosition = `${-(id & 15) * 32}px ${-(id >> 4) * 32}px`; n.style.backgroundSize = '512px 256px'; } if (hot) n.classList.add('melted'); n.setAttribute('aria-hidden', 'true'); return n; }
   const word = k => WORDS[k] || (TOOLS[k] ? TOOLS[k].name.toLowerCase() : Stuff.name(k)), big = t => t[0].toUpperCase() + t.slice(1), press = (b, v) => b.setAttribute('aria-pressed', !!v);
   function tabs() { const t = $('#tabs'); t.textContent = ''; for (const [id, ico, title] of TABS) { const b = btn('', ico, title, () => { S.tab = id; keep(); tabs(); mats(); }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', S.tab === id); t.append(b); } }
   function mats() {
@@ -209,7 +212,7 @@ const Crumbs = (() => {
   const lockedNote = m => { const p = BOOK.find(q => q.out.includes(m.key) && q.a !== m.key && q.b !== m.key); GS.toast(p ? `Not found yet. Try: ${word(p.a)} and ${word(p.b)}` : 'Not found yet. Keep mixing!'); };
   function about() { const m = matOf(S.mat), a = $('#about'); a.textContent = ''; a.append(el('b', '', erase ? 'Eraser' : m.name), erase ? 'Takes blocks away.' : m.say || ''); }
   let tipT = 0; function tip(a, b, ms = 2600) { const l = $('#look'); l.textContent = ''; l.append(el('b', '', a), b ? ': ' + b : ''); l.hidden = false; clearTimeout(tipT); l.dataset.tip = 1; tipT = setTimeout(() => { delete l.dataset.tip; l.hidden = true; }, ms); }
-  function pick(k, jumpTab) { const m = matOf(k); if (!m || !(rules ? k in rules.left : can(m))) { if (m && !rules) lockedNote(m); return; } S.mat = k; erase = false; if (jumpTab && !rules && !inTab(S.tab).includes(m)) { S.tab = m.tab || S.tab; tabs(); mats(); } keep(); about(); if (small.matches) tip(m.name, m.say); for (const b of $('#mats').children) press(b, b.dataset.k === k); turner(); bar(); }
+  function pick(k, jumpTab) { const m = matOf(k); if (!m || !(rules ? k in rules.left : can(m))) { if (m && !rules) lockedNote(m); return; } S.mat = k; erase = false; if (jumpTab && !rules && !inTab(S.tab).includes(m)) { S.tab = tabOf(m) || S.tab; tabs(); mats(); } keep(); about(); if (small.matches) tip(m.name, m.say); for (const b of $('#mats').children) press(b, b.dataset.k === k); turner(); bar(); }
   function setErase(v) { erase = v; about(); for (const b of $('#mats').children) press(b, !v && b.dataset.k === S.mat); turner(); bar(); if (v) GS.say('Eraser'); }
   function turner() {                                   // which way does it blow, which color does it have?
     const t = $('#turner'), m = matOf(S.mat); t.hidden = erase || !m.turn; if (t.hidden) return; t.textContent = ''; t.classList.toggle('many', m.turn === 'color');

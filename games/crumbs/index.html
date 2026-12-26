@@ -39,6 +39,7 @@
     .mat[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent), 0 3px 0 var(--edge); background: var(--accent-soft); }
     .bit { flex: none; width: 32px; height: 32px; border-radius: 8px; background-image: var(--sheet); background-repeat: no-repeat; image-rendering: pixelated; display: inline-grid; place-items: center; font: normal 20px/1 "Site Icons", Rubik, sans-serif; vertical-align: middle; }
     .bit.word { background: var(--surface-2); color: var(--text); } .bit.melted { box-shadow: inset 0 0 0 4px #ff8a2a; }
+    canvas.bit.pict { width: 46px; height: 34px; background: none; border-radius: 0; object-fit: contain; }
     .mat.shut { color: var(--muted); } .mat.shut .bit { background: var(--surface-2); color: var(--muted); }
     .brush { display: grid; gap: 9px; }
     .brush .r { display: flex; align-items: center; gap: 7px; } .brush input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 30px; }
@@ -154,6 +155,7 @@
   <script src="art.js"></script>
   <script src="worlds.js"></script>
   <script src="code.js"></script>
+  <script src="stamps.js"></script>
   <script src="levels.js"></script>
   <script src="game.js"></script>
   <script src="menus.js"></script>
