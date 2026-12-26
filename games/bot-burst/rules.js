@@ -84,9 +84,9 @@ function you(S, I, dt) {
   p.land = 0; p.crush = 0; w.move(p, dt); p.lift *= Math.exp(-dt * 14); p.eyeUp = -p.lift;
   if (p.wall && !p.ground) { p.wallT = .16; p.wx = p.nx; p.wz = p.nz; const dh = p.wy - p.y; if (dh > 0 && dh < 1.35 && (wx * -p.nx + wz * -p.nz) > .4 && p.vy < 5 && w.free(p.x - p.nx * .5, p.wy + .05, p.z - p.nz * .5, p.r, p.h)) p.vy = Math.sqrt(2 * w.g * (dh + .25)); } // climb a ledge
   if (p.land > 3) ev(S, 'land', { v: p.land }); if (p.ground && !(p.on && (p.on.mv || p.on.hot))) { p.safeT = (p.safeT || 0) + dt; if (p.safeT > .4) { p.safeT = 0; p.safe = [p.x, p.y, p.z]; } }
-  if (p.crush) hurtYou(S, 24, p.x, p.z, 'press'); if (p.ground && p.on && p.on.hot) { p.vy = 13; p.ground = false; p.flung = 1; hurtYou(S, 9, p.x, p.z, 'hot'); ev(S, 'hot', { x: p.x, y: p.y, z: p.z }); }
+  if (p.crush) hurtYou(S, 24, p.x, p.z, 'press'); if (p.ground && p.on && p.on.hot) { p.vy = 13; p.ground = false; p.flung = 1; hurtYou(S, S.wave < 5 ? 4 : 8, p.x, p.z, 'hot'); ev(S, 'hot', { x: p.x, y: p.y, z: p.z }); }
   for (const a of w.pads) if (hyp(p.x - a.x, p.z - a.z) < a.r && Math.abs(p.y - a.y) < .7 && p.vy < 6) { p.vx = a.vx; p.vy = a.vy; p.vz = a.vz; p.x = a.x; p.z = a.z; p.y = a.y + .05; p.ground = false; p.on = null; p.flung = 1; p.air = 0; p.hook = null; p.sl = 0; p.dashT = 0; ev(S, 'pad', { x: a.x, y: a.y, z: a.z }); }
-  if (p.y < w.low) { ev(S, 'fell'); S.falls = (S.falls || 0) + 1; if (S.mode !== 'trial') hurtYou(S, 15, p.x, p.z, 'fall'); [p.x, p.y, p.z] = p.safe; p.y += .3; p.vx = p.vy = p.vz = 0; p.hook = null; }
+  if (p.y < w.low) { ev(S, 'fell'); S.falls = (S.falls || 0) + 1; if (S.mode !== 'trial') hurtYou(S, S.wave < 5 ? 6 : 12, p.x, p.z, 'fall') /* ✏️ EDIT: what a fall costs: less in the first waves */; [p.x, p.y, p.z] = p.safe; p.y += .3; p.vx = p.vy = p.vz = 0; p.hook = null; }
   if (p.shT > 0) p.shT -= dt; else p.sh = Math.min(m.shield, p.sh + dt * 12);
 }
 function hook(S, I, dt) { // pulls you to a wall, or a small robot to you
