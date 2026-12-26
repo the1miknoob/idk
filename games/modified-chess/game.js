@@ -492,7 +492,9 @@
   // the ground (mines, barbed wire, trenches). Hidden mines only show for the person commanding the engineers (faded).
   const ground = i => R.ground(st, i);
   const showHidden = () => tut ? !!TUT[tut.i].showMines : S.side === 't';
+  let REPLAY = null, MEDALS = null;   // hints and looking back (replay.js), medals (medals.js)
   function render() {
+    if (REPLAY) REPLAY.fresh();
     const NEW2 = SHOW && SHOW.isNew(st);   // (one of the newer battles)
     drawUnits();
     seen = seenSquares();
@@ -1282,6 +1284,7 @@
   }
   function gameOver() {
     render();
+    const fresh = MEDALS ? MEDALS.over(st, st.over.winner === S.side, S.side !== '2p' && st.over.winner !== 'draw' && st.over.winner !== S.side) : 0;
     if (MODE) {   // (the campaign and the battle of the day have their own end card)
       const w = st.over.winner === S.side;
       if (w) GS.best('chessvstanks', (store.get('game-best-chessvstanks', 0) || 0) + 1);
@@ -1297,6 +1300,8 @@
     $('again').onclick = () => newGame();
     if ($('swap')) $('swap').onclick = () => { S.side = S.side === 'c' ? 't' : 'c'; saveS(); newGame(); };
     $('look').onclick = () => $('overlay').classList.remove('show');
+    if (REPLAY && hist.length) $('look').after(REPLAY.button());
+    if (MEDALS && !OWN_ON()) MEDALS.card($('card'), st, won, fresh);
     if (won) { sound('win'); GS.confetti(120); } else if (lost) sound('lose');
     if (OWN && st.army === 'own') OWN.over(o, won, lost); else
     if (won) { const m = store.get('cvt-modes', []); if (!m.includes(st.army)) { m.push(st.army); store.set('cvt-modes', m); } GS.result('battle-won', 1); }
@@ -1304,8 +1309,9 @@
     GS.played('chessvstanks');
     store.set('cvt-game', null);
   }
+  const OWN_ON = () => st.army === 'own';
   function newGame() {
-    endTutorial(); actPly = null;
+    endTutorial(); actPly = null; if (REPLAY) REPLAY.leave();
     if (OWN && S.army === 'own' && !MODE) OWN.begin();
     run++; busy = false; sel = -1; acts = []; lastMove = null; hist = []; log = []; groundSq = -1;
     st = R.start(S.army); if (MODE) MODE.dress(st);
@@ -1350,6 +1356,7 @@
       $('card').querySelectorAll('[data-side]').forEach(b => b.onclick = () => { if (b.dataset.side === 'tut') { startTutorial(); return; } if (!leaveOk()) return; S.side = b.dataset.side; S.seen = true; saveS(); newGame(); });
     }
     if (OWN) OWN.invite($('card'), step);
+    if (MEDALS && step === 'modes') MEDALS.dress($('card'));
     if ($('back')) $('back').onclick = goBack;
     $('overlay').classList.add('show');
     showBoard();
@@ -1956,6 +1963,7 @@
   $('new').onclick = () => intro();
   $('undo').onclick = () => {
     if (busy || !hist.length) return;
+    if (MODE && MODE.undo) MODE.undo();
     run++;
     let h;
     do { h = hist.pop(); } while (hist.length && S.side !== '2p' && !human(h.st.turn));
@@ -2023,14 +2031,18 @@
   // the campaign and the battle of the day see a bit more of the game than the builder does
   const G1 = Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(G0), ...Object.getOwnPropertyDescriptors({
     get st() { return st; }, set st(v) { st = v; sel = -1; acts = []; }, get hist() { return hist; }, set hist(v) { hist = v; }, get log() { return log; }, get busy() { return busy; }, get lastMove() { return lastMove; }, set lastMove(v) { lastMove = v; },
-    render, save, addLog, drawLog, explode, center, gameOver, next: next_, hidden: veiled, perform, human, enter(m) { MODE = m; }, leave: leaveMode, push() { hist.push({ st, log: log.slice(), lastMove }); }, toScreen, get mode() { return MODE; },
+    render, save, addLog, drawLog, explode, center, gameOver, next: next_, hidden: veiled, perform, human, modes: () => MODES, setLog(v) { log = v; drawLog(); }, get look() { return REPLAY && hist.length ? row => row.append(REPLAY.button()) : null; }, enter(m) { MODE = m; }, leave: leaveMode, push() { hist.push({ st, log: log.slice(), lastMove }); }, toScreen, get mode() { return MODE; },
   }) });
   if (window.CVT_CAMP && window.CVTMissions) MODES.camp = window.CVT_CAMP(G1);
-  if (window.CVT_DAY && window.CVTMissions) MODES.day = window.CVT_DAY(G1);
-  G1.modes = MODES;
+  if (window.CVT_DAY && window.CVTMissions) MODES.day = window.CVT_DAY(G1); if (!MODES.day) delete MODES.day;
+  if (window.CVT_REPLAY && $('hint')) REPLAY = window.CVT_REPLAY(G1);
+  if (window.CVT_MEDALS) MEDALS = window.CVT_MEDALS(G1);
   G0.newGame = () => { leaveMode(); newGame(); };   // (a battle from the editor)
   OWN = window.CVT_BUILD && window.CVTOwn ? window.CVT_BUILD(G0) : null;
   resume();
   if (OWN) OWN.start();
-  window.CVTGame = { get own() { return OWN && OWN.test; }, get camp() { return MODES.camp && MODES.camp.test; }, get day() { return MODES.day && MODES.day.test; }, get mode() { return MODE; }, get st() { return st; }, get busy() { return busy; }, get tut() { return tut; }, perform, newGame, startTutorial, showStep };   // for the automated tests
+  // …/#day and …/#campaign open these right away
+  const fromHash = () => { const m = { '#day': MODES.day, '#campaign': MODES.camp }[location.hash]; if (m && !tut) { history.replaceState(null, '', location.pathname + location.search); m.open(); } };
+  addEventListener('hashchange', fromHash); fromHash();
+  window.CVTGame = { get own() { return OWN && OWN.test; }, get camp() { return MODES.camp && MODES.camp.test; }, get look() { return REPLAY; }, get medals() { return MEDALS; }, get day() { return MODES.day && MODES.day.test; }, get mode() { return MODE; }, get st() { return st; }, get busy() { return busy; }, get tut() { return tut; }, perform, newGame, startTutorial, showStep };   // for the automated tests
 })();

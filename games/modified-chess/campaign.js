@@ -62,17 +62,22 @@
       if (!isOpen(m)) { side.append(make('h3', '', `${M.CHAPTERS[ch].n}`), make('p', 'muted', M.CHAPTERS[ch].s), make('p', '', `🔒 Win mission ${m.nr - 1} to get here.`)); return; }
       const h = make('h3', '', `${m.nr}. ${m.n}`), goal = make('p', 'camp-goal', '🎯 ' + goalOf(m)), talk = make('div', 'talk'); if (m.boss) h.append(make('span', 'tag', 'Boss'));
       m.talk.forEach((t, k) => { const b = bubble(t); b.style.animationDelay = k * .25 + 's'; talk.append(b); });
-      side.append(h, goal, talk);
+      side.append(h); if (m.nr % 6 === 1) side.append(make('p', 'muted', M.CHAPTERS[ch].s)); side.append(goal, talk);
       if (m.show) { const T = R.TANKS[m.show], n = make('div', 'newbie'), t = make('p'); n.innerHTML = `<div class="pic">${G.tankSVG(m.show)}</div>`; t.append(make('b', '', (m.side === 't' ? 'You are: ' : 'New: ') + unitName(m.show)), T.about); n.append(t); side.append(n); }
       side.append(aimList(m, P.s[m.id] | 0));
       if (m.solo && m.side === 'c' && spent()) side.append(make('p', 'muted small', 'Special mission: your helpers from the shop stay home.'));
-      const go = make('div', 'camp-go'), seg = make('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'How good the enemy is');
-      for (const [v, n] of [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]) { const b = make('button', G.S.level === v ? 'on' : '', n); b.type = 'button'; b.setAttribute('aria-pressed', G.S.level === v); b.onclick = () => { G.S.level = v; G.saveS(); GS.sfx('click'); [...seg.children].forEach(c => { c.classList.toggle('on', c === b); c.setAttribute('aria-pressed', c === b); }); }; seg.append(b); }
+      const go = make('div', 'camp-go'), seg = levels();
       const w = G.waiting(), mine = w && w.mode && w.mode[0] === 'camp' && w.mode[1].id === m.id;
       go.append(seg, mine ? button('▶ Carry on', () => { hide(); G.resume(); }, 'gold') : button(P.s[m.id] & 1 ? '▶ Play again' : '▶ Play', () => play(m), 'gold'));
       if (P.f[m.id] >= 3 && !(P.s[m.id] & 1) && m.nr < 30) go.append(button('⏭ Skip this one for now', () => { P.skip[m.id] = 1; save(); open(M.LIST[m.nr]); }, 'skip'));
       side.append(go);
     }
+    function levels() {
+      const seg = make('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'How good the enemy is');
+      for (const [v, n] of [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]) { const b = make('button', G.S.level === v ? 'on' : '', n); b.type = 'button'; b.setAttribute('aria-pressed', G.S.level === v); b.onclick = () => { G.S.level = v; G.saveS(); GS.sfx('click'); [...seg.children].forEach(c => { c.classList.toggle('on', c === b); c.setAttribute('aria-pressed', c === b); }); }; seg.append(b); }
+      return seg;
+    }
+    function starRow(got) { const m = now, s = make('div', 'stars3'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${bits(got)} of 3 stars`); for (let i = 0; i < 3; i++) { const b = make('span', got >> i & 1 ? 'got' : '', '★'); b.style.animationDelay = .25 + i * .3 + 's'; s.append(b); if (got >> i & 1) setTimeout(() => { if (now === m) GS.tone(520 + i * 150, .16, 'triangle', .09); }, 300 + i * 300); } return s; }
     // ---------- the shop ----------
     function shop() {
       if (shopping) { draw(); return; }
@@ -93,14 +98,15 @@
       fill(); shopB.focus();
     }
     // ---------- playing ----------
-    function play(m) {
-      const w = G.waiting(); if (w && w.mode && !(w.mode[0] === 'camp' && w.mode[1].id === m.id) && !G.leaveOk()) return;
+    function start(m, have, mode) {
+      const w = G.waiting(); if (w && w.mode && !(now && now.id === m.id) && !G.leaveOk()) return false;
       if (w && !w.mode && w.st.army !== 'own' && w.st.ply >= 3) store.set('cvt-own-aside', store.get('cvt-game', null));   // (an ordinary battle waits until you come back)
       if (!now) back = G.S.army === 'own' ? 'tanks' : G.S.army;
-      now = m; ups = bought(); armed = false; if (D.open) hide();
-      G.S.army = M.load(m, ups); G.S.side = m.side; G.S.seen = true; G.saveS(); G.enter(API); G.newGame(); GS.result('mission-played', 1); scrollTo(0, 0);
-      GS.say(`Mission ${m.nr}: ${m.n}. ${goalOf(m)}`);
+      now = m; ups = have; armed = false; if (D.open) hide();
+      G.S.army = M.load(m, ups); G.S.side = m.side; G.S.seen = true; G.saveS(); G.enter(mode); G.newGame(); scrollTo(0, 0);
+      GS.say(`${m.n}. ${goalOf(m)}`); return true;
     }
+    const play = m => { if (start(m, bought(), API)) GS.result('mission-played', 1); };
     // the once-per-battle helpers, under the usual buttons
     const box = make('div', 'helpers'); box.hidden = true; $('undo').closest('div').after(box);
     const goalEl = make('p', 'mode-goal'); goalEl.hidden = true; $('status-sub').before(goalEl);
@@ -141,21 +147,23 @@
       if (won) { P.s[m.id] = had | got; if (!P.t[m.id] || f.turns < P.t[m.id]) P.t[m.id] = f.turns; delete P.skip[m.id]; } else P.f[m.id] = (P.f[m.id] | 0) + 1; save();
       const fresh = bits(P.s[m.id] | 0) - bits(had), all = !!won && before < 30 && wins() === 30; c.textContent = '';
       c.append(make('h2', '', won ? (all ? '🏆 You did it!' : m.boss ? `🎉 ${M.CHAPTERS[m.ch].n} is free!` : `🎉 Mission ${m.nr} done!`) : o.winner === 'draw' ? '🤝 Nobody won' : '💥 Not this time'));
-      if (won) { const s = make('div', 'stars3'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${bits(got)} of 3 stars`); for (let i = 0; i < 3; i++) { const b = make('span', got >> i & 1 ? 'got' : '', '★'); b.style.animationDelay = .25 + i * .3 + 's'; s.append(b); if (got >> i & 1) setTimeout(() => { if (now === m) GS.tone(520 + i * 150, .16, 'triangle', .09); }, 300 + i * 300); } c.append(s, bubble(m.end)); }
+      if (won) { c.append(starRow(got), bubble(m.end)); }
       else c.append(make('p', '', o.why + '.'), make('p', 'tip', '💡 ' + m.tip));
       c.append(aimList(m, won ? got : 0), make('p', 'muted small', `${O.turns(f.turns)}, ${m.hurt ? `${f.hurt} damage taken` : `${f.lost} ${f.lost === 1 ? 'piece' : 'pieces'} lost`}` + (m.waves || m.ko ? `, ${f.ko} knocked out` : '')));
       const row = make('div', 'row'), nx = M.LIST[m.nr], again = button(won ? '↻ Play again' : '↻ Try again', () => play(m), won ? '' : 'gold');
-      if (won && nx) row.append(button(fresh && purse() ? `▶ Next (⭐ ${purse()} to spend)` : '▶ Next mission', () => open(nx), 'gold')); row.append(again);
+      if (won && nx) row.append(button(fresh && purse() ? `▶ Next (⭐ ${purse()} to spend)` : '▶ Next mission', () => open(nx), 'gold')); if (won && !nx && G.modes().day) row.append(button('📅 Clank\'s battle of the day', () => { leave(); G.modes().day.open(); }, 'gold')); row.append(again);
       if (won && !nx) c.querySelector('.say').after(make('p', '', `The end! You have ${total()} of ${HUGE} stars.`));
       if (!won && G.S.level !== 'easy') row.append(button('🙂 Try it on easy', () => { G.S.level = 'easy'; G.saveS(); play(m); }));
       row.append(button('🗺 Map', () => open(m))); if (G.look) G.look(row); c.append(row); c.scrollTop = 0; $('overlay').classList.add('show'); (won && nx ? row.firstChild : again).focus({ preventScroll: true });
       if (won) { G.sound('win'); if (got === 7 || m.boss) GS.confetti(140); GS.result('mission-won', 1); GS.result('missions', wins()); if (fresh) GS.result('camp-stars', total()); } else G.sound('lose');
     }
+    function leave() { if (!now) return; now = null; armed = false; document.body.classList.remove('aiming'); box.hidden = goalEl.hidden = true; if (G.S.army === 'own' || back) G.S.army = back || 'tanks'; back = null; }
     const API = {
       key: 'camp', tag: () => ({ id: now.id, ups, back }), dress: st => M.dress(st, now, ups), over, open: () => open(), status, moved, tap,
-      refresh(t) { const m = t && M.byId(t.id); if (!m) return false; now = m; ups = obj(t.ups); back = G.ARMY_TEXT[t.back] && t.back !== 'own' ? t.back : 'tanks'; armed = false; M.load(m, ups); return true; },
-      leave() { if (!now) return; now = null; armed = false; document.body.classList.remove('aiming'); box.hidden = goalEl.hidden = true; if (G.S.army === 'own' || back) G.S.army = back || 'tanks'; back = null; },
+      refresh(t) { const m = t && M.byId(t.id); if (!m) return false; API.restore(m, obj(t.ups), t.back); return true; },
+      leave,
       invite() { const n = nextUp(), w = wins(), b = make('button', 'big-key camp-key'), t = make('span'); b.type = 'button'; b.innerHTML = '<span class="ic">🗺</span>'; t.append(make('b', '', 'Campaign'), make('small', '', w ? (w >= 30 ? `All 30 missions won. ⭐ ${total()} of ${HUGE}` : `Mission ${n.nr} of 30: ${n.n}`) : 'Win back the board in 30 missions.')); b.append(t); b.onclick = () => open(); return b; },
+      now: () => now, back: () => back, start, levels, starRow, restore(m, have, from) { now = m; ups = have; back = G.ARMY_TEXT[from] && from !== 'own' ? from : 'tanks'; armed = false; M.load(m, ups); },
       get test() { return { P, open, play, get now() { return now; }, wins, total, purse, shop, D, tap, doctor, freeze, arm() { armed = true; } }; }, total, wins,
     };
     return API;
