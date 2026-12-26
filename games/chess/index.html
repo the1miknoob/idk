@@ -557,10 +557,10 @@
       const san = toSAN(pos, m, legal);
       game.moves.push({ m, san });
       game.positions.push(makeMove(pos, m));
-      selected = -1; targets = []; hintMove = null; viewIndex = null;
+      selected = -1; targets = []; hintMove = null; viewIndex = null; Play.leftNote(game.positions.length - 1);
       const check = san.includes('+') || san.includes('#');
       if (fired) { if (check) sound('none', true); }
-      else if (m.captured && isTank(m.captured)) { sound('boom', check); }
+      else if (m.captured && (isTank(m.captured) || game.kind === 'a')) { sound('boom', check); }
       else if (isTank(m.piece)) sound('tank', check);
       else sound(m.captured ? 'capture' : 'move', check);
       checkEnd(false); if (game.clock) Ways.moved(colorOf(m.piece));
@@ -574,7 +574,7 @@
     }
 
     const NAME = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
-    const spoken = (m, san) => (m.flag === 'castleK' ? 'castles kingside' : m.flag === 'castleQ' ? 'castles queenside' : `${NAME[m.piece.toLowerCase()]} ${sqName(m.from)} ${m.captured ? 'takes ' + NAME[m.captured.toLowerCase()] + ' on' : 'to'} ${sqName(m.to)}${m.promo ? ', becomes a ' + NAME[m.promo] : ''}`) + (san.includes('#') ? ', checkmate' : san.includes('+') ? ', check' : '');
+    const spoken = (m, san) => (m.flag === 'castleK' ? 'castles kingside' : m.flag === 'castleQ' ? 'castles queenside' : m.flag === 'drop' ? `puts a ${NAME[m.piece.toLowerCase()]} on ${sqName(m.to)}` : `${NAME[m.piece.toLowerCase()]} ${sqName(m.from)} ${m.captured ? 'takes ' + NAME[m.captured.toLowerCase()] + ' on' : 'to'} ${sqName(m.to)}${m.promo ? ', becomes a ' + NAME[m.promo] : ''}`) + (san.includes('#') ? ', checkmate' : san.includes('+') ? ', check' : '');
     function maybeComputer() {
       if (game.over || game.mode !== 'ai' || cur().turn === game.human) return;
       thinking = true; render();
@@ -606,10 +606,11 @@
       if (!silent && !wasOver) {
         if (game.mode === 'ai' && !game.counted && !game.fen && !puzzle) {   // (undoing the last move and mating again isn't another win)
           game.counted = true;
+          if (game.kind) { GS.played('chess'); Kinds.count(result); Play.over(result, false); } else {   // (the fun kinds have their own list and don't change your rating)
           const old = (Play.foe() || {}).old || 'easy', st = stats[old] || { w: 0, l: 0, d: 0 };
           if (result === 'draw') st.d++; else if (result === game.human) st.w++; else st.l++;
           stats[old] = st; store.set('chess-stats', stats); Play.over(result, true);
-          GS.played('chess'); if (result === game.human) GS.result('chess-won', 1);
+          GS.played('chess'); if (result === game.human) GS.result('chess-won', 1); }
         } else if (!puzzle) Play.over(result, false);
         if (!puzzle) setTimeout(showGameOver, 450);
         sound('end');
@@ -628,7 +629,7 @@
       $('overlay').classList.add('show');
       $('again').onclick = () => game.mode === 'far' ? Far.again() : newGame();
       $('look').onclick = () => $('overlay').classList.remove('show');
-      $('go-an').onclick = () => { $('overlay').classList.remove('show'); runAnalysis(true); };
+      if (game.kind) $('go-an').remove(); else $('go-an').onclick = () => { $('overlay').classList.remove('show'); runAnalysis(true); };
     }
 
     function askPromotion(moves) {
@@ -690,7 +691,8 @@
         if (canMove && colorOf(pos.b[i]) === pos.turn) cls.push('mine');
         if (drag && drag.on && drag.from === i) cls.push('lifted');
         if (pos.b[i] && colorOf(pos.b[i]) === (flipped ? 'w' : 'b')) cls.push('far-side');   // (turned around when the phone lies between two players)
-        const t = targets.find(m => m.to === i);
+        if (game.kind && Kinds.goal(i)) cls.push('goal');
+        const t = targets.find(m => m.to === i || m.land === i);
         let inner = pos.b[i] ? pieceHTML(pos.b[i]) : '';
         inner += Task.extra(i); if (Task.tapped(i)) cls.push('tapped');
         if (t && S.showMoves) inner += `<span class="target ${pos.b[i] || t.flag === 'ep' ? 'cap' : ''}"></span>`;
@@ -706,7 +708,7 @@
       // Players & captured pieces
       const topColor = flipped ? 'w' : 'b', bottomColor = other(topColor);
       for (const [id, col] of [['top', topColor], ['bottom', bottomColor]]) {
-        const who = `${Play.bar(col)}${pos.turn === col && !game.over ? '<small class="turn">to move</small>' : ''}`, el = $(id + '-who'); if (el.shows !== who) { el.innerHTML = who; el.shows = who; }
+        const who = `${Play.bar(col)}${game.kind && !puzzle ? Kinds.sign(col, pos) : ''}${pos.turn === col && !game.over ? '<small class="turn">to move</small>' : ''}`, el = $(id + '-who'); if (el.shows !== who) { el.innerHTML = who; el.shows = who; }
         $(id + '-caps').innerHTML = capturedHTML(col, pos);
       }
 
@@ -768,6 +770,7 @@
     const pieceName = p => (colorOf(p) === 'w' ? 'white ' : 'black ') + ({ k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' })[p.toLowerCase()] + (isTank(p) ? ', ' + TANK_NAME[p.toLowerCase()] : '');
 
     function capturedHTML(col, pos) {
+      if (game.kind) return Kinds.caps(col, pos);
       // pieces this side has captured = opponent pieces missing from the board
       const start = { p: 8, n: 2, b: 2, r: 2, q: 1 };
       const b = pos.b, opp = other(col);
@@ -837,6 +840,7 @@
     }
     // after a move: a captured tank blows up; a tank leaves a puff of dust behind it
     function afterFx(m, fired) {
+      if (game.kind === 'a' && m.captured && !calm()) explode(m.to, true);
       if (S.tanks === 'off' || fired) return;
       if (m.captured && isTank(m.captured)) explode(m.flag === 'ep' ? m.to + (colorOf(m.piece) === 'w' ? 8 : -8) : m.to, false);
       else if (isTank(m.piece) && !calm()) {
@@ -854,7 +858,7 @@
       if (reviewing()) { goTo(null); return; }
       if (!humanTurn()) return;
       if (puzzle && puzzle.tap) return puzzle.tap(i);
-      const pos = cur(), chosen = targets.filter(m => m.to === i);
+      const pos = cur(), chosen = targets.some(m => m.to === i) ? targets.filter(m => m.to === i) : targets.filter(m => m.land === i);   // (land: where the king ends up in a Chess960 castling)
       if (selected !== -1 && chosen.length) {
         if (puzzle) return puzzle.move(chosen);
         if (chosen.length > 1) return askPromotion(chosen);
@@ -1080,6 +1084,7 @@
       const svg = $('arrows');
       const sqXY = i => { const v = flipped ? 63 - i : i; return [(v & 7) + 0.5, (v >> 3) + 0.5]; };
       const arrow = (m, color) => {
+        if (m.from > 63) { const [x, y] = sqXY(m.to); return `<circle cx="${x}" cy="${y}" r=".42" fill="none" stroke="${color}" stroke-width=".1" opacity=".85"/>`; }   // (a piece from the pocket)
         const [x1, y1] = sqXY(m.from), [x2, y2] = sqXY(m.to);
         const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
         // shaft + a triangle head (drawn by hand so it works in every browser)
@@ -1111,6 +1116,7 @@
     function renderEvalBar(ply) {
       const bar = $('evalbar');
       const show = (S.evalBar && game.mode !== 'far') || (review && review.sig === gameSig()) || (reviewing() && game.mode !== 'far');
+      if (game.kind) { bar.hidden = true; return; }
       bar.hidden = !show;
       if (!show) return;
       bar.classList.toggle('flip', flipped);
@@ -1201,7 +1207,8 @@
       const r = game.result, end = !r ? '*' : r.winner === 'draw' ? '1/2-1/2' : r.winner === 'w' ? '1-0' : '0-1', d = new Date(), two = n => String(n).padStart(2, '0');
       const who = c => game.mode !== 'ai' ? (c === 'w' ? 'White' : 'Black') : c === game.human ? 'Me' : `Computer (${game.level})`;
       const head = [['Event', 'Chess on Mishmash'], ['Site', location.href.split(/[?#]/)[0]], ['Date', `${d.getFullYear()}.${two(d.getMonth() + 1)}.${two(d.getDate())}`], ['Round', '-'], ['White', who('w')], ['Black', who('b')], ['Result', end]];
-      if (game.fen) head.push(['SetUp', '1'], ['FEN', game.fen]);
+      if (game.kind) head.push(['Variant', Kinds.LIST[game.kind].name]);
+      if (game.fen || game.kind === 'x') head.push(['SetUp', '1'], ['FEN', game.fen || toFEN(game.positions[0])]);
       let text = '', n = game.positions[0].full, white = game.positions[0].turn === 'w';
       game.moves.forEach((x, k) => { text += white ? `${n}. ` : k === 0 ? `${n}... ` : ''; text += x.san + ' '; if (!white) n++; white = !white; });
       return head.map(([k, v]) => `[${k} "${v}"]`).join('\n') + `\n\n${text}${end}\n`;

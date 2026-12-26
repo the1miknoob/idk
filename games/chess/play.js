@@ -17,7 +17,7 @@ const Play = (() => {
     return { from: game.positions[k], moves: mv.slice(k, ply), pos, sans: game.fen || ply > 30 ? null : game.moves.slice(0, ply).map(x => x.san), last: mv[ply - 1], mine: mv[ply - 2] };
   }
   async function think() {   // the opponent's move
-    const p = foe() || Pe.LIST[1], t = performance.now(), slow = setTimeout(() => { if (!$('say').classList.contains('show')) setMood('think'); }, 350), room = game.clock ? Ways.spare(cur().turn) : 1e9, { id, depth, nodes, see, find, noise, like, margin, book, open } = p, m = await ask('pick', lineOf(), room < 1e9 ? { id, depth, nodes, see, find, noise, like, margin, book, open, ms: Math.min(p.ms || 1e9, Math.max(40, room)) } : p.id), wait = Math.min(room, (game.moves.length < 4 ? .5 : 1) * p.pace * (.6 + Math.random() * .8)) - (performance.now() - t);
+    const p = foe() || Pe.LIST[1], t = performance.now(), slow = setTimeout(() => { if (!$('say').classList.contains('show')) setMood('think'); }, 350), room = game.clock ? Ways.spare(cur().turn) : 1e9, { id, depth, nodes, see, find, noise, like, margin, book, open } = p, m = game.kind ? await Kinds.think(p.elo, room) : await ask('pick', lineOf(), room < 1e9 ? { id, depth, nodes, see, find, noise, like, margin, book, open, ms: Math.min(p.ms || 1e9, Math.max(40, room)) } : p.id), wait = Math.min(room, (game.moves.length < 4 ? .5 : 1) * p.pace * (.6 + Math.random() * .8)) - (performance.now() - t);
     if (wait > 0) await new Promise(done => setTimeout(done, wait)); clearTimeout(slow); if (mood === 'think' && !$('say').classList.contains('show')) setMood('ok'); return m;
   }
 
@@ -35,7 +35,7 @@ const Play = (() => {
     if (col === game.human) { const m = me(); return `<span class="dot" style="background:${col === 'w' ? '#fbfbfb' : '#1c1c22'}"></span>You${m.r ? `<small class="elo">${m.r}</small>` : ''}`; }
     return `<button class="face" id="foe-face" data-ladder aria-label="${p.name}, rating ${p.elo}. Choose another opponent">${Pe.face(p.id, mood)}</button><span class="nm"><b>${p.name}</b><small>${p.elo}</small></span>`;
   }
-  function started() { hush(); note = null; hintStep = null; mood = 'ok'; drawNote(); drawCard(); const p = foe(); if (p && !game.moves.length && !puzzle) setTimeout(() => { if (foe() === p && game.moves.length < 2 && !puzzle) say(any(p.hi), 'happy', 5200); }, 500); }
+  function started() { hush(); note = null; hintStep = null; mood = 'ok'; drawNote(); drawCard(); if (game.kind && !game.moves.length && !game.wait) Kinds.hello(); const p = foe(); if (p && !game.moves.length && !puzzle) setTimeout(() => { if (foe() === p && game.moves.length < 2 && !puzzle) say(any(p.hi), 'happy', 5200); }, 500); }
   function moved(m, san) {   // after every move in a game
     hintStep = null; const p = foe(); if (!p || puzzle) return; quiet--;
     if (game.practice && LookBack.tried(m)) return;
@@ -85,6 +85,7 @@ const Play = (() => {
 
   // ---------- The coach: hints with a reason, and "why was that bad?" ----------
   async function hint() {
+    if (game.kind) return Kinds.hint();
     const pos = cur(); if (hintStep && hintStep.pos === pos) return showHint(2);
     $('thinking').classList.add('on'); const r = await ask('look', lineOf(), { nodes: 250000, ms: 1500, top: 1 }); $('thinking').classList.remove('on'); if (cur() !== pos || !r || !r[0]) return;
     const m = legalMoves(pos).find(x => x.from === r[0].from && x.to === r[0].to && (x.promo || null) === r[0].promo); if (!m) return;
@@ -95,7 +96,7 @@ const Play = (() => {
     note = { text: step === 1 ? h.push : h.say, btns: step === 1 ? [['Show me', 'more']] : [], mood: step === 1 ? 'think' : 'happy' }; render(); drawNote(); GS.say(note.text);
   }
   async function judge(m) {   // was your move a big mistake? (looked at right after it, before the opponent answers)
-    note = null; drawNote(); if (S.tips === false || game.over) return; const g = game, ply = g.positions.length - 1, opt = { nodes: 45000, ms: 700, top: 1 };
+    note = null; drawNote(); if (S.tips === false || game.over || game.kind) return; const g = game, ply = g.positions.length - 1, opt = { nodes: 45000, ms: 700, top: 1 };
     const [was, now] = await Promise.all([ask('look', lineOf(ply - 1), opt), ask('look', lineOf(ply), opt)]); if (game !== g || !was || !now || !was[0] || !now[0] || g.positions.length <= ply) return;
     const best = was[0], r = now[0], left = -r.score, lost = Math.min(best.score, 1200) - Math.max(left, -1200); if (lost < 230 || left > 450 || best.score < -600 || (best.from === m.from && best.to === m.to)) return;
     const find = (pos, x) => legalMoves(pos).find(y => y.from === x.from && y.to === x.to && (y.promo || null) === x.promo), rm = find(g.positions[ply], r), bm = find(g.positions[ply - 1], best); if (!rm) return;
@@ -106,7 +107,7 @@ const Play = (() => {
     n.innerHTML = `<span class="face sm">${Pe.face('bit', note.mood)}</span><p></p>${(note.btns || []).map(([t, k]) => `<button class="btn" data-note="${k}">${t}</button>`).join('')}`; n.querySelector('p').textContent = note.text;
   }
   function noteClick(k) {
-    if (k.startsWith('lb-')) return LookBack.click(k);
+    if (k.startsWith('lb-')) return LookBack.click(k); if (k === 'kd-rules') return Kinds.rules();
     if (k === 'more') return showHint(2);
     if (k === 'why') { note = { ...note, text: note.why, btns: [['Take it back', 'back'], ['Play on', 'on']], show: true }; viewIndex = note.ply < game.positions.length - 1 ? note.ply : null; render(); drawNote(); GS.say(note.text); }
     if (k === 'on') { note = null; viewIndex = null; render(); drawNote(); }
