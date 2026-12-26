@@ -1246,7 +1246,7 @@
     if (a.kind === 'gas') { const stuck = a.choke.map(i => R.PIECE[before.cells[i].t].toLowerCase()); addLog(`☣️ ${R.TANKS[u.k].name} fired a gas shell!${stuck.length ? ` ${cap(S.side === 'c' ? 'your ' : 'the ')}${stuck.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${stuck.length > 1 ? 'are' : 'is'} stuck in the cloud.` : ''}`, 't'); }
     if (a.kind === 'jam') addLog(`📡 The jammer jammed ${S.side === 'c' ? 'your' : 'the'} ${R.PIECE[st.cells[a.to].t].toLowerCase()}: it can't move next turn!`, 't');
     if (a.kind === 'drop') addLog({ swd: '🛸 The launcher sent out another drone!', jet: '✈️ The carrier launched a jet!', marine: `🏖️ ${R.TANKS[u.k].name} landed marines on the beach!`, railman: '🪖 A rail guard jumped off the train!', raptor: '🦖 A raptor came out of the time machine!' }[R.TANKS[u.k].special.unit] || `🪂 ${R.TANKS[u.k].name} dropped a paratrooper!`, 't');
-    if (a.kind === 'pass') addLog('⚡ Every piece that could move was jammed, so the chess army skipped a turn.', 'c');
+    if (a.kind === 'pass') addLog(st.army === 'own' ? '⏭ The chess army can\'t move, so it skipped a turn.' : '⚡ Every piece that could move was jammed, so the chess army skipped a turn.', 'c');
     if (a.kind === 'lay') addLog(`🧰 ${R.TANKS[u.k].name} laid a mine${showHidden() ? '' : ' somewhere next to it'}!`, 't');
     render();
     save();

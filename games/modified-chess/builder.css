@@ -32,6 +32,8 @@ body.building main.wrap { max-width: 1240px; }
 /* the target: a gold star (also in the game itself) */
 .unit.vip::after { content: ''; position: absolute; left: 0; top: 0; width: 40%; height: 40%; background: #ffd23f; clip-path: polygon(50% 0, 62% 34%, 98% 36%, 69% 57%, 80% 92%, 50% 71%, 20% 92%, 31% 57%, 2% 36%, 38% 34%); }
 .unit.vip::before { content: ''; position: absolute; left: -4%; top: -4%; right: auto; bottom: auto; width: 48%; height: 48%; border-radius: 50%; background: rgba(20, 16, 8, .82); filter: none; opacity: 1; }
+#builder .seg button, .bld-lib .seg button { min-height: 40px; }
+.b-h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* what to put down */
 .bld-groups { display: flex; flex-wrap: wrap; gap: 7px 6px; } .bld-groups[hidden] { display: none; }
 .bld-groups .btn { min-width: 42px; padding: 0 8px; font-size: 18px; flex: none; }
@@ -47,7 +49,8 @@ body.building main.wrap { max-width: 1240px; }
 .bld-info h3 { margin: 0 0 2px; font-size: 16px; } .bld-info h3 small { font-weight: 400; } .bld-info p { margin: 0; font-size: 14.5px; line-height: 1.4; }
 .bld[data-tab="r"] .bld-pal { display: block; }
 .b-rules .label { margin: 12px 0 6px; } .b-rules .label:first-child { margin-top: 0; }
-.b-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px 8px; } .b-goals .big-key { margin: 0; padding: 8px 12px; } .b-goals .big-key.on { background: var(--accent-soft); }
+.b-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(214px, 1fr)); gap: 0 16px; } .b-rules .b-fields .label:first-child { margin-top: 12px; }
+.b-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 9px 8px; } .b-goals .big-key { margin: 0; padding: 8px 12px; } .b-goals .big-key.on { background: var(--accent-soft); }
 .b-lim { display: flex; align-items: center; gap: 10px; } .b-lim b { min-width: 84px; text-align: center; } .b-lim .btn { min-width: 46px; }
 .b-rules textarea { width: 100%; resize: vertical; }
 /* the scale: who looks stronger */
@@ -57,7 +60,8 @@ body.building main.wrap { max-width: 1240px; }
 /* start and end cards */
 .own-facts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 12px; } .own-facts span { padding: 4px 10px; border-radius: 9px; background: var(--surface-2); font-size: 14.5px; }
 .own-dare { font-weight: 600; } .own-row { flex-wrap: wrap; margin-top: 12px; } .own-invite { display: grid; gap: 2px; margin-bottom: 4px; } .card h2, .card p { overflow-wrap: anywhere; }
-@media (min-width: 900px) and (min-height: 521px) { .bld-top { margin-right: 452px; } .bld-more { position: absolute; right: 0; top: 0; width: 440px; flex-wrap: nowrap; } }
+.bld-top .bld-more { flex: none; flex-wrap: nowrap; }
+@media (orientation: portrait) and (max-height: 700px) { .bld[data-tab] .bld-group-name { display: none; } .bld-top .btn { padding: 0 10px; } }
 @media (max-width: 760px) and (orientation: portrait) {
   body.building .g-nav { display: none; }
   .bld { gap: 9px; } .bld-main { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }

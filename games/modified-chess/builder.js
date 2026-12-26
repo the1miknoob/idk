@@ -16,10 +16,11 @@
     // ---------- the page ----------
     const box = make('section', 'bld'); box.id = 'builder'; box.hidden = true; box.setAttribute('aria-label', 'Build your own battle');
     box.innerHTML = `
+      <h1 class="b-h1">Build your own battle</h1>
       <div class="bld-top">
         <button class="btn" id="b-back" aria-label="Back to the game">←<span class="wide"> Back</span></button>
         <button class="btn" id="b-icon" aria-label="Change the picture of your battle"></button>
-        <input class="field" id="b-name" maxlength="${O.MAX.name}" placeholder="Name your battle" aria-label="Name of your battle" autocomplete="off" spellcheck="false">
+        <input class="field" id="b-name" maxlength="${O.MAX.name}" placeholder="Name it" aria-label="Name of your battle" autocomplete="off" spellcheck="false">
         <button class="btn gold" id="b-try">▶ Try it</button>
       </div>
       <div class="bld-main">
@@ -46,15 +47,18 @@
       const i = fromScreen(col, row), s = make('div', (col + row) % 2 ? 'dk' : ''), b = make('button');
       s.dataset.i = b.dataset.i = i; b.type = 'button'; b.tabIndex = -1; sqEl[i] = squares.appendChild(s); btnEl[i] = clicks.appendChild(b);
     }
+    // on wide screens My battles, Surprise me and Share sit in the top row, on phones below everything
+    { const wide = matchMedia('(min-width: 900px) and (min-height: 521px)'), more = box.querySelector('.bld-more'), seat = () => { if (wide.matches) $('b-try').before(more); else box.querySelector('.bld-main').append(more); }; seat(); wide.addEventListener('change', seat); }
     const ghost = make('div', 'unit ghost'); ghost.hidden = true; units.appendChild(ghost);
 
     // ---------- the battle you're working on ----------
-    let D = O.blank(), past = [], future = [], tab = 'c', group = 'tanks', tool = { k: 'put', c: 'K' }, mirror = false, cursor = R.at(1, 4), on = false;
+    let tip = true, D = O.blank(), past = [],   // (tip: the first words of help, until you pick something)
+       future = [], tab = 'c', group = 'tanks', tool = { k: 'put', c: 'K' }, mirror = false, cursor = R.at(1, 4), on = false;
     const snap = () => ({ ...D, c: D.c.slice(), g: D.g.slice() }), same = (a, b) => ['f', 'w', 'lim', 'night', 'vip'].every(k => a[k] === b[k]) && a.c.join() === b.c.join() && a.g.join() === b.g.join();
     const back = s => { D = { ...s, c: s.c.slice(), g: s.g.slice(), n: D.n, s: D.s, i: D.i }; };   // (undo leaves the name and the story alone)
     function changed(before) {   // after every step: remember how it was, and show how it is
       tidy();
-      if (!same(before, D)) { stale(); past.push(before); if (past.length > 200) past.shift(); future = []; }
+      if (!same(before, D)) { tip = false; stale(); past.push(before); if (past.length > 200) past.shift(); future = []; }
       draw(); keep();
     }
     const change = fn => { const before = snap(); fn(); changed(before); };
@@ -136,7 +140,7 @@
     function drawInfo(c) {
       const info = $('b-info'); info.textContent = '';
       const t = tab === 'r' ? '' : c || (tool.k === 'put' ? tool.c : '');
-      if (!list.length && !past.length && !c && tab !== 'r') { info.append(make('p', 'bld-tip', '👆 Pick something, then tap the board. Drag things to move them. Tap one again to take it away.')); return; }
+      if (tip && !c && tab !== 'r') { info.append(make('p', 'bld-tip', '👆 Pick something, then tap the board. Drag things to move them. Tap one again to take it away.')); return; }
       if (t) {
         const p = make('div', 'pic'), w = make('div'), h = make('h3', '', nameOf(t) + ' ');
         p.innerHTML = picOf(t); h.append(make('small', 'muted', t === 'K' ? 'priceless' : O.PTS[t] + (O.PTS[t] === 1 ? ' point' : ' points')));
@@ -157,7 +161,7 @@
       for (const c of codes) {
         const g = tab === 'g', b = key(g ? LAND[c] : nameOf(c), g ? '' : c === 'K' ? '1 only' : O.PTS[c] + ' pt' + (O.PTS[c] === 1 ? '' : 's'), g ? `<span class="gpic g-${c}"></span>` : picOf(c)), me = tool.k === (g ? 'ground' : 'put') && (g ? tool.c === c : nameOf(tool.c) === nameOf(c));
         b.classList.toggle('on', me); b.setAttribute('aria-pressed', me);
-        b.onclick = () => { tool = { k: g ? 'ground' : 'put', c }; GS.sfx('click'); drawTool(); drawPal(); };
+        b.onclick = () => { tip = false; tool = { k: g ? 'ground' : 'put', c }; GS.sfx('click'); drawTool(); drawPal(); };
         pal.append(b);
       }
       if (tab === 't') {
@@ -265,8 +269,10 @@
       lim.append(less, num, more);
       const night = make('label', 'toggle', '🌙 Night: the chess army only sees 2 squares far '), tick = make('input'); tick.type = 'checkbox'; tick.checked = D.night; tick.onchange = () => again(() => { D.night = tick.checked; }); night.append(tick);
       const story = make('textarea', 'field'); story.id = 'b-story'; story.rows = 2; story.maxLength = O.MAX.story; story.placeholder = 'What happened before the battle?'; story.value = D.s; story.oninput = () => { D.s = O.words(story.value, O.MAX.story); keep(); }; const sl = make('label', 'label', 'A short story (if you like)'); sl.htmlFor = 'b-story';
-      w.append(make('div', 'label', 'How the chess army wins'), goals, make('div', 'label', D.w === 'hold' ? 'For how long' : 'Time limit'), lim, make('div', 'label', 'Who starts'), seg('Who starts', [['c', '♟ Chess army'], ['t', '🪖 Enemy']], D.f, v => again(() => { D.f = v; })),
-        make('div', 'label', 'You play'), seg('You play', [['c', '♟ Chess army'], ['t', '🪖 Enemy'], ['2p', '👥 Both']], mySide, v => { mySide = v; store.set('cvt-own-side', v); drawPal(); }), night, sl, story);
+      const field = (name, ...e) => { const f = make('div'); f.append(make('div', 'label', name), ...e); return f; }, row = make('div', 'b-fields');
+      row.append(field(D.w === 'hold' ? 'For how long' : 'Time limit', lim), field('Who starts', seg('Who starts', [['c', '♟ Chess army'], ['t', '🪖 Enemy']], D.f, v => again(() => { D.f = v; }))),
+        field('You play', seg('You play', [['c', '♟ Chess army'], ['t', '🪖 Enemy'], ['2p', '👥 Both']], mySide, v => { mySide = v; store.set('cvt-own-side', v); drawPal(); })));
+      w.append(make('div', 'label', 'How the chess army wins'), goals, row, night, sl, story);
       pal.append(w);
     };
     let mySide = ['c', 't', '2p'].includes(store.get('cvt-own-side', 'c')) ? store.get('cvt-own-side', 'c') : 'c';
@@ -303,7 +309,8 @@
       if (!on) { on = true; box.hidden = false; document.body.classList.add('building'); if (location.hash !== '#build') history.pushState(null, '', '#build'); }
       document.title = 'Build your own battle · Modified Chess'; scrollTo(0, 0);
     }
-    function close() { if (!on) return; flush(); stale(); on = false; box.hidden = true; document.body.classList.remove('building'); if (location.hash === '#build') history.replaceState(null, '', location.pathname + location.search); }
+    // (trying it adds a step to the browser's history, so its Back button leads back to the editor)
+    function close(step) { if (!on) return; flush(); stale(); on = false; box.hidden = true; document.body.classList.remove('building'); if (location.hash === '#build') history[step ? 'pushState' : 'replaceState'](null, '', location.pathname + location.search); }
     $('b-back').onclick = () => { close(); G.resume(); };
     addEventListener('popstate', () => { if (on && location.hash !== '#build') { close(); G.resume(); } else if (!on && location.hash === '#build') open(); });
 
@@ -314,7 +321,7 @@
     const result = r => Array.isArray(r) && Number.isInteger(r[0]) && r[0] > 0 && r[0] < 400 && ['c', 't'].includes(r[1]) && ['easy', 'medium', 'hard'].includes(r[2]) ? r.slice(0, 3) : null;
     function ready(n) { now = n; O.load(n.d); help.dataset.title = O.TEXT.title; help.textContent = ''; help.append(make('b', '', O.TEXT.title + ': '), O.goal(n.d, 'c') + ' The enemy wins by getting the king.');  }
     const help = make('li'); $('rules').prepend(help);
-    function setUp(n) { close(); ready(n); G.S.army = 'own'; G.S.side = mySide; }   // (then G.newGame or the start card)
+    function setUp(n) { close(true); ready(n); G.S.army = 'own'; G.S.side = mySide; }   // (then G.newGame or the start card)
     $('b-try').onclick = () => {
       const m = O.missing(D);
       if (m) { GS.sfx('error'); GS.toast(m); return; }
@@ -334,8 +341,8 @@
       if (G.waiting()) { const b = button('← Back to my battle', G.goBack, 'back'); b.id = 'back'; c.append(b); }
       c.append(make('h2', '', `${O.TEXT.icon} ${O.TEXT.title}`)); if (d.s) c.append(make('p', '', d.s));
       const facts = make('div', 'own-facts'); facts.append(make('span', '', '🎯 ' + O.goal(d, 'c'))); if (d.f === 't') facts.append(make('span', '', '🪖 The enemy starts')); if (d.night) facts.append(make('span', '', '🌙 It\'s dark')); c.append(facts);
-      if (now && now.r) c.append(make('p', 'own-dare', `🏆 A friend won this in ${now.r[0]} turns as ${now.r[1] === 'c' ? 'the chess army' : 'the enemy'} (${now.r[2]}). Can you do it faster?`));
-      sides.append(bigKey('♟', 'Play the chess army', O.TEXT.chessSub, () => go('c'), !now || !now.r || now.r[1] === 'c' ? ' first' : ''), bigKey(O.TEXT.icon, 'Play the enemy', O.TEXT.enemySub, () => go('t'), now && now.r && now.r[1] === 't' ? ' first' : ''), bigKey('👥', 'Two players', 'Take turns on this device.', () => go('2p')));
+      if (now && now.r) c.append(make('p', 'own-dare', `🏆 A friend won this in ${O.turns(now.r[0])} as ${now.r[1] === 'c' ? 'the chess army' : 'the enemy'} (${now.r[2]}). Can you do it faster?`));
+      sides.append(bigKey('♟', 'Play the chess army', O.TEXT.chessSub, () => go('c'), !now || !now.r || now.r[1] === 'c' ? ' first' : ''), bigKey('🪖', 'Play the enemy', O.TEXT.enemySub, () => go('t'), now && now.r && now.r[1] === 't' ? ' first' : ''), bigKey('👥', 'Two players', 'Take turns on this device.', () => go('2p')));
       row.append(button('🔧 Change it', editNow), button('📂 More battles', () => library()), button('🗺️ The usual battles', () => { G.S.army = 'tanks'; G.intro('modes'); }));
       c.append(sides, row); aside(c); c.scrollTop = 0; $('overlay').classList.add('show');
     }
@@ -355,7 +362,7 @@
       if (won) {
         GS.result('own-won', 1); const k = now && (now.k || (now.id ? 'm' + now.id : ''));
         if (k) { const w = store.get('cvt-own-won', {}) || {}; if (!w[k] || t < w[k]) w[k] = t; store.set('cvt-own-won', w); GS.result('own-ready', Object.keys(w).filter(x => x[0] === 'r').length); }
-        if (now && now.r) c.querySelector('p').after(make('p', 'own-dare', t < now.r[0] ? `🏆 You were faster than your friend (${now.r[0]} turns)!` : t === now.r[0] ? '🤝 Exactly as fast as your friend!' : `Your friend needed ${now.r[0]} turns.`));
+        if (now && now.r) c.querySelector('p').after(make('p', 'own-dare', t < now.r[0] ? `🏆 You were faster than your friend (${O.turns(now.r[0])})!` : t === now.r[0] ? '🤝 Exactly as fast as your friend!' : `Your friend needed ${O.turns(now.r[0])}.`));
         row.append(button('🔗 Challenge a friend', () => share(O.def, [t, S.side, S.level])));
       }
       row.append(button('🔧 Change it', editNow)); aside(c);
@@ -364,7 +371,7 @@
     // ---------- links ----------
     function share(d, r) {
       const o = O.toLink(d); if (r) o.r = r;
-      const url = location.origin + location.pathname + '#own=' + GS.pack(o), text = r ? `I won "${d.n || 'my battle'}" in ${r[0]} turns. Can you?` : `Play my battle${d.n ? ' "' + d.n + '"' : ''} in Modified Chess!`;
+      const url = location.origin + location.pathname + '#own=' + GS.pack(o), text = r ? `I won "${d.n || 'my battle'}" in ${O.turns(r[0])}. Can you?` : `Play my battle${d.n ? ' "' + d.n + '"' : ''} in Modified Chess!`;
       if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text, url }).catch(e => { if (e.name !== 'AbortError') GS.copyLink(url); }); else GS.copyLink(url, '🔗 Link copied! Send it to a friend.');
       GS.result('own-shared', 1);
     }
@@ -410,12 +417,12 @@
         if (!list.length) grid.append(make('p', 'muted', 'Nothing here yet. Everything you build is kept here by itself.'));
         for (const m of list) {
           const d = O.check(m.d), name = d.n || 'No name yet', w = won['m' + m.id];
-          grid.append(item(d, d.i + ' ' + name, w ? `🏆 Won in ${w} turns` : O.WINS[d.w].name, ['change it', () => { lib.close(); open(d, m.id); }], [
+          grid.append(item(d, d.i + ' ' + name, w ? `🏆 Won in ${O.turns(w)}` : O.WINS[d.w].name, ['change it', () => { lib.close(); open(d, m.id); }], [
             ['Play', '▶', () => play({ d, id: m.id })], ['Change', '🔧', () => { lib.close(); open(d, m.id); }],
             ['Copy', '📋', () => { const copy = O.toLink(d); copy.n = (name.slice(0, 22) + ' 2'); list.unshift({ id: Date.now(), t: Date.now(), d: copy }); saveList(); drawLib(); GS.toast('📋 Copied.'); }],
             ['Delete', '🗑', () => { if (!confirm(`Delete "${name}"?`)) return; list = list.filter(q => q !== m); saveList(); if (id === m.id) { id = 0; dirty = false; if (on) { list.length ? show(list[0].d, list[0].id) : show(starter()); } } drawLib(); }]]));
         }
-      } else if (shelf === 'ready') for (const b of ready_) { const w = won['r' + b.k], n = { d: b.d, k: 'r' + b.k }; grid.append(item(b.d, b.d.i + ' ' + b.d.n, w ? `🏆 Won in ${w} turns` : b.tag, ['play it', () => play(n)], [['Play', '▶ Play', () => play(n)], ['Make my own from it', '🔧', () => { lib.close(); open(b.d); keep(); }]])); }
+      } else if (shelf === 'ready') for (const b of ready_) { const w = won['r' + b.k], n = { d: b.d, k: 'r' + b.k }; grid.append(item(b.d, b.d.i + ' ' + b.d.n, w ? `🏆 Won in ${O.turns(w)}` : b.tag, ['play it', () => play(n)], [['Play', '▶ Play', () => play(n)], ['Make my own from it', '🔧', () => { lib.close(); open(b.d); keep(); }]])); }
       else for (const k of Object.keys(O.GROUPS)) { const t = G.ARMY_TEXT[k], d = O.fromArmy(k); d.n = t.title.replace('Chess vs ', 'My ').slice(0, O.MAX.name); grid.append(item(d, t.icon + ' ' + t.title, 'Start from this one', ['make my own from it', () => { lib.close(); open(d); keep(); }], [['Make my own from it', '🔧 Change it', () => { lib.close(); open(d); keep(); }]])); }
       lib.append(grid); lib.scrollTop = 0;
     }

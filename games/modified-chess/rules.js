@@ -690,7 +690,8 @@
     const out = [];
     for (const [i] of unitsOf(st.cells, st.turn)) out.push(...actionsFrom(st, i));
     // every piece that could move is jammed (or choking in gas): the chess army has to skip its turn
-    if (!out.length && st.turn === 'c' && st.cells.some((u, i) => u && u.s === 'c' && (u.jam || isGas(ground(st, i))))) out.push({ side: 'c', kind: 'pass', from: -1, to: -1 });
+    // (in somebody's own battle: any army that can't move)
+    if (!out.length && st.turn === 'c' && (hooksOf(st).pass || st.cells.some((u, i) => u && u.s === 'c' && (u.jam || isGas(ground(st, i)))))) out.push({ side: 'c', kind: 'pass', from: -1, to: -1 });
     // (newer battles) a unit that can't move and has nothing to shoot at just waits
     if (!out.length && st.turn === 't' && hooksOf(st).act) { const i = st.cells.findIndex(u => u && u.s === 't'); if (i >= 0) out.push({ side: 't', kind: 'wait', from: i, to: i }); }
     return out;

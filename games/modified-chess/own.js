@@ -132,7 +132,7 @@
     if (!n.t) return 'Put at least one enemy on the board.';
     if (D.w === 'escape' && xy(D.c.indexOf('K'))[0] === N - 1) return 'The king already stands on the top row. Put him lower, so he has to escape.';
     load(D);
-    const st = R.start('own'), stuck = s => !R.actions({ ...st, turn: s }).some(a => a.kind !== 'wait');
+    const st = R.start('own'), stuck = s => !R.actions({ ...st, turn: s }).some(a => a.kind !== 'wait' && a.kind !== 'pass');
     if (stuck('c')) return 'The chess army can\'t move at all. Give it some room.';
     return '';
   }
@@ -164,6 +164,7 @@
 
   // ---------- playing it: the battle becomes the army called 'own', with a few hooks (see rules.js) ----------
   const own = ARMIES.own = { rows: ['t34b'], place: [], terrain: [], name: 'the enemy', one: 'unit', army: 'The enemy army', allGone: 'Every enemy is knocked out', def: null, chess: 16, hooks: {
+    pass: true,   // (a chess army that can't move skips its turn)
     start(st) {
       const D = own.def || blank(), cells = new Array(SQ).fill(null);
       let id = 1;
@@ -211,7 +212,7 @@
         const s = strength(st), why = `${st.quiet >= 60 ? 'Ceasefire after 30 turns without a hit' : 'Ceasefire: the battle went on too long'}. Chess army: ${s.c}% left, the enemy: ${s.t}% left.`;
         return { winner: s.c === s.t ? 'draw' : s.c > s.t ? 'c' : 't', why, ceasefire: true };
       }
-      if (!R.actions({ ...st, over: null }).length) return st.turn === 'c' ? { winner: 't', why: 'The chess army can\'t move' } : { winner: 'c', why: 'The enemy can\'t move' };
+      if (!R.actions({ ...st, over: null }).length) return { winner: 'draw', why: 'Nobody can move' };
       return { on: true };   // (go on: none of the usual rules after this)
     },
     // what the computer thinks of it, on top of the usual
@@ -324,7 +325,7 @@
     return best || fromArmy('tanks');
   }
 
-  const API = { chance, gap, even, sample, dream, lucky, TEXT, make, goal, MAX, ICONS, CHESS, AGENTS, GROUNDS, WINS, GROUPS, UNITS, PTS, plain, twinsOf, isChess, isAgent, isUnit, known, sideOf, bigOf, squaresOf, fits, points, counts, blank, check, fold, spread, toLink, fromArmy, missing, load, play, get def() { return own.def; }, words, strongest };
+  const API = { turns, chance, gap, even, sample, dream, lucky, TEXT, make, goal, MAX, ICONS, CHESS, AGENTS, GROUNDS, WINS, GROUPS, UNITS, PTS, plain, twinsOf, isChess, isAgent, isUnit, known, sideOf, bigOf, squaresOf, fits, points, counts, blank, check, fold, spread, toLink, fromArmy, missing, load, play, get def() { return own.def; }, words, strongest };
   root.CVTOwn = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
