@@ -17,7 +17,7 @@ const FILES = {
   'games/flaglands/': ['worker.js'],
   'code/': ['run.js'],
   'games/chess/': ['brain.js', 'lessons.js', 'tactics.js', 'far.js', 'ways.js', 'lookback.js', 'openings.js', 'kinds.js'],
-  'games/word-hunt/': ['words.js'],
+  'games/word-hunt/': ['words.js', 'cross-days.js', 'cross.js', 'guess.js', 'ladder.js', 'more.js', 'pot.js', 'search.js', 'w3.js', 'w4.js', 'w6.js', 'w7.js'],
   'world-watch/': ['../lib/countries-110m.json'],
   'nuke-sim/': ['../lib/countries-110m.json'],
   'study/': ['books.json', 'own.js', 'coach.js', 'modes.js', 'modes.css', 'exam.js', 'extra.js'],

@@ -43,6 +43,8 @@
       ['rocket-yard/', '🚀', 'Win a mission in Rocket Yard', 'rocket-yard-won', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
+      ['games/word-hunt/', '🔤', 'Finish 3 of today\'s word games', 'word-set', 3],
+      ['games/word-hunt/', '🎁', 'Make a word for a friend', 'word-friend', 1],
       ['games/chess/', '♟️', 'Win a game of chess against the computer', 'chess-won', 1],
       ['study/', '🧠', 'Finish a round of Learn in Study Buddy', 'study-round', 1],
       ['study/', '📋', 'Hand in a practice test in Study Buddy', 'study-test', 1],
@@ -189,6 +191,8 @@
     ['blockwing40', '🎖', 'Full hangar', 'Collect 40 stars in Blockwing', () => [+read('blockwing', {}).stars || 0, 40], 'games/blockwing/'],
     ['rocket8', '🚀', 'Space school', 'Finish 8 missions in Rocket Yard', () => [num('game-best-rocket-yard'), 8], 'rocket-yard/'],
     ['rocketmoon', '🌙', 'There and back', 'Land a pilot on the moon and come home in Rocket Yard', () => [((read('rocket-yard', {}) || {}).done || {}).return ? 1 : 0, 1], 'rocket-yard/'],
+    ['wordset5', '📖', 'Six a day', 'Finish all six word games of a day, on 5 days', () => [Object.values(read('wordhunt-past', {}) || {}).filter(d => d && ['word', 'twins', 'pot', 'ladder', 'cross', 'search'].every(g => d[g])).length, 5], 'games/word-hunt/'],
+    ['wordstars', '⭐', 'Star reader', 'Collect 100 stars in the daily word games', () => [Object.values(read('wordhunt-past', {}) || {}).reduce((n, d) => n + ['word', 'twins', 'pot', 'ladder', 'cross', 'search'].reduce((m, g) => m + (d && d[g] && +d[g][0] || 0), 0), 0), 100], 'games/word-hunt/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

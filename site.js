@@ -22,7 +22,7 @@
     ['🏅', 'Trophies', 'games/trophies/', 'achievements goals streak stats scores best progress', 'app', '#2a3568', 'Your trophies, daily goals and best scores'],
     ['🧩', 'Block Pop', 'games/block-pop/', 'puzzle blocks', 'game', '#2a3568', 'Fit the blocks, clear the lines'],
     ['🪐', 'Merge Drop', 'games/merge-drop/', 'planets merge puzzle', 'game', '#3a37b8', 'Drop and merge the planets'],
-    ['🔤', 'Word Hunt', 'games/word-hunt/', 'word daily guess', 'game', '#0f8f6b', 'Guess the word of the day'],
+    ['🔤', 'Word Hunt', 'games/word-hunt/', 'word words daily guess crossword mini cross ladder search letters spelling four two words friend past days', 'game', '#0f8f6b', 'Six word games, new every day'],
     ['🌙', 'Night Swarm', 'games/night-swarm/', 'survive action', 'game', '#232a6e', 'Survive the swarm for as long as you can'],
     ['🎈', 'Sky Hop', 'games/sky-hop/', 'tap fly arcade', 'game', '#58bdf8', 'Tap to fly through the gaps'],
     ['🐍', 'Snake', 'games/snake/', 'classic arcade', 'game', '#17794a', 'The classic: eat and grow'],
