@@ -6,7 +6,7 @@
   const CX = 48, CY = 32, CELL = 20, W = CX * CELL, H = CY * CELL, B = 80, BX = W / B, BY = H / B;
   const YEAR = 480, IN = 13, HID = 5, OUT = 3, BRAIN = IN * HID + OUT * (HID + 1), MAX = 420;       // ✏️ EDIT: YEAR = steps per year
   // ✏️ EDIT: how the world works: costs per step, what food is worth…
-  const R = { grow: 0.0027, bite: 0.02, food: 0.42, base: 0.0008, move: 0.0016, eye: 0.0002, meat: 1, rest: 110, grab: 0.2, crowd: 0.0008, sprint: 0.7 };
+  const R = { grow: 0.0027, bite: 0.02, food: 0.42, base: 0.0008, move: 0.0016, eye: 0.0002, meat: 1, rest: 110, grab: 0.13, crowd: 0.0008, sprint: 0.7, hide: 0.4, hungry: 1.5, start: 14 };
   const GREEN = 0.3, SAND = 0.12, tint = (h, g) => { let d = Math.abs(h - g); if (d > 0.5) d = 1 - d; return Math.min(1, d / 0.25); };
   class World {
     constructor(seed) {
@@ -14,7 +14,7 @@
       const noise = (gx, gy) => { const v = Array.from({ length: gx * gy }, () => d.next()), f = t => t * t * (3 - 2 * t); return (x, y) => { const u = x / CX * gx, w = y / CY * gy, i = Math.floor(u), j = Math.floor(w), a = f(u - i), b = f(w - j), q = (p, r) => v[(p % gx) + (r % gy) * gx]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; }; };
       const n1 = noise(6, 4), n2 = noise(13, 9), n3 = noise(5, 4), n4 = noise(14, 10); for (let y = 0; y < CY; y++) for (let x = 0; x < CX; x++) { const i = x + y * CX, f = n1(x, y) * 0.65 + n2(x, y) * 0.35, wet = n3(x, y) * 0.7 + n4(x, y) * 0.3; this.land[i] = wet > 0.68 ? 2 : f < 0.4 ? 1 : 0; this.fert[i] = this.land[i] === 2 ? 0 : this.land[i] ? 0.22 : 0.35 + f * 0.8; this.plant[i] = this.fert[i] * (0.4 + 0.4 * d.next()); }
       this.t = 0; this.next = 1; this.list = []; this.log = []; this.news = []; this.hist = []; this.cold = 0; this.lush = 0; this.dead = { old: 0, hunger: 0, eaten: 0, other: 0 }; this.born = 0; this.food = [0, 0]; this.step = 1; this.marks = []; this.bank = [[], []];
-      for (let i = 0; i < 150; i++) this.settler(0); for (let i = 0; i < 26; i++) this.settler(1); this.note();
+      for (let i = 0; i < 150; i++) this.settler(0); for (let i = 0; i < R.start; i++) this.settler(1); this.note();
     }
     /* somebody who comes from outside: with simple instincts (go where it's green; run from hunters; follow prey) */
     settler(kind) {
@@ -45,7 +45,7 @@
       const b = c.brain, h = c.hid || (c.hid = new Float64Array(HID)); let n = 0; for (let i = 0; i < HID; i++) { let v = 0; for (let j = 0; j < IN; j++) v += inp[j] * b[n++]; v *= 0.001953125; h[i] = v / Math.sqrt(1 + v * v); }
       const out = c.out || (c.out = new Float64Array(OUT)); for (let i = 0; i < OUT; i++) { let v = 0; for (let j = 0; j < HID; j++) v += h[j] * b[n++]; v = (v + b[n++]) * 0.001953125; out[i] = v / Math.sqrt(1 + v * v); } c.turn = out[0]; c.go = (out[1] + 1) / 2; c.mem = out[2];
     }
-    shows(z) { const i = this.at(z.x, z.y), l = this.land[i]; return clamp(0.38 + 0.62 * tint(z.hue, l === 1 ? SAND : GREEN) - 0.12 * this.plant[i], 0.2, 1); }
+    shows(z) { const i = this.at(z.x, z.y), l = this.land[i]; return clamp(0.38 + 0.62 * tint(z.hue, l === 1 ? SAND : GREEN) - R.hide * this.plant[i], 0.2, 1); }
     tick() {
       const { list, d, land, plant, fert } = this; this.t++; if (this.cold > 0) this.cold--; if (this.lush > 0) this.lush--;
       const g = R.grow * 12 * this.warmth(); for (let i = this.t % 12; i < plant.length; i += 12) if (fert[i]) { const p = plant[i]; plant[i] = p + g * fert[i] * (0.06 + p) * (1 - p); }
@@ -57,7 +57,7 @@
         if ((this.t + c.id) % 4 === 0) this.think(c);
         const a = c.turn * 0.13, a2 = a * a, cs = 1 - a2 / 2, sn = a * (1 - a2 / 6), nx = c.dx * cs - c.dy * sn, ny = c.dx * sn + c.dy * cs, q = 1 / Math.sqrt(nx * nx + ny * ny); c.dx = nx * q; c.dy = ny * q;
         const v = c.go * c.spd * (wet ? 0.45 : 1); c.x += c.dx * v; c.y += c.dy * v; if (c.x < 0) c.x += W; else if (c.x >= W) c.x -= W; if (c.y < 0) c.y += H; else if (c.y >= H) c.y -= H;
-        c.e -= R.base * Math.sqrt(c.size * Math.sqrt(c.size)) + R.move * (c.kind ? R.sprint : 1) * c.size * v * v + R.eye * (0.3 + c.eye);
+        c.e -= R.base * (c.kind ? R.hungry : 1) * Math.sqrt(c.size * Math.sqrt(c.size)) + R.move * (c.kind ? R.sprint : 1) * c.size * v * v + R.eye * (0.3 + c.eye);
         if (!c.kind) { const p = plant[cell], bite = Math.min(p, R.bite * p * c.size * (1.2 - c.go)); plant[cell] = p - bite; c.e = Math.min(c.size, c.e + bite * R.food); }
         else { if (c.sees && c.sees[2] < 30) this.hunt(c); let near = 0; if ((this.t + c.id) % 8 === 0) { for (const z of grid[Math.min(BX - 1, Math.floor(c.x / B)) + Math.min(BY - 1, Math.floor(c.y / B)) * BX]) if (z.kind && z !== c && !z.gone) near++; c.e -= 8 * R.crowd * near; } }
         if (c.e <= 0) { this.kill(c, 'hunger'); gone++; } else if (c.age > c.till) { this.kill(c, 'old'); gone++; } else if (c.e > 0.88 * c.size && c.age > YEAR * 0.5 && list.length < MAX) this.child(c);
@@ -87,7 +87,7 @@
       if (what === 'meteor') { const r = 150; for (const c of this.list) { let ex = Math.abs(c.x - x), ey = Math.abs(c.y - y); if (ex > W / 2) ex = W - ex; if (ey > H / 2) ey = H - ey; if (ex * ex + ey * ey < r * r) { this.kill(c, 'meteor'); n++; } } for (let i = 0; i < this.plant.length; i++) { let ex = Math.abs((i % CX + 0.5) * CELL - x), ey = Math.abs((Math.floor(i / CX) + 0.5) * CELL - y); if (ex > W / 2) ex = W - ex; if (ey > H / 2) ey = H - ey; if (ex * ex + ey * ey < r * r) this.plant[i] = 0; } this.tell(`A meteor! ${n} creatures are gone.`); }
       if (what === 'winter') { this.cold = YEAR * 3; this.tell('Three years without a real summer. Food gets rare.'); }
       if (what === 'plants') { this.lush = YEAR * 3; this.tell('Three rich years. Plants grow twice as fast.'); }
-      if (what === 'sick') { const h = this.now.hue[0], m = h.indexOf(Math.max(...h)); for (const c of this.list) { let e = Math.abs(c.hue * 12 - m - 0.5); if (e > 6) e = 12 - e; if (d.next() < (e < 1.2 ? 0.85 : 0.1)) { this.kill(c, 'sick'); n++; } } this.tell(`A sickness hits the most common color. ${n} creatures die. Families that look different get through.`); }
+      if (what === 'sick') { const h = this.now.hue[0], m = h.indexOf(Math.max(...h)); for (const c of this.list) { let e = Math.abs(c.hue * 12 - m - 0.5); if (e > 6) e = 12 - e; if (d.next() < (e < 1.2 ? 0.85 : 0.1)) { this.kill(c, 'sick'); n++; } } this.tell(`A sickness hits the most common color. ${n} die, the others get through.`); }
       if (what === 'hunters') { for (let i = 0; i < 8; i++) this.settler(1); this.tell('Eight new hunters arrive.'); } this.list = this.list.filter(c => !c.gone); return n;
     }
   }

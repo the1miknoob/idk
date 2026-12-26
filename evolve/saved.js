@@ -46,7 +46,7 @@ function guest(o) {
   const card = $('#card'), off = () => { $('#overlay').classList.remove('show'); App.pause(false); }; App.pause(true); const pic = el('canvas', { style: 'width:150px;height:96px;display:block;margin:6px auto' });
   const learn = () => { off(); Object.assign(App.set, { body: 'own', own: o.body, goal: o.goal, ground: o.ground, grav: o.grav, load: o.load, fall: o.fall }); if (Evo.BODIES[o.kind]) App.set.body = o.kind; App.start({ from: o.brain, body: o.body, name: App.set.body }); };
   const race = () => { off(); const best = Saved.all.filter(q => same(q, o)).sort((a, b) => b.score - a.score)[0], t = App.run.hist.length ? today('Yours') : null, me = best && (!t || !same(t, o) || best.score > t.score) ? best : t; if (!me) { GS.toast('Yours aren\'t ready yet. Try again in a few seconds.'); return; } App.race([o, me], 'Race', { friend: o }); };
-  card.replaceChildren(el('h2', {}, `This is ${o.name}`), pic, el('p', {}, `A friend's creature. ${where(o)}: ${App.fmt(o.score, o.goal)} after ${o.gen} generations.`), el('div', { class: 'row' }, el('button', { class: 'btn gold', onclick: race }, '🏁 Race against it'), el('button', { class: 'btn', onclick: () => { Saved.all.unshift(o); Saved.all.length = Math.min(30, Saved.all.length); keepAll(); GS.toast(`${o.name} is in your gallery now.`); off(); openTab('saved'); } }, '⭐ Keep it'), el('button', { class: 'btn', onclick: learn }, '▶ Let it learn more'))); $('#overlay').classList.add('show'); setTimeout(() => Art.still(pic, o.body, o.brain, o.fam, 20), 30);
+  card.replaceChildren(el('h2', {}, `This is ${o.name}`), pic, el('p', {}, `A friend's creature. ${where(o)}: ${App.fmt(o.score, o.goal)} after ${o.gen} generations.`), el('div', { class: 'row' }, el('button', { class: 'btn gold', onclick: race }, '🏁 Race against it'), el('button', { class: 'btn', onclick: () => { Saved.all.unshift(o); Saved.all.length = Math.min(30, Saved.all.length); keepAll(); GS.toast(`${o.name} is in your gallery now.`); off(); openTab('saved'); } }, '⭐ Keep it'), el('button', { class: 'btn', onclick: learn }, '▶ Let it learn more'), el('button', { class: 'btn', onclick: off }, 'Not now'))); $('#overlay').classList.add('show'); setTimeout(() => Art.still(pic, o.body, o.brain, o.fam, 20), 30);
 }
 
 Panels.saved = box => {
@@ -63,15 +63,15 @@ Panels.saved = box => {
 
 /* ---- 12 tasks. at = what you need for 1, 2 and 3 stars within 60 generations (tested with a simple player, see goals) ---- */
 const TRY = 60, TASKS = [                                      // ✏️ EDIT: tasks and what you need for the stars
-  { id: 'first', name: 'First steps', text: 'Teach them to walk.', goal: 'walk', ground: 'flat', at: [3, 7, 14], tip: 'Just let them try.' },
-  { id: 'ice', name: 'On ice', text: 'Slippery! Nobody can push off well.', goal: 'walk', ground: 'ice', at: [4, 8, 13], tip: 'Wide bodies fall less.' },
+  { id: 'first', name: 'First steps', text: 'Teach them to walk.', goal: 'walk', ground: 'flat', at: [5, 12, 20], tip: 'Just let them try.' },
+  { id: 'ice', name: 'On ice', text: 'Slippery! Nobody can push off well.', goal: 'walk', ground: 'ice', at: [5, 10, 17], tip: 'Wide bodies fall less.' },
   { id: 'moon', name: 'Moon walk', text: 'Everything is six times lighter.', goal: 'walk', ground: 'flat', grav: 0.17, at: [7, 14, 22], tip: 'Long jumps are fine here.' },
-  { id: 'bumps', name: 'Bumpy road', text: 'Keep your feet up.', goal: 'walk', ground: 'bumps', at: [3, 7, 12], tip: 'Longer legs help.' },
-  { id: 'swim', name: 'Swimming lesson', text: 'No ground, only water.', goal: 'swim', ground: 'flat', body: 'eel', at: [4, 6.5, 8.5], tip: 'Long and bendy bodies do well.' },
-  { id: 'jump', name: 'Up in the air', text: 'Get all of the body off the ground.', goal: 'jump', ground: 'flat', body: 'hopper', at: [0.15, 0.4, 0.7], tip: 'Strong folded legs, little weight.' },
-  { id: 'throw', name: 'Long throw', text: 'Swing the ball and let go in time.', goal: 'throw', ground: 'flat', body: 'slinger', at: [3.5, 6, 9], tip: 'A long arm on a steady body.' },
-  { id: 'load', name: 'Heavy load', text: 'With a big crate on the back.', goal: 'walk', ground: 'flat', load: true, at: [2.5, 5, 9], tip: 'More legs carry more.' },
-  { id: 'hills', name: 'Hill walk', text: 'Up and down and up again.', goal: 'walk', ground: 'hills', at: [3, 7, 12], tip: 'Bigger changes can help at first.' },
+  { id: 'bumps', name: 'Bumpy road', text: 'Keep your feet up.', goal: 'walk', ground: 'bumps', at: [5, 12, 20], tip: 'Longer legs help.' },
+  { id: 'swim', name: 'Swimming lesson', text: 'No ground, only water.', goal: 'swim', ground: 'flat', body: 'eel', at: [5, 7.5, 9.4], tip: 'Long and bendy bodies do well.' },
+  { id: 'jump', name: 'Up in the air', text: 'Get all of the body off the ground.', goal: 'jump', ground: 'flat', body: 'hopper', at: [0.2, 0.4, 0.7], tip: 'Strong folded legs, little weight.' },
+  { id: 'throw', name: 'Long throw', text: 'Swing the ball and let go in time.', goal: 'throw', ground: 'flat', body: 'slinger', at: [3, 5, 8], tip: 'A long arm on a steady body.' },
+  { id: 'load', name: 'Heavy load', text: 'With a big crate on the back.', goal: 'walk', ground: 'flat', load: true, at: [5, 11, 18], tip: 'More legs carry more.' },
+  { id: 'hills', name: 'Hill walk', text: 'Up and down and up again.', goal: 'walk', ground: 'hills', at: [3, 8, 13], tip: 'Bigger changes can help at first.' },
   { id: 'gaps', name: 'Mind the gap', text: 'Fall in and it\'s over.', goal: 'walk', ground: 'gaps', at: [3, 5.5, 9], tip: 'The holes get wider. Long bodies reach across.' },
   { id: 'stairs', name: 'Up the stairs', text: 'Every step is a little higher.', goal: 'walk', ground: 'stairs', at: [2.5, 5, 9], tip: 'Lift those knees.' },
   { id: 'tour', name: 'The big tour', text: 'Bumps, ice, stairs and a gap, all in one go.', goal: 'walk', ground: 'mix', at: [3.5, 7.5, 13], tip: 'Good all-round legs win here.' }
@@ -95,4 +95,4 @@ Panels.tasks = box => {
 /* ---- Go! ---- */
 const sent = fromLink(); App.boot(); openTab(['body', 'rules', 'tasks', 'family', 'graph', 'saved', 'why'].includes(GS.store.get('evolve-tab', 'body')) ? GS.store.get('evolve-tab', 'body') : 'body');
 $('#tabs').addEventListener('click', () => GS.store.set('evolve-tab', tab)); if (sent) guest(sent); else if (sent === false) GS.toast('This link is broken. Ask your friend to send it again.');
-addEventListener('hashchange', () => { const o = fromLink(); if (o) guest(o); }); addEventListener('keydown', e => { if (e.key === 'Escape' && $('#overlay').classList.contains('show')) { const b = [...$('#card').querySelectorAll('button')].find(x => /Back|Just go on|Keep/.test(x.textContent)); if (b) b.click(); } });
+addEventListener('hashchange', () => { const o = fromLink(); if (o) guest(o); }); addEventListener('keydown', e => { if (e.key === 'Escape' && $('#overlay').classList.contains('show')) { const b = [...$('#card').querySelectorAll('button')].find(x => /Back|Just go on|Not now/.test(x.textContent)); if (b) b.click(); } });

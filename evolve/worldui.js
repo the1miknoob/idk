@@ -111,6 +111,6 @@ Panels.wwhy = box => {
 };
 $('#mode').addEventListener('click', e => {
   const k = e.target.dataset.mode; if (!k || k === App.mode) return; for (const b of $('#mode').children) { const on = b === e.target; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } const world = k === 'world'; $('#c').hidden = $('#tools').hidden = world; $('#w').hidden = $('#wtools').hidden = !world; $('.rec small').textContent = world ? 'Eaters / hunters' : 'Best'; if (e.isTrusted) GS.played('evolve'); GS.store.set('evolve-mode', k);
-  if (world) { save(); setTabs(WTABS); Globe.open(); openTab('look'); } else { Globe.save(); App.mode = 'walk'; setTabs(TABS); openTab('body'); freshCam = true; const s = App.show; if (s && s.d) { $('#gen').textContent = 'Generation ' + s.d.gen; tell('Back in the lab.'); $('#best').textContent = App.fmt(App.best); } ui(); size(); pump(); }
+  if (world) { save(); setTabs(WTABS); Globe.open(); openTab('look'); } else { Globe.save(); App.mode = 'walk'; setTabs(TABS); openTab('body'); freshCam = true; const s = App.show; if (s && s.d) { $('#gen').textContent = 'Generation ' + s.d.gen; tell('Back in the lab.'); $('#best').textContent = App.fmt(App.peak); } ui(); size(); pump(); }
 });
 if (GS.store.get('evolve-mode', 'walk') === 'world' && !sent) $('#mode [data-mode=world]').click(); window.__t.Globe = Globe;

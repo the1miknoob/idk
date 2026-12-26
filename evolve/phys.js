@@ -126,7 +126,7 @@
     }
     step() {                                                   // 1/60 of a second
       const { n, P, px, py, c, s, a, vx, vy, w, im, ii, par, kind, ax, ay, bx, by, jx, jy, jm, jl, jh, rax, ray, rbx, rby, k1, k2, k3, ka, lo, hi, tq, goalA, mg, mb, K, ci, cx, cy, cr, qn, qt, nx, ny, sep, rx, ry, mn, mt, mu, on, gr } = this;
-      const G = 9.8 * (this.env.grav || 1) * H, water = gr.water, limp = this.done ? 0.06 : 1; if (!this.done && !(this.t & 1)) this.think();
+      const G = 9.8 * (this.env.grav || 1) * H, water = gr.water, limp = this.fell ? 0.06 : 1; if (!this.fell && !(this.t & 1)) this.think();
       const touch = this.touch; touch.fill(0); let hit = false;
       if (this.ball && kind[this.ball] === 2 && this.t >= this.letGo) { kind[this.ball] = 3; }
       for (let u = 0; u < SUB; u++) {

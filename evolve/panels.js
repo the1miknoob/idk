@@ -21,7 +21,7 @@ App.change = (key, v) => {
   App.set[key] = v; const s = App.set, r = App.run, t = App.task; GS.played('evolve'); if (key === 'body' && t) { App.play(t.id); return; } if (key !== 'size') App.task = null;
   if (key === 'goal' || key === 'body' || key === 'shape') { App.start(); return; }
   Pool.stop(); busy = false; r.opt = Object.assign({}, r.opt, { ground: s.ground, grav: s.grav, load: s.load, size: s.size, fall: s.fall && canStand(r.opt.body), from: undefined });
-  if (key !== 'size') { App.best = 0; App.bestAt = r.hist.length; r.marks = (r.marks || []).concat({ gen: r.hist.length, text: key === 'ground' ? groundName(v) : key === 'grav' ? (v < 0.3 ? 'Moon' : v < 0.7 ? 'Mars' : v > 1.2 ? 'Heavy' : 'Earth') : key === 'load' ? (v ? 'Load' : 'No load') : 'Falling' }); GS.toast('The same creatures, a new world. Can they get used to it?'); App.show = null; }
+  if (key !== 'size') { App.best = App.peak = 0; App.bestAt = r.hist.length; r.marks = (r.marks || []).concat({ gen: r.hist.length, text: key === 'ground' ? groundName(v) : key === 'grav' ? (v < 0.3 ? 'Moon' : v < 0.7 ? 'Mars' : v > 1.2 ? 'Heavy' : 'Earth') : key === 'load' ? (v ? 'Load' : 'No load') : 'Falling' }); GS.toast('The same creatures, a new world. Can they get used to it?'); App.show = null; }
   if (r.hist.length >= App.until - 10) App.until = r.hist.length + REST; if (App.paused) App.pause(false); pump();
 };
 
@@ -97,7 +97,7 @@ Panels.graph = box => {
 /* ---- Why does it work? With a look into the head of the one in front ---- */
 Panels.why = box => {
   const head = board(250, 'The brain of the creature in front'), tx = (h, ...ps) => part(h, ...ps.map(p => el('p', { style: 'margin-bottom:7px' }, p)));
-  box.append(part('Inside its head, right now', head, el('p', { class: 'muted' }, 'Left: what it feels. Middle: nerve cells. Right: its muscles. Bright lines are busy.')),
+  box.append(part('Inside its head, right now', head, el('p', { class: 'muted' }, 'Left: what it feels. Middle: nerve cells. Right: its muscles. Bright lines are busy. On its body, a red band is a muscle that pulls right now.')),
     tx('How it works', '48 creatures try. The best 10 have children. A child gets its mother\'s brain, with small random changes. Then the children try.', 'Nobody explains walking to them. No creature learns anything in its life either: it keeps the brain it was born with. Only the family gets better.'),
     tx('What is like in nature', 'Changes are random, and most don\'t help. What works gets passed on more often. After many generations that adds up to things nobody planned.', 'There is no "perfect", only what fits here and now. Put good walkers on ice (Rules) and look what happens.'),
     tx('What is different in nature', 'In nature nobody sets a goal and nobody picks the best 10. What counts is who has children that live. Picking on purpose is what people do when they breed dogs or wheat. In our World there is no goal, so have a look there too.', 'Real changes happen in DNA, and a body and a brain grow from it. Here we change the numbers in the brain directly. Real animals also learn during their life, and evolution needs far more creatures and time.', 'Our creatures are flat, feel no pain and can walk through each other.'));
