@@ -37,6 +37,7 @@ const UPS = BB.UPS = {
   tug2: ['🌋', 'Wrecking throw', 'What you throw explodes', 1, m => m.tug2 = 1, 'tug'], bubble2: ['🫧', 'Soap trap', 'Robots in a bubble take 60% more', 1, m => m.bubble2 = 1, 'bubble'],
   wall2: ['🧱', 'Tough walls', 'Walls hold three times as much', 1, m => m.wall2 = 1, 'wall'], buddy2: ['👥', 'Best buddies', 'They stay twice as long and shoot faster', 1, m => m.buddy2 = 1, 'buddy'],
 };
+BB.eyeY = e => e.kind === 'tower' ? .68 + 1.5 * (e.L || 3) : e.k.eye || e.h * .6; // how high the eye is
 const fwd = BB.fwd = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
 const ev = (S, k, o) => { S.ev.push({ ...o, k }); };
 
@@ -50,12 +51,12 @@ BB.start = (o = {}) => {
 };
 // ---- Aim help: which robot is close to the middle of the view, and a gentle turn of the shot towards it ----
 BB.lock = (S, cone, far = 60) => {
-  const p = S.p, d = fwd(p.yaw, p.pitch), ey = p.y + p.eye; let best = null, ba = 9; for (const e of S.bots) { if (e.st === 'in' || e.held) continue; const x = e.x - p.x, y = e.y + (e.k.eye || e.h * .6) * e.sc - ey, z = e.z - p.z, l = hyp(x, y, z) || 1; if (l > far) continue; const a = Math.acos(clamp((x * d[0] + y * d[1] + z * d[2]) / l, -1, 1)) - Math.atan(e.r * .7 / l); if (a < cone && a < ba && S.w.sees(p.x, ey, p.z, e.x, e.y + (e.k.eye || e.h * .6) * e.sc, e.z)) { ba = a; best = e; } }
+  const p = S.p, d = fwd(p.yaw, p.pitch), ey = p.y + p.eye; let best = null, ba = 9; for (const e of S.bots) { if (e.st === 'in' || e.held) continue; const x = e.x - p.x, y = e.y + BB.eyeY(e) - ey, z = e.z - p.z, l = hyp(x, y, z) || 1; if (l > far) continue; const a = Math.acos(clamp((x * d[0] + y * d[1] + z * d[2]) / l, -1, 1)) - Math.atan(e.r * .7 / l); if (a < cone && a < ba && S.w.sees(p.x, ey, p.z, e.x, e.y + BB.eyeY(e), e.z)) { ba = a; best = e; } }
   S.lockA = Math.max(0, ba); return S.lock = best;
 };
 function aim(S, spd) {
   const p = S.p, d = fwd(p.yaw, p.pitch); if (!S.assist) return d; const e = BB.lock(S, S.assist * Math.PI / 180); if (!e) return d;
-  const ey = p.y + p.eye, l = hyp(e.x - p.x, e.z - p.z), T = spd ? l / spd : 0; let x = e.x + e.vx * T * .8 - p.x, y = e.y + (e.k.eye || e.h * .6) * e.sc - ey, z = e.z + e.vz * T * .8 - p.z; const n = hyp(x, y, z) || 1; return [x / n, y / n, z / n];
+  const ey = p.y + p.eye, l = hyp(e.x - p.x, e.z - p.z), T = spd ? l / spd : 0; let x = e.x + e.vx * T * .8 - p.x, y = e.y + BB.eyeY(e) - ey, z = e.z + e.vz * T * .8 - p.z; const n = hyp(x, y, z) || 1; return [x / n, y / n, z / n];
 }
 // ---- You ----
 function you(S, I, dt) {
@@ -97,13 +98,13 @@ function hook(S, I, dt) { // pulls you to a wall, or a small robot to you
   if (h.e) { h.x = h.e.x; h.y = h.e.y + h.e.h * .6; h.z = h.e.z; if (h.e.dead) return end(); } if (h.box && h.box.mv) { h.x += h.box.mv.dx; h.y += h.box.mv.dy; h.z += h.box.mv.dz; }
   const x = h.x - p.x, y = h.y - ey, z = h.z - p.z, l = hyp(x, y, z) || 1; if (!I.hook || h.t > 2.4) return end(!h.e && l < 5);
   if (h.e && h.e.k.w <= 1) { const e = h.e; e.vx = -x / l * 24; e.vy = -y / l * 24 + 2; e.vz = -z / l * 24; e.stun = Math.max(e.stun, .7); if (l < 2.6) { hurt(S, e, 18, { x: e.x, y: e.y + 1, z: e.z, by: 'hook' }); e.vx = e.vz = 0; end(); } return; }
-  if (h.lamp && l < 3) { end(); if (p.vy < 8) p.vy = 8; p.air = 0; return; } if (l < 1.7 + (h.e ? h.e.r : 0)) { if (h.e) hurt(S, h.e, 24, { x: h.x, y: h.y, z: h.z, by: 'hook' }); return end(1); }
+  if (h.lamp && l < 3) { end(); const s = hyp(p.vx, p.vz), k = s > 15 ? 15 / s : 1; p.vx *= k; p.vz *= k; p.vy = clamp(p.vy, 5.5, 7); p.air = 0; p.flung = 1; return; } if (l < 1.7 + (h.e ? h.e.r : 0)) { if (h.e) hurt(S, h.e, 24, { x: h.x, y: h.y, z: h.z, by: 'hook' }); return end(1); }
   p.vx += x / l * 95 * dt; p.vy += y / l * 95 * dt; p.vz += z / l * 95 * dt; const s = hyp(p.vx, p.vy, p.vz), k = s > MOVE.hook ? MOVE.hook / s : 1; p.vx *= k; p.vy *= k; p.vz *= k; p.ground = false; p.on = null;
 }
 // the first robot along a line (pad: how far next to it still counts)
 function first(S, x, y, z, d, max, pad, skip) { let best = null, bt = max; for (const e of S.bots) { if (e.dead || skip && skip.has(e)) continue; const t = cross(e, x, y, z, d, bt, pad); if (t >= 0 && t < bt) { bt = t; best = e; } } S.ht = bt; return best; }
 function cross(e, x, y, z, d, max, pad) { const X = e.x - x, Z = e.z - z, f = d[0] * d[0] + d[2] * d[2], R = e.r + pad, Y0 = e.y - pad - y, Y1 = e.y + e.h + pad - y; let t = f > 1e-6 ? (X * d[0] + Z * d[2]) / f : 0; if (f > 1e-6) { const px = d[0] * t - X, pz = d[2] * t - Z, q = R * R - px * px - pz * pz; if (q < 0) return -1; const s = Math.sqrt(q / f); let a = t - s, b = t + s; if (Math.abs(d[1]) > 1e-6) { let u = Y0 / d[1], v = Y1 / d[1]; if (u > v) [u, v] = [v, u]; a = Math.max(a, u); b = Math.min(b, v); } else if (Y0 > 0 || Y1 < 0) return -1; if (a > b || b < 0) return -1; a = Math.max(a, 0); return a <= max ? a : -1; } return X * X + Z * Z < R * R && (d[1] > 0 ? Y1 > 0 : Y0 < 0) ? Math.max(0, d[1] > 0 ? Y0 : -Y1) : -1; }
-const eyeHit = (e, x, y, z, d, pad) => { const k = e.k; if (!k.eye) return false; const f = k.eyeOut * e.sc, X = e.x + Math.sin(e.yaw) * f - x, Y = e.y + k.eye * e.sc - y, Z = e.z - Math.cos(e.yaw) * f - z, t = X * d[0] + Y * d[1] + Z * d[2]; return (k.round || Math.sin(e.yaw) * d[0] - Math.cos(e.yaw) * d[2] < .25) && hyp(X - d[0] * t, Y - d[1] * t, Z - d[2] * t) < k.er * e.sc + pad; };
+const eyeHit = (e, x, y, z, d, pad) => { const k = e.k; if (!k.eye) return false; const f = k.eyeOut * e.sc, X = e.x + Math.sin(e.yaw) * f - x, Y = e.y + BB.eyeY(e) - y, Z = e.z - Math.cos(e.yaw) * f - z, t = X * d[0] + Y * d[1] + Z * d[2]; return (k.round || Math.sin(e.yaw) * d[0] - Math.cos(e.yaw) * d[2] < .25) && hyp(X - d[0] * t, Y - d[1] * t, Z - d[2] * t) < k.er * e.sc + pad; };
 const blocks = (e, d) => e.k.guard && !e.open && e.stun <= 0 && -(Math.sin(e.yaw) * d[0] - Math.cos(e.yaw) * d[2]) > .35;
 
 // ---- Tools ----

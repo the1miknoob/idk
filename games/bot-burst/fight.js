@@ -29,7 +29,7 @@ BB.blast = (S, x, y, z, r, dmg, o = {}) => { // a pop: hurts robots nearby and p
   const X = p.x - x, Y = p.y + .9 - y, Z = p.z - z, l = hyp(X, Y, Z) || 1; if (l < r + .3 && !o.calm) { const f = 1 - .5 * l / r; if (o.own) { p.vx += X / l * 11 * f; p.vz += Z / l * 11 * f; p.vy = Math.max(p.vy, 0) + (6 + 10 * f) * (Y > -.3 ? 1 : .3); p.ground = false; p.flung = 1; BB.hitYou(S, 4, x, z, 'own'); S.did.fly = 1; } else { p.vx += X / l * 6; p.vz += Z / l * 6; BB.hitYou(S, dmg * f, x, z, 'pop'); } }
 };
 const slowAt = (S, x, y, z) => { for (const b of S.bubbles) if (hyp(x - b.x, y - b.y, z - b.z) < b.r) return .2; return 1; };
-BB.orb = (S, e, d, spd, dmg, o) => BB.shoot(S, { k: 'orb', own: 0, from: e, x: e.x + Math.sin(e.yaw) * e.r, y: e.y + (e.k.eye || e.h * .6) * e.sc, z: e.z - Math.cos(e.yaw) * e.r, vx: d[0] * spd, vy: d[1] * spd, vz: d[2] * spd, dmg, r: .22, life: 5, ...o });
+BB.orb = (S, e, d, spd, dmg, o) => BB.shoot(S, { k: 'orb', own: 0, from: e, x: e.x + Math.sin(e.yaw) * e.r, y: e.y + BB.eyeY(e), z: e.z - Math.cos(e.yaw) * e.r, vx: d[0] * spd, vy: d[1] * spd, vz: d[2] * spd, dmg, r: .22, life: 5, ...o });
 
 // ---- Everything that flies ----
 function shots(S, dt) {
@@ -71,7 +71,7 @@ BB.BOSSES = ['tower', 'core', 'train'];
 BB.wave = (S, n) => { // fills the queue for wave n
   S.wave = n; S.queue = []; S.next = 0; S.phase = 'fight'; S.fresh = null; S.boss = null; const early = S.o.early || 0, lv = n + early, R = S.rnd;
   if (n % 5 === 0) { const i = (n / 5 - 1 + (S.o.boss || 0)) % BB.BOSSES.length; S.queue.push(BB.BOSSES[i]); for (let j = 0; j < Math.min(6, n / 5 * 2 - 1); j++) S.queue.push(R() < .5 ? 'stomp' : 'kite'); S.cap = 5 + n / 5; }
-  else { let money = 4.2 + n * 2.3 + early * 1.5; const can = LIST.filter(l => l[2] <= lv), now = can.filter(l => l[2] === lv), pick = []; for (const l of now) pick.push(l); while (pick.length < Math.min(can.length, 2 + (n > 3) + (n > 8))) { let s = 0; const rest = can.filter(l => !pick.includes(l)); for (const l of rest) s += l[3]; s *= R(); for (const l of rest) if ((s -= l[3]) <= 0) { pick.push(l); break; } } if (now.length && n > 1) S.fresh = now[now.length - 1][0];
+  else { let money = 4.6 + n * 2.9 + early * 1.5; const can = LIST.filter(l => l[2] <= lv), now = can.filter(l => l[2] === lv), pick = []; for (const l of now) pick.push(l); while (pick.length < Math.min(can.length, 2 + (n > 3) + (n > 8))) { let s = 0; const rest = can.filter(l => !pick.includes(l)); for (const l of rest) s += l[3]; s *= R(); for (const l of rest) if ((s -= l[3]) <= 0) { pick.push(l); break; } } if (now.length && n > 1) S.fresh = now[now.length - 1][0];
     const many = {}; while (money > .8) { const l = pick[Math.floor(R() * pick.length)]; if (['fix', 'nest', 'watch'].includes(l[0]) && many[l[0]] >= 1 + n / 8) { if (pick.every(q => ['fix', 'nest', 'watch'].includes(q[0]))) break; money -= .3; continue; } many[l[0]] = (many[l[0]] || 0) + 1; money -= l[1]; S.queue.push(l[0]); } if (S.fresh) S.queue.sort((a, b) => (b === S.fresh) - (a === S.fresh) + (R() - .5) * .2); S.cap = Math.min(17, 5 + n * .8); }
   S.total = S.queue.length; ev(S, 'wave', { n, fresh: S.fresh });
 };

@@ -2,7 +2,7 @@
 // Bot Burst: how everything looks. Robots, tools and effects, all put together from boxes. When a robot bursts, the very same boxes fly apart.
 (function () {
 const BB = globalThis.BB, { hyp, clamp } = BB, L3 = BB.lin, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
-const DARK = '#2b3146', PALE = '#eef2ff', SKY = '#4fe3ff', RED = '#ff3b30';
+const GRIP = '#b4bee4', DARK = '#2b3146', PALE = '#eef2ff', SKY = '#4fe3ff', RED = '#ff3b30';
 const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 const qr = (q, x, y, z) => { const a = 2 * (q[1] * z - q[2] * y), b = 2 * (q[2] * x - q[0] * z), c = 2 * (q[0] * y - q[1] * x); return [x + q[3] * a + q[1] * c - q[2] * b, y + q[3] * b + q[2] * a - q[0] * c, z + q[3] * c + q[0] * b - q[1] * a]; };
 const qe = (x, y, z) => { const a = Math.sin(x / 2), b = Math.cos(x / 2), c = Math.sin(y / 2), d = Math.cos(y / 2), e = Math.sin(z / 2), f = Math.cos(z / 2); return qm(qm([0, c, 0, d], [a, 0, 0, b]), [0, 0, e, f]); }; // turn left and right, then nod, then roll
@@ -48,21 +48,21 @@ A.bot = (e, dt) => { e.gait = hyp(e.vx, e.vz); e.step = (e.step || 0) + e.gait *
 
 // ---- The tools in your hand ---- drawn in front of the eye: x right, y up, -z away from you
 const TOOL = {
-  zap(t, c, k) { P(0, 0, 0, .1, .12, .36, PALE); P(0, .03, -.26, .06, .06, .3, DARK); P(0, .03, -.42, .08, .08, .05, c, .5 + k * .45); P(0, -.02, -.08, .115, .05, .22, c, .6); P(0, -.13, .1, .07, .18, .1, DARK, 0, .25); },
+  zap(t, c, k) { P(0, 0, 0, .1, .12, .36, '#5a70e8'); P(0, .03, -.26, .06, .06, .3, DARK); P(0, .03, -.42, .08, .08, .05, c, .5 + k * .45); P(0, -.02, -.08, .115, .05, .22, c, .6); P(0, -.13, .1, .07, .18, .1, DARK, 0, .25); },
   bounce(t, c, k) { P(0, 0, 0, .13, .13, .34, '#ff9f43'); P(0, .01, -.27, .15, .15, .26, DARK); P(0, .01, -.41, .18, .18, .06, c, .3 + k * .6); P(0, .14, .02, .15, .15, .15, c, .55, .78, 0, .78); P(0, -.13, .1, .07, .18, .1, DARK, 0, .25); },
-  scatter(t, c, k) { P(0, 0, .02, .15, .13, .32, '#e0523a'); for (const x of [-.05, .05]) for (const y of [-.02, .06]) P(x, y, -.3, .075, .065, .36, DARK); P(0, .02, -.47, .19, .16, .04, c, .2 + k * .75); P(0, -.09, -.22 + k * .1, .12, .07, .16, PALE); P(0, -.14, .12, .07, .18, .1, DARK, 0, .25); },
+  scatter(t, c, k) { P(0, 0, .02, .15, .13, .32, '#e0523a'); for (const x of [-.05, .05]) for (const y of [-.02, .06]) P(x, y, -.3, .075, .065, .36, DARK); P(0, .02, -.47, .19, .16, .04, c, .2 + k * .75); P(0, -.09, -.22 + k * .1, .12, .07, .16, GRIP); P(0, -.14, .12, .07, .18, .1, DARK, 0, .25); },
   beam(t, c, k) { P(0, 0, 0, .12, .14, .4, '#fff3c4'); for (let i = 0; i < 4; i++) P(0, 0, -.24 - i * .07, .17 - i * .025, .17 - i * .025, .035, c, .25 + k * .7, 0, 0, t * (2 + k * 14) + i * .4); P(0, 0, -.52, .05, .05, .1, c, .9); P(0, -.14, .1, .07, .18, .1, DARK, 0, .25); },
   boom(t, c, k) { P(0, 0, .02, .14, .14, .3, '#d85fb8'); P(0, .02, -.24, .19, .19, .26, DARK); P(0, .02, -.38, .21, .21, .04, c, .4 + k * .5); for (let i = 0; i < 3; i++) P(-.07 + i * .07, .13, -.02, .06, .08, .12, c, .5); P(0, -.14, .12, .07, .18, .1, DARK, 0, .25); },
-  rail(t, c, k) { P(0, 0, .04, .1, .13, .42, '#3a9e4a'); for (const s of [-1, 1]) P(s * .045, .02, -.42, .03, .07, .6, PALE); P(0, .02, -.42, .035, .03, .56, c, .35 + k * .6); P(0, .12, .02, .06, .07, .2, DARK); P(0, .12, -.09, .045, .045, .02, SKY, .9); P(0, -.13, .14, .07, .18, .1, DARK, 0, .25); },
-  disc(t, c, k) { P(0, -.02, 0, .1, .1, .34, '#6c55d8'); const s = t * (4 + k * 20); P(0, .07, -.24, .3, .035, .3, c, .5, 0, s); P(0, .07, -.24, .3, .035, .3, PALE, 0, 0, s + .78); P(0, .09, -.24, .1, .05, .1, DARK); P(0, -.13, .1, .07, .18, .1, DARK, 0, .25); },
-  tug(t, c, k) { P(0, 0, .02, .14, .14, .3, '#4f6fe6'); for (let i = 0; i < 3; i++) P(0, .1, -.26, .04, .05, .3, PALE, 0, -.25 + k * .2, 0, i * 2.09, 0, .02, -.14); P(0, .02, -.2, .1, .1, .1, c, .5 + k * .45, t * 2, t * 3); P(0, -.13, .12, .07, .18, .1, DARK, 0, .25); },
+  rail(t, c, k) { P(0, 0, .04, .1, .13, .42, '#3a9e4a'); for (const s of [-1, 1]) P(s * .045, .02, -.42, .03, .07, .6, GRIP); P(0, .02, -.42, .035, .03, .56, c, .35 + k * .6); P(0, .12, .02, .06, .07, .2, DARK); P(0, .12, -.09, .045, .045, .02, SKY, .9); P(0, -.13, .14, .07, .18, .1, DARK, 0, .25); },
+  disc(t, c, k) { P(0, -.02, 0, .1, .1, .34, '#6c55d8'); const s = t * (4 + k * 20); P(0, .07, -.24, .3, .035, .3, c, .5, 0, s); P(0, .07, -.24, .3, .035, .3, GRIP, 0, 0, s + .78); P(0, .09, -.24, .1, .05, .1, DARK); P(0, -.13, .1, .07, .18, .1, DARK, 0, .25); },
+  tug(t, c, k) { P(0, 0, .02, .14, .14, .3, '#4f6fe6'); for (let i = 0; i < 3; i++) P(0, .1, -.26, .04, .05, .3, GRIP, 0, -.25 + k * .2, 0, i * 2.09, 0, .02, -.14); P(0, .02, -.2, .1, .1, .1, c, .5 + k * .45, t * 2, t * 3); P(0, -.13, .12, .07, .18, .1, DARK, 0, .25); },
   bubble(t, c, k) { P(0, 0, .02, .12, .12, .3, '#1f9c89'); P(0, .01, -.22, .07, .07, .22, DARK); for (let i = 0; i < 8; i++) { const a = i * .785; P(Math.cos(a) * .09, .02 + Math.sin(a) * .09, -.36, .055, .055, .04, c, .5); } P(0, .13, .03, .11, .13, .11, c, .6); P(0, -.13, .1, .07, .18, .1, DARK, 0, .25); },
-  wall(t, c, k) { P(0, 0, .02, .16, .12, .3, '#d8963a'); for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) P(-.08 + j * .08, -.02 + i * .075, -.24, .07, .065, .14, i + j & 1 ? c : PALE, k * .5); P(0, -.13, .12, .07, .18, .1, DARK, 0, .25); },
-  buddy(t, c, k) { P(0, -.05, -.06, .24, .05, .26, DARK); P(0, .06, -.08, .16, .16, .16, PALE); P(0, .07, -.17, .1, .06, .02, c, .9); P(0, .17, -.08, .03, .07, .03, DARK); P(0, .21, -.08, .05, .05, .05, c, .8); P(0, -.12, .1, .09, .1, .2, '#3a9e4a'); },
+  wall(t, c, k) { P(0, 0, .02, .16, .12, .3, '#d8963a'); for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) P(-.08 + j * .08, -.02 + i * .075, -.24, .07, .065, .14, i + j & 1 ? c : GRIP, k * .5); P(0, -.13, .12, .07, .18, .1, DARK, 0, .25); },
+  buddy(t, c, k) { P(0, -.05, -.06, .24, .05, .26, DARK); P(0, .06, -.08, .16, .16, .16, GRIP); P(0, .07, -.17, .1, .06, .02, c, .9); P(0, .17, -.08, .03, .07, .03, DARK); P(0, .21, -.08, .05, .05, .05, c, .8); P(0, -.12, .1, .09, .1, .2, '#3a9e4a'); },
 };
 A.tool = (C, id, o) => { // o: time, kick 0..1, sway, battery, side (-1 left hand), down 0..1 while changing
-  const s = o.side; A.hand = true; const pos = [s * (.25 + o.sx) + o.wide * s, -.235 + o.sy - o.down * .45, -.52 + o.kick * .13]; const q = qm(qe(C.pitch, -C.yaw, C.roll || 0), qe(o.kick * .22 - o.down * .9 + o.rx, o.ry, o.rz - s * .04)); A.q = q; A.sc = 1; A.n = 0; const c = E.C, v = i => c.e[i] + c.r[i] * pos[0] + c.u[i] * pos[1] - c.f[i] * pos[2]; A.o = [v(0), v(1), v(2)]; const T = BB.TOOLS[id]; TOOL[id](o.t, T.c, o.kick); if (T.cost) for (let i = 0; i < 5; i++) P(s * -.085, .055, .14 - i * .045, .02, .035, .032, o.bat * 5 > i + .05 ? T.c : DARK, o.bat * 5 > i + .05 ? .9 : 0);
-  const m = qr(q, 0, .03, -.55); A.muzzle = [A.o[0] + m[0], A.o[1] + m[1], A.o[2] + m[2]]; A.hand = false;
+  const s = o.side; A.hand = true; const pos = [s * (.19 + o.sx) + o.wide * s, -.165 + o.sy - o.down * .4, -.5 + o.kick * .1]; const q = qm(qe(C.pitch, -C.yaw, C.roll || 0), qe(o.kick * .22 - o.down * .9 + o.rx, o.ry, o.rz - s * .04)); A.q = q; A.sc = .64; A.n = 0; const c = E.C, v = i => c.e[i] + c.r[i] * pos[0] + c.u[i] * pos[1] - c.f[i] * pos[2]; A.o = [v(0), v(1), v(2)]; const T = BB.TOOLS[id]; TOOL[id](o.t, T.c, o.kick); if (T.cost) for (let i = 0; i < 5; i++) P(s * -.085, .055, .14 - i * .045, .02, .035, .032, o.bat * 5 > i + .05 ? T.c : DARK, o.bat * 5 > i + .05 ? .9 : 0);
+  const m = qr(q, 0, .02, -.4); A.muzzle = [A.o[0] + m[0], A.o[1] + m[1], A.o[2] + m[2]]; A.hand = false;
 };
 
 // ---- Loose blocks, sparks and beams ----

@@ -25,14 +25,14 @@ void main(){
   vec3 L = uSunC*nl*sh + mix(uDown, uUp, N.y*.5+.5)*(.16+.84*sky) + g.rgb*g.rgb*3.;
   for (int i = 0; i < 4; i++) { vec3 q = uL[i].xyz-vW; float l = dot(q, q); L += uLC[i]*(.35+.65*max(dot(N, q)/sqrt(l+.01), 0.))/(1.+l*uL[i].w); }
   vec3 V = normalize(uEye-vW), c = a*(1.+.22*ed)*L; c += uSunC*pow(max(dot(N, normalize(V+uSun)), 0.), 36.)*.16*sh*nl; c *= mix(.86, 1., smoothstep(0., .5, d.y + step(.5, abs(Nf.y)))); // a darker lower edge, like the keys of this site
-  em = glow; c = mix(c, a*1.9+.12*glow, glow); if (uHand < .5) c = mix(uFar, c, exp(-far*uFog));
+  em = glow; c = mix(c, a*1.3+.05*glow, glow); if (uHand < .5) c = mix(uFar, c, exp(-far*uFog));
   vec3 v = max(c-.7, 0.); c = min(c, .7)+.3*(1.-exp(-v*3.3)); o = vec4(pow(c, vec3(.4545)), em); }`;
 const SHADE_V = HEAD + ROT + 'layout(location=0) in vec3 p; layout(location=2) in vec3 iP; layout(location=3) in vec3 iH; layout(location=4) in vec4 iQ; layout(location=5) in vec4 iC; uniform mat4 uSM; void main(){ gl_Position = uSM*vec4(iP + rot(iQ, p*iH), 1.); }', SHADE_F = HEAD + 'void main(){}';
 const FULL_V = HEAD + 'out vec2 u; void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); u = p*.5+.5; gl_Position = vec4(p, 1., 1.); }';
 const SKY_F = HEAD + `in vec2 u; out vec4 o; uniform vec3 uX, uY, uZ, uSky, uFar, uSun, uSunC; uniform float uT, uClouds, uStars;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 void main(){ vec2 q = u*2.-1.; vec3 d = normalize(uZ + uX*q.x + uY*q.y); float up = max(d.y, 0.); vec3 c = mix(uFar, uSky, pow(up, .55)); float s = max(dot(d, uSun), 0.); c += uSunC*(pow(s, 900.)*2. + pow(s, 24.)*.1);
-  if (uClouds > 0. && d.y > .02) { vec2 p = d.xz/(d.y+.12)*7. + uT*.06; vec2 b = floor(p); float v = n(b*.23)*.7+n(b*.61)*.3, w = n(floor(p+vec2(.4,.25))*.23)*.7+n(floor(p+vec2(.4,.25))*.61)*.3; float k = step(.57, v); c = mix(c, mix(uFar*1.02, vec3(1.), step(.57, w)*.8+.2), k*uClouds*smoothstep(.02, .22, d.y)*.85); }
+  if (uClouds > 0. && d.y > .02) { vec2 p = d.xz/(d.y+.12)*7. + uT*.06; vec2 b = floor(p); float v = n(b*.23)*.7+n(b*.61)*.3, w = n(floor(p+vec2(.4,.25))*.23)*.7+n(floor(p+vec2(.4,.25))*.61)*.3; float k = step(.57, v); c = mix(c, mix(uFar*1.02, vec3(1.), step(.57, w)*.8+.2), k*uClouds*smoothstep(.02, .22, d.y)*(1.-smoothstep(.45, .85, d.y))*.85); }
   if (uStars > 0.) { vec2 p = vec2(atan(d.x, d.z)*30., d.y*46.), b = floor(p); float r = h(b); c += step(.965, r)*uStars*smoothstep(.0, .25, d.y+.1)*step(max(abs(fract(p.x)-.5), abs(fract(p.y)-.5)), .04+.1*fract(r*77.))*(.6+.4*sin(uT*2.+r*900.)); }
   vec3 v = max(c-.7, 0.); c = min(c, .7)+.3*(1.-exp(-v*3.3)); o = vec4(pow(c, vec3(.4545)), pow(s, 900.)*.6); }`;
 const SPR_V = HEAD + `layout(location=0) in vec2 p; layout(location=1) in vec3 a; layout(location=2) in vec3 b; layout(location=3) in vec4 k; layout(location=4) in vec4 c; uniform mat4 uVP; uniform vec3 uX, uY, uEye; out vec2 u; out float len; flat out vec4 vK, vC;

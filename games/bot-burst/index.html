@@ -17,6 +17,7 @@
     .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; }
     #c { box-shadow: 0 6px 0 var(--edge); } #h { pointer-events: none; }
     @media (max-width: 640px) and (orientation: portrait) { .stage { aspect-ratio: auto; height: calc(100dvh - 215px); min-height: 430px; } }
+    @media (orientation: landscape) and (max-height: 520px) { main > .game { display: flex; } main > .game > .stage { width: 100%; height: calc(100dvh - 92px); min-height: 230px; aspect-ratio: auto; } main > .game > .help { display: none; } .modes { grid-template-columns: repeat(3, 1fr); } }
     /* while you play, the picture fills the whole window */
     body.on { overflow: hidden; } body.on .stage { position: fixed; inset: 0; width: auto; height: auto; min-height: 0; aspect-ratio: auto; border-radius: 0; z-index: 60; } body.on .stage canvas { border-radius: 0; box-shadow: none; }
     body.on .stage:not(.busy) { cursor: none; }
