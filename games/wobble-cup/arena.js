@@ -45,12 +45,12 @@
 
   function back(g, w, fx) {
     const id = w.id; if (w.hill) { g.fillStyle = fx.night ? '#1f8d4b' : '#43bb69'; if (id !== 'soccer') g.fillStyle = '#7f8ab0'; g.beginPath(); g.moveTo(200, GY + 6); for (let x = 200; x <= 560; x += 12) g.lineTo(x, PHYS.floorY(w, x)); g.lineTo(560, GY + 6); g.fill(); }
-    if (w.s.gd) for (const s of [0, 1]) goalNet(g, w, s, fx, 0); if (id === 'basket') for (const s of [0, 1]) hoop(g, w, s, fx, 0); if (id === 'volley') midNet(g, 112, 0); if (id === 'tennis') midNet(g, 62, 0);
+    if (w.s.gd) for (const s of [0, 1]) if (w.s.one === undefined || w.s.one === s) goalNet(g, w, s, fx, 0); if (id === 'basket') for (const s of [0, 1]) hoop(g, w, s, fx, 0); if (id === 'volley') midNet(g, 112, 0); if (id === 'tennis') midNet(g, 62, 0);
     if (id === 'sumo') { const e = w.s.edge, t = w.s.top; block(g, e - 14, t, W - e * 2 + 28, 90, 12, '#d9a05a', 14); box(g, e - 14, t, W - e * 2 + 28, 9, 4, '#f3cb8e'); for (let x = e; x < W - e; x += 34) box(g, x, t, 17, 9, 3, '#fff1d6'); for (let x = e + 24; x < W - e - 10; x += 62) box(g, x, t + 24, 6, 44, 2, '#b97f3e'); }
     if (id === 'boom') { block(g, 370, GY - 101, 20, 108, 6, '#ffc21a', 6); for (let y = 0; y < 5; y++) poly(g, '#2a2f4a', 370, GY - 84 + y * 20, 390, GY - 94 + y * 20, 390, GY - 84 + y * 20, 370, GY - 74 + y * 20); }
     if (SPORTS.S[id].back) SPORTS.S[id].back(g, w, fx, ART);
   }
-  function front(g, w, fx) { const id = w.id; if (w.s.gd) for (const s of [0, 1]) goalNet(g, w, s, fx, 1); if (id === 'basket') for (const s of [0, 1]) hoop(g, w, s, fx, 1); if (id === 'volley') midNet(g, 112, 1); if (id === 'tennis') midNet(g, 62, 1); if (SPORTS.S[id].front) SPORTS.S[id].front(g, w, fx, ART); }
+  function front(g, w, fx) { const id = w.id; if (w.s.gd) for (const s of [0, 1]) if (w.s.one === undefined || w.s.one === s) goalNet(g, w, s, fx, 1); if (id === 'basket') for (const s of [0, 1]) hoop(g, w, s, fx, 1); if (id === 'volley') midNet(g, 112, 1); if (id === 'tennis') midNet(g, 62, 1); if (SPORTS.S[id].front) SPORTS.S[id].front(g, w, fx, ART); }
 
   let kept = null; function backdrop(id, top, night, scale) { const key = [id, Math.round(top), night, scale.toFixed(3)].join(); if (kept && kept.key === key) return kept.e; const e = kept ? kept.e : document.createElement('canvas'); e.width = Math.ceil(W * scale); e.height = Math.ceil((430 - top) * scale); const g = e.getContext('2d'); g.setTransform(scale, 0, 0, scale, 0, -top * scale); A[id].paint(g, top, night); kept = { key, e }; return e; }
   window.ARENA = { A, backdrop, back, front, crowd, tools: { sky, clouds, sun, town, hills, tree, boards, stand, floor, mark, seeded } };

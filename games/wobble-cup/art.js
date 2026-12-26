@@ -96,7 +96,7 @@
     // head
     const H = m.head; g.save(); g.translate(v.hx, -24 + v.hy); g.scale(H, H); g.rotate(v.hx * .02); box(g, -6, -4, 12, 9, 2, dark(sk, .2)); block(g, -21, -38, 42, 39, 11, sk, 5);
     const dx = at.x - m.x, dy = at.y - m.y + 40 * s, d = Math.hypot(dx, dy) || 1, ca = Math.cos(-m.a), sa = Math.sin(-m.a); g.save(); g.translate(0, -20); face(g, L, m, v, (dx * ca - dy * sa) / d, (dx * sa + dy * ca) / d); g.restore();
-    const hat = HATS[L.hat]; if (hat && L.hat !== 'none') { g.save(); g.translate(0, -38 - v.up); g.rotate(v.hat * .55); hat[1](g, f, t, m.key); g.restore(); }
+    const hat = HATS[m.crown ? 'crown' : L.hat]; if (hat && (m.crown || L.hat !== 'none')) { g.save(); g.translate(0, -38 - v.up); g.rotate(v.hat * .55); hat[1](g, f, t, m.key); g.restore(); }
     g.restore();
     if (P === 'leg') { const kx = f * 5 + (lx - f * 5) * .5 + f * 3, ky = 14 + (ly - 14) * .5; line(g, 13, dk, f * 5, 13, kx, ky); line(g, 9, sk, kx, ky, lx, ly); shoe(g, lx, ly, -m.q * f * .75, f, L.c); arm(f, v.arm, 1); }
     else if (P === 'arms') reach(f * 13 * W, -16, 1, lx, ly); else if (P === 'hand') reach(f * 13, -16, 1, lx, ly);
@@ -121,7 +121,7 @@
   };
   function ball(g, b, t) {
     const S = SKIN[b.look] || SKIN.soccer, r = b.r; g.save(); g.translate(b.x, b.y);
-    if (b.look === 'puck') { block(g, -r * 1.25, -r * .2, r * 2.5, r * 1.2, 5, '#262b48', 5); g.restore(); return; }
+    if (b.look === 'crown') { g.scale(1.1, 1.1); g.rotate(b.a * .3); g.translate(0, 10); HATS.crown[1](g); g.restore(); return; } if (b.look === 'puck') { block(g, -r * 1.25, -r * .2, r * 2.5, r * 1.2, 5, '#262b48', 5); g.restore(); return; }
     if (b.look === 'fuse' && b.fuse < 3) { const k = 1 + Math.max(0, Math.sin(t * (22 - b.fuse * 4))) * .14; g.scale(k, k); }
     g.rotate(b.a); g.beginPath(); if (b.egg) g.ellipse(0, 0, r * 1.23, r * .8, 0, 0, TAU); else g.arc(0, 0, r, 0, TAU); g.save(); g.fillStyle = b.look === 'fuse' && b.fuse < 3 && Math.sin(t * (22 - b.fuse * 4)) > 0 ? '#e5383b' : S[0]; g.fill(); if (b.look !== 'fuse') g.clip(); S[1](g, r, b, t); g.restore();
     g.rotate(-b.a); g.beginPath(); g.arc(0, 0, r - 1.5, .5, 2.6); g.strokeStyle = 'rgba(11,16,48,.28)'; g.lineWidth = Math.max(2, r * .16); if (!b.egg) g.stroke(); g.restore();
