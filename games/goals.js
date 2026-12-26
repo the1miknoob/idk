@@ -23,6 +23,7 @@
       ['games/reaction-lab/', '🎯', 'Hit targets in under 800 ms each', 'aim', 800, 'less', v => v + ' ms'],
       ['games/flaglands/', '⭐', 'Win a Flaglands mission with all 3 stars', 'flaglands-stars', 3],
       ['evolve/', '🏆', 'Win a star in a Wobblings task', 'evolve-task', 1],
+      ['beat-bakery/', '🎵', 'Make a beat and save or share it', 'beat-bakery-saved', 1],
     ], [   // a round of a game
       ['games/snake/', '🐍', 'Score 12 in Snake', 'snake', 12],
       ['games/snake/', '⚔', 'Win an arena in Snake', 'snk-win', 1],
@@ -75,6 +76,7 @@
       ['games/blockwing/', '⏱', 'Finish a ring race in Blockwing', 'blockwing-race', 1],
       ['rocket-yard/', '📅', 'Fly the mission of the day in Rocket Yard', 'rocket-yard-daily', 1],
       ['games/card-corner/', '📅', 'Win the deal of the day in Card Corner', 'card-day', 1],
+      ['beat-bakery/', '🎛', 'Finish a lesson in Beat Bakery', 'beat-bakery-lesson', 1],
     ],
   ];
 
@@ -209,6 +211,8 @@
     ['cardweek', '📅', 'Daily dealer', 'Win the deal of the day on 7 days in Card Corner', () => [Object.keys(read('card-corner', {}).days || {}).length, 7], 'games/card-corner/'],
     ['evolve12', '🐾', 'Fast learners', 'Win 12 stars in the tasks of Wobblings', () => [Object.values(read('evolve-tasks', {}) || {}).reduce((a, b) => a + (+b || 0), 0), 12], 'evolve/'],
     ['evolve30', '🧬', 'Life finds a way', 'Win 30 stars in the tasks of Wobblings', () => [Object.values(read('evolve-tasks', {}) || {}).reduce((a, b) => a + (+b || 0), 0), 30], 'evolve/'],
+    ['beatlearn', '🎓', 'Beat maker', 'Finish all 5 lessons in Beat Bakery', () => [read('beat-bakery-learn', []).length, 5], 'beat-bakery/'],
+    ['beatsaved', '🎵', 'My first album', 'Keep 5 beats in Beat Bakery', () => [read('beat-bakery-songs', []).length, 5], 'beat-bakery/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
