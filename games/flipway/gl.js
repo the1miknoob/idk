@@ -74,7 +74,7 @@ class Engine {
     this.pb = mk(VS, FS, ['p', 'n', 'c', 'X', 'Y', 'Z', 'k', 'm']); this.ps = mk(VQ, FQ, ['p']);
     const v = [], ix = []; for (const [a, b, d] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const s of [1, -1]) { const i = v.length / 6; for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 0, 0], n = [0, 0, 0]; p[a] = s / 2; p[b] = e / 2 * s; p[d] = f / 2; n[a] = s; v.push(...p, ...n); } ix.push(i, i + 1, i + 2, i, i + 2, i + 3); }
     this.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); this.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
-    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); this.gen = (this.gen || 0) + 1; }
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.frontFace(gl.CW); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); this.gen = (this.gen || 0) + 1; }
   size(w, h, dpr) { const s = Math.min(2, dpr) * this.scale, W = Math.max(2, Math.round(w * s)), H = Math.max(2, Math.round(h * s)); if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; } }
   send(b, from = 0) { const gl = this.gl; if (!b.buf || b.gen !== this.gen) { b.buf = gl.createBuffer(); b.gen = this.gen; gl.bindBuffer(gl.ARRAY_BUFFER, b.buf); gl.bufferData(gl.ARRAY_BUFFER, b.a.byteLength, gl.DYNAMIC_DRAW); from = 0; } else gl.bindBuffer(gl.ARRAY_BUFFER, b.buf); if (b.n > from) gl.bufferSubData(gl.ARRAY_BUFFER, from * F * 4, b.a.subarray(from * F, b.n * F)); }
   view(x, y, w, h, L) { // part of the canvas (0 to 1), the look of the world

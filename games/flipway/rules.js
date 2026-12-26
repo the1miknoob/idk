@@ -8,7 +8,7 @@ const N = 16, HALF = 0.28, DT = 1 / 120;          // a tunnel has 16 lanes aroun
 const FEEL = { jump: 3.4, high: 1.9, launch: 6.2, launchHigh: 3.6, flip: 2.4, roof: 5.6, boost: 1.35, boostRows: 6, late: 0.12, early: 0.15 };
 // What one field of the road can be, and how high its top is (-99: nothing there, you fall)
 const C = { hole: 0, floor: 1, tall: 2, low: 3, rail: 4, launch: 5, boost: 6, flip: 7, slide: 8, arm: 9, up: 10, down: 11, crumble: 12, late: 13, bar: 14 };
-const TOP = [-99, 0, 2.6, 0.9, 0.5, 0, 0, 0, 2.6, 2.6, 2.2, 0, -99, 0, 0];
+const TOP = [-99, 0, 2.6, 0.9, 0.5, 0, 0, 0, 2.6, 2.6, 2.6, 0, -99, 0, 0];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lane = x => ((Math.round(x) % N) + N) % N;
 const latOf = beat => 7.2 + (0.23 - beat) * 30;   // lanes per second you can move sideways
 const id = (r, side, k) => r * 32 + side * 16 + k;
@@ -92,7 +92,7 @@ function plan(T, r0, r1, shaky = 1) {
   const top = (r, side, k) => { const c = cells(T.rows[r], side); return c ? TOP[c[k]] : -99; }, bar = (r, side, k) => { const c = cells(T.rows[r], side); return !!c && c[k] === C.bar; };
   const F = [0, 1].map(() => [0, 1, 2].map(() => new Float32Array(XN * 3).fill(-1))); // jumps from here and a little later, so the best jump is one with time to spare
   const LX = i => Math.round(i / 10) & 15, wide = i => [LX(i - 2 + XN), LX(i + 2)];
-  const boosted = []; for (let r = r0; r < r1 + 9; r++) { boosted[r] = 0; for (let j = 0; j < 6; j++) { const R = T.rows[r - j]; if (R && r - j >= 0) for (const c of [R.c, R.rc]) if (c && c.reduce((s, t) => s + (t === C.boost), 0) >= 5) boosted[r] = 1; } }
+  const ends = []; for (let r = Math.max(0, r0 - 7); r < r1 + 9; r++) { const R = T.rows[r], pad = [R.c, R.rc].some(c => c && c.reduce((s, t) => s + (t === C.boost), 0) >= 5); ends[r] = pad ? r + FEEL.boostRows : Math.max(0, ends[r - 1] || 0); } // until which row a speed pad works
   const fly = (k, i, side, d, rows, high, from, B0) => { // through the air: does it end well?
     const n = Math.max(1, Math.round(rows * Q)); let x = i;
     for (let j = 1; j <= n + 5; j++) { const kk = k + j, r = r0 + (kk / Q | 0), z = j / n; if (kk >= K + Q * 8) return 1; x = i + d * j; const xi = ((Math.round(x) % XN) + XN) % XN, h = from ? from * (1 - z * z) : 4 * high * z * (1 - z), [a, b] = wide(xi);
@@ -100,16 +100,16 @@ function plan(T, r0, r1, shaky = 1) {
       if (z >= 0.5 || from) { const g = Math.max(top(r, side, a) <= h + 0.35 ? top(r, side, a) : -99, top(r, side, b) <= h + 0.35 ? top(r, side, b) : -99); if (g > -50 && h <= g + 0.06) return blur[side][kk * XN + xi]; }
       if (h < -0.3) return 0; }
     return 0; };
-  for (let k = K - 1; k >= 0; k--) { const r = r0 + (k / Q | 0), R = T.rows[r], lat = latOf(R.beat) * R.beat / Q * 10 / (boosted[r] ? FEEL.boost : 1) * 0.87, J = FEEL.jump * (boosted[r] ? FEEL.boost : 1), nr = r0 + ((k + 1) / Q | 0), first = (k + 1) % Q === 0;
+  for (let k = K - 1; k >= 0; k--) { const r = r0 + (k / Q | 0), R = T.rows[r], fast = Math.max(0, ends[r] - r0 - k / Q), lat = latOf(R.beat) * R.beat / Q * 10 / (fast ? FEEL.boost : 1) * 0.87, far = n => n + Math.min(fast, n * FEEL.boost) * (1 - 1 / FEEL.boost), J = far(FEEL.jump), nr = r0 + ((k + 1) / Q | 0), first = (k + 1) % Q === 0;
     for (let side = 0; side < 2; side++) { if (side && !R.rc) { continue; } const c = cells(R, side); F[side][k % 3].fill(-1);
       for (let i = 0; i < XN; i++) { const [a, b] = wide(i), ta = TOP[c[a]], tb = TOP[c[b]], t = c[LX(i)]; if (Math.max(ta, tb) < -50 || Math.max(ta, tb) > 0.95 || TOP[t] > 0.95) continue; const h = Math.max(ta, tb), at = k * XN + i; let best = 0, act = 0;
         const go = (v, a) => { if (v > best + 1e-6) { best = v; act = a; } };
-        if (t === C.launch) for (const d of [0, -1, 1, -0.5, 0.5]) go(fly(k, i, side, d * lat, FEEL.launch * J / FEEL.jump, FEEL.launchHigh, 0), 10 + d * 2);
-        else if (t === C.flip) for (const d of [0, -0.5, 0.5]) go(fly(k, i, side ^ 1, d * lat, FEEL.flip * J / FEEL.jump, 0, FEEL.roof), 10 + d * 2);
+        if (t === C.launch) for (const d of [0, -1, 1, -0.5, 0.5]) go(fly(k, i, side, d * lat, far(FEEL.launch), FEEL.launchHigh, 0), 10 + d * 2);
+        else if (t === C.flip) for (const d of [0, -0.5, 0.5]) go(fly(k, i, side ^ 1, d * lat, far(FEEL.flip), 0, FEEL.roof), 10 + d * 2);
         else { for (const d of [0, -1, 1]) { let ni = i + d * lat, xi = ((Math.round(ni) % XN) + XN) % XN; const [p, q] = wide(xi); // roll on, straight or to a side
             if (d && !first && Math.max(top(r, side, p), top(r, side, q)) > h + 0.35) continue;
             const tp = top(nr, side, p), tq = top(nr, side, q); if (first && (tp > h + 0.35 && t !== C.rail || tq > h + 0.35)) continue; if (h > 0.35 && first && (bar(nr, side, p) || bar(nr, side, q))) continue; if (Math.max(tp, tq) < -50) continue;
-            go(blur[side][(k + 1) * XN + xi] * (d ? 0.9995 : 1), d); }
+            const v0 = blur[side][(k + 1) * XN + xi]; go(d ? v0 * 0.93 + blur[side][(k + 1) * XN + i] * 0.0695 : v0, d); } // (a step to the side may come a moment late, so better start early)
           for (const d of [0, -1, 1]) { const f = best > 0.999 ? best : fly(k, i, side, d * lat, J, FEEL.high, 0), j = i * 3 + d + 1, l1 = F[side][(k + 1) % 3][j], l2 = F[side][(k + 2) % 3][j]; F[side][k % 3][j] = f; go((f * 0.5 + (l1 < 0 ? f * 0.75 : l1) * 0.25 + (l2 < 0 ? f * 0.75 : l2) * 0.25) * 0.9985, 5 + d); } }
         V[side][at] = best; A[side][at] = act; }
       const o = k * XN, v = V[side], w = blur[side], e = 0.012 * shaky; // shaky hands: sometimes you end up a bit further left or right than you wanted
@@ -118,13 +118,15 @@ function plan(T, r0, r1, shaky = 1) {
 }
 /* A computer player. skill 1 plays the plan, lower ones see late, press late and wobble like a beginner. */
 function bot(T, P, skill = 1, rnd = Math.random) {
-  let k = -1, dir = 0, goal = 0, flips = 0, pads = 0, jump = false; const wait = [], late = Math.round((1 - skill) * 3);
-  const aim = (q, d, rows) => { const b = T.rows[Math.floor(q.p)].beat; goal = q.x + d * latOf(b) * b * 0.87 * rows * (q.p % 1 > 0.2 && rows < 3 ? 0.9 : 1); }; // in the air: where to come down
-  return q => { const kk = Math.floor(q.p * Q), n = q.launches + q.flips; jump = false;
+  let k = -1, dir = 0, x0 = 0, p0 = 0, per = 0, end = 1, flips = 0, pads = 0, jump = false, was = true; const wait = [], late = Math.round((1 - skill) * 3), step = q => latOf(T.rows[Math.floor(q.p)].beat) * T.rows[Math.floor(q.p)].beat * 0.87 / (q.boost > 0 ? FEEL.boost : 1); // lanes per row
+  const aim = (q, d, rows) => { x0 = q.x; p0 = q.p; per = d * step(q); end = rows + (rows > 1 ? Math.min(q.boost > 0 ? q.boost : 0, rows * FEEL.boost) * 0.26 - 0.05 : 0); }; // the line the plan had in mind, and where it ends
+  return q => { const kk = Math.floor(q.p * Q), n = q.launches + q.flips; jump = false; if (was && !q.on && !q.jumped) aim(q, 0, 1); // rolled over an edge: straight down
+    was = q.on;
     if (n !== pads) { const f = q.flips - flips & 1, a = P.act(Math.floor(q.p) + 0.01, q.x, q.side ^ f); aim(q, a > 7 ? (a - 10) / 2 : 0, f ? FEEL.flip : FEEL.launch); pads = n; flips = q.flips; } // a pad threw us: which way did the plan say?
-    else if (kk !== k && q.on) { const a = P.act(q.p, q.x + (1 - skill) * 0.45 * (rnd() - 0.5), q.side); wait.push(a); let b = late && rnd() < 0.5 ? wait[Math.max(0, wait.length - 1 - late)] : a; if (wait.length > 8) wait.shift();
-      if (rnd() < (1 - skill) * 0.12) b = 0; if (b > 3) { jump = b < 8; dir = b < 8 ? b - 5 : 0; if (jump) aim(q, dir, FEEL.jump); } else dir = b; }
-    k = kk; const d = q.on || jump ? dir : clamp((goal - q.x) * 5, -1, 1); return { steer: q.side ? -d : d, to: null, jump }; };
+    else if (kk !== k && q.on) { let a = P.act(q.p, q.x + (1 - skill) * 0.45 * (rnd() - 0.5), q.side); if (dir && a === -dir) { const s = step(q) / Q, at = (kk + 1.1) / Q; if (P.chance(at, q.x + dir * s, q.side) > P.chance(at, q.x + a * s, q.side) - 0.03) a = dir; } // no dithering between two ways that are as good
+      wait.push(a); let b = late && rnd() < 0.5 ? wait[Math.max(0, wait.length - 1 - late)] : a; if (wait.length > 8) wait.shift();
+      if (rnd() < (1 - skill) * 0.12) b = 0; if (b > 3) { jump = b < 8; dir = b < 8 ? b - 5 : 0; } else dir = b; aim(q, dir, jump ? FEEL.jump : 0.4); }
+    k = kk; const d = clamp((x0 + per * Math.min(q.p - p0 + 0.12, end) - q.x) * 6, -1, 1); return { steer: q.side ? -d : d, to: null, jump }; };
 }
 // Plays a whole road. Gives back the runner at the end.
 function playOut(T, P, skill, rnd, opt = {}, maxRow = 1e9) { const q = start(opt), b = bot(T, P, skill, rnd); let n = 0; while (!q.dead && !q.won && q.p < maxRow && n++ < 1e6) { step(T, q, b(q)); q.ev.length = 0; } return q; }

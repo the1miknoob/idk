@@ -14,21 +14,21 @@ side 1 0 | 7 ###.... ###..*. ###..*. 7x2
 gate 1 0 | 7 ##...## ##.*.## 7x3
 zig 2 0 | 7 ####... ####.*. 7x3 ...#### .*.#### 7x2
 pins 2 0 | .#...#. 7 ...#*.. 7 .#...#. 7
-doors 3 0 | ##..### ##.*### 7x3 ###..## ###*.## 7x2
+doors 3 0 | 7 ##..### ##.*### 7x3 ###..## ###*.## 7x2
 slalom 3 0 | #...... ##..... ###..*. 7x2 ......# .....## .*..### 7
 funnel 2 0 | #.....# ##...## ##.*.## ##.*.## #.....# 7
 gate2 4 0 | 7 ###.### 7 ...*... 7 ###.### 7x2
-maze 5 0 | ###.### 7x2 #.###.# .*..... 7 ###.### 7x2
-comb 5 0 | #.#.#.# 7x2 .#.#.#. 7 ...*... #.#.#.# 7x2
-worm 6 0 | ..##### ..##### #..#### ##..### ###..## ####*.# #####.. #####.. 7
-wall3 6 0 | ####.## 7x2 ##.#### 7x2 ####.## 7 ...*...
+maze 5 0 | 7 ###.### 7x3 #.###.# .*..... 7x2 ###.### 7x2
+comb 5 0 | 7 #.#.#.# 7x3 .#.#.#. 7x2 ...*... #.#.#.# 7x2
+worm 6 0 | 7x2 ..##### ..##### #..#### ##..### ###..## ####*.# #####.. #####.. 7
+wall3 6 0 | 7 ####.## 7x3 ##.#### 7x3 ####.## 7 ...*...
 gap1 1 0 | 7x2 0 ...*... 7x4
 gap2 2 0 | 7x2 0 __,____ 7x4
 gaps 3 0 | 7x2 0x2 7x4 0x2 7x3
 hopgem 1 0 | 7 ...'... 7x2 7 ...'... 7x3
 hurdle 2 0 | 7x2 ======= 7x4
 hurdles 3 0 | 7 ======= 7x4 ======= 7x4 ======= 7x3
-lowzig 3 0 | 7 ====#.. ..*.... 7 ..#==== 7 ....*.. 7
+lowzig 3 0 | 7 ====#.. ..*.... 7x3 ..#==== 7x2 ....*.. 7
 mix 5 0 | 7 ###=### 7x4 =##=##= 7x3
 duck 4 0 | 7x2 ======= 7x4 ~~~~~~~ ...*... 7x3
 narrow 1 0 | 5 3 .*. .*. 3 5
@@ -59,16 +59,16 @@ slide3 5 0 | 7 s..s..s 7x2 .s.s.s. ...*... 7x2
 press 6 0 | 7 ##s.s## 7x3 #s.s### ..*.... 7
 pist1 3 0 | 7 ppppqqq .....*. 7x2 qqqpppp .*..... 7
 pist2 4 0 | 7 ppqqppp 7x3 pppqqpp 7x3 pqqpppp 7
-pist3 6 0 | ppqpppp 7x2 ppppqpp 7x2 pqppppp .*..... 7
+pist3 6 0 | 7 ppqpppp 7x3 ppppqpp 7x3 pqppppp .*..... 7
 crumb 3 0 | 7x2 ...xxxx ..*xxxx 7x3 xxxx... xxxx*.. 7x2
 late 2 0 | 7x2 +++++++ +++*+++ +++++++ 7x2
 latepath 4 0 | 7 _+++___ _+++___ +++____ +*+____ _+++___ __+++__ ___+++_ 7
-flip1 2 0 | 7x2 ooooooo 7 0:7 0:7 0:...*... 0:...*... 0:7 0:ooooooo 0 7x4
-flipwall 4 0 | 7x2 ooooooo 7 0:7 0:###.... 0:###..*. 0:7 0:7 0:...#### 0:.*.#### 0:7 0:ooooooo 0 7x4
-fliplane 3 0 | 7 ..ooo.. 7:7 7:7 #######:7 #######:...*... #######:7 7:7 7:ooooooo 7 7x3
-flipgap 5 0 | 7x2 ooooooo 7 0:7 0:7 0:7 0 0:___,___ 0:7 0:7 0:ooooooo 0 7x4
-fliphop 5 0 | 7 ooooooo 7 0:7 0:...*... 0:ooooooo 0 7 7 ooooooo 7 0:7 0:...*... 0:ooooooo 0 7x3
-updown 6 0 | 7 ooooooo 7 0:7 0:=======  0:7 0:7 0:7 0:##...## 0:ooooooo 0 7x2 ##...## 7
+flip1 2 0 | 7x2 ooooooo 7 0:7 0:7 0:...*... 0:...*... 0:7 0:ooooooo 0:ooooooo 7x4
+flipwall 4 0 | 7x2 ooooooo 7 0:7 0:###.... 0:###..*. 0:7 0:7 0:...#### 0:.*.#### 0:7 0:ooooooo 0:ooooooo 7x4
+fliplane 3 0 | 7x2 .ooooo. 7:7 7:7 #######:7 #######:...*... #######:7 7:7 7:ooooooo 7:ooooooo 7x3
+flipgap 5 0 | 7x2 ooooooo 7 0:7 0:7 0:7 0 0:___,___ 0:7 0:7 0:ooooooo 0:ooooooo 7x4
+fliphop 5 0 | 7 ooooooo 7 0:7 0:...*... 0:ooooooo 0:ooooooo 7x2 ooooooo 7 0:7 0:...*... 0:ooooooo 0:ooooooo 7x3
+updown 6 0 | 7 ooooooo 7 0:7 0:=======  0:7 0:7 0:7 0:##...## 0:ooooooo 0:ooooooo 7x2 ##...## 7
 boost1 1 0 | 7 ..>>>.. ...*... ...*... 7x3
 boostgap 3 0 | 7 >>>>>>> 7x2 0 __,____ 0 7x4
 boosthurdle 4 0 | >>>>>>> 7x2 ======= 7x5 ======= 7x4
@@ -99,7 +99,7 @@ const ROUND = {
   fan2: () => ring(14, (i, j) => (i === 2 || i === 6 || i === 10) && ((j + 16 + (i >> 1)) & 3) < 2 ? 'r' : i === 8 && j === 0 ? '*' : '.'),
   ringlow: () => ring(12, (i, j) => i === 3 ? '=' : i === 8 ? (dist(j, 0) < 4 ? '#' : '=') : i === 6 && j === 0 ? '*' : '.'),
   half: () => Array.from({ length: 8 }, (_, i) => i > 1 && i < 6 ? '...#####.*.' : '...........'),
-  half2: () => Array.from({ length: 11 }, (_, i) => i > 1 && i < 4 ? '...########' : i > 6 && i < 9 ? '########.*.' : '...........'),
+  half2: () => Array.from({ length: 12 }, (_, i) => i > 1 && i < 4 ? '....#######' : i > 7 && i < 10 ? '#######.*..' : '...........'),
   poleline: () => ring(9, (i, j) => i > 0 && i < 8 && j === W(i * 0.7) - 2 ? '*' : '.'),
   polezig: () => ring(14, (i, j) => i === 3 && dist(j, 1) < 3 || i === 7 && dist(j, -3) < 3 || i === 11 && dist(j, 1) < 3 ? '#' : i === 9 && j === 0 ? '*' : '.'),
   polering: () => ring(12, (i, j) => i === 3 || i === 8 ? '=' : i === 6 && j === 0 ? '*' : '.'),
@@ -138,7 +138,7 @@ class Road {
   rest(n = 2) { for (let i = 0; i < n; i++) this.row(PLAIN(LANES[this.bend]), this.bend, 0); }
   piece(t) { // "zig" as it is, "zig!" mirrored, "fan+4" turned around the tunnel
     const m = t.match(/^(\w+?)(!?)(?:\+(\d+))?$/), p = P[m && m[1]]; if (!p) throw Error('no piece called ' + t);
-    this.to(p.bend); this.names.push([this.rows.length, t]); for (const r of p.rows) this.row(r, p.bend, +(m[3] || 0), !!m[2]); this.rest(p.bend && Math.abs(p.bend) === 1 ? 1 : this.rows[this.rows.length - 1].beat < 0.185 ? 3 : 2); }
+    this.to(p.bend); this.names.push([this.rows.length, t]); for (const r of p.rows) this.row(r, p.bend, +(m[3] || 0), !!m[2]); this.rest(p.bend && Math.abs(p.bend) === 1 ? 1 : this.rows[this.rows.length - 1].beat < 0.16 ? 4 : this.rows[this.rows.length - 1].beat < 0.185 ? 3 : 2); }
   end() { this.to(0); this.rest(2); this.finish = this.rows.length; this.rows[this.finish - 1].arch = 2; this.rest(60); return this; }
   need(n) { while (this.rows.length < n) { if (this.more) this.more(this); else this.rest(8); } }
 }
@@ -165,7 +165,7 @@ Missing floor | missing tubegap missing+8 gaps bottom tubegap split+4 stripes ha
 Corkscrew | tube spiral split+4 ringlow spiral! half2 stripes+2 tubegap
 Big pipe | ringzig tubegap stripes ringlow half2 fan ringzig! spiral missing+5
 Watch it move | slide1 line slide1! gate slide2 line slide1 slide2! hopgem
-Pistons | pist1 line pist1! slide2 pist2 hurdle pist1 pist2!
+Pistons | pist1 line pist1! slide1 pist2 hurdle pist1
 Shaky ground | crumb gap2 late crumb! slide2 late latepath crumb
 Propeller | tube fan bottom fan! split ringlow fan+3 fan2 half2
 Trust the road | late latepath slide3 crumb latepath! pist2 late isles latepath

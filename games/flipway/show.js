@@ -48,7 +48,7 @@ class View {
     const tc = this.trail.col; for (let i = 1; i < this.tail.length; i++) { const w = this.tail[i], s = 1 - i / this.tail.length; place(T, w.p, w.x, w.h + 0.22, w.side, M); for (const e of [-0.24, 0.24]) c.add(M, e, 0, 0, 0.22 * s + 0.04, 0.16 * s, 0.5, col(tc[(tc.length > 2 ? i >> 1 : i) % tc.length], 170 * s | 0), 0, 0.5, 5.9); }
     if (ghost) this.body(c, ghost.craft, ghost, { a: 105 });
     if (!calm && !this.dying) for (const w of this.wind) { if (w.l) { place(T, p + w.o, this.xs + w.x * (q.side ? -1 : 1), w.h, q.side, M); c.add(M, 0, 0, 0, 0.035, 0.035, w.l * (1 + this.kick), col(0xffffff, 60 + 70 * this.kick | 0), 0, 0.5, 6); } }
-    K.fill(0); K[3] = K[7] = K[11] = 1; for (const o of this.parts) { K[0] = o.x; K[1] = o.y; K[2] = o.z; const s = o.s * Math.min(1, o.t * 3); d.spin(K, 0, 0, 0, s, s, s, o.c, 0, 0.5, 5.15, o.r, o.r * 0.7, 0); }
+    K.fill(0); K[3] = K[7] = 1; K[11] = -1; for (const o of this.parts) { K[0] = o.x; K[1] = o.y; K[2] = o.z; const s = o.s * Math.min(1, o.t * 3); d.spin(K, 0, 0, 0, s, s, s, o.c, 0, 0.5, 5.15, o.r, o.r * 0.7, 0); }
     const w = T.rows[Math.floor(p)].w; if (this.w1 === undefined || !this.L) { this.w0 = this.w1 = w; this.wt = 1; } if (w !== this.w1) { this.w0 = this.w1; this.w1 = w; this.wt = 0; } if (this.wt < 1) this.wt = Math.min(1, this.wt + 0.012); if (!this.L || this.wt < 1 || this.lw !== w) { this.L = light(this.w0, this.w1, this.wt); this.lw = w; }
     E.view(rx, ry, rw, rh, this.L); const len = T.rows[Math.floor(p)].len; E.start(p, FAR, BUILD, calm, len * 13, len * (FAR + BUILD - 1)); E.draw(this.mesh, this.at[r0] || 0, this.mesh.n); E.send(d); E.draw(d, 0, d.n); E.send(c); E.draw(c, 0, c.n, true); }
 }
