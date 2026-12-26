@@ -32,6 +32,8 @@
     ['⚔️', 'Modified Chess', 'games/modified-chess/', 'chess vs tanks aircraft planes helicopter drones bomber kaiju monster boss artillery howitzer sniper mortar night raid special forces dark engineers mines minefield trenches barbed wire flamethrower ww1 drones swarm jammer electronic warfare paratroopers airborne parachute mountains alpine avalanche snow rocks gas hazmat cbrn chemical navy ships battleship submarine carrier beach landing marines air defense missiles radar helicopters guerrillas jungle tunnels ambush spies double agents swarm bugs aliens infection robots ai core laser ufo saucer tripod castling castle en passant promotion check war army battle strategy shoot military modes train rails zero gravity asteroids black hole time machine travel laser mirrors mechs walking fortress boss ambush convoy trucks', 'game', '#9a2743', 'Chess in 27 battle modes: tanks, a Kaiju, a black hole, laser mirrors, mechs you can steal and more'],
     ['🏰', 'Hold the Road', 'games/hold-the-road/', 'tower defense defence towers tank tanks army maze boss map maker level editor strategy chess base', 'game', '#2f7d32', 'Build towers, stop the giants'],
     ['🚗', 'Rattle Rally', 'games/rattle-rally/', 'car cars driving drive race racing physics hill climb hills jumps loops tank bike bathtub sofa build a car track editor level editor endless road fuel garage upgrades ghost daily', 'game', '#1c6fb8', 'Drive over hills and loops, build a car, draw your own tracks'],
+    ['🧪', 'Crumbs', 'games/crumbs/', 'falling sand sandbox powder pixel physics chemistry lava water fire tnt volcano acid electricity wires experiment explosion world builder', 'game', '#6a34a3', 'Mix 89 materials and see what happens'],
+    ['🪖', 'Orefront', 'games/orefront/', 'strategy rts real time tanks base building army robots campaign missions war map editor survival', 'game', '#257a45', 'Dig ore, build tanks, take the map'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -57,6 +59,8 @@
     { id: 'chess', page: 'games/chess/', tags: ['Strategy', 'Brain', '2 players'] },
     { id: 'hold-the-road', page: 'games/hold-the-road/', tags: ['Strategy', 'Building', 'Brain'] },
     { id: 'rattle-rally', page: 'games/rattle-rally/', tags: ['Action', 'Building'], best: 'Endless road', fmt: v => v.toLocaleString('en') + '\u00a0m' },
+    { id: 'crumbs', page: 'games/crumbs/', tags: ['Building', 'Relaxing', 'Puzzle'], best: 'Discoveries' },
+    { id: 'orefront', page: 'games/orefront/', tags: ['Strategy', 'Action', 'Building'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -71,6 +75,8 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/orefront/',
+    'games/crumbs/',
     'games/rattle-rally/',
     'chunkworks/',
     'games/hold-the-road/',
