@@ -57,7 +57,7 @@ const LAWS = {
 };
 const RANKS = [[0, 'First houses'], [60, 'Village'], [150, 'Small town'], [350, 'Town'], [800, 'Big town'], [2000, 'City'], [4000, 'Big city'], [5000, 'Space city'], [8000, 'Giant city']];
 const MONTH = 60, OUT = 30, NEED = [0, 0, 50, 58, 67, 77];        // ticks in a month, jobs out of town, happiness a home needs for each level
-const RICH = { home: [0, 7, 7.5, 8.5, 10.5, 13], shop: 9, factory: 8, office: 14, field: 6 };  // what taxes are taken from
+const RICH = { home: [0, 9, 9, 9.5, 11, 13], shop: 9, factory: 8, office: 14, field: 6 };  // what taxes are taken from
 const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -340,7 +340,8 @@ function City(N, seed) {
     if (plants.length && short(S.power)) return ['power2', P > 200 && !S.ban.includes('coal') ? 'coal' : 'wind']; if (!wells.length && P > 45) return ['water', 'tower']; if (wells.length && short(S.water)) return ['water2', S.best >= 60 ? 'pump' : 'tower'];
     if (!S.free && S.books.sum < 0 && S.money < 4000 && P > 60) return ['money', '']; if (S.jam > .3 && P > 150) return ['jam', 'avenue']; if (S.idleAll > P * .06 + 4) return ['work2', W.factory > W.shop ? 'factory' : 'shop'];
     let lost = 0; const free = {}; for (const i of empty) if (S.door[i] < 0) lost++; if (lost > 2) return ['touch', 'road']; if (P > 14 || !S.empty) for (const i of empty) if (S.door[i] >= 0) { const id = T[S.k[i]].id; free[id] = (free[id] || 0) + 1; } for (const id of P > 14 ? ['home', 'shop', 'factory', 'office'] : ['home']) if (W[id] > .3 && !(free[id] > 1) && (id !== 'office' || S.best >= 600 || S.open)) return ['more-' + id, id];
-    let worst = '', v = -1.6; for (const id in S.why) if (S.why[id].sum < v) { v = S.why[id].sum; worst = id; } const fix = { park: 'park', school: 'school', clinic: 'clinic', shop: 'shop', safe: c.fire ? 'police' : 'fire', fun: 'plaza', power: 'wind', water: 'tower', work: 'factory' }; if (worst) return ['sad-' + worst, fix[worst] || '', S.why[worst].bad];
+    let worst = '', v = -1.6; for (const id in S.why) if (S.why[id].sum < v) { v = S.why[id].sum; worst = id; } const fix = { park: 'park', school: 'school', clinic: 'clinic', shop: 'shop', safe: c.fire ? 'police' : 'fire', fun: 'plaza', power: 'wind', water: 'tower', work: 'factory' }; const f = THINGS[fix[worst]], poor = f && f.keep > 20 && !S.free && S.books.sum < f.keep * 1.3 && S.money < 12000;   // no advice that makes you broke
+    if (worst && !poor && S.why[worst].bad > 5) return ['sad-' + worst, fix[worst] || '', S.why[worst].bad];
     if (P > 100 && !c.park && !c.play) return ['sad-park', 'park', P]; return ['rank', ''];
   };
 

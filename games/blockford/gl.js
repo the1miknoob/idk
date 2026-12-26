@@ -16,7 +16,7 @@ class Mesh {
     this.i16[a + 8] = Math.round(u * 256); this.i16[a + 9] = Math.round(w * 256);
   }
   // four corners, counterclockwise seen from outside
-  quad(a, b, c, d, col, style = 0, U = 1, V = 1) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; this.v(...a, nx, ny, nz, col, style, 0, 0); this.v(...b, nx, ny, nz, col, style, U, 0); this.v(...c, nx, ny, nz, col, style, U, V); this.v(...d, nx, ny, nz, col, style, 0, V); }
+  quad(a, b, c, d, col, style = 0, U = 1, V = 1) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; let l = Math.hypot(nx, ny, nz); if (l < 1e-7) { const wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2]; nx = uy * wz - uz * wy; ny = uz * wx - ux * wz; nz = ux * wy - uy * wx; l = Math.hypot(nx, ny, nz) || 1; } nx /= l; ny /= l; nz /= l; this.v(...a, nx, ny, nz, col, style, 0, 0); this.v(...b, nx, ny, nz, col, style, U, 0); this.v(...c, nx, ny, nz, col, style, U, V); this.v(...d, nx, ny, nz, col, style, 0, V); }
   // a block; `style` paints the walls (windows and so on), `cols` and `rows` say how many windows
   box(x, y, z, w, h, d, col, style = 0, rows = 0, cols = 0, top = col, topStyle = style ? 20 : 0) {
     const X = x + w, Y = y + h, Z = z + d, cw = cols || Math.max(1, Math.round(w / .17)), cd = cols ? Math.max(1, Math.round(cols * d / w)) : Math.max(1, Math.round(d / .17)), r = rows || Math.max(1, Math.round(h / .2));
