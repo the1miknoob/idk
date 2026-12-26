@@ -108,7 +108,8 @@ class Sim {
       else { const ex = gx - x, ey = gy - y, d2 = ex * ex + ey * ey; if (d2 > 120 || !this.free(x, y, gx, gy, c)) {
         let goal = (gy | 0) * w + (gx | 0), d = this.field(goal, c); if (d[me] === 65535) { goal = this.nearest(goal, c, this.comps(c)[me]); d = this.field(goal, c); }
         let n = 0, t = me; const p = this.path; while (n < 12) { let bd = d[t], bn = -1; const mk = m[t]; for (let k = 0; k < 8; k++) if (mk >> k & 1) { const o = t + DY[k] * w + DX[k]; if (d[o] < bd) { bd = d[o]; bn = o; } } if (bn < 0) break; p[n++] = t = bn; if (!bd) break; }
-        if (!n) { if (d2 > 2) { this.dx[i] = this.dy[i] = 0; return; } }
+        if (!n) { if (d2 > 2 && !this.bld[goal]) { this.dx[i] = this.dy[i] = 0; return; } }   // (next to a building: straight on until it touches it)
+       
         else for (let k = n - 1; ; k = k > 7 ? 7 : k > 3 ? 3 : k > 1 ? 1 : 0) { ax = p[k] % w + .5; ay = (p[k] / w | 0) + .5; if (!k || this.free(x, y, ax, ay, c)) break; }   // aim at the farthest step you can see: no zigzag
       } }
     }
