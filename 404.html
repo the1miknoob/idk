@@ -73,7 +73,7 @@
       if (real) {
         document.title = 'No internet · Mishmash'; document.querySelector('h1').textContent = 'No internet right now';
         $('why').textContent = `${real[1]} isn't saved on this device yet, so it opens when you're online again. These ones work now:`;
-        $('again').hidden = false; $('again').onclick = () => location.reload(); addEventListener('online', () => location.reload());
+        $('again').hidden = false; $('again').onclick = () => location.reload(); addEventListener('online', () => setTimeout(() => { if (navigator.onLine) location.reload(); }, 900));
       }
       const sign = Sign({ canvas: $('sign'), spot: $('sign-spot'), hud: $('sign-hud'), text: '404', best: 'game-best-404', done: 'You ate the 404' }); sign.dropIn();
       $('eat-btn').addEventListener('click', e => sign.play(e.currentTarget));

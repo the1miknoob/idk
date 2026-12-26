@@ -182,7 +182,7 @@
     box.innerHTML = rows.map(({ s, all, list }, i) => {
       const link = s.fresh ? 'games/#new' : S.kindLink(s.tags[0]), show = all.filter(a => list.includes(a)).slice(0, 14), n = show.length < 5 ? 5 : 6, tag = !s.fresh && s.tags[0];   // (n: how many fit next to each other on a computer)
       return `<div class="shelf" role="group" aria-labelledby="shelf-${i}"><div class="shelf-head"><h3 id="shelf-${i}">${s.name}</h3><p>${s.text || ''}</p><div class="go" aria-hidden="true"><button class="icon-btn" tabindex="-1" data-go="-1" title="Back">←</button><button class="icon-btn" tabindex="-1" data-go="1" title="More">→</button></div></div>
-        <ul class="shelf-row" style="--n:${n}">${show.map(a => `<li>${S.door(S.pages.find(p => p[2] === a), { short: true, heart: false })}</li>`).join('')}<li${show.length === 3 ? ' class="two"' : ''}><a class="door all" href="${link}"><span aria-hidden="true">→</span>${s.fresh ? 'All new games' : tag === '2 players' ? 'All games for two' : `All ${tag.toLowerCase()} games`}<small>${s.fresh ? 'On the Games page' : `There are ${S.games.filter(g => g.tags.includes(tag)).length}`}</small></a></li></ul></div>`;
+        <ul class="shelf-row" style="--n:${n}">${show.map((a, i) => `<li>${S.door(S.pages.find(p => p[2] === a), { short: true, heart: false }).replace('<img src=', i < n ? '<img src=' : '<img data-src=')}</li>`).join('')}<li${show.length === 3 ? ' class="two"' : ''}><a class="door all" href="${link}"><span aria-hidden="true">→</span>${s.fresh ? 'All new games' : tag === '2 players' ? 'All games for two' : `All ${tag.toLowerCase()} games`}<small>${s.fresh ? 'On the Games page' : `There are ${S.games.filter(g => g.tags.includes(tag)).length}`}</small></a></li></ul></div>`;
     }).join('');
     box.hidden = !rows.length;
     box.querySelectorAll('.shelf').forEach(shelf => {
@@ -194,6 +194,9 @@
         const i = links.indexOf(document.activeElement), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: links.length - 1 }[e.key]; if (i < 0 || to === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
         e.preventDefault(); const a = links[Math.max(0, Math.min(links.length - 1, to))]; a.focus({ preventScroll: true }); a.closest('li').scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: calmNow() ? 'auto' : 'smooth' });
       });
+      // the pictures further along are only fetched once you point at a shelf or start to swipe it
+      const more = () => row.querySelectorAll('.pic img').forEach(i => { i.loading = 'eager'; if (i.dataset.src) { i.src = i.dataset.src; delete i.dataset.src; } });
+      ['pointerenter', 'touchstart', 'focusin'].forEach(t => shelf.addEventListener(t, more, { once: true, passive: true })); row.addEventListener('scroll', more, { once: true, passive: true });
       shelf.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) row.scrollBy({ left: b.dataset.go * row.clientWidth * .8, behavior: calmNow() ? 'auto' : 'smooth' }); });
       const ends = () => { const far = row.scrollWidth - row.clientWidth; go[0].disabled = row.scrollLeft < 8; go[1].disabled = row.scrollLeft > far - 8; go[0].parentElement.hidden = far < 8; };
       row.addEventListener('scroll', ends, { passive: true }); new ResizeObserver(ends).observe(row);

@@ -156,7 +156,10 @@
   }
   if (canSave) {
     const start = () => whenShown(async () => {
-      try { await navigator.serviceWorker.register(ROOT + 'sw.js', { updateViaCache: 'none' }); } catch (e) { return; }
+      let reg, last = Date.now(); try { reg = await navigator.serviceWorker.register(ROOT + 'sw.js', { updateViaCache: 'none' }); } catch (e) { return; }
+      // A new version of sw.js takes over once you haven't touched anything for two seconds, so never while a page is just opening
+      ['pointerdown', 'pointermove', 'keydown', 'wheel', 'visibilitychange'].forEach(t => addEventListener(t, () => { last = Date.now(); }, { passive: true, capture: true }));
+      setInterval(() => { if (reg.waiting && Date.now() - last > 2000) reg.waiting.postMessage({ offline: 'go' }); }, 1000);
       await new Promise(ok => setTimeout(ok, 2500));
       const me = here(); if (me) await askOffline('page', { page: me[2] }).catch(() => {});   // (the first page you open is there before sw.js is, so it's saved now)
       saveTheRest(me);

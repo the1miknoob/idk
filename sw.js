@@ -34,6 +34,8 @@ const HEAVY = /\/browser\/(uv|scramjet|epoxy|go)\//;   // the Browser's proxy: b
 // Libraries and fonts from these sites never change for a given address, so a saved copy is fine
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)\//;
 const own = { ignoreVary: true }, wait = ms => new Promise(ok => setTimeout(ok, ms)), slug = a => a.replace(/\/$/, '').split('/').pop() || 'home';
+// An answer nobody reads keeps its connection busy, and a browser only has six for a website: so say when it isn't needed
+const drop = res => { if (res && res.body && !res.bodyUsed && !res.body.locked) res.body.cancel().catch(() => {}); };
 async function each(list, n, run) { const q = [...list]; await Promise.all(Array.from({ length: n }, async () => { while (q.length) await run(q.shift()); })); }   // (n at a time)
 
 // ---------- the boxes ----------
@@ -58,7 +60,7 @@ let asked = 0, answer = null;
 function online(now) {
   if (!answer || Date.now() - asked > (now ? 1500 : 60000)) {
     asked = Date.now();
-    answer = fetch(BASE + 'sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => (/^const VERSION = '([\w.-]+)'/m.exec(t) || [])[1] || '').catch(() => '')
+    answer = fetch(BASE + 'sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : (drop(r), '')).then(t => (/^const VERSION = '([\w.-]+)'/m.exec(t) || [])[1] || '').catch(() => '')
       .then(v => { if (!v) asked = Date.now() - 57000; else if (v !== VERSION) self.registration.update().catch(() => {}); return v; });
   }
   return answer;
@@ -76,7 +78,7 @@ async function bring(key, again) {   // makes sure this version's box has a file
   if (old && sum && await fingerprint(old) === sum) return put(key, old);
   const tag = old && old.headers.get('etag'), res = await fetch(key, tag ? { headers: { 'If-None-Match': tag } } : { cache: 'no-cache' });
   if (res.status === 304) return put(key, old);   // (the website says: not changed)
-  if (!res.ok) throw res.status;
+  if (!res.ok) { drop(res); throw res.status; }
   await put(key, res);
 }
 // The files an HTML or CSS file names, apart from the ones scripts put together (with ${…} in them)
@@ -132,7 +134,9 @@ async function next(first = []) {   // saves one more page: your favorites and r
   return { ...(await state()), did: page, full, failed: failed.size };
 }
 self.addEventListener('message', e => {
-  const m = e.data, port = e.ports && e.ports[0]; if (!m || !m.offline || !port) return;
+  const m = e.data, port = e.ports && e.ports[0];
+  if (m && m.offline === 'go') { self.skipWaiting(); return; }   // (a new version takes over at a quiet moment: a page that's just opening could get stuck when the old one stops)
+  if (!m || !m.offline || !port) return;
   e.waitUntil((async () => {
     let out = null;
     try {
@@ -149,7 +153,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   await each(CORE, 6, f => bring(new URL(f, BASE).href, true));   // (if one of these fails, the old version stays, and the browser tries again later)
   await each(PAGES, 6, p => bring(`${BASE}icons/${slug(p)}.svg`, true).catch(() => {}));
   for (const p of CORE) if (/\/$/.test(p)) await put(stamp(p.replace('./', '')), new Response('ok'));
-  await self.skipWaiting();
+  // (it doesn't take over by itself: site.js says when, see 'go')
 })()));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 // Clicking a notification (the Dashboard's focus timer) brings its page back
@@ -194,17 +198,18 @@ async function openPage(e, key) {
   const page = key.slice(BASE.length), have = await findPage(page), id = e.resultingClientId, version = online(true);
   const saved = async () => { await came(id, have.box); return look(have.box, key); }, mine = have && have.box === BOX ? await look(BOX, key) : null;
   const load = fetch(e.request.url, { cache: 'no-cache', redirect: 'manual', credentials: 'same-origin' }), changed = res => !mine || !res.headers.get('etag') || res.headers.get('etag') !== mine.headers.get('etag');
+  let used = false;   // (does the page read this answer, or did it get a saved copy?)
   e.waitUntil(load.then(async res => {
-    if (res.status !== 200) return; const copy = res.clone();
-    if (await version !== VERSION) return;
-    if (changed(res)) { const box = await caches.open(BOX); if (PAGES.includes(page) && !CORE.includes(page || './')) await box.delete(stamp(page)); await put(key, copy); }
+    const copy = res.status === 200 ? res.clone() : null, current = copy && await version === VERSION; await wait(60); if (!used) drop(res);
+    if (!current) { drop(copy); return; }
+    if (changed(res)) { const box = await caches.open(BOX); if (PAGES.includes(page) && !CORE.includes(page || './')) await box.delete(stamp(page)); await put(key, copy); } else drop(copy);
     if (PAGES.includes(page)) { await wait(2500); await savePage(page); }   // (after the page itself has loaded)
   }).catch(() => {}));
   if (have && Date.now() < slowUntil) return saved();
   try {
     const res = await (have ? Promise.race([load, wait(PATIENCE).then(() => { throw 0; })]) : load);
     if (have && res.status >= 500) throw 0;   // (the server has a problem: then the saved copy is better)
-    await came(id, changed(res) ? 'new' : 'net'); return res;
+    used = true; await came(id, changed(res) ? 'new' : 'net'); return res;
   } catch (err) {
     if (have) { slowUntil = Date.now() + 10000; return saved(); }
     return (await anywhere(BASE + '404.html')) || Response.error();   // (404.html says if it's just not saved yet)
@@ -215,19 +220,19 @@ const young = (key, res) => { const keep = +(/max-age=(\d+)/.exec(res.headers.ge
 async function openFile(e, key) {
   const from = await placeOf(e.clientId), picture = PICTURE.test(key), steady = STEADY.test(key), boxed = number(from) > 0;
   if (boxed) { const hit = await look(from, key); if (hit) return hit; }
-  const mine = await look(BOX, key), keep = async copy => { if (await online() === VERSION) await put(key, copy); };
+  const mine = await look(BOX, key), keep = async copy => { if (copy.status === 200 && await online() === VERSION) await put(key, copy); else drop(copy); };
   if (picture) {   // a saved picture shows right away; if it's an old one, a new one is fetched for next time
     const hit = mine || await anywhere(key);
-    if (hit) { if (!mine || Date.now() - (checked.get(key) || Date.parse(mine.headers.get('date')) || 0) > 864e5) e.waitUntil(fetch(key, { cache: 'no-cache' }).then(r => r.status === 200 && keep(r)).catch(() => {})); return hit; }
+    if (hit) { if (!mine || Date.now() - (checked.get(key) || Date.parse(mine.headers.get('date')) || 0) > 864e5) e.waitUntil(fetch(key, { cache: 'no-cache' }).then(keep).catch(() => {})); return hit; }
   }
   const said = mine ? await Promise.race([online(), wait(1500).then(() => '')]) : '', other = !!said && said !== VERSION;
   if (mine && said === VERSION && (steady || (from === 'net' && young(key, mine)))) return mine;
-  const load = fetch(e.request, { cache: 'no-cache' });
-  e.waitUntil(load.then(r => r.status === 200 && keep(r.clone())).catch(() => {}));
+  const load = fetch(e.request, { cache: 'no-cache' }); let used = false;
+  e.waitUntil(load.then(async r => { const copy = r.clone(); await wait(60); if (!used) drop(r); await keep(copy); }).catch(() => {}));
   try {
     const res = await (mine && !other ? Promise.race([load, wait(PATIENCE).then(() => { throw 0; })]) : load);
     if (mine && !other && res.status >= 500) throw 0;
-    return res;
+    used = true; return res;
   } catch (err) {
     if (mine && !other && !boxed) { slowUntil = Date.now() + 10000; return mine; }
     const hit = (steady || from === undefined) && await anywhere(key); if (hit) return hit;   // (undefined: a Worker, or this script was asleep)
