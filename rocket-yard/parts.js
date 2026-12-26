@@ -69,6 +69,19 @@ var RY = globalThis.RY || (globalThis.RY = {});
     arrow: tower('Arrow', ['chute', 'pod', 't4', 't1', 'thump'], [['fin', 0]], 'The same with more fuel.'),
     twins: tower('Twins', ['chute', 'pod', 'sep', 't4', 't2', 'thump'], [['fin', 0], ['clip', 3], ['cracker', 1, 1], ['tip', 5, 1]], 'Two firecrackers help at the start.'),
     skylark: tower('Skylark', ['chute', 'pod', 'shield', 'sep', 't2', 'spark', 'sep', 't4', 'thump'], [['fin', 0]], 'Two stages. Big enough for orbit.'),
+    courier: tower('Courier', ['sat', 'sep', 'probe', 't2', 'spark', 'sep', 't4', 'thump'], [['fin', 0]], 'Carries one satellite to space.'),
+    postman: tower('Postman', ['sat', 'sep', 'sat', 'sep', 'probe', 't2', 'spark', 'sep', 't4', 't1', 'thump'], [['fin', 0], ['clip', 4], ['cracker', 2, 1], ['tip', 6, 1]], 'Two satellites, one trip.'),
+    hook: tower('Hook', ['dock', 'pod', 'shield', 'sep', 't2', 'spark', 'sep', 't4', 't1', 'thump'], [['fin', 0], ['pack', 14], ['puff', 15], ['clip', 4], ['cracker', 2, 1], ['tip', 6, 1]], 'With a docking ring and little air jets.'),
+    bus: tower('Space bus', ['chute', 'adapt', 'pod3', 'shield4', 'sep4', 'f2', 'beam2', 'bell', 'sep', 'adapt', 'f4', 'f2', 'whale'], [['wing', 0], ['pack', 21], ['pack', 22]], 'Three seats and a very loud Whale.'),
+    moonbird: tower('Moonbird', ['chute', 'pod', 'shield', 'sep', 't2', 't1', 'bell', 'sep', 't4', 't4', 'thump'], [['fin', 0], ['clip', 3], ['log', 1, 1], ['nose', 7, 1], ['clip', 6]], 'To the moon and back, without landing.'),
+    spider: tower('Spider', ['probe', 't2', 'spark', 'sep', 't2', 'bell', 'sep', 't4', 't4', 'thump'], [['fin', 0], ['clip', 3], ['log', 1, 1], ['nose', 7, 1], ['clip', 6], ['leg', 16]], 'A robot with long legs for the moon.'),
+    mole: tower('Mole', ['rover', 'probe', 't2', 'spark', 'sep', 't2', 'bell', 'sep', 't4', 't4', 'thump'], [['fin', 0], ['clip', 3], ['log', 1, 1], ['nose', 7, 1], ['clip', 6], ['leg', 16]], 'Brings a rover to the moon.'),
+    stork: tower('Stork', ['sat', 'sep', 'probe', 't2', 'bell', 'sep', 't4', 't4', 'thump'], [['fin', 0], ['clip', 3], ['log', 1, 1], ['nose', 7, 1], ['clip', 6]], 'Delivers a satellite to the moon.'),
+    bigstep: tower('Big step', ['chute', 'pod', 'shield', 'sep', 't2', 't1', 'bell', 'sep', 'adapt', 'f2', 'adapt', 'bell', 'sep', 'adapt', 'f4', 'f4', 'whale'], [['wing', 0], ['leg', 21], ['clip', 6, 0, 2], ['log', 4, 1, 2], ['nose', 10, 1, 2]], 'Lands people on the moon and brings them home.'),
+    comet: tower('Comet', ['probe', 'lab', 't2', 't1', 'bell', 'sep', 't4', 't2', 'bell', 'sep', 'adapt', 'f4', 'f2', 'whale'], [['wing', 0], ['leg', 19]], 'For long trips to other planets.'),
+    redfox: tower('Red fox', ['chute', 'probe', 't2', 't1', 'bell', 'sep', 't4', 't2', 'bell', 'sep', 'adapt', 'f4', 'f2', 'whale'], [['wing', 0], ['leg', 19], ['pack', 21]], 'Parachutes and an engine: the way to land on Rust.'),
+    ember: tower('Ember', ['chute', 'probe', 'lab', 'shield', 'sep', 't4', 't1', 'bell', 'sep', 'adapt', 'f4', 'whale'], [['wing', 0]], 'A heat shield and a parachute for hot Cinder.'),
+marathon: tower('Marathon', ['probe', 't2', 'bell', 'sep', 't4', 't2', 'atom', 'sep', 'adapt', 'f4', 'f2', 'whale'], [['wing', 0], ['clip', 6, 0, 2], ['log', 4, 1, 2], ['nose', 10, 1, 2], ['leg', 22]], 'Goes further than anything else here.'),
     whoops: tower('Whoops', ['pod', 't1', 'log', 'nose'], [['cracker', 2], ['wing', 5]], 'Built on a Monday. Please stand back.')
   };
 

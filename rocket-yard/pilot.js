@@ -13,11 +13,12 @@ var RY = globalThis.RY || (globalThis.RY = {});
     let tip = 90 * DEG * min(1, ((alt - 100) / (b.air.top * .84))) ** .5; const now = abs(wrap(up(s) - atan2(s.vy, s.vx))), q = .5 * RY.rho(b, alt) * v * v; if (q > 2500) tip = clamp(tip, now - .12, now + .12); if (o.ra - b.R < high * .55 && alt > 22e3) tip = min(tip, 70 * DEG); return tip;
   };
   const time = (s, dv) => { const p = s.power(); return p.F ? s.m * p.ve / p.F * (1 - Math.exp(-dv / p.ve)) : 0; };
+  const DRY = {}; // "only tell me what you would do": see nextBurn
   const ready = w => { const s = w.ship; let n = 0; while (!s.power().F && n++ < 6) { if (!s.light() && !w.stage()) return false; } return s.power().F > 0; };
 
   // change the speed by (dx, dy) around the time "at": turn, wait, burn half before and half after
   function* burn(w, at, dx, dy) {
-    const s = w.ship; s.gas = 0; if (!ready(w)) return false; const want = hypot(dx, dy); if (want < .02) return true; const t0 = at - time(s, want) / 2; s.aim = atan2(dy, dx); if (t0 - w.t > 40) yield t0 - 30; let n = 0; while (!turned(s) && n++ < 4000) yield; if (t0 > w.t) yield t0;
+    const s = w.ship; if (w.dry) { w.dry.push({ t: at, dx, dy }); throw DRY; } s.gas = 0; if (!ready(w)) return false; const want = hypot(dx, dy); if (want < .02) return true; const t0 = at - time(s, want) / 2; s.aim = atan2(dy, dx); if (t0 - w.t > 40) yield t0 - 30; let n = 0; while (!turned(s) && n++ < 4000) yield; if (t0 > w.t) yield t0;
     let rx = dx, ry = dy; n = 0;
     while (n++ < 200000) { const left = rx * dx + ry * dy > 0 ? hypot(rx, ry) : 0; if (left < .03) break; if (!ready(w)) { s.gas = 0; return false; } if (left > 1.5) s.aim = atan2(ry, rx); const ok = abs(wrap(s.aim - s.a)) < .2; s.gas = ok ? clamp(left / (s.power().acc * .5), .004, 1) : 0; yield; if (s.burning()) { const a = s.force * 9.81 * w.h; rx -= cos(s.a) * a; ry -= sin(s.a) * a; } }
     s.gas = 0; return true;
@@ -82,7 +83,7 @@ var RY = globalThis.RY || (globalThis.RY = {});
   // land with the engine: slow down against the way you fly, as late as is safe, then sink gently
   function* land(w, spot) {
     const s = w.ship, b = W[s.body]; if (!ready(w)) return false; const o = orb(w), v0 = hypot(s.vx, s.vy); if (o.rp > b.R + b.hill * .3 && o.T) { // come down half a round later, over the right place
-      const low = b.R - b.R * .05, r = rad(s), dv = sqrt(2 * b.mu * (1 / r - 1 / (r + low))) - v0; let dt = 45; if (spot != null) { const goal = RY.angleAt(b, spot), side = q => { const p = later(w, q), n = add(p, dv), L = RY.orbit(b.mu, n), t = RY.until(L, b.R + 300, false), e = RY.fall(b.mu, n, t, {}); return wrap(atan2(e.y, e.x) - goal - (abs(L.h) / b.R / b.R) * 0); }; let best = 1e9; for (let i = 0; i < 400; i++) { const q = 45 + i / 400 * o.T, e = abs(side(q)); if (e < best) { best = e; dt = q; } } } const q = later(w, dt), v = hypot(q.vx, q.vy); if (!(yield* burn(w, w.t + dt, q.vx / v * dv, q.vy / v * dv))) return false; }
+      const low = b.R - b.R * .05, r = rad(s), dv = sqrt(2 * b.mu * (1 / r - 1 / (r + low))) - v0; let dt = 45; if (spot != null) { const v1 = circle(b, b.R), goal = RY.angleAt(b, spot + 1.38 * v1 * v1 / 2 / max(.5, s.power().acc * .8 - b.g)), side = q => { const p = later(w, q), n = add(p, dv), L = RY.orbit(b.mu, n), t = RY.until(L, b.R + 300, false), e = RY.fall(b.mu, n, t, {}); return wrap(atan2(e.y, e.x) - goal - (abs(L.h) / b.R / b.R) * 0); }; let best = 1e9; for (let i = 0; i < 400; i++) { const q = 45 + i / 400 * o.T, e = abs(side(q)); if (e < best) { best = e; dt = q; } } } const q = later(w, dt), v = hypot(q.vx, q.vy); if (!(yield* burn(w, w.t + dt, q.vx / v * dv, q.vy / v * dv))) return false; }
     const L = w.path()[0]; if (L.end === 'down' && L.t1 > w.t + 30) yield L.t1 - 20; if (b.air) w.chute(); w.legs(true); let n = 0, on = false;
     while (!s.landed && !s.dead && n++ < 400000) {
       const u = up(s), ux = cos(u), uy = sin(u), vr = s.vx * ux + s.vy * uy, vt = s.vx * uy - s.vy * ux, h = max(0, s.feet()), p = s.power(); if (!p.F && !ready(w)) return false; const acc = p.acc, net = max(.2, acc * .8 - b.g), sp = hypot(vr, vt);
@@ -110,9 +111,22 @@ var RY = globalThis.RY || (globalThis.RY = {});
   }
   // where the two rings are: g = the ring of the station, s = ours, out = which way the station's ring looks
   RY.gate = (w, o) => { const s = w.ship, q = s.p.find(p => p.d.k === 'dock'), c = s.where(q), nx = cos(s.a), ny = sin(s.a), out = o.face == null ? -PI / 2 : o.face, off = o.off || 4; return { x: o.now.x + cos(out) * off, y: o.now.y + sin(out) * off, out, look: wrap(out + PI), sx: c.x + nx * .5, sy: c.y + ny * .5 }; };
+  // little helpers for the tests and for people who want to look first
+  function* straight(w, tip = 0) { const s = w.ship; s.gas = 1; if (!w.started) w.stage(); while (ready(w)) { s.gas = 1; s.aim = up(s) - (w.ground() > 300 ? tip * DEG : 0); yield; } s.gas = 0; return true; }
+  function* leave(w) { const s = w.ship, b = W[s.body], q = later(w, 60), v = hypot(q.vx, q.vy), dv = sqrt(2 * b.mu / hypot(q.x, q.y)) * 1.012 - v; if (!(yield* burn(w, w.t + 60, q.vx / v * dv, q.vy / v * dv))) return false; const L = w.path().find(q => q.end === 'out'); if (!L) return false; yield L.t1 + 60; return true; }
+  // slow down at the lowest point just enough to stay, with the top of the orbit at a moon
+  function* catch_(w, id) { const s = w.ship, b = W[s.body], o = orb(w), dt = RY.untilLow(o); if (dt === Infinity) return false; const q = later(w, dt), r = hypot(q.x, q.y), v = hypot(q.vx, q.vy), top = id ? W[id].d : b.soi * .5, dv = sqrt(2 * b.mu * (1 / r - 1 / (r + top))) - v; return yield* burn(w, w.t + dt, q.vx / v * dv, q.vy / v * dv); }
   // hold a direction until you say stop
   function* hold(w, how) { const s = w.ship; for (;;) { s.aim = how === 'fore' ? atan2(s.vy, s.vx) : how === 'back' ? atan2(-s.vy, -s.vx) : how === 'up' ? up(s) : how === 'out' ? up(s) - PI / 2 : s.a; yield; } }
-  RY.pilot = { launch, round, height, moon, planet, back, home, land, meet, dock, hold, burn };
+  // what is the next burn for a goal? {t, dx, dy} for people who fly by hand, or {wait} when there is nothing to do yet
+  RY.nextBurn = (w, step) => {
+    const s = w.ship, b = W[s.body], o = orb(w), tied = o.T && o.ra < (b.soi || 1e99), safe = o.rp > b.R + b.top, ask = (n, ...a) => { w.dry = []; try { const it = RY.pilot[n](w, ...a); let r, i = 0; do r = it.next(); while (!r.done && i++ < 3 && typeof r.value !== 'number'); if (r && !r.done && !w.dry.length && r.value > w.t) return { wait: r.value }; } catch (e) { if (e !== DRY) throw e; } finally { const d = w.dry; w.dry = null; w.last = d && d[0]; s.aim = null; s.gas = 0; } return w.last ? { ...w.last } : null; };
+    const id = step.to || step.ring || step.down; if (!id) return null;
+    if (s.body === id) { if (step.to) return null; if (!tied) return ask('round', 'low'); if (step.ring) { if (step.top && safe) return ask('height', step.top * 1000 + 4e3); if (!safe) return ask('round', 'high'); if (step.a && o.rp < b.R + step.a * 1000) return ask('height', step.a * 1000 + 4e3); return null; } if (!safe) return null; if (b.air) return ask('home'); return ask('land', step.s); }
+    const way = w.path().find(q => q.body === id); if (way) { const c = W[id], low = step.down && c.air ? c.R + c.air.top * .55 : lowGoal(c); if (abs(way.o.rp - low) > max(4e3, c.R * .1)) { const f = fix(w, id, low, 60), d = add(f.q, f.x[0], f.x[1]); if (hypot(f.x[0], f.x[1]) < 400) return { t: w.t + 60, dx: d.vx - f.q.vx, dy: d.vy - f.q.vy }; } return { wait: way.t0 + 2 }; }
+    if (!tied) return null; if (!safe) return ask('round', 'high'); const c = W[id]; if (c.up === s.body) return ask('moon', id); if (b.up === id) return ask('back'); if (c.up === b.up) return ask('planet', id); if (b.up && W[b.up].up === c.up) return ask('back', 5e4); return null;
+  };
+  RY.pilot = { straight, leave, catch: catch_, launch, round, height, moon, planet, back, home, land, meet, dock, hold, burn };
   RY.tools = { add, later, time, orb, lowGoal };
   if (typeof module !== 'undefined') module.exports = RY;
 })();
