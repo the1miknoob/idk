@@ -39,6 +39,7 @@
       ['games/word-hunt/', '🔤', 'Solve a word in 4 guesses or fewer', 'word-guesses', 4, 'less', v => v + ' guesses'],
       ['games/chess/#puzzles', '🧩', 'Solve 3 chess puzzles', 'puzzle', 3],
       ['games/hold-the-road/', '🏰', 'Win a map in Hold the Road', 'hold-won', 1],
+      ['games/orefront/', '🪖', 'Win a mission in Orefront', 'orefront-miss', 1],
     ],
   ];
 
@@ -162,6 +163,8 @@
     ['hold8', '🏰', 'Road holder', 'Win 8 maps in Hold the Road', () => [Object.values(read('hold-the-road', {}).stars || {}).filter(x => x && Object.keys(x).length).length, 8], 'games/hold-the-road/'],
     ['rally8', '🚗', 'Road tripper', 'Finish 8 tracks in Rattle Rally', () => [Object.values(read('rattle-rally', {}).best || {}).filter(x => x && x.m > 0).length, 8], 'games/rattle-rally/'],
     ['rally1000', '♾', 'Going the distance', 'Drive 1,000 m on the endless road in Rattle Rally', () => [num('game-best-rattle-rally'), 1000], 'games/rattle-rally/'],
+    ['ore7', '🪖', 'Commander', 'Win 7 missions in Orefront', () => [Object.keys(read('orefront-done', {})).length, 7], 'games/orefront/'],
+    ['ore10', '🌊', 'Last one standing', 'Reach wave 10 in Orefront\'s survival', () => [num('game-best-orefront-wave'), 10], 'games/orefront/'],
     ['crumbs60', '🧪', 'Mad scientist', 'Find 60 things in the Crumbs book', () => [num('game-best-crumbs'), 60], 'games/crumbs/'],
     ['crumbs9', '🌋', 'Handle with care', 'Win 9 stars in the Crumbs challenges', () => [Object.values(read('crumbs.stars', {})).reduce((s, n) => s + (+n || 0), 0), 9], 'games/crumbs/'],
     ['chunk3', '🧱', 'Model builder', 'Build 3 models step by step in Chunkworks', () => [num('game-best-chunk-models'), 3], 'chunkworks/'],
