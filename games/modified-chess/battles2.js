@@ -429,7 +429,11 @@
     },
     score(st) { const b = beam(st.cells, st.x.m); return b && b.hits.some(i => st.cells[i].s === 't') ? (st.turn === 'c' ? 340 : 150) : 0; },   // (its own robots in the beam: bad for it)
     order: (st, a) => a.burns ? a.burns.reduce((n, i) => n + WORTH[st.cells[i].t], 0) : undefined,
-    over(st) { return R.unitsOf(st.cells, 't').some(([, u]) => u.k === 'emitter') ? null : { winner: 'c', why: 'The laser cannon is destroyed: the whole maze goes dark!' }; },
+    over(st) {
+      const left = R.unitsOf(st.cells, 't');
+      if (!left.some(([, u]) => u.k === 'emitter')) return { winner: 'c', why: 'The laser cannon is destroyed: the whole maze goes dark!' };
+      return left.length === 1 ? { winner: 'c', why: 'Every robot is switched off: nobody is left to aim the laser!' } : null;
+    },
   };
   ARMIES.laser = { rows: ['mbot1', 'zapper1', 'zapper3', 'zapper4', 'emitter', 'prism', 'mbot2', 'zapper2', 'mbot3'], name: 'the laser base', one: 'robot', army: 'The laser base', allGone: 'The laser base is taken', dark: true,
     place: [['emitter', 7, 3], ['prism', 7, 4], ['mbot1', 6, 0], ['mbot2', 6, 4], ['mbot3', 5, 7], ['zapper1', 6, 2], ['zapper3', 7, 2], ['zapper4', 5, 2], ['zapper2', 7, 5]], terrain: [], hooks: laser };
