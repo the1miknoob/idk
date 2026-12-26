@@ -150,6 +150,7 @@
   // The goal in words, for whoever commands the chess army ('c') or the enemy ('t')
   const turns = n => n + (n === 1 ? ' turn' : ' turns');
   function goal(D, side) {
+    if (D.aim && side === 'c') return D.aim;   // (a mission with its own goal)
     if (side === 't') return D.w === 'hold' ? `Get the king within ${turns(D.lim)}.` : D.w === 'escape' ? 'Get the king before he reaches the top row.' : D.lim ? `Get the king, or last ${turns(D.lim)}.` : 'Get the king!';
     return D.w === 'hold' ? `Keep the king alive for ${turns(D.lim)}.` : WINS[D.w].text + (D.lim ? ` You have ${turns(D.lim)}.` : '');
   }
@@ -163,7 +164,7 @@
   };
 
   // ---------- playing it: the battle becomes the army called 'own', with a few hooks (see rules.js) ----------
-  const own = ARMIES.own = { rows: ['t34b'], place: [], terrain: [], name: 'the enemy', one: 'unit', army: 'The enemy army', allGone: 'Every enemy is knocked out', def: null, chess: 16, hooks: {
+  const own = ARMIES.own = { rows: ['t34b'], place: [], terrain: [], more: null, name: 'the enemy', one: 'unit', army: 'The enemy army', allGone: 'Every enemy is knocked out', def: null, chess: 16, hooks: {
     pass: true,   // (a chess army that can't move skips its turn)
     start(st) {
       const D = own.def || blank(), cells = new Array(SQ).fill(null);
@@ -186,16 +187,18 @@
       return true;
     },
     // gas hides the ground below it: when the cloud is gone, the ground is back
-    after(X) {
+    after(X, next) {
       const was = X.st.terrain, now = X.terrain;
       let x = X.x;
       if (now && now !== was) for (let i = 0; i < SQ; i++) {
         if (R.isGas(now[i]) && was && was[i] && !R.isGas(was[i])) x = { ...x, [i]: was[i] };
         else if (x && x[i] && !now[i]) { X.dig(i, x[i]); x = { ...x }; delete x[i]; }
       }
-      X.x = x;
+      X.x = next.x = x;
+      if (own.more) own.more.after(X, next);   // (a mission of the campaign: missions.js)
     },
     over(st) {
+      const extra = own.more && own.more.over(st); if (extra) return extra;
       const D = own.def || blank();
       let king = -1, army = 0, foes = 0, vip = false, core = false;
       for (let i = 0; i < SQ; i++) { const u = st.cells[i]; if (!u) continue; if (u.s === 't') { foes++; if (u.vip) vip = true; if (u.k === 'core') core = true; } else if (u.t === 'k') king = i; else army++; }
@@ -217,6 +220,7 @@
     },
     // what the computer thinks of it, on top of the usual
     score(st) {
+      if (own.more) { const v = own.more.score(st); if (v) return v; }
       const w = own.def ? own.def.w : 'all';
       if (w === 'escape') { const i = st.cells.findIndex(u => u && u.t === 'k'), x = i % N; return i < 0 ? 0 : x * 70 + x * x * 12; }
       if (w === 'target') { const u = st.cells.find(v => v && v.vip); return u ? -400 - 160 * u.hp : 0; }
@@ -232,7 +236,7 @@
   R.strength = st => st.army === 'own' ? strength(st) : usual(st);
   // Makes this battle the one that R.start('own') starts
   function load(D) {
-    own.def = D; own.place = []; own.terrain = [];
+    own.def = D; own.more = null; own.place = []; own.terrain = [];
     D.c.forEach((c, i) => { if (c && !isChess(c)) own.place.push([isAgent(c) ? 'agent' : c, ...xy(i)]); });
     D.g.forEach((g, i) => { if (g) own.terrain.push([...xy(i), g]); });
     if (!own.terrain.length) own.terrain = null;

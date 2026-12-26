@@ -1,0 +1,43 @@
+/* Chess: opponents, coach, lessons and puzzles (the board itself is styled in index.html) */
+.g-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+#tabs button { min-height: 40px; padding: 7px 15px; }
+.face { border: 0; padding: 0; background: none; cursor: pointer; width: 44px; height: 44px; border-radius: 12px; flex: none; display: block; box-shadow: 0 3px 0 var(--edge); }
+.face-pic { display: block; width: 100%; height: 100%; border-radius: 27%; overflow: hidden; }
+.face.sm { width: 40px; height: 40px; box-shadow: none; cursor: default; }
+.player-bar .nm { display: grid; line-height: 1.15; } .player-bar .nm small, .elo { color: var(--muted); font-weight: 600; font-size: 13px; }
+.player-bar { position: relative; } .player-bar.top { height: 54px; } .player-bar.bottom { height: 38px; }
+.say { position: absolute; right: 0; top: 4px; max-width: calc(100% - 134px); min-height: 40px; display: flex; align-items: center; padding: 6px 12px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--rim); font-size: 14.5px; font-weight: 500; line-height: 1.2; opacity: 0; visibility: hidden; transform: translateX(8px); transition: opacity .16s, transform .16s, visibility .16s; cursor: pointer; z-index: 8; }
+.say.show { opacity: 1; visibility: visible; transform: none; }
+.say::before { content: ''; position: absolute; left: -7px; top: 15px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 2px; box-shadow: inset 1.5px -1.5px 0 var(--rim); }
+.coach { display: none; align-items: center; gap: 8px; margin-top: 4px; padding: 8px 10px; border-radius: 14px; background: var(--accent-soft); font-size: 15px; }
+.board-wrap > .coach { position: absolute; left: 0; right: 0; top: calc(100% - 38px); z-index: 9; box-shadow: 0 0 0 3px var(--bg); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); } .coach.show { display: flex; flex-wrap: wrap; } .coach p { flex: 1 1 170px; margin: 0; line-height: 1.3; font-weight: 500; } .coach .btn { padding: 7px 12px; min-height: 40px; }
+.foe, #ladder-list button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; font: inherit; color: var(--text); cursor: pointer; background: var(--key); border-radius: 14px; padding: 8px 10px; box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); }
+.foe:active, #ladder-list button:active { transform: translateY(3px); box-shadow: none; }
+.foe .face-pic, #ladder-list .face-pic { width: 54px; height: 54px; flex: none; }
+.tx { display: grid; gap: 1px; flex: 1; min-width: 0; line-height: 1.25; } .tx small, .no small { color: var(--muted); font-size: 13.5px; } .tx em { font-style: normal; color: var(--muted); font-weight: 600; } .tx i { font-style: normal; font-size: 13.5px; font-weight: 700; color: var(--link); }
+.no { text-align: right; display: grid; line-height: 1.25; flex: none; } .won { color: var(--good); font-weight: 800; } .won.gold { color: var(--gold-edge); }
+#ladder { width: min(560px, calc(100% - 20px)); max-height: calc(100dvh - 24px); overflow: hidden; } #ladder[open] { display: flex; flex-direction: column; } .dlg-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#ladder-list { list-style: none; margin: 10px -6px 0; padding: 4px 6px 8px 22px; overflow: auto; display: grid; gap: 9px; background: linear-gradient(var(--rim), var(--rim)) 8px 0 / 4px 100% no-repeat; }
+#ladder-list li { position: relative; } #ladder-list li::before { content: ''; position: absolute; left: -14px; top: 50%; width: 14px; height: 4px; background: var(--rim); }
+#ladder-list .next { box-shadow: 0 3px 0 var(--edge), inset 0 0 0 2.5px var(--gold); } #ladder-list .you { font-size: 14.5px; } #ladder-list .you span { display: inline-block; padding: 4px 12px; border-radius: 9px; background: var(--accent); color: var(--on-accent); }
+.over-face { width: 84px; margin: -4px auto 6px; } .overlay .box { padding: 18px 20px; } .rated b { color: var(--text); font-size: 20px; } .rated .up { color: var(--good); font-weight: 700; } .rated .down { color: var(--bad); font-weight: 700; } .overlay .row { flex-wrap: wrap; }
+.stats.four { grid-template-columns: repeat(4, 1fr); }
+/* Only the parts that belong to the tab you're in */
+body[data-tab=play] .only-learn, body[data-tab=play] .only-train, body[data-tab=learn] .only-play, body[data-tab=learn] .only-train, body[data-tab=train] .only-play, body[data-tab=train] .only-learn { display: none !important; }
+body[data-task] .player-bar { display: none; } body[data-task] .board-wrap { width: min(100%, 620px, max(270px, 100dvh - 262px)); } .task { display: none; } body[data-task] .task { display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 6px 2px 8px; }
+.task .face { width: 54px; height: 54px; box-shadow: none; cursor: default; } .task .txt { flex: 1; min-width: 0; font-size: 16px; line-height: 1.3; font-weight: 500; } .task .txt small { display: block; color: var(--muted); font-size: 13.5px; font-weight: 600; } .task .txt.ok { color: var(--good); } .task .txt.bad { color: var(--bad); }
+.task-row { display: none; } body[data-task] .task-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; } .task-row .btn { min-height: 42px; } .task-row .dots { display: flex; gap: 5px; margin-left: auto; } .dots i { width: 11px; height: 11px; border-radius: 4px; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--rim); } .dots i.on { background: var(--good); box-shadow: none; } .dots i.now { background: var(--accent); box-shadow: none; }
+.sq .star { position: absolute; inset: 21%; z-index: 2; pointer-events: none; } .sq.tapped::before { content: ''; position: absolute; inset: 0; background: rgba(48, 164, 108, .6); }
+/* A phone on its side: the board on the left, everything else next to it */
+@media (max-height: 480px) and (min-width: 640px) {
+  main.wrap { position: relative; } .g-title { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); margin: 0; z-index: 2; } .g-title h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .layout { grid-template-columns: auto minmax(0, 1fr); gap: 16px; } .board-wrap { width: calc(100dvh - 148px); }
+  .player-bar.top { height: 46px; } .face { width: 38px; height: 38px; } .player-bar.bottom { height: 32px; } body[data-task] .board-wrap { width: calc(100dvh - 200px); min-width: 0; } .layout { margin-top: 10px; } .board-wrap .task { min-height: 58px; } .task-row { margin-top: 6px !important; } .task .txt { font-size: 13.5px; } .task .face { width: 40px; height: 40px; }
+}
+@media (max-width: 420px) { .g-title .h-ico { display: none; } #tabs button { padding: 7px 11px; } }
+.overlay .row.two { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } .row.two .gold, .row.two #look { grid-column: 1 / -1; } .row.two .btn { padding: 8px 10px; } .overlay .box { max-height: 100%; overflow: auto; } @media (max-width: 480px) { .over-face { width: 60px; } .overlay h2 { font-size: 22px; } .overlay p { margin: 2px 0 8px; } .overlay { inset: 0; } }
+.lesson { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 42px; margin-top: 7px; padding: 7px 12px; border: 0; border-radius: 12px; font: inherit; color: var(--text); text-align: left; cursor: pointer; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); } .lesson:active { transform: translateY(3px); box-shadow: none; } .lesson b { font-weight: 600; } .lesson.on { box-shadow: 0 3px 0 var(--edge), inset 0 0 0 2.5px var(--accent); } .stars { color: var(--muted); letter-spacing: 1px; } .stars.got { color: var(--gold-edge); }
+.pz-top { display: flex; gap: 9px; margin: 10px 0 4px; } .pz-top .chip { flex: 1; } #train-side .big-key { width: 100%; margin-top: 9px; } .pz-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } .pz-themes .lesson { font-size: 14.5px; padding: 6px 10px; } .rushbar { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; } .rushbar .hot { color: var(--bad); }
+.opening { font-weight: 700; font-size: 14.5px; margin: -2px 0 5px; } .opening:empty { display: none; }
+@media (max-width: 480px) { #ladder-list .no small { display: none; } }
+@media (max-height: 480px) and (min-width: 640px) { .player-bar.top .turn { display: none; } }

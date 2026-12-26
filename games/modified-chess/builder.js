@@ -353,7 +353,7 @@
     }
     function invite(card, step) {   // on the other start cards
       const b = button(step === 'modes' ? '🔧 Build your own battle' : '🔧 Build your own', () => open(), 'other');
-      if (step !== 'modes') { card.append(b); aside(card); return; }
+      if (step !== 'modes') { (card.querySelector('.others') || card).append(b); aside(card); return; }
       const r = make('div', 'own-invite'), h = card.querySelector('h2'); b.classList.add('gold'); r.append(b, button('📂 Your own and ready-made ones', () => library(), 'other')); h.after(r); aside(card);
     }
     function over(o, won) {
