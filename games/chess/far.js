@@ -40,13 +40,14 @@ window.Far = (() => {
   const good = r => r && typeof r === 'object' && /^[\w-]{6}$/.test(r.id) && /^[wb]$/.test(r.me) && /^[\w-]*$/.test(r.moves) && r.names && typeof r.names === 'object' && [0, 1, 2, 3, 4].includes(r.state) && Number.isInteger(r.n) && r.n >= 0 && r.n < 960;
   const all = () => store.get(KEY, []).filter(good).map(r => ({ ...r, names: { w: clean(r.names.w), b: clean(r.names.b) } }));
   function keep(r) {
-    if (game.far === r.id && !busy) r.done = game.over; r.at = Date.now(); const l = all().filter(x => x.id !== r.id); l.unshift({ ...r });
+    if (game.far === r.id && !busy) r.done = game.over; const was = all().find(x => x.id === r.id); r.at = was && was.moves === r.moves && was.state === r.state && was.sent === r.sent ? was.at : Date.now(); const l = all().filter(x => x.id !== r.id); l.unshift({ ...r }); l.sort((a, b) => (b.at || 0) - (a.at || 0));
     while (l.length > MAX) { let k = l.length - 1; while (k > 0 && !l[k].done) k--; l.splice(k > 0 ? k : l.length - 1, 1); }   // (finished games go first)
     store.set(KEY, l);
   }
   const myName = () => clean(store.get('chess-name', '')), pal = r => clean(r.names[other(r.me)]), palOr = (r, word = 'your friend') => pal(r) || word;
   const newId = () => { let s = ''; for (const x of crypto.getRandomValues(new Uint8Array(6))) s += ABC[x & 63]; return s; };
   function create(me, kind = '', names) {
+    if (kind && !window.Kinds) return need('kinds.js').then(() => create(me, kind, names), () => { S.kind = ''; create(me, '', names); });
     const r = { id: newId(), me, kind, n: kind === 'x' ? Math.floor(Math.random() * 960) : 0, moves: '', state: 0, names: names || { w: '', b: '' }, sent: '' };
     r.names[me] = myName(); fresh = false; show(r); return r;
   }
@@ -60,14 +61,14 @@ window.Far = (() => {
   }
   const mine = () => g.state === 4 ? g.by === g.me : g.state > 1 ? (g.state === 2 ? 'w' : 'b') === g.me : count() ? cur().turn !== g.me : g.me === 'b';   // was the last thing that happened yours?
   const mark = () => `${count()}:${g.state}`, unsent = () => mine() && g.sent !== mark();
-  function save() { if (busy || !g || game.far !== g.id) return; const was = g.moves; g.moves = pack(game.positions, game.moves); if (g.moves !== was) g.state = 0; g.done = game.over; keep(g); }
+  function save() { if (busy || !g || game.far !== g.id) return; const was = g.moves; g.moves = pack(game.positions, game.moves); if (g.moves !== was) g.state = 0; g.done = game.over; keep(g); if (unsent()) setTimeout(() => { const b = $('far-card').getBoundingClientRect(), more = b.bottom + 8 - innerHeight; if (more > 0 && more < 260) scrollBy({ top: more, behavior: calm() ? 'auto' : 'smooth' }); }, 380); }   // (so the key to send it is on the screen)
 
   // ---------- Sending and getting ----------
   const url = () => `${location.href.split(/[?#]/)[0]}#f=${write(g)}`;
   function words() {   // what goes along with the link
     if (g.state === 4) return 'Yes, let\'s call it a draw!'; if (g.state > 1) return 'I give up. Well played!';
     if (!count()) return 'Let\'s play chess! You start. Open the link, move, and send it back.';
-    const { m, san } = game.moves[count() - 1]; return `${count() < 3 ? 'Let\'s play chess! ' : ''}My move: ${spoken(m, san)}.${g.state === 1 ? ' Shall we call it a draw?' : ''}${game.over ? '' : ' Your turn!'}`;
+    const { m, san } = game.moves[count() - 1]; if (g.kind === 'f' && !game.over) return `${count() < 3 ? 'Let\'s play chess in the fog! ' : ''}I made my move. Your turn!`; return `${count() < 3 ? 'Let\'s play chess! ' : ''}My move: ${spoken(m, san)}.${g.state === 1 ? ' Shall we call it a draw?' : ''}${game.over ? '' : ' Your turn!'}`;
   }
   async function send(copy) {
     const inp = $('far-name'); if (inp) { store.set('chess-name', clean(inp.value)); } g.names[g.me] = myName();
@@ -108,7 +109,7 @@ window.Far = (() => {
     else if (mine()) h = `<p><b>Waiting for ${p}.</b> They get your move, and send a link back. Open it and the game goes on here.</p><div class="btns">${key('send', '📤 Send again')}${key('copy', '🔗 Copy link')}</div>`;
     else if (!count()) h = `<p><b>You play White.</b> Move a piece, then send your friend the link. They move and send it back.</p>`;
     else if (g.state === 1) h = `<p><b>${P} offers a draw.</b> Say yes, or just move.</p><div class="btns">${key('yes', '🤝 Yes, a draw', 'gold')}</div>`;
-    else h = `<p><b>${P}: ${esc(spoken(last.m, last.san))}.</b> ${fresh ? `You play ${side}${g.kind ? ` (${esc(Kinds.LIST[g.kind].name)})` : ''}. Move a piece, then send the link back.` : 'Your turn!'}</p>`;
+    else h = `<p><b>${P}${g.kind === 'f' ? (last.m.captured ? ` took your ${NAME[last.m.captured.toLowerCase()]}` : ' moved in the fog') : `: ${esc(spoken(last.m, last.san))}`}.</b> ${fresh ? `You play ${side}${g.kind ? ` (${esc(Kinds.LIST[g.kind].name)})` : ''}. Move a piece, then send the link back.` : 'Your turn!'}</p>`;
     if (box.shows !== h) { const typed = $('far-name') && $('far-name').value; box.innerHTML = h; box.shows = h; if (typed != null && $('far-name')) $('far-name').value = typed; }
   }
   function list() {
@@ -126,7 +127,7 @@ window.Far = (() => {
   const bar = col => { const you = col === g.me, n = esc(you ? myName() || g.names[col] : pal(g)); return `<span class="dot" style="background:${col === 'w' ? '#fbfbfb' : '#1c1c22'}"></span>${you ? (n ? `${n} <small>(you)</small>` : 'You') : n || 'Your friend'}`; };
   function undo() { if (!count() || !unsent() || g.state > 1) return GS.toast(count() && mine() ? 'This move is sent already' : 'It\'s your turn now', 2400); game.moves.pop(); game.positions.pop(); game.over = false; game.result = null; game.end = null; viewIndex = null; selected = -1; targets = []; $('overlay').classList.remove('show'); checkEnd(true); render(); save(); draw(); }
   function giveUp() { if (game.over) return; g.state = g.me === 'w' ? 2 : 3; game.end = { winner: other(g.me), why: `${g.me === 'w' ? 'White' : 'Black'} gave up` }; checkEnd(false); keep(g); render(); draw(); }
-  function back() { const id = store.get('chess-far-open', ''), l = all(), r = l.find(x => x.id === id) || l.find(x => !x.done); if (r) show(r); else create(S.side === 'random' ? (Math.random() < .5 ? 'w' : 'b') : S.side, S.kind); }
+  function back() { const id = store.get('chess-far-open', ''), l = all(), r = l.find(x => x.id === id) || l.find(x => !x.done); if (r && r.kind && !window.Kinds) return need('kinds.js').then(back, () => GS.toast('This game didn\'t load. Check your internet.')); if (r) show(r); else create(S.side === 'random' ? (Math.random() < .5 ? 'w' : 'b') : S.side, S.kind); }
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-far]'), o = e.target.closest('[data-far-open]'), d = e.target.closest('[data-far-del]');

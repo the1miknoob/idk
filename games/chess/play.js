@@ -119,7 +119,7 @@ const Play = (() => {
   function start() {
     document.addEventListener('click', e => {
       const l = e.target.closest('[data-ladder]'), f = e.target.closest('[data-foe]'), n = e.target.closest('[data-note]'); if (l) ladder(); else if (n) noteClick(n.dataset.note);
-      else if (f) { if (!puzzle && game.mode === 'ai' && game.moves.length > 1 && !game.over && !game.practice && !confirm(leaveText())) return; if (!puzzle) gaveUp(); choose(f.dataset.foe); }
+      else if (f) { if (otherWaits() && !confirm(WAITS)) return; if (!puzzle && game.mode === 'ai' && game.moves.length > 1 && !game.over && !game.practice && !confirm(leaveText())) return; if (!puzzle) gaveUp(); choose(f.dataset.foe); }
     });
     $('say').addEventListener('click', hush);
     const wide = matchMedia('(min-width: 861px), (max-height: 480px) and (min-width: 640px)'), place = () => { const c = $('coach'), f = $('far-card'); if (wide.matches) $('coach-slot').append(f, c); else $('overlay').before(f, c); }; place(); wide.addEventListener('change', place);   // (next to the board when there's room, else over the bottom bar)

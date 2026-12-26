@@ -490,7 +490,7 @@
     </defs></svg>`);
 
     function newGame(fromSave) {
-      const human = S.side === 'random' ? (Math.random() < .5 ? 'w' : 'b') : S.side, kind = fromSave ? (window.Kinds && Kinds.LIST[fromSave.kind] ? fromSave.kind : '') : S.kind;   // (kind: '' is normal chess, a letter one of the fun kinds in kinds.js)
+      const human = S.side === 'random' ? (Math.random() < .5 ? 'w' : 'b') : S.side, kind = fromSave ? (window.Kinds && Kinds.LIST[fromSave.kind] ? fromSave.kind : '') : S.kind === 'f' && S.mode === 'friend' ? '' : S.kind;   // (kind: '' is normal chess, a letter one of the fun kinds in kinds.js)
       const miss = fromSave ? [] : missing(S);
       if (miss.length) { newGame({ wait: 1, moves: [] }); return Promise.all(miss.map(need)).then(() => newGame(), () => { S.kind = S.clock = ''; GS.toast('That way to play didn\'t load. Here\'s a normal game.', 3000); newGame(); }); }
       const nr = fromSave ? fromSave.n | 0 : Math.floor(Math.random() * 960), start = kind ? Kinds.start(kind, nr) : fromSave && fromSave.fen ? fromFEN(fromSave.fen) : null;
@@ -525,10 +525,11 @@
       Play.started(); if (window.Ways) Ways.begin();
       maybeComputer();
     }
+    const WAITS = 'Your other game isn\'t finished yet. Start a new one instead?', otherWaits = () => { const g = store.get('chess-game', null); return S.mode === 'far' && !!g && Array.isArray(g.moves) && g.moves.length > 1 && !g.over; };   // (it waits while you play by link)
     const missing = o => [o.kind && !window.Kinds && 'kinds.js', o.clock && !window.Ways && 'ways.js'].filter(Boolean);   // (files this game still needs)
     const cur = () => game.positions[game.positions.length - 1];
     const lastMove = () => game.moves.length ? game.moves[game.moves.length - 1].m : null;
-    const humanTurn = () => !game.over && !game.wait && !thinking && !firing && (game.mode === 'friend' || cur().turn === game.human) && !(puzzle && puzzle.done);
+    const humanTurn = () => !game.over && !game.wait && !(game.clock && game.clock.paused) && !thinking && !firing && (game.mode === 'friend' || cur().turn === game.human) && !(puzzle && puzzle.done);
 
     function save() {
       if (puzzle || game.wait || game.practice) return;   // (your game waits while you do puzzles)
@@ -564,7 +565,7 @@
       else if (isTank(m.piece)) sound('tank', check);
       else sound(m.captured ? 'capture' : 'move', check);
       checkEnd(false); if (game.clock) Ways.moved(colorOf(m.piece));
-      GS.say(`${colorOf(m.piece) === 'w' ? 'White' : 'Black'}: ${spoken(m, san)}`);
+      GS.say(`${colorOf(m.piece) === 'w' ? 'White' : 'Black'}: ${game.kind && Kinds.secret(game.moves.length - 1) ? (m.captured ? `took your ${NAME[m.captured.toLowerCase()]}` : 'moved in the fog') : spoken(m, san)}`);
       if (game.mode === 'friend' && S.autoFlip && !game.over && !puzzle) flipped = cur().turn === 'b';
       marks = []; const byHand = dropped; render();
       save();
@@ -576,7 +577,7 @@
 
     // The piece glides from its old square to the new one (not when you dragged it there yourself)
     function slide(m) {
-      if (calm() || document.hidden) return; const size = $('board').clientWidth / 8, at = i => flipped ? 63 - i : i, go = (from, to) => {
+      if (calm() || document.hidden || (game.kind && Kinds.secret(game.moves.length - 1))) return; const size = $('board').clientWidth / 8, at = i => flipped ? 63 - i : i, go = (from, to) => {
         const el = squares[at(to)], p = el && el.querySelector('.pc'); if (!p || !p.animate) return; const dx = ((at(from) & 7) - (at(to) & 7)) * size, dy = ((at(from) >> 3) - (at(to) >> 3)) * size;
         el.style.zIndex = 4; p.animate(from > 63 ? [{ scale: '1.6', opacity: .3 }, { scale: '1', opacity: 1 }] : [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: from > 63 ? 170 : 130 + 14 * Math.hypot(dx, dy) / size, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => { el.style.zIndex = ''; };
       };
@@ -689,28 +690,29 @@
       const lm = ply > 0 ? game.moves[ply - 1].m : null;
       const checkSq = inCheck(pos) ? kingSq(pos.b, pos.turn) : -1;
       const canMove = humanTurn() && !reviewing();
+      const fog = game.kind === 'f' && !game.over && !puzzle ? Kinds.sight(pos, game.human) : null;
       for (let v = 0; v < 64; v++) {
-        const i = flipped ? 63 - v : v, el = squares[v];
+        const i = flipped ? 63 - v : v, el = squares[v], fogged = fog && !fog.has(i), pc = fogged ? null : pos.b[i];
         const r = i >> 3, c = i & 7;
         const cls = ['sq'];
         if ((r + c) % 2) cls.push('dark');
-        if (lm && (lm.from === i || lm.to === i)) cls.push('last');
+        if (fogged) cls.push('fog'); else if (lm && (lm.from === i || lm.to === i)) cls.push('last');
         if (i === selected) cls.push('sel');
         if (hintMove && (hintMove.from === i || hintMove.to === i)) cls.push('hint');
         if (i === checkSq) cls.push('check'); if (game.pre && (game.pre.from === i || game.pre.to === i)) cls.push('pre');
-        if (canMove && colorOf(pos.b[i]) === pos.turn) cls.push('mine');
+        if (canMove && colorOf(pc) === pos.turn) cls.push('mine');
         if (drag && drag.on && drag.from === i) cls.push('lifted');
-        if (pos.b[i] && colorOf(pos.b[i]) === (flipped ? 'w' : 'b')) cls.push('far-side');   // (turned around when the phone lies between two players)
+        if (pc && colorOf(pc) === (flipped ? 'w' : 'b')) cls.push('far-side');   // (turned around when the phone lies between two players)
         if (game.kind && Kinds.goal(i)) cls.push('goal');
         const t = targets.find(m => m.to === i || m.land === i);
-        let inner = pos.b[i] ? pieceHTML(pos.b[i]) : '';
+        let inner = pc ? pieceHTML(pc) : '';
         inner += Task.extra(i); if (Task.tapped(i)) cls.push('tapped');
-        if (t && S.showMoves) inner += `<span class="target ${pos.b[i] || t.flag === 'ep' ? 'cap' : ''}"></span>`;
+        if (t && S.showMoves) inner += `<span class="target ${pc || t.flag === 'ep' ? 'cap' : ''}"></span>`;
         const vr = v >> 3, vc = v & 7;
         if (vr === 7) inner += `<span class="coord file">${'abcdefgh'[c]}</span>`;
         if (vc === 0) inner += `<span class="coord rank">${8 - r}</span>`;
         el.className = cls.join(' '); el.dataset.i = i; el.tabIndex = i === cursor ? 0 : -1;
-        el.setAttribute('aria-label', `${sqName(i)}, ${pos.b[i] ? pieceName(pos.b[i]) : 'empty'}${t ? (pos.b[i] || t.flag === 'ep' ? ', can take here' : ', can move here') : ''}`);
+        el.setAttribute('aria-label', `${sqName(i)}, ${fogged ? 'in the fog' : pc ? pieceName(pc) : 'empty'}${t ? (pc || t.flag === 'ep' ? ', can take here' : ', can move here') : ''}`);
         if (i === selected) el.setAttribute('aria-pressed', 'true'); else el.removeAttribute('aria-pressed');
         if (el.shows !== inner) { el.innerHTML = inner; el.shows = inner; }   // (squares that didn't change are left alone)
       }
@@ -724,7 +726,7 @@
 
       // Status
       let status;
-      if (reviewing()) status = `Looking at move ${Math.ceil(ply / 2)}${ply % 2 ? '' : '…'}${ply ? ' · ' + game.moves[ply - 1].san : ' · start'}`;
+      if (reviewing()) status = `Looking at move ${Math.ceil(ply / 2)}${ply % 2 ? '' : '…'}${ply ? (game.kind && Kinds.secret(ply - 1) ? '' : ' · ' + game.moves[ply - 1].san) : ' · start'}`;
       else if (game.over) {
         const r = game.result;
         status = r.winner === 'draw' ? `Draw · ${r.why}` : `${r.winner === 'w' ? 'White' : 'Black'} wins · ${r.why}`;
@@ -746,7 +748,7 @@
           if (reviewing() && k + 1 === ply) cls.push('viewing');
           const r = reviewFor(k);
           const badge = r ? `<span class="cls" style="background:${CLASSES[r.cls].color}" title="${CLASSES[r.cls].label}">${CLASSES[r.cls].icon}</span>` : '';
-          return `<span class="${cls.join(' ')}" data-ply="${k + 1}">${game.moves[k].san}${badge}</span>`;
+          return `<span class="${cls.join(' ')}" data-ply="${k + 1}">${game.kind && Kinds.secret(k) ? '• • •' : game.moves[k].san}${badge}</span>`;
         };
         let h = '';
         for (let k = 0; k < game.moves.length; k += 2) h += `<span class="n">${k / 2 + 1}.</span>${cell(k)}${cell(k + 1)}`;
@@ -961,7 +963,7 @@
       selected = -1; targets = []; hintMove = null;
       $('overlay').classList.remove('show');
       checkEnd(true); Play.setNote(null);
-      render(); save(); Play.tookBack();
+      if (game.clock) Ways.turned(); render(); save(); Play.tookBack();
       maybeComputer();
     });
     $('hint').addEventListener('click', () => {
@@ -979,6 +981,7 @@
       S[k] = b.dataset.v; saveS();
       if (k === 'mode' && was !== S[k] && (was === 'far' || S[k] === 'far')) return resume();   // (your other game waits)
       if (was !== S[k] && ['mode', 'side'].includes(k) && !puzzle && !game.over) {
+        if (game.kind === 'f' && k === 'mode') return newGame();   // (two people at one screen can't have fog)
         if (!game.fen && game.moves.length < (game.mode === 'ai' && game.human === 'b' ? 2 : 1)) return newGame();   // (nothing played yet: start over with it right away)
         if (k === 'mode') {   // switch who you play against in the middle of a game (then it doesn't count as a win)
           game = { ...game, mode: S.mode, level: S.level, human: S.mode === 'ai' ? cur().turn : game.human, counted: true }; thinking = false; save();
@@ -1239,7 +1242,7 @@
       const text = $('load-text').value.trim(), fen = /^[1-8pnbrqkPNBRQK]+\//.test(text) ? fromFEN(text) : null;
       const got = !text ? { error: 'Paste something first.' } : fen ? { fen: toFEN(fen), moves: [] } : /^[1-8pnbrqkPNBRQK]+\//.test(text) ? { error: 'That position can\'t be read. Is a piece missing?' } : readPGN(text);
       if (got.error) { $('load-err').textContent = got.error; return; }
-      if (game.moves.length && !game.over && !confirm('Load this instead of your current game?')) return;
+      if (otherWaits() ? !confirm(WAITS) : game.mode !== 'far' && game.moves.length && !game.over && !confirm('Load this instead of your current game?')) return;
       $('load').close(); $('load-text').value = '';
       const first = got.fen ? fromFEN(got.fen).turn : 'w', turn = got.moves.length % 2 ? other(first) : first;   // (against the computer you play the side that moves next)
       S.mode = loadMode; saveS();

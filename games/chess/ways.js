@@ -18,6 +18,7 @@ window.Ways = (() => {
     const c = game.clock; if (!c || game.over) return stop(); const now = performance.now();
     if (c.run === col && !c.paused) c[col] = Math.max(1, c[col] - (now - c.at)) + c.inc; c.run = other(col); c.at = now; draw();
   }
+  function turned() { const c = game.clock; if (c && c.run && !game.over && c.run !== cur().turn) { c[c.run] = left(c.run); c.run = cur().turn; c.at = performance.now(); } draw(); }   // (after taking a move back)
   function stop() { const c = game.clock; if (c && c.run) { c[c.run] = left(c.run); c.run = ''; } draw(); }
   function tick() {
     const c = game.clock; if (!c || puzzle) return draw(); if (game.over) { if (c.run) stop(); return; } if (!c.run || c.paused) return; const ms = left(c.run); draw();
@@ -75,12 +76,12 @@ window.Ways = (() => {
   function open() { Object.assign(pick, { mode: S.mode, side: S.side, clock: S.clock || '', kind: S.kind || '', table: !!S.table, own: S.clock && !CLOCKS.some(c => c[0] === S.clock) }); body(); $('ways').showModal(); need('kinds.js').then(body, () => {}); }
   function body() {
     const c = parse(pick.clock) || { base: 6e5, inc: 5000 }, kinds = [['', 'Normal chess', 'The one everybody knows', '♟'], ...(window.Kinds ? Object.entries(Kinds.LIST).filter(([k, x]) => !(x.modes && !x.modes.includes(pick.mode))).map(([k, x]) => [k, x.name, x.line, x.ic]) : [])];
-    if (!kinds.some(k => k[0] === pick.kind)) pick.kind = '';
+    if (!kinds.some(k => k[0] === pick.kind)) pick.kind = ''; const won = store.get('chess-kinds', {});   // (a star for the kinds you've won already)
     $('ways-body').innerHTML = `<div class="label">Who plays?</div>${seg('mode', [['ai', '🤖 Computer'], ['friend', '👥 Two here'], ['far', '🔗 By link']])}
       ${pick.mode === 'friend' ? '<label class="toggle">The phone lies between us (turns the far side around) <input type="checkbox" id="way-table"' + (pick.table ? ' checked' : '') + '></label>' : `<div class="label">I play as</div>${seg('side', [['w', '<i class="side"></i>White'], ['b', '<i class="side b"></i>Black'], ['random', '🎲 Random']])}`}
       ${pick.mode === 'far' ? '' : `<div class="label">⏱ Clock</div><div class="picks ways-clk">${CLOCKS.map(([v, t]) => `<button data-clock="${v}" aria-pressed="${!pick.own && pick.clock === v}"${!pick.own && pick.clock === v ? ' class="on"' : ''}>${t}</button>`).join('')}<button data-clock="own" aria-pressed="${!!pick.own}"${pick.own ? ' class="on"' : ''}>My own</button></div>
       ${pick.own ? `<div class="steps">${step('min', c.base / 60000, 'min each')}${step('inc', c.inc / 1000, 's extra')}</div>` : ''}`}
-      ${kinds.length > 1 ? `<div class="label">Kind of chess</div><div class="kinds">${kinds.map(([k, n, l, ic]) => `<button class="big-key${pick.kind === k ? ' on' : ''}" data-kind="${k}" aria-pressed="${pick.kind === k}"><span class="ic">${ic}</span><span><b>${n}</b><small>${l}</small></span></button>`).join('')}</div>` : ''}`;
+      ${kinds.length > 1 ? `<div class="label">Kind of chess</div><div class="kinds">${kinds.map(([k, n, l, ic]) => `<button class="big-key${pick.kind === k ? ' on' : ''}" data-kind="${k}" aria-pressed="${pick.kind === k}"><span class="ic">${ic}</span><span><b>${n}${won[k] && won[k].w > 0 ? ' ⭐' : ''}</b><small>${l}</small></span></button>`).join('')}</div>` : ''}`;
   }
   const ways = $('ways');
   ways.addEventListener('click', e => {
@@ -92,11 +93,11 @@ window.Ways = (() => {
   });
   ways.addEventListener('change', e => { if (e.target.id === 'way-table') pick.table = e.target.checked; });
   $('ways-go').addEventListener('click', () => {
-    if (S.mode !== 'far' && pick.mode !== 'far' && !puzzle && game.moves.length > 1 && !game.over && !confirm(Play.leaveText())) return; if (S.mode !== 'far' && pick.mode !== 'far' && !puzzle) Play.gaveUp(); ways.close();
+    if (pick.mode !== 'far' && otherWaits() && !confirm(WAITS)) return; if (S.mode !== 'far' && pick.mode !== 'far' && !puzzle && game.moves.length > 1 && !game.over && !game.practice && !confirm(Play.leaveText())) return; if (S.mode !== 'far' && pick.mode !== 'far' && !puzzle) Play.gaveUp(); ways.close();
     Object.assign(S, { mode: pick.mode, side: pick.side, kind: pick.kind, table: pick.table }); if (pick.mode !== 'far') S.clock = pick.clock; if (S.table && S.mode === 'friend') S.autoFlip = false; saveS(); const col = S.side === 'random' ? (Math.random() < .5 ? 'w' : 'b') : S.side;
     if (S.mode === 'far') need('far.js').then(() => Far.create(col, S.kind), () => GS.toast('This needs the internet the first time')); else newGame(); seeBoard();
   });
   for (const id of ['top-clk', 'bottom-clk']) $(id).addEventListener('click', () => { if (game.clock && !game.clock.run) GS.toast('The clock starts with the first move', 2000); else pause(); });
   GS.onAway(() => pause(true)); document.addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && !e.target.closest('input, textarea, dialog') && !e.ctrlKey && !e.metaKey) pause(); });
-  return { pre, fire, snap, open, make, begin, moved, stop, draw, giveUp, offer, spare, label, pause, parse };
+  return { turned, pre, fire, snap, open, make, begin, moved, stop, draw, giveUp, offer, spare, label, pause, parse };
 })();

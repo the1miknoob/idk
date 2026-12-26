@@ -17,6 +17,7 @@
     g: { name: 'Lose to win', ic: '🎁', line: 'Get rid of all your pieces first', goal: 'Everything is the other way around: whoever loses all pieces first wins. You must take when you can.', rules: ['Whoever has no pieces left wins. So give them away!', 'When you can take something, you have to. With more than one choice, you pick.', 'The king is a normal piece here: no check, no checkmate, no castling. A pawn can even become a king. No move left also wins.'] },
     r: { name: 'King race', ic: '🏁', line: 'First king on the last row wins', goal: 'Race your king to the last row. Nobody may give check!', rules: ['Both kings run to the last row (row 8). Who gets there first wins.', 'Giving check isn\'t allowed, for nobody.', 'If White gets there and Black can get there with the very next move, it\'s a draw.'] },
     o: { name: 'Pawn army', ic: '👥', line: 'Horde: 36 pawns against a normal army', goal: 'White has 36 pawns and no king. Black has to take every one of them.', rules: ['White has 36 pawns and no king. White wins with checkmate.', 'Black has the normal pieces and wins by taking all of the pawns (and what they turn into).', 'White\'s pawns on the first row may also go two steps.'] },
+    f: { name: 'Fog', ic: '🌫', line: 'You only see where your pieces can go', modes: ['ai', 'far'], goal: 'You only see squares your pieces can go to. Take the king to win. Nobody warns you of a check!', rules: ['The board is full of fog. You see your own pieces and every square they can go to right now.', 'There\'s no check and no checkmate: you win by taking the king. Keep yours safe, because nobody warns you.', 'The computer plays fair: it only knows what its own pieces see and what it remembers.'] },
   };
 
   // ---------- Tables ----------
@@ -40,7 +41,7 @@
 
   // ---------- Rules ----------
   const hit = (pos, s, by) => { if (pos.kind === 'a') { const k = kingSq(pos.b, by); if (k >= 0 && KG[s].includes(k)) return false; } return attacked(pos.b, s, by); };   // (atomic: next to the other king nobody dares to shoot)
-  const check = (pos, color = pos.turn) => { if (pos.kind === 'g') return false; const k = kingSq(pos.b, color); return k >= 0 && hit(pos, k, other(color)); };
+  const check = (pos, color = pos.turn) => { if (pos.kind === 'g' || pos.kind === 'f') return false; const k = kingSq(pos.b, color); return k >= 0 && hit(pos, k, other(color)); };
   const homes = pos => pos.home || [0, 7, 4];
   function pseudo(pos, capsOnly) {
     const { b, turn, kind } = pos, W = turn === 'w', out = [], add = (from, to, piece, captured, flag, promo) => { out.push({ from, to, piece, captured, flag, promo }); };
@@ -60,11 +61,11 @@
     return out;
   }
   function castles(pos, i, add) {
-    const { b, turn } = pos, W = turn === 'w', row = W ? 56 : 0, h = homes(pos), foe = other(turn); if (i !== row + h[2] || hit(pos, i, foe)) return;
+    const { b, turn } = pos, W = turn === 'w', row = W ? 56 : 0, h = homes(pos), foe = other(turn); const calm = s => pos.kind === 'f' || !hit(pos, s, foe); if (i !== row + h[2] || !calm(i)) return;
     for (const [c, side] of [['K', 1], ['Q', 0]]) {
       const r = row + h[side], kt = row + (side ? 6 : 2), rt = row + (side ? 5 : 3); if (!pos.castle.includes(W ? c : c.toLowerCase()) || b[r] !== (W ? 'R' : 'r')) continue; let ok = true;
       for (let s = Math.min(i, r, kt, rt); s <= Math.max(i, r, kt, rt); s++) if (s !== i && s !== r && b[s]) ok = false;
-      for (let s = Math.min(i, kt); ok && s <= Math.max(i, kt); s++) if (hit(pos, s, foe)) ok = false;
+      for (let s = Math.min(i, kt); ok && s <= Math.max(i, kt); s++) if (!calm(s)) ok = false;
       if (ok) { const x = pos.kind === 'x'; add(i, x ? r : kt, b[i], null, side ? 'castleK' : 'castleQ', ''); }
     }
   }
@@ -85,7 +86,7 @@
   }
   // Is this move allowed? (np: the position after it)
   function fine(np, us) {
-    const k = np.kind; if (k === 'g') return true; const them = np.turn;
+    const k = np.kind; if (k === 'g' || k === 'f') return true; const them = np.turn;
     if (k === 'a') { if (kingSq(np.b, us) < 0) return false; if (kingSq(np.b, them) < 0) return true; }
     if (check(np, us)) return false; return k !== 'r' || !check(np, them);
   }
@@ -94,7 +95,7 @@
     const { b, kind, turn } = pos;
     if (kind === 'h') { const k = b.indexOf(turn === 'w' ? 'k' : 'K'); return HILL.includes(k) ? other(turn) : ''; }
     if (kind === 'c') return pos.checks.w > 2 ? 'w' : pos.checks.b > 2 ? 'b' : '';
-    if (kind === 'a') return !b.includes('K') ? 'b' : !b.includes('k') ? 'w' : '';
+    if (kind === 'a' || kind === 'f') return !b.includes('K') ? 'b' : !b.includes('k') ? 'w' : '';
     if (kind === 'o') return b.some(p => p && colorOf(p) === 'w') ? '' : 'b';
     if (kind === 'g') return b.some(p => p && colorOf(p) === turn) ? '' : turn;
     if (kind === 'r') { const w = lastRow(b, 'K'), k = lastRow(b, 'k'); if (w && k) return 'draw'; if (k) return 'b'; if (w) return turn === 'b' && KG[b.indexOf('k')].some(s => s < 8 && (!b[s] || colorOf(b[s]) === 'w') && fine(make(pos, { from: b.indexOf('k'), to: s, piece: 'k', captured: b[s], flag: '', promo: '' }), 'b')) ? '' : 'w'; }
@@ -103,17 +104,31 @@
   const legal = pos => winner(pos) ? [] : pseudo(pos).filter(m => fine(make(pos, m), pos.turn)).map(m => pos.kind === 'x' && /^castle/.test(m.flag) ? { ...m, land: (m.from & 56) + (m.flag === 'castleK' ? 6 : 2) } : m);
   function ended(pos) {   // { winner, why } when the game is over by a special rule
     const w = winner(pos), { kind } = pos, name = w === 'w' ? 'White' : 'Black';
-    if (w) return { winner: w, why: { h: `${name}'s king is on the hill`, c: 'The third check', a: 'The king blew up', o: 'All the pawns are gone', g: `${name} has no pieces left`, r: w === 'draw' ? 'Both kings made it' : 'First king on the last row' }[kind] };
+    if (w) return { winner: w, why: { h: `${name}'s king is on the hill`, c: 'The third check', a: 'The king blew up', f: 'The king was taken', o: 'All the pawns are gone', g: `${name} has no pieces left`, r: w === 'draw' ? 'Both kings made it' : 'First king on the last row' }[kind] };
     if (kind === 'g' && !legal(pos).length) return { winner: pos.turn, why: `${pos.turn === 'w' ? 'White' : 'Black'} has no move left, and that wins here` };
     if ((kind === 'x' && E.insufficientMaterial(pos.b)) || ('ca'.includes(kind) && pos.b.filter(Boolean).length === 2)) return { winner: 'draw', why: 'Not enough pieces left' };
     return null;
+  }
+  // Fog: which squares does this side see? Its own pieces and everywhere they can go
+  function sight(pos, col) { const s = new Set(); pos.b.forEach((p, i) => { if (p && colorOf(p) === col) s.add(i); }); for (const m of pseudo({ ...pos, turn: col, ep: pos.turn === col ? pos.ep : -1 })) s.add(m.to); return s; }
+  // Fog for the computer: the board as this side has to imagine it, made only from what it saw during the game
+  function imagine(list, col) {
+    const foe = other(col), K = foe === 'w' ? 'K' : 'k', is = p => p && colorOf(p) === foe, far = (a, b) => Math.max(Math.abs((a >> 3) - (b >> 3)), Math.abs((a & 7) - (b & 7))), mem = list[0].b.map(p => is(p) ? p : null); let king = mem.indexOf(K), was = null;
+    const come = (s, p) => { let at = -1; for (let t = 0; t < 64; t++) if (mem[t] === p && t !== s && !see.has(t) && (at < 0 || far(t, s) < far(at, s))) at = t; if (at >= 0) mem[at] = null; mem[s] = p; }; let see;
+    for (const pos of list) {
+      see = sight(pos, col); if (was) for (let s = 0; s < 64; s++) if (was.b[s] && colorOf(was.b[s]) === col && was.turn === foe && is(pos.b[s]) && !see.has(s)) { let by = -1; for (let t = 0; t < 64; t++) if (mem[t] && attacked(mem.map((p, i) => i === t ? p : i === s ? null : p ? '#' : null), s, foe)) by = t; const p = by >= 0 ? mem[by] : foe === 'w' ? 'N' : 'n'; if (by >= 0) mem[by] = null; mem[s] = p; }   // (something took a piece there)
+      for (const s of see) { const p = is(pos.b[s]) ? pos.b[s] : null; if (p && mem[s] !== p) come(s, p); mem[s] = p; } if (mem.includes(K)) king = mem.indexOf(K); was = pos;
+    }
+    const now = list[list.length - 1], b = now.b.map((p, i) => p && colorOf(p) === col ? p : mem[i]);
+    if (!b.includes(K)) { let at = -1; for (let t = 0; t < 64; t++) if (!see.has(t) && !b[t] && (at < 0 || far(t, king) < far(at, king))) at = t; if (at >= 0) b[at] = K; }
+    return { ...now, b };
   }
   const extraKey = pos => (pos.checks ? pos.checks.w + '' + pos.checks.b : '') + (pos.hand ? pos.hand.w.join('') + '/' + pos.hand.b.join('') : '');
 
   // ======================================================================
   //  The computer player for these: looks a few moves ahead, with its own idea of what's good in every kind
   // ======================================================================
-  const WIN = 100000, INF = 1e7, WORTH = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }, VAL = { x: WORTH, h: WORTH, r: WORTH, c: { ...WORTH, q: 950 }, o: { ...WORTH, p: 75 }, a: { p: 100, n: 180, b: 210, r: 340, q: 720, k: 0 }, z: { p: 110, n: 300, b: 310, r: 390, q: 620, k: 0 }, g: { p: 110, n: 170, b: 170, r: 230, q: 190, k: 260 } };
+  const WIN = 100000, INF = 1e7, WORTH = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }, VAL = { x: WORTH, f: WORTH, h: WORTH, r: WORTH, c: { ...WORTH, q: 950 }, o: { ...WORTH, p: 75 }, a: { p: 100, n: 180, b: 210, r: 340, q: 720, k: 0 }, z: { p: 110, n: 300, b: 310, r: 390, q: 620, k: 0 }, g: { p: 110, n: 170, b: 170, r: 230, q: 190, k: 260 } };
   const MID = sq.map(i => 3.5 - Math.max(Math.abs((i >> 3) - 3.5), Math.abs((i & 7) - 3.5)));   // 0 at the edge, 3 in the middle
   function value(pos) {   // how good it looks for the side to move
     const { b, kind } = pos, val = VAL[kind]; let s = 0, all = 0, kw = -1, kb = -1;
@@ -142,8 +157,8 @@
     return any || calm ? best : pos.kind === 'g' ? WIN - ply : chk ? ply - WIN : 0;
   }
   // opt: { depth, ms, noise: how much the scores wobble, slip: how often it just plays something }
-  function best(pos, { depth = 3, ms = 700, noise = 0, slip = 0, seen = [] } = {}) {
-    const l = legal(pos); if (l.length < 2) return l[0] || null; for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; }
+  function best(pos, { depth = 3, ms = 700, noise = 0, slip = 0, seen = [], only = null } = {}) {
+    const l = only || legal(pos); if (l.length < 2) return l[0] || null; for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; }
     past = Object.create(null); killers.length = 0; until = now() + ms; nodes = 0; const list = l.map(m => { const np = make(pos, m); return { m, np, s: 0, t: 0, old: seen.includes(E.posKey(np)) }; });
     if (slip && Math.random() < slip) { const x = list.find(x => winner(x.np) === pos.turn); return x ? x.m : l[0]; }
     for (let d = 1; d <= depth; d++) {
@@ -154,22 +169,23 @@
   }
   // ✏️ EDIT: how well an opponent with this rating plays the fun kinds
   const skill = elo => elo < 350 ? { depth: 1, noise: 260, slip: .3 } : elo < 600 ? { depth: 1, noise: 170, slip: .14 } : elo < 900 ? { depth: 2, noise: 130, slip: .05 } : elo < 1200 ? { depth: 2, noise: 55, slip: 0 } : elo < 1500 ? { depth: 3, noise: 35, ms: 1500 } : elo < 1800 ? { depth: 3, noise: 0, ms: 900 } : elo < 2000 ? { depth: 5, ms: 900 } : { depth: 9, ms: elo > 2100 ? 2200 : 1400 };
-  const api = { LIST, HILL, start, legal, make, check, ended, winner, extraKey, best, skill, value, row960, count: () => nodes };
+  const api = { LIST, HILL, start, legal, make, check, ended, winner, extraKey, best, skill, value, row960, sight, imagine, count: () => nodes };
   E.kinds = api; return api;
 });
 
 // ---------- In the page: thinking in the background, pockets, small signs at the players, the rules ----------
 if (typeof document !== 'undefined') Object.assign(Kinds, (() => {
-  const { LIST, best, skill } = Kinds; let worker = null, broken = false, n = 0; const waiting = new Map();
+  const { LIST, best, skill } = Kinds; let worker = null, broken = false, n = 0; const FOG = 2;   // (in the fog nobody should think too far ahead: it's all guessed)
+   const waiting = new Map();
   const here = (pos, opt) => { try { return best(pos, { ...opt, ms: Math.min(opt.ms || 400, 400) }); } catch (e) { return null; } };
   function ask(pos, opt) {
     if (!worker && !broken) try { worker = new Worker('kinds.js'); worker.onmessage = e => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); if (w) w.done(e.data.m); }; worker.onerror = () => { worker = null; broken = true; const l = [...waiting.values()]; waiting.clear(); l.forEach(w => w.done(here(w.pos, w.opt))); }; } catch (e) { broken = true; }
     return new Promise(done => { if (!worker) return setTimeout(() => done(here(pos, opt)), 0); waiting.set(++n, { pos, opt, done }); worker.postMessage({ id: n, pos, opt }); });
   }
   const seen = () => { const c = {}; for (const p of game.positions) { const k = posKey(p); c[k] = (c[k] || 0) + 1; } return Object.keys(c).filter(k => c[k] > 1); };   // (a third time would be a draw)
-  const think = (elo, room) => { const o = skill(elo); return ask(cur(), { ...o, ms: Math.max(40, Math.min(o.ms || 700, room)), seen: elo > 900 ? seen() : [] }); };
+  const think = (elo, room) => { const o = skill(elo); if (game.kind === 'f') { o.only = legalMoves(cur()); if (o.depth > FOG) { o.depth = FOG; o.noise = 0; } o.slip = Math.min(o.slip || 0, .1); } return ask(game.kind === 'f' ? Kinds.imagine(game.positions, cur().turn) : cur(), { ...o, ms: Math.max(40, Math.min(o.ms || 700, room)), seen: elo > 900 ? seen() : [] }); };
   async function hint() {
-    const pos = cur(); $('thinking').classList.add('on'); const r = await ask(pos, { depth: 9, ms: 1300 }); $('thinking').classList.remove('on'); if (cur() !== pos || !r) return; const m = legalMoves(pos).find(x => x.from === r.from && x.to === r.to && (x.promo || '') === (r.promo || '')); if (!m) return;
+    const pos = cur(); $('thinking').classList.add('on'); const r = await ask(game.kind === 'f' ? Kinds.imagine(game.positions, pos.turn) : pos, { depth: game.kind === 'f' ? FOG : 9, ms: 1300, only: game.kind === 'f' ? legalMoves(pos) : null }); $('thinking').classList.remove('on'); if (cur() !== pos || !r) return; const m = legalMoves(pos).find(x => x.from === r.from && x.to === r.to && (x.promo || '') === (r.promo || '')); if (!m) return;
     if (game.mode === 'ai') game.helped = true; selected = -1; targets = []; hintMove = m.from > 63 ? { from: m.to, to: m.to } : m; Play.setNote({ lb: true, ply: game.moves.length, text: m.from > 63 ? `Put a ${NAME[m.piece.toLowerCase()]} on ${sqName(m.to)}.` : `Try the ${NAME[m.piece.toLowerCase()]} on ${sqName(m.from)}: ${/^castle/.test(m.flag) ? 'castle!' : `go to ${sqName(m.to)}.`}`, mood: 'happy', btns: [] }); render();
   }
   function caps(col, pos) {   // what stands next to a name: the pocket, or the pieces taken so far
@@ -180,6 +196,7 @@ if (typeof document !== 'undefined') Object.assign(Kinds, (() => {
     return `<span>${out}</span>`;
   }
   const sign = (col, pos) => pos.checks ? `<small class="sign">⚡ ${Math.min(3, pos.checks[col])} of 3</small>` : game.kind === 'o' && col === 'w' ? `<small class="sign">${pos.b.filter(p => p && colorOf(p) === 'w').length} left</small>` : '';
+  const secret = k => game.kind === 'f' && !game.over && game.positions[k].turn !== game.human;   // (a move you can't see in the fog)
   const goal = i => (game.kind === 'h' && Kinds.HILL.includes(i)) || (game.kind === 'r' && i < 8);
   function rules() { const k = LIST[game.kind]; if (!k) return; $('overlay-box').innerHTML = `<h2>${k.name}</h2><ul class="rules">${k.rules.map(r => `<li>${r}</li>`).join('')}</ul><div class="row"><button class="btn gold" id="rules-ok">OK</button></div>`; $('overlay').classList.add('show'); $('rules-ok').onclick = () => { $('overlay').classList.remove('show'); if (game.over) showGameOver(); else if (game.clock && game.clock.paused) { game.clock.paused = false; game.clock.at = performance.now(); } }; $('rules-ok').focus({ preventScroll: true }); }
   const hello = () => Play.setNote({ lb: true, ply: 0, text: LIST[game.kind].goal, mood: 'happy', btns: [['❓ Rules', 'kd-rules']] });
@@ -188,5 +205,5 @@ if (typeof document !== 'undefined') Object.assign(Kinds, (() => {
     if (e.target.closest('[data-rules]')) return rules(); const d = e.target.closest('[data-drop]'); if (!d || !humanTurn() || reviewing()) return; const from = +d.dataset.drop;
     if (selected === from) { selected = -1; targets = []; } else { selected = from; targets = legalMoves(cur()).filter(m => m.from === from); sound('select'); if (!targets.length) GS.toast('That can\'t go anywhere right now', 1800); } render(); const b = document.querySelector(`.bottom [data-drop="${from}"]`) || document.querySelector(`[data-drop="${from}"]`); if (b) b.focus({ preventScroll: true });
   });
-  return { think, hint, caps, sign, goal, rules, hello, count };
+  return { secret, think, hint, caps, sign, goal, rules, hello, count };
 })());
