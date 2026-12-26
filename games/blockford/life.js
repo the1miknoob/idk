@@ -13,11 +13,11 @@ function Life(V) {
     bagT -= dt; if (bagT < 0) { bagT = 1.5; fillBag(); } const goal = Math.min(L.max, Math.round(sum / 5.5)); for (let q = 0; q < 6 && cars.length < goal && bag.length; q++) spawn();
     head.fill(-1); for (let c = 0; c < cars.length; c++) { const o = cars[c], a = o.path[o.i], b = o.path[o.i + 1]; o.d = b === undefined ? o.d || 0 : dirOf(a, b); const k = a * 4 + o.d; next[c] = head[k]; head[k] = c; }
     for (let c = cars.length - 1; c >= 0; c--) {
-      const o = cars[c], a = o.path[o.i], b = o.path[o.i + 1]; if (b === undefined || !S.road(a) || !S.road(b)) { cars[c] = cars[cars.length - 1]; cars.pop(); return; }
+      const o = cars[c], a = o.path[o.i], b = o.path[o.i + 1]; if (b === undefined || !S.road(a) || !S.road(b)) { cars[c] = cars[cars.length - 1]; cars.pop(); continue; }
       let gap = 2; for (let q = head[a * 4 + o.d]; q >= 0; q = next[q]) if (q !== c && cars[q] && cars[q].f > o.f) gap = Math.min(gap, cars[q].f - o.f - (cars[q].len + o.len) / 2);
       if (gap > 1) { const e = o.path[o.i + 2]; if (e !== undefined) for (let q = head[b * 4 + dirOf(b, e)]; q >= 0; q = next[q]) if (q !== c && cars[q]) gap = Math.min(gap, 1 + cars[q].f - o.f - (cars[q].len + o.len) / 2); }
       const want = (S.k[a] === 2 ? 2.2 : 1.6) / Math.sqrt(S.slow(a)) * clamp((gap - .06) / .3, 0, 1); o.v += (want - o.v) * Math.min(1, dt * 6); o.stuck = o.v < .06 ? o.stuck + dt : 0; if (o.stuck > 2.5) o.v = .35;
-      o.f += o.v * dt; if (o.f >= 1) { o.f -= 1; o.i++; if (o.i >= o.path.length - 1) { cars[c] = cars[cars.length - 1]; cars.pop(); return; } }
+      o.f += o.v * dt; if (o.f >= 1) { o.f -= 1; o.i++; if (o.i >= o.path.length - 1) { cars[c] = cars[cars.length - 1]; cars.pop(); continue; } }
     }
   }
   function drawCars() {
