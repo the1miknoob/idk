@@ -209,7 +209,7 @@ model('dragon', 'Dragon', 4, (p, s) => {
   s('Face and horns'); p.both(12, () => p.put(4, 12, 9, K.lime, F.szm).put(5, 12, 11, D, F.sb).put(4, 13, 5, K.cream).put(4, 14, 4, K.cream, F.tip).put(4, 13, 4, K.cream, F.uzp).put(5, 10, 11, K.white, F.st));
   s('Fire'); p.box(5, 11, 12, 3, 1, 1, K.olamp).put(6, 11, 13, K.lava).put(5, 11, 13, K.olamp, F.hzm).put(7, 11, 13, K.olamp, F.hzm).put(6, 11, 14, K.olamp, F.szm);
   s('Spikes on the back'); for (const [y, z] of [[13, 6], [11, 4], [9, 3], [8, 2]]) p.put(6, y, z, D, F.tip); p.put(6, 3, 0, D, F.tip).put(6, 2, -2, D, F.tip).put(7, 1, -4, D, F.tip);
-  s('The bones of the wings'); p.both(12, () => p.line([2, 6, 4], [-3, 11, 4], D).line([-3, 11, 4], [-8, 9, 4], D).put(-3, 12, 4, K.cream, F.tip));
+  s('The bones of the wings'); p.both(12, () => p.put(3, 5, 4, D).put(3, 6, 4, D).line([2, 6, 4], [-3, 11, 4], D).line([-3, 11, 4], [-8, 9, 4], D).put(-3, 12, 4, K.cream, F.tip));
   s('The wings'); p.both(12, () => { [[2, 5, 5], [1, 5, 6], [0, 4, 7], [-1, 3, 8], [-2, 4, 9], [-3, 3, 10], [-4, 4, 10], [-5, 5, 9], [-6, 4, 9], [-7, 6, 8]].forEach(([x, a, b]) => { for (let y = a; y <= b; y++) if (!p.get(x, y, 4)) p.put(x, y, 4, K.orange, F.hzm); }); });
 });
 model('wheel', 'Big wheel', 4, (p, s) => {

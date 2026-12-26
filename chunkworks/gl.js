@@ -14,6 +14,14 @@ Y.camera = (eye, yaw, pitch, fov, aspect, o = {}) => {
     ray(nx, ny) { const a = (nx + sx) * tx, b = (ny + sh) * ty; if (o.flat) { const k = o.flat / t; return { o: eye.map((v, i) => v + r[i] * a * k + u[i] * b * k - f[i] * 200), d: f }; } const d = f.map((v, i) => v + r[i] * a + u[i] * b), l = Math.hypot(...d); return { o: eye, d: d.map(v => v / l) }; } };
 };
 
+/* Where to look from so that a box [x, y, z, x, y, z] fills the picture as much as it can. fx, fy: how much of the width and the height it may use */
+Y.frame = (b, yaw, pitch, fov, aspect, fx = .9, fy = .9) => {
+  const { f, r, u, tx, ty } = Y.camera([0, 0, 0], yaw, pitch, fov, aspect), P = []; for (let i = 0; i < 8; i++) P.push([i & 1 ? b[3] + 1 : b[0], i & 2 ? b[4] + 1 : b[1], i & 4 ? b[5] + 1 : b[2]]); let t = [0, 1, 2].map(i => (b[i] + b[i + 3] + 1) / 2);
+  const far = () => { let d = 0; for (const p of P) { const q = p.map((v, i) => v - t[i]), z = dot3(f, q); d = Math.max(d, Math.abs(dot3(r, q)) / (tx * fx) - z, Math.abs(dot3(u, q)) / (ty * fy) - z); } return d; };
+  for (let k = 0; k < 5; k++) { const d = far(), X = [9, -9], V = [9, -9]; for (const p of P) { const q = p.map((v, i) => v - t[i]), z = dot3(f, q) + d, x = dot3(r, q) / z, y = dot3(u, q) / z; X[0] = Math.min(X[0], x); X[1] = Math.max(X[1], x); V[0] = Math.min(V[0], y); V[1] = Math.max(V[1], y); } t = t.map((v, i) => v + (r[i] * (X[0] + X[1]) + u[i] * (V[0] + V[1])) / 2 * d); }
+  return { yaw, pitch, dist: far(), t };
+};
+
 /* The light for every hour of the day (0…24). ✏️ EDIT: the colors of noon, evening and night: [the sun, light from the sky, light from the ground, sky above, sky at the horizon, sky below] */
 const NOON = [[2.35, 2.2, 1.92], [.62, .78, 1.02], [.42, .4, .4], [.07, .36, 1.7], [.72, 1.4, 2.7], [.3, .78, 2.3]], EVE = [[2.2, 1.05, .42], [.5, .44, .66], [.34, .26, .27], [.13, .2, .62], [1.7, .72, .34], [.62, .36, .55]], NIGHT = [[.2, .28, .56], [.1, .14, .32], [.05, .06, .12], [.008, .016, .07], [.035, .07, .24], [.013, .024, .1]];
 Y.light = h => {

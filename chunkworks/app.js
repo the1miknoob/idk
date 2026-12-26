@@ -1,5 +1,5 @@
 'use strict';
-/* Chunkworks, part 5: the page. The camera, fingers, mouse and keys, the tools, and the keys on the screen */
+/* Chunkworks, part 6: the page. The camera, fingers, mouse and keys, the tools, and the keys on the screen */
 {
 const Y = globalThis.Y, { MAT, K, SHAPES, NORMALS } = Y, $ = id => document.getElementById(id), stage = $('stage'), canvas = $('c'), ui = $('ui'), KEY = 'chunkworks';
 /* ✏️ EDIT: how it feels: turning, zooming, how softly the camera follows, how long it coasts, how wide it sees */
@@ -9,7 +9,7 @@ const FEEL = { turn: .0056, wheel: .0014, ease: 16, coast: 5, fov: 36, near: 2.5
 const START = { verb: 'add', tool: 'one', form: 'block', turn: 0, slots: [K.red, K.white, K.planks, K.bricks, K.grass, K.window, K.roof, K.lamp, K.glass], slot: 0, h: 1, hollow: false, half: false, two: '', mx: false, mz: false, tips: 0, tab: 'color', id: '' };
 const S = Object.assign({}, START, (v => v && typeof v === 'object' && !Array.isArray(v) ? v : {})(GS.store.get(KEY, null)));
 if (!Array.isArray(S.slots) || S.slots.length !== 9) S.slots = START.slots.slice(); S.slots = S.slots.map((m, i) => MAT[m] && MAT[m].group ? m : START.slots[i]); if (!(S.slot >= 0 && S.slot < 9)) S.slot = 0; S.h = Math.max(1, Math.min(48, S.h | 0)); if (!['add', 'remove', 'paint'].includes(S.verb)) S.verb = 'add'; if (!Y.FORMS.some(f => f[0] === S.form)) S.form = 'block'; S.turn = S.turn | 0;
-const A = Y.app = { S, world: null, scene: null, view: null, hook: null, walk: null, sel: null, stamp: null, on: {} }, keep = A.keep = () => GS.store.set(KEY, S), calm = () => GS.calm(), touchy = () => matchMedia('(hover: none) and (pointer: coarse)').matches, mat = A.mat = () => S.slots[S.slot];
+const A = Y.app = { S, world: null, scene: null, view: null, hook: null, walk: null, sel: null, stamp: null, on: {}, more: [] }, keep = A.keep = () => GS.store.set(KEY, S), calm = () => GS.calm(), touchy = () => matchMedia('(hover: none) and (pointer: coarse)').matches, mat = A.mat = () => S.slots[S.slot];
 const el = A.el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) if (k === 'text') e.textContent = o[k]; else if (k.startsWith('on')) e[k] = o[k]; else if (k === 'html') e.innerHTML = o[k]; else if (o[k] !== undefined && o[k] !== false) e.setAttribute(k === 'cls' ? 'class' : k, o[k]); e.append(...kids.filter(k => k !== null && k !== undefined)); return e; };
 /* the tools' own pictures */
 const SVG = { add: '<path d="M12 5v14M5 12h14"/>', remove: '<path d="M5 12h14"/>', paint: '<path d="M14.5 4.5l5 5-8 8c-1.6 1.6-4 .9-5-.1s-1.7-3.4-.1-5z"/><path d="M6.4 17.6L3.5 20.500"/>', one: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>', draw: '<path d="M4 20l1.200-4.500L16 4.700a2 2 0 0 1 3 0l.4.400a2 2 0 0 1 0 2.900L8.500 18.800z"/>', line: '<path d="M5 19L19 5"/><circle cx="5" cy="19" r="2.200"/><circle cx="19" cy="5" r="2.200"/>', box: '<path d="M4 9h11v11H4zM4 9l5-5h11l-5 5M20 4v11l-5 5"/>', ball: '<circle cx="12" cy="12" r="8.500"/><path d="M8 9.500a5 5 0 0 1 3-2.500"/>', tower: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.700 3.100 3 7 3s7-1.300 7-3V6"/>', roof: '<path d="M2.500 17L9 6h9l3.500 11zM9 6l5.500 11"/>', fill: '<path d="M11 3l8 8-7.500 7.500a2 2 0 0 1-2.800 0l-5.200-5.200a2 2 0 0 1 0-2.800z"/><path d="M20.500 15.500c1 1.600 1.300 2.300 1.300 3a1.700 1.700 0 0 1-3.400 0c0-.7.400-1.400 1.300-3"/>', select: '<path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M12 4h1M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 12v1M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M12 20h-1M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M4 12v-1"/>', pick: '<path d="M13 6l5 5M20.300 3.700a2.400 2.400 0 0 0-3.400 0L14 6.600 17.400 10l2.900-2.900a2.400 2.400 0 0 0 0-3.400zM15 8l-9 9-2 3.500L7.500 19l8.500-9"/>', mirror: '<path d="M12 3v18M9 7l-5.500 10H9zM15 7l5.500 10H15z"/>', cells: '<path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/>' };
@@ -22,12 +22,13 @@ if (!TOOLS.some(t => t[0] === S.tool) || S.tool === 'pick' || S.tool === 'select
 const cam = A.cam = { yaw: .72, pitch: .5, dist: 90, t: [32, 20, 32] }, goal = A.goal = { yaw: .72, pitch: .5, dist: 90, t: [32, 20, 32] }, spin = [0, 0];
 let cur = null, raf = 0, last = 0, clock = 0, quality = 1, slow = 0, lastTouch = 0, turning = false, moving = false, lost = false; A.idle = false;
 const stats = A.stats = { cpu: 0, frames: 0 }, need = A.need = () => { if (!raf && !lost && !document.hidden) { if (!last) last = performance.now(); raf = requestAnimationFrame(frame); } };
-const eyeOf = c => { const p = Math.cos(c.pitch); return [c.t[0] + c.dist * p * Math.sin(c.yaw), c.t[1] + c.dist * Math.sin(c.pitch), c.t[2] + c.dist * p * Math.cos(c.yaw)]; };
+const eyeOf = A.eyeOf = c => { const p = Math.cos(c.pitch); return [c.t[0] + c.dist * p * Math.sin(c.yaw), c.t[1] + c.dist * Math.sin(c.pitch), c.t[2] + c.dist * p * Math.cos(c.yaw)]; };
 const limit = () => { goal.pitch = Math.max(A.world && A.world.floor ? .04 : -.9, Math.min(1.553, goal.pitch)); goal.dist = Math.max(FEEL.near, Math.min(FEEL.far, goal.dist)); const w = A.world; if (w) goal.t = goal.t.map((v, i) => Math.max(-20, Math.min([w.W, w.H, w.D][i] + 20, v))); };
 /* how much of the picture is covered by keys at the bottom: the middle of the view moves up a little */
-const lift = () => { const s = stage.getBoundingClientRect(), b = ui.classList.contains('off') ? null : (innerWidth < 761 && innerHeight > 520 ? ui.querySelector('.tools') : $('bar')); return b ? Math.max(0, Math.min(.25, (s.bottom - b.getBoundingClientRect().top - 40) / s.height)) : 0; };
+const lift = () => { const s = stage.getBoundingClientRect(), phone = innerWidth < 761 && innerHeight > 520, l = $('start').classList.contains('show') ? [phone && $('start').querySelector('.card')] : ui.classList.contains('off') || A.walk || A.fov || A.flat ? [] : [phone && ui.querySelector('.tools'), $('bar'), A.hook && $('opts').firstElementChild]; let top = s.bottom; for (const e of l) if (e) { const r = e.getBoundingClientRect(); if (r.height && r.top > s.top + s.height * .3) top = Math.min(top, r.top); } return Math.max(0, Math.min(.5, (s.bottom - top - 24) / s.height)); };
+let up0 = 0;   // where the middle is right now (it glides there)
 const fit = A.fit = (snap, b = A.world.bounds()) => {
-  const w = A.world; if (!b) b = [w.W * .3, 0, w.D * .3, w.W * .7, 5, w.D * .7]; goal.t = [0, 1, 2].map(i => (b[i] + b[i + 3] + 1) / 2); const r = Math.hypot(b[3] - b[0] + 1, (b[4] - b[1] + 1) * 1.05, b[5] - b[2] + 1) / 2, side = innerWidth > 760 && !ui.classList.contains('off') ? .86 : 1; goal.dist = Math.max(9, r * .9 / Math.sin(FEEL.fov * Math.PI / 360) / (1 - lift()) / side); limit(); if (snap) { Object.assign(cam, goal, { t: goal.t.slice() }); } need();
+  const w = A.world, keysOn = !ui.classList.contains('off'), big = innerWidth > 760, q = Y.frame(b || [w.W * .3, 0, w.D * .3, w.W * .7, 5, w.D * .7], goal.yaw, goal.pitch, FEEL.fov, stage.clientWidth / Math.max(1, stage.clientHeight), !big ? .97 : keysOn ? .8 : .9, (1 - lift()) * (big ? .92 : .8)); goal.t = q.t; goal.dist = Math.max(8, q.dist); limit(); if (snap) { Object.assign(cam, goal, { t: goal.t.slice() }); up0 = lift(); } need();
 };
 const near = (a, b) => a + Math.round((b - a) / (Math.PI * 2)) * Math.PI * 2;   // the same angle, as few turns away as possible
 
@@ -37,24 +38,24 @@ function frame(now) {
   else {
     if (!turning && Math.abs(spin[0]) + Math.abs(spin[1]) > .01) { goal.yaw += spin[0] * dt; goal.pitch += spin[1] * dt; const f = Math.exp(-dt * FEEL.coast); spin[0] *= f; spin[1] *= f; limit(); go = true; }
     if (A.idle && !calm()) { goal.yaw += dt * .13; go = true; }
-    const k = calm() ? 1 : 1 - Math.exp(-dt * FEEL.ease); let d = 0; for (const q of ['yaw', 'pitch', 'dist']) { const e = goal[q] - cam[q]; cam[q] += e * k; d += Math.abs(e) / (q === 'dist' ? goal.dist : 1); } cam.t = cam.t.map((v, i) => { const e = goal.t[i] - v; d += Math.abs(e) / goal.dist; return v + e * k; }); if (d > .0004) go = true; else { Object.assign(cam, goal, { t: goal.t.slice() }); }
+    const k = calm() ? 1 : 1 - Math.exp(-dt * FEEL.ease), L = lift() - up0; let d = Math.abs(L); up0 += L * k; for (const q of ['yaw', 'pitch', 'dist']) { const e = goal[q] - cam[q]; cam[q] += e * k; d += Math.abs(e) / (q === 'dist' ? goal.dist : 1); } cam.t = cam.t.map((v, i) => { const e = goal.t[i] - v; d += Math.abs(e) / goal.dist; return v + e * k; }); if (d > .0004) go = true; else { Object.assign(cam, goal, { t: goal.t.slice() }); }
   }
   w.update(); const left = sc.refresh(w.big ? 7 : 14, cur && cur.eye); if (left) go = true; else w.big = false;
-  if (fx.length) go = true; if (A.flow && !calm() && now - lastTouch < 30000) go = true; if (go) clock += dt; if (A.tick && A.tick(dt)) go = true;
+  if (fx.length) go = true; if (!calm() && now - lastTouch < 120000 && (A.flow || A.alive && A.alive())) go = true; if (go) clock += dt; if (A.tick && A.tick(dt)) go = true;
   /* a slow graphics card gets a smaller picture while something moves, and the full one as soon as it stands still */
   if (go && moving && !left) { slow = real > 27 ? slow + 1 : real < 18 ? Math.max(0, slow - .25) : slow; if (slow > 14 && quality > .5) { quality *= .82; slow = 0; } } const full = !go; moving = go;
   draw(full ? 1 : quality, dt); stats.cpu = performance.now() - t0; stats.frames++; if (go) need(); else last = 0;
 }
-function camera(w, h, o = {}) { return A.walk ? Y.camera(A.walk.eye, A.walk.yaw, A.walk.pitch, 62, w / h, { near: .08 }) : Y.camera(eyeOf(cam), cam.yaw, cam.pitch, FEEL.fov, w / h, { up: lift(), near: Math.max(.3, cam.dist * .015), ...o }); }
-A.camera = camera; A.light = () => Y.light(A.world.meta.hour ?? 10.5);
+function camera(w, h, o = {}) { if (A.walk) return Y.camera(A.walk.eye, A.walk.yaw, A.walk.pitch, A.walk.fov, w / h, { near: .08 }); const fov = A.fov || FEEL.fov, tan = a => Math.tan(a * Math.PI / 360), d = cam.dist * tan(FEEL.fov) / tan(fov); return Y.camera(eyeOf({ ...cam, dist: d }), cam.yaw, cam.pitch, fov, w / h, { up: up0, near: Math.max(.3, d * .015), flat: A.flat ? cam.dist * tan(FEEL.fov) : 0, ...o }); }
+A.camera = camera; A.light = h => { const L = Y.light(h ?? A.world.meta.hour ?? 10.5); return A.mood ? A.mood(L) : L; }; A.touch = () => { lastTouch = performance.now(); need(); };
 function draw(q, dt) {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const dpr = Math.min(2, devicePixelRatio || 1) * q; A.view.size(Math.max(2, Math.round(w * dpr)), Math.max(2, Math.round(h * dpr))); cur = A.cur = camera(w, h);
-  const lines = [], ghosts = []; overlay(lines, ghosts, dt); A.view.draw(A.scene, cur, A.light(), { time: clock, solid: board(A.world), lines, ghosts, fog: fogOf() });
+  const lines = [], ghosts = [], solid = board(A.world); for (const f of A.more) f(lines, solid, dt); overlay(lines, ghosts, dt); A.view.draw(A.cutout || A.scene, cur, A.light(), { time: clock, solid, bare: A.bare, lines, ghosts, fog: fogOf() });
   if (!A.walk) $('cube').firstElementChild.style.transform = `rotateX(${-cam.pitch}rad) rotateY(${-cam.yaw}rad)`;
 }
 const fogOf = A.fogOf = () => { const n = Math.max(A.world.W, A.world.D); return A.walk ? [n * .5, n * 1.9, .6] : [cam.dist + n * .5, cam.dist + n * 2.6, .5]; };
 /* the board under the build: a plate with a darker edge, like the keys on this site */
-const board = A.board = w => { if (!w.floor) return []; const c = w.floor === Y.PLATE ? [.8, .85, .94] : Y.sample[w.floor].map(v => v * .82 + .03), d = c.map(v => v * .72); return [-.7, -1.2, -.7, w.W + 1.4, 1.18, w.D + 1.4, ...c, 1, 1, -.7, -2, -.7, w.W + 1.4, .8, w.D + 1.4, ...d, 1, 1]; };
+const board = A.board = w => { if (!w.floor || A.bare) return []; const c = w.floor === Y.PLATE ? [.8, .85, .94] : Y.sample[w.floor].map(v => v * .82 + .03), d = c.map(v => v * .72); return [-.7, -1.2, -.7, w.W + 1.4, 1.18, w.D + 1.4, ...c, 1, 1, -.7, -2, -.7, w.W + 1.4, .8, w.D + 1.4, ...d, 1, 1]; };
 
 /* ---------- little effects, and lines around things ---------- */
 const fx = A.fx = [];
@@ -72,7 +73,7 @@ let one = null, oneV = -1; const oneGhost = v => { if (oneV !== v) { one = ghost
 A.ghostOf = ghostOf;
 function overlay(l, ghosts, dt) {
   for (let i = fx.length - 1; i >= 0; i--) { const e = fx[i]; e.t += dt; if (e.t >= e.d) fx.splice(i, 1); else e.f(l, e.t / e.d, dt); }
-  if (A.hook && A.hook.draw) A.hook.draw(l, ghosts); const w = A.world;
+  if (A.hook && A.hook.draw) A.hook.draw(l, ghosts, clock); const w = A.world;
   if (S.mx && !A.hook) cube(l, (A.mid[0] + 1) / 2 - .02, 0, 0, .04, Math.min(w.H, 24), w.D, BLUE, .16); if (S.mz && !A.hook) cube(l, 0, 0, (A.mid[1] + 1) / 2 - .02, w.W, Math.min(w.H, 24), .04, BLUE, .16);
   if (A.sel) wire(l, A.sel.a, A.sel.b.map(v => v + 1), 0, WHITE, .95, 1.4), wire(l, A.sel.a, A.sel.b.map(v => v + 1), 0, BLUE, .9, .8);
   if (A.stamp && A.stamp.at) { ghosts.push({ scene: A.stamp.scene, at: A.stamp.at, alpha: .82 }); wire(l, A.stamp.at, A.stamp.at.map((v, i) => v + [A.stamp.w, A.stamp.h, A.stamp.d][i]), 0, WHITE, .9, .9); }
@@ -90,7 +91,7 @@ const sound = A.sound = (m, down) => { const now = performance.now(); combo = no
 
 /* ---------- building ---------- */
 const wet = v => !!(MAT[v & 255] && MAT[v & 255].liq), said = {}; const tell = A.tell = t => { if (performance.now() - (said[t] || -9e9) > 2500) { said[t] = performance.now(); GS.toast(t); } };
-const rayAt = A.rayAt = (x, y) => { if (!cur) return null; const r = canvas.getBoundingClientRect(), q = cur.ray((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2); return A.world.ray(...q.o, ...q.d); };
+const rayOf = A.rayOf = (x, y) => { const r = canvas.getBoundingClientRect(); return cur.ray((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2); }, rayAt = A.rayAt = (x, y) => { if (!cur) return null; const q = rayOf(x, y); return A.world.ray(...q.o, ...q.d); };
 const valueAt = A.valueAt = h => { const m = mat(); return m | Y.orient(S.form, m, h.d, h.inner ? 0 : h.p[1] - Math.floor(h.p[1] + 1e-6), cur.f[0], cur.f[2], S.turn) << 8; };
 const repaint = (v, m) => m | (v >> 8 > 63 && !MAT[m].ax ? 0 : v & 0xFF00);
 const mirrored = c => { const f = (i, t) => { if (!S[i ? 'mz' : 'mx']) return; c = c.concat(c.map(([x, y, z, v]) => [i ? x : A.mid[0] - x, y, i ? A.mid[1] - z : z, v ? v & 255 | t[v >> 8] << 8 : 0])); }; f(0, Y.FLIPX); f(1, Y.FLIPZ); return c; };
@@ -238,7 +239,7 @@ document.addEventListener('keyup', e => { if (A.walk) A.walk.key(e, false); });
 const icon = A.icon = (v, px = 38) => { const c = document.createElement('canvas'), s = Math.min(2, devicePixelRatio || 1) * px; c.width = c.height = Math.round(s); Y.icon(c.getContext('2d'), v, s / 2, s / 2, s * .49); return c; };
 const formIcon = (f, m) => { const F = Y.FORMS.find(x => x[0] === f); return icon((MAT[m] ? m : K.red) | F[2] << 8); };
 const undo = () => { const s = A.world.undo(); if (!s) { tell('Nothing to undo.'); return; } GS.sfx('click'); A.last = null; options(); A.changed(); need(); }, redo = () => { if (!A.world.redo()) return; GS.sfx('click'); A.changed(); need(); };
-A.undo = undo; const setVerb = A.setVerb = v => { S.verb = v; if (S.tool === 'pick' || S.tool === 'select') setTool('one'); tools(); keep(); GS.say(VERBS.find(x => x[0] === v)[1]); need(); };
+A.undo = undo; A.redo = redo; const setVerb = A.setVerb = v => { S.verb = v; if (S.tool === 'pick' || S.tool === 'select') setTool('one'); tools(); keep(); GS.say(VERBS.find(x => x[0] === v)[1]); need(); };
 const setTool = A.setTool = t => { if (t === 'pick' && S.tool !== 'pick') A.before = S.tool === 'select' ? 'one' : S.tool; if (t !== 'select') A.sel = null; S.tool = t; A.last = null; if (kc) kc.from = null; tools(); options(); keep(); need(); };
 const turnBlock = () => { S.turn = (S.turn + 1) % 24; GS.sfx('click'); keep(); need(); if (S.form === 'block' && !MAT[mat()].ax) tell('This block looks the same from all sides. Try another shape.'); };
 const button = (id, name, html, on, f, cls = 'k two') => el('button', { cls: cls + (on ? ' on' : ''), 'aria-label': name, title: name, 'aria-pressed': on ? 'true' : 'false', html, onclick: () => { GS.sfx('click'); f(); }, 'data-id': id });
@@ -291,7 +292,7 @@ const done = A.done = what => { const t = TIPS[S.tips]; if (!t || A.hook || $('s
 A.showTip = showTip;
 
 /* ---------- another world ---------- */
-const setWorld = A.setWorld = (w, o = {}) => { if (A.scene) A.scene.free(); closePop(); A.stamp = A.sel = A.last = hover = kc = stroke = null; A.world = w; w.big = true; A.scene = new Y.Scene(A.view, w); A.mid = [w.W - 1, w.D - 1]; A.view.colors(w.mine); S.slots = S.slots.map((m, i) => MAT[m].free ? START.slots[i] : m); A.flow = false; for (let i = 0; i < w.data.length && !A.flow; i++) if (w.data[i] !== 0xFFFF && wet(w.data[i])) A.flow = true; $('layers').classList.remove('on'); if (!o.keepCam) { goal.yaw = near(o.yaw ?? .72, cam.yaw); goal.pitch = o.pitch ?? .5; fit(o.snap); } bar(); options(); A.changed(); last = 0; need(); };
+const setWorld = A.setWorld = (w, o = {}) => { if (A.scene) A.scene.free(); closePop(); A.stamp = A.sel = A.last = hover = kc = stroke = null; A.world = w; w.big = true; A.scene = new Y.Scene(A.view, w); A.mid = [w.W - 1, w.D - 1]; A.view.colors(w.mine); S.slots = S.slots.map((m, i) => MAT[m].free ? START.slots[i] : m); A.flow = false; for (let i = 0; i < w.data.length && !A.flow; i++) if (w.data[i] !== 0xFFFF && wet(w.data[i])) A.flow = true; $('layers').classList.remove('on'); if (!o.keepCam) { goal.yaw = near(o.yaw ?? .72, cam.yaw); goal.pitch = o.pitch ?? .5; fit(o.snap); } bar(); options(); A.changed(); last = 0; A.touch(); };
 A.showUi = on => { ui.classList.toggle('off', !on); need(); };
 const noGl = () => { ui.remove(); $('start').classList.add('show'); $('start').replaceChildren(el('div', { cls: 'card' }, el('h2', { text: 'No 3D here' }), el('p', { text: 'This page needs WebGL 2 to draw in 3D, and your browser doesn’t have it or has it turned off. Try a newer browser, or turn on graphics acceleration in its settings.' }), el('a', { cls: 'btn gold', href: '../', text: 'Back to Mishmash' }))); };
 A.begin = f => {
@@ -299,6 +300,5 @@ A.begin = f => {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); canvas.addEventListener('webglcontextrestored', () => { lost = false; A.view.start(); A.view.colors(A.world.mine); A.scene.parts = []; A.world.dirty.fill(1); one = null; oneV = -1; if (A.stamp) useStamp({ ...A.stamp, scene: null }); if (A.hook && A.hook.renew) A.hook.renew(); need(); });
   let wide = 0; new ResizeObserver(() => { const k = (innerWidth < 761) + 2 * (innerHeight < 521); if (k !== wide) { wide = k; bar(); } need(); }).observe(stage); document.addEventListener('visibilitychange', () => { last = 0; if (!document.hidden) need(); }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', need); f();
 };
-if (!A.later) A.begin(() => { setWorld(Y.island(), { snap: true }); A.idle = true; const s = $('start'); s.classList.add('show'); s.replaceChildren(el('div', { cls: 'card' }, el('h2', { text: 'Chunkworks' }), el('p', { text: 'Build anything you like, block by block, in 3D.' }), el('button', { cls: 'btn gold', text: '▶ Start building', onclick: () => { s.classList.remove('show'); A.showUi(true); A.idle = false; fit(); showTip(); canvas.focus(); } }))); });
 globalThis.__t = A;
 }
