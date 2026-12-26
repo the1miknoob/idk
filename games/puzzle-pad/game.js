@@ -59,7 +59,8 @@ const PAGE = (() => {
     if (V.begin) V.begin(G);
     if (mode === 'trick') for (let st; (st = PP.step(P, S)) && st.t !== o.trick;) PP.put(S, st);   // straight to the spot where the trick is the next thing to find
     $('p-level').textContent = mode === 'trick' ? 'Trick: ' + o.trick : mode === 'day' ? (o.day === today() ? 'Today' : nice(o.day)) + ' · ' + levelName(k, P.l) : levelName(k, P.l); $('board').setAttribute('aria-label', V.name + '. Move with the arrow keys. ' + (V.keysHelp || '')); $('b-pause').hidden = mode === 'learn';
-    side(); B.open(V, G); fit(); last = performance.now(); tick(); GS.played('puzzlepad');
+    side(); B.open(V, G); fit(); side(); last = performance.now();   // (twice: only now it's clear if a zoom button is needed)
+    tick(); GS.played('puzzlepad');
     if (mode === 'learn') { tip({ title: 'How it works', text: V.lesson, keys: [['coach', 'Let’s try', 1], ['skip', 'I know this one']] }); if (B.keys) $('tip').querySelector('.primary').focus(); return; }
     if (mode === 'trick') { G.trick = o.trick; tip({ title: o.trick, text: 'This trick is hiding somewhere on the board. Can you find it? When you’ve had enough of looking, let me show you.', keys: [['showtrick', 'Show me', 1], ['moretrick', 'Another one']] }); } else {
       B.wave(range(B.geo.X.length * B.geo.Y.length), 0, 22); store.set('puzzle-pad-last', k); if (mode === 'free') { D.level[k] = P.l; keep(); setTimeout(() => ahead(k, P.l), 1500); }
@@ -82,7 +83,7 @@ const PAGE = (() => {
     const sideH = $('fin').hidden ? $('side').offsetHeight : Math.max($('side').offsetHeight, 170);
     if (wide) B.fit(w - 366, innerHeight - y - 14); else B.fit(w, Math.max(innerHeight - y - $('phead').offsetHeight - sideH - 32, Math.min(w * .7, 300)));
   }
-  addEventListener('resize', fit);
+  addEventListener('resize', () => { fit(); if (G) side(); });
   const redraw = () => { if (!G) return; B.draw(); side(); };
 
   // every change goes through here: list of [cell, new value or null, new notes or null]
