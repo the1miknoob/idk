@@ -35,6 +35,7 @@
     ['🧪', 'Crumbs', 'games/crumbs/', 'falling sand sandbox powder pixel physics chemistry lava water fire tnt volcano acid electricity wires experiment explosion world builder', 'game', '#6a34a3', 'Mix 89 materials and see what happens'],
     ['🪖', 'Orefront', 'games/orefront/', 'strategy rts real time tanks base building army robots campaign missions war map editor survival', 'game', '#257a45', 'Dig ore, build tanks, take the map'],
     ['🏃', 'Plug Dash', 'games/plug-dash/', 'platform platformer jump run dash robot parkour level editor maker build your own levels daily ghost', 'game', '#1f9d6b', 'Run, jump and dash. Then build your own levels'],
+    ['🏙', 'Blockford', 'games/blockford/', 'city builder town mayor build roads houses traffic trains simulator blocks 3d', 'game', '#16a085', 'Build a city that lives'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -64,6 +65,7 @@
     { id: 'crumbs', page: 'games/crumbs/', tags: ['Building', 'Relaxing', 'Puzzle'], best: 'Discoveries' },
     { id: 'orefront', page: 'games/orefront/', tags: ['Strategy', 'Action', 'Building'] },
     { id: 'plug-dash', page: 'games/plug-dash/', tags: ['Action', 'Building'], fmt: v => v + (v === 1 ? ' star' : ' stars') },
+    { id: 'blockford', page: 'games/blockford/', tags: ['Building', 'Strategy', 'Relaxing'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -78,6 +80,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/blockford/',
     'code/',
     'games/plug-dash/',
     'games/orefront/',
