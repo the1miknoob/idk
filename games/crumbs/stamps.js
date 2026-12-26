@@ -1,0 +1,36 @@
+'use strict';
+/* Crumbs, part 9: things to place. Drag one into the world and it lands on the ground.
+   ✏️ EDIT: a thing is a little program that paints blocks. x is its left side, y its lowest row, w and h are its size. */
+const Stamps = (() => {
+  const NODE = typeof module !== 'undefined', { ID } = NODE ? require('./stuff.js') : Stuff, E = NODE ? require('./engine.js') : Engine, Wo = NODE ? require('./worlds.js') : Worlds;
+  const any = n => Math.random() * n | 0, bloom = (p, x, y, c, h) => { for (let k = 0; k < h; k++) p.put(x, y - k, 'leaf'); for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) p.put(x + a, y - h - 1 + b, 'flower', a || b ? c : 7); };
+  const LIST = [
+    ['house', 'House', 'Brick walls and warm light. What could go wrong?', 29, 26, (p, x, y) => { p.rect(x + 2, y - 13, x + 26, y, 'brick'); p.rect(x + 4, y - 11, x + 24, y - 2, 'air'); for (let k = 0; k < 14; k++) p.rect(x + k, y - 14 - k * .8, x + 28 - k, y - 14 - k * .8, 'wood'); p.lamp(x + 7, y - 9, 4, 4, 0); p.lamp(x + 18, y - 9, 4, 4, 0); }],
+    ['castle', 'Castle', 'Strong stone walls. Bring TNT.', 35, 34, (p, x, y) => { for (const a of [x, x + 26]) { p.rect(a, y - 28, a + 8, y, 'stone'); for (const k of [0, 3, 6]) p.rect(a + k, y - 30, a + k + 2 - (k === 3), y - 29, k === 3 ? 'air' : 'stone'); p.rect(a + 3, y - 23, a + 5, y - 20, 'lamp', 2); p.rect(a + 4, y - 19, a + 4, y - 19, 'battery'); } p.rect(x + 9, y - 17, x + 25, y, 'stone'); for (let k = 0; k < 3; k++) p.rect(x + 10 + k * 6, y - 19, x + 12 + k * 6, y - 18, 'stone'); p.rect(x + 13, y - 9, x + 21, y, 'wood'); p.rect(x + 4, y - 33, x + 4, y - 31, 'metal'); p.rect(x + 5, y - 33, x + 7, y - 32, 'brick'); }],
+    ['tree', 'Tree', 'Grows a little different every time.', 29, 34, (p, x, y) => p.tree(x + 13, 23, [0, 0, 1, 2, 3][any(5)], y + 1)],
+    ['pine', 'Pine', 'Smells like winter.', 19, 27, (p, x, y) => p.pine(x + 9, 26, y + 1)],
+    ['flowers', 'Flowers', 'Bees love them.', 21, 10, (p, x, y) => { for (let k = 0; k < 4; k++) bloom(p, x + 2 + k * 5 + any(2), y, any(6), 3 + any(4)); }],
+    ['lantern', 'Lantern', 'Always on. The lamp shows its color when you tap it with a lamp.', 8, 23, (p, x, y) => { p.rect(x + 3, y - 14, x + 4, y, 'metal'); p.rect(x + 2, y - 15, x + 5, y - 15, 'battery'); p.rect(x + 1, y - 21, x + 6, y - 16, 'lamp', 0); p.rect(x + 2, y - 22, x + 5, y - 22, 'metal'); }],
+    ['campfire', 'Campfire', 'Nice and warm. Keep it away from houses.', 17, 10, (p, x, y) => { p.rect(x, y - 1, x + 16, y, 'stone'); p.rect(x + 5, y - 3, x + 11, y - 2, 'coal'); p.line(x + 3, y - 2, x + 11, y - 6, 2, 'wood'); p.line(x + 13, y - 2, x + 5, y - 6, 2, 'wood'); p.rect(x + 6, y - 9, x + 10, y - 7, 'fire'); }],
+    ['bowl', 'Fish bowl', 'Three fish and a few plants to eat.', 27, 19, (p, x, y) => { p.rect(x, y - 18, x + 26, y, 'glass'); p.rect(x + 2, y - 18, x + 24, y - 2, 'air'); p.rect(x + 2, y - 15, x + 24, y - 2, 'water'); p.rect(x + 2, y - 3, x + 24, y - 2, 'sand'); for (const [a, h] of [[5, 7], [8, 4], [20, 8]]) p.rect(x + a, y - 3 - h, x + a, y - 4, 'leaf'); for (let k = 0; k < 3; k++) p.bug('fish', x + 8 + k * 5, y - 7 - k * 2); }],
+    ['hive', 'Beehive', 'The bees fly to flowers and make honey.', 23, 21, (p, x, y) => { p.rect(x + 7, y - 3, x + 8, y, 'wood'); p.rect(x + 15, y - 3, x + 16, y, 'wood'); p.rect(x + 5, y - 16, x + 18, y - 4, 'wood'); p.rect(x + 7, y - 14, x + 16, y - 6, 'honey'); p.rect(x + 4, y - 18, x + 19, y - 17, 'brick'); bloom(p, x + 2, y, 1, 4); bloom(p, x + 21, y, 3, 5); for (const a of [2, 6, 17, 21]) p.bug('bee', x + a, y - 19 + a % 3); }],
+    ['ants', 'Ant hill', 'They dig, carry dirt and look for sugar.', 41, 17, (p, x, y) => { for (let a = 0; a <= 40; a++) p.rect(x + a, y - 15 * Math.pow(Math.sin(a / 40 * Math.PI), 1.2), x + a, y, 'soil'); for (let k = 0; k < 6; k++) p.bug('ant', x + 11 + k * 4, y - 3 - k % 3 * 2); p.rect(x + 29, y - 2, x + 31, y - 1, 'sugar'); }],
+    ['fountain', 'Fountain', 'Runs forever and never floods.', 35, 17, (p, x, y) => { p.rect(x, y - 6, x + 34, y, 'stone'); p.rect(x + 2, y - 6, x + 32, y - 2, 'air'); p.rect(x + 2, y - 4, x + 32, y - 2, 'water'); p.rect(x + 16, y - 13, x + 18, y - 2, 'stone'); p.rect(x + 12, y - 11, x + 22, y - 10, 'stone'); p.rect(x + 16, y - 15, x + 18, y - 14, 'source', ID.water); p.rect(x + 2, y - 4, x + 2, y - 3, 'drain'); p.rect(x + 32, y - 4, x + 32, y - 3, 'drain'); }],
+    ['tank', 'Water tank', 'Tap the red switch and the water comes down.', 33, 40, (p, x, y) => { p.rect(x, y - 39, x + 24, y - 20, 'metal'); p.rect(x + 2, y - 37, x + 22, y - 22, 'water'); p.rect(x + 10, y - 21, x + 14, y - 20, 'door'); p.rect(x + 2, y - 19, x + 3, y, 'metal'); p.rect(x + 21, y - 19, x + 22, y, 'metal'); p.rect(x + 25, y - 32, x + 29, y - 27, 'switch', 0); p.rect(x + 30, y - 32, x + 32, y - 27, 'battery'); }],
+    ['volcano', 'Little volcano', 'Lava runs down on both sides. It does not stop.', 45, 26, (p, x, y) => { for (let k = 0; k < 24; k++) p.rect(x + 22 - 2 - k * .85, y - 23 + k, x + 22 + 2 + k * .85, y - 23 + k, 'stone'); p.rect(x + 21, y - 24, x + 23, y - 22, 'source', ID.lava); p.rect(x + 20, y - 25, x + 24, y - 25, 'lava'); }],
+    ['bomb', 'Bomb', 'Light the end of the fuse. Then watch.', 15, 21, (p, x, y) => { p.disc(x + 6, y - 6, 6, 'tnt'); p.line(x + 7, y - 13, x + 13, y - 19, 1, 'fuse'); p.rect(x + 7, y - 14, x + 7, y - 12, 'fuse'); }],
+    ['rockets', 'Rockets', 'Five rockets on one fuse.', 27, 9, (p, x, y) => { p.rect(x + 5, y - 3, x + 26, y, 'wood'); p.rect(x, y - 4, x + 26, y - 4, 'fuse'); for (let k = 0; k < 5; k++) p.rect(x + 7 + k * 4, y - 7, x + 8 + k * 4, y - 5, 'firework'); }],
+    ['wind', 'Wind machine', 'Tap the switch and it blows to the right.', 13, 16, (p, x, y) => { p.rect(x, y - 6, x + 3, y, 'battery'); p.rect(x + 4, y - 6, x + 9, y, 'switch', 0); p.rect(x + 10, y - 15, x + 12, y, 'fan', 1); }],
+    ['portals', 'Portals', 'In on the left, out on the right.', 47, 14, (p, x, y) => { p.rect(x, y - 13, x + 1, y, 'porta'); p.rect(x + 45, y - 13, x + 46, y, 'portb'); }],
+    ['bridge', 'Bridge', 'Good for crossing water. Bad for fire.', 62, 15, (p, x, y) => { p.rect(x, y - 9, x + 61, y - 8, 'wood'); p.rect(x, y - 13, x + 61, y - 13, 'wood'); for (let k = 0; k < 5; k++) p.rect(x + k * 15, y - 14, x + k * 15 + 1, y, 'wood'); }],
+  ].map(([k, name, say, w, h, build]) => ({ key: 's:' + k, name, say, w, h, build, stamp: 1, tool: 1, tab: 'things' })), BY = {};
+  for (const s of LIST) BY[s.key] = s;
+  function picture(s) {                                 // what it looks like, for its key and for under your finger
+    if (s.pic) return s.pic; const w = Math.max(64, s.w + 11 & ~3), h = Math.max(64, s.h + 11 & ~3), x = w - s.w >> 1, y = h - 4, px = new Uint32Array(w * h);
+    E.aside(() => { const o = E.make(w, h); o.sky = 'plain'; E.use(o); s.build(Wo.painter(), x, y); const L = Art.lights(w, h); for (let c = 0; c < o.redraw.length; c++) Art.chunk(o, px, L, c, 0); Art.animals(o, px, L, 0); });
+    const c = document.createElement('canvas'); c.width = s.w; c.height = s.h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), -x, s.h - 1 - y); return s.pic = c;
+  }
+  const place = (s, x, y) => s.build(Wo.painter(), x, y);
+  return { LIST, BY, picture, place };
+})();
+if (typeof module !== 'undefined') module.exports = Stamps;
