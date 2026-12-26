@@ -17,7 +17,7 @@
     .top p { color: var(--muted); flex: 1 1 300px; }
     .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 16px 12px; } @media (min-width: 900px) { .shelf { grid-template-columns: repeat(5, 1fr); } } .playing .wrap { padding-bottom: 8px; }
     .kind { display: flex; flex-direction: column; border-radius: 16px; background: var(--surface); box-shadow: 0 4px 0 var(--edge), inset 0 0 0 1px var(--border); }
-    .kind .go { flex: 1; display: block; width: 100%; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 16px 16px 0 0; padding: 0 0 8px; }
+    .kind .go { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 16px 16px 0 0; padding: 0 0 8px; }
     .kind .art { display: block; border-radius: 16px 16px 0 0; background: var(--k); box-shadow: inset 0 -4px 0 var(--ke); overflow: hidden; }
     .kind .art svg { display: block; width: 100%; height: auto; transition: transform .2s; }
     @media (hover: hover) { .kind .go:hover svg { transform: scale(1.05); } }
@@ -59,7 +59,8 @@
     }
     @media (orientation: landscape) and (max-height: 520px) {
       #play { grid-template-columns: auto minmax(250px, 320px); gap: 8px 20px; } .numpad { grid-template-columns: repeat(5, 1fr); } .npk { min-height: 48px; } .numpad .rub { grid-column: auto; }
-      .numpad.n4 { grid-template-columns: repeat(5, 1fr); }
+      .numpad.n4 { grid-template-columns: repeat(5, 1fr); } .numpad.n6 { grid-template-columns: repeat(4, 1fr); }
+      .fin { padding: 8px 12px 11px; } .fin h2 { font-size: 18px; } .fin .big { font-size: 28px; } .fin p { font-size: 14px; margin: 0 0 7px; } .fin .row { gap: 7px; } .fin .btn { padding: 8px 12px; font-size: 15px; }
     }
     .numpad.n4 { grid-template-columns: repeat(5, 1fr); } .numpad.n4 .rub { grid-column: auto; } .numpad.n6 { grid-template-columns: repeat(4, 1fr); } .numpad.n6 .rub { grid-column: span 2; min-height: 0; }
     @media (max-width: 400px) { .what b { font-size: 16.5px; letter-spacing: -.01em; } #b-pause { min-width: 80px; padding: 8px 9px; } #phead { gap: 7px; } }
