@@ -4,7 +4,9 @@
 // study-prog:<lang>:<title> (cards you know, best scores, your own notes and cards, when to review each card) and study-prefs.
 (function () {
   'use strict';
-  const B = window.StudyBrain, P = window.StudyPractice, S = window.StudySources, O = window.StudyOwn, GS = window.GS;
+  const B = window.StudyBrain, P = window.StudyPractice, S = window.StudySources, GS = window.GS;
+  // the part that reads Word, PowerPoint and PDF files only comes along when somebody opens one
+  const fileReader = () => (window.StudyOwn ? Promise.resolve(window.StudyOwn) : new Promise((yes, no) => { const x = document.createElement('script'); x.src = 'own.js'; x.onload = () => yes(window.StudyOwn); x.onerror = () => { x.remove(); no(Object.assign(new Error('Can\'t open files right now. Check your connection and try again, or paste the text.'), { sorry: true })); }; document.head.append(x); }));
   if (!B || !P || !S || !GS) return;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -816,7 +818,7 @@
     for (const f of [...files].slice(0, 12)) {
       $('#text-n').classList.remove('oops'); $('#text-n').textContent = `Opening ${f.name}…`;
       try {
-        const r = await O.read(f, (i, n) => { $('#text-n').textContent = `Reading page ${i} of ${n}…`; });
+        const r = await (await fileReader()).read(f, (i, n) => { $('#text-n').textContent = `Reading page ${i} of ${n}…`; });
         tin.value = (tin.value.trim() ? tin.value.trim() + '\n\n' : '') + r.text; if (!$('#text-title').value.trim()) $('#text-title').value = r.title; countText();
       } catch (e) { countText(e.sorry ? e.message : `I couldn't read ${f.name}. You can still open it, copy the text and paste it here.`); return; }
     }

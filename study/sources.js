@@ -173,7 +173,7 @@
   function readBook(ctx, hit, xml) {   // one section → a piece, or null when it turns out to be about something else
     const m = K.read(xml), sec = hit.s, u = K.urls({ ...sec, title: m.title }), key = 'b' + sec.id.slice(1) + (sec.id.startsWith('m0') ? sec.book.key.slice(0, 3) : ''), s = key;
     const names = [K.toks(bare(ctx.topic)), ...(K.ALSO[K.flat(ctx.topic)] || K.ALSO[K.flat(bare(ctx.topic))] || []).map(K.toks)].filter(T => T.length), on = t => names.some(T => mentions(t, T));
-    let paras = m.paras.filter(p => p.t.length > 25), whole = hit.whole;
+    let paras = m.paras.map(p => (/openstax\.org\/l\//.test(p.t) ? { ...p, t: p.t.replace(/[^.!?\n]*https?:\/\/(?:www\.)?openstax\.org\/l\/\S*\s*/g, '').trim() } : p)).filter(p => p.t.length > 25), whole = hit.whole;
     const talk = paras.filter(p => on(p.t) || p.terms.some(on)), text0 = paras.map(p => p.t).join('\n'), near = ctx.text ? about(text0, ctx.text) : 1;
     if (!whole && talk.length >= Math.max(4, paras.length * .45)) whole = true;   // (nearly every paragraph is about it)
     if (whole ? near < .2 && !on(m.title) || near < .12 : near < .24) return null;
