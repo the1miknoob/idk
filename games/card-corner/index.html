@@ -40,7 +40,7 @@
     /* the table */
     body.playing .g-title, body.playing #lobby { display: none; } body.playing main { padding-bottom: 6px; }
     .game { display: flex; flex-direction: column; align-items: stretch; gap: 8px; } .game[hidden] { display: none; }
-    .bar { display: flex; align-items: center; gap: 8px; min-height: 40px; } .bar h2 { font-size: 18px; margin: 0; line-height: 1.15; } .bar h2 small { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+    .bar { display: flex; align-items: center; gap: 8px; min-height: 40px; } .bar h1 { font-size: 18px; font-weight: 700; margin: 0; line-height: 1.15; letter-spacing: 0; } .bar h1 small { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
     .bar .hud { margin-left: auto; flex-wrap: nowrap; } .bar .chip { min-width: 58px; padding: 3px 9px 4px; } .bar .chip b { font-size: 17px; } .bar .chip small { font-size: 11.5px; }
     .stage { width: 100%; border-radius: 16px; background: var(--felt); box-shadow: 0 5px 0 var(--felt-2); overflow: hidden; }
     #table { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -113,7 +113,7 @@
     <div class="game" id="play" hidden>
       <div class="bar">
         <button class="icon-btn" id="back" aria-label="All card games" title="All card games">←</button>
-        <h2 id="gname">Klondike</h2>
+        <h1 id="gname">Klondike</h1>
         <div class="hud"><div class="chip"><small>Time</small><b id="time">0:00</b></div><div class="chip"><small id="mlabel">Moves</small><b id="moves">0</b></div></div>
       </div>
       <div class="stage" id="stage"><div id="table" role="application" aria-label="Card table"></div><div class="overlay" id="overlay"><div class="card" id="card"></div></div></div>
