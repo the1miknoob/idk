@@ -67,7 +67,7 @@ function load() {
     const r = GS.store.get('evolve-run', null); if (!r || r.v !== 1) return false; const body = checkBody(r.opt.body), G = Phys.genes(body.length); if (!GOALS[r.opt.goal] || !okGround(r.opt.ground)) return false; r.opt.body = body;
     const pop = r.pop.map(t => un64(t, Int16Array)); if (pop.length !== Evo.POP || pop.some(g => g.length !== G)) return false;
     const hist = r.hist.map(h => ({ gen: h[0], best: h[1], mid: h[2], fell: h[3], fam: un64(h[4], Uint8Array), mom: un64(h[5], Int8Array), champ: h[6] ? un64(h[6], Int16Array) : null })); if (hist.some(h => h.fam.length !== Evo.POP || h.mom.length !== Evo.POP || (h.champ && h.champ.length !== G) || !(h.best >= 0))) return false;
-    App.run = { opt: r.opt, dice: r.dice | 0, gen: r.gen, pop, mom: un64(r.mom, Int8Array), fam: un64(r.fam, Uint8Array), hist }; App.until = Math.max(REST, r.until | 0); App.best = App.peak = +r.best || 0; App.bestAt = r.bestAt | 0; App.seen = Math.min(hist.length, r.seen | 0); App.task = r.task || null;
+    App.run = { opt: r.opt, dice: r.dice | 0, gen: r.gen, pop, mom: un64(r.mom, Int8Array), fam: un64(r.fam, Uint8Array), hist }; const t = r.task && TASKS.find(q => q.id === r.task.id); App.task = t ? { id: t.id, won: r.task.won | 0, at: t.at, end: !!r.task.end } : null; App.until = t ? Phys.clamp(r.until | 0, 1, 99999) : Math.max(REST, r.until | 0); App.best = App.peak = +r.best || 0; App.bestAt = r.bestAt | 0; App.seen = Math.min(hist.length, r.seen | 0);
     const lastH = hist[hist.length - 1]; if (lastH) lastH.pop = pop.map((g, i) => (i === 0 && lastH.champ) || g); return true;      // the last group is gone, so its children stand in for it
   } catch (e) { return false; }
 }
@@ -90,13 +90,13 @@ function story(d) {                                            // one plain line
   const { opt, hist } = App.run, g = GOALS[opt.goal], was = App.show && App.show.d, up = was ? d.best - was.best : 0, fams = new Set(d.fam).size;
   if (App.task && App.task.text) return App.task.text;
   if (d.gen === 1) return opt.from ? 'They start with the brain you saved.' : 'Random brains. ' + g.cant;
-  if (d.gen === 2) return 'The children of the best. Same brain as mom, plus small random changes.';
+  if (d.gen === 2) return 'Children of the best: mom\'s brain, plus small random changes.';
   if (was && up > Math.max(0.15, was.best * 0.12)) return `${App.fmt(d.best)}! Generation ${was.gen} only made ${App.fmt(was.best)}.`;
   if (d.gen < 5) return 'Most changes are useless. The few good ones spread.';
   if (d.gen - App.bestAt > 28) return `No progress for ${d.gen - App.bestAt} generations. Try bigger changes (Rules).`;
   const once = (k, t) => (t && !App.told.has(k) ? (App.told.add(k), t) : ''); let t = '';
   if (d.gen >= App.until) return `${d.gen} generations are done, they rest now. Press Fast for ${REST} more.`;
-  if (fams === 1 && (t = once('fam', `All of them now come from number ${d.fam[0] + 1} of generation 1. The other families died out.`))) return t;
+  if (fams === 1 && (t = once('fam', `All of them come from number ${d.fam[0] + 1} of generation 1 now.`))) return t;
   if (opt.shape && opt.body.length > 1) { let l = 0; for (let i = 1; i < opt.body.length; i++) l += d.champ[2 + 2 * i]; l = Math.round(l / (opt.body.length - 1) / 5.12); if (Math.abs(l) >= 8 && (t = once('legs' + Math.round(l / 12), `The best one's legs are ${Math.abs(l)}% ${l > 0 ? 'longer' : 'shorter'} than in the beginning.`))) return t; }
   if (d.fell > 0 && d.fell < 24) return `${48 - d.fell} of 48 stay on their feet now.`;
   if (d.fell >= 24) return `${d.fell} of 48 fell over. Their brains won't be passed on.`;
@@ -107,7 +107,7 @@ function tick() {
   for (const c of s.list) if (!c.w.done || c.limp < (c.w.fell ? 80 : 200)) { c.w.step(); if (c.w.done) c.limp++; }
   if (!s.judge) {
     const all = s.list.every(c => c.w.done); if (s.race) { if (all) { s.judge = 1; App.raceEnd(s); } return; } const hist = App.run.hist, newer = App.set.pace === 'fast' && s.t > 210 && hist[hist.length - 1].best > s.d.best * 1.04;
-    if (all || s.list[0].w.done || newer) { s.judge = 1; if (s.d.best > App.peak) { App.peak = s.d.best; $('#best').textContent = App.fmt(App.peak); if ((navigator.userActivation || {}).hasBeenActive) GS.sfx('point'); } if (!newer) tell(s.d.gen === 1 ? `Pure luck: the best random brain made ${App.fmt(s.d.best)}. Only the best 10 have children.` : s.d.gen < 5 ? 'The best 10 of 48 have children. The others don\'t.' : `Best of generation ${s.d.gen}: ${App.fmt(s.d.best)}.`); App.tell('judge'); }
+    if (all || s.list[0].w.done || newer) { s.judge = 1; if (s.d.best > App.peak) { App.peak = s.d.best; $('#best').textContent = App.fmt(App.peak); if ((navigator.userActivation || {}).hasBeenActive) GS.sfx('point'); } if (!newer) tell(s.d.gen === 1 ? `By pure luck, one made ${App.fmt(s.d.best)}. Only the best 10 have children.` : s.d.gen < 5 ? 'The best 10 of 48 have children. The others don\'t.' : `Best of generation ${s.d.gen}: ${App.fmt(s.d.best)}.`); App.tell('judge'); }
   } else if (s.race) s.judge++; else if (++s.judge > (App.set.pace === 'fast' ? 40 : 110)) { const h = App.run.hist, d = h[h.length - 1]; if (d.pop && (d !== s.d || h.length >= App.until)) newShow(d); else if (!Pool.busy) pump(); }
 }
 function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = Math.round(r.width * dpr); Hh = Math.round(r.height * dpr); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; freshCam = true; } }
@@ -118,7 +118,7 @@ function view() {                                              // the camera fol
   cam.S += (S - cam.S) * (freshCam ? 1 : 0.06); cam.x += (tx - cam.x) * k; cam.y += (y - cam.y) * k; freshCam = false; return { S: cam.S, x: cam.x, y: cam.y, W, H: Hh };
 }
 function draw() {
-  const s = App.show; if (!s || !W) return; const v = view(), opt = s.opt || App.run.opt, gr = s.list[0].w.gr; Art.scene(ctx, v, gr, time / 60);
+  const s = App.show; if (!W) return; if (!s) { const o = App.run.opt; Art.scene(ctx, { S: Hh / 3.2, x: -W / Hh * 1.35, y: -0.7, W, H: Hh }, Phys.ground(o.goal === 'swim' ? 'water' : o.goal === 'climb' ? 'climb' : o.ground), time / 60); return; } const v = view(), opt = s.opt || App.run.opt, gr = s.list[0].w.gr; Art.scene(ctx, v, gr, time / 60);
   if (s.race) { App.raceDraw(s, v); return; } if (App.peak > 0.5 && (opt.goal === 'walk' || opt.goal === 'throw')) Art.flag(ctx, v, App.peak, Phys.heightAt(gr, App.peak), App.fmt(App.peak)); else if (App.peak > 0.1 && opt.goal === 'jump') { const y = Hh - (App.peak - v.y) * v.S; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#ffc933'; ctx.fillRect(0, y, W, 0.03 * v.S); ctx.font = `700 ${0.17 * v.S}px Rubik, sans-serif`; ctx.textAlign = 'right'; ctx.fillStyle = Art.dark ? '#ffd85e' : '#7a5300'; ctx.fillText('Best ' + App.fmt(App.peak), W - 0.12 * v.S, y - 0.14 * v.S); }
   if (App.task && App.task.at && opt.goal !== 'jump' && opt.goal !== 'climb') App.task.at.forEach((a, i) => Art.flag(ctx, v, a, Phys.heightAt(gr, a), '★'.repeat(i + 1)));      // in a task: where the stars are
   let lead = s.list[0]; if (!s.judge) { for (const c of s.list) if (!c.w.done && (lead.w.done || c.w.mx > lead.w.mx + 0.25)) lead = c; if (App.lead && App.lead !== lead && !App.lead.w.done && App.lead.w.mx > lead.w.mx - 0.25 && s.list.includes(App.lead)) lead = App.lead; App.lead = lead; }
