@@ -21,7 +21,7 @@ const Menus = (() => {
   let mineId = 0, ready = 'valley', lv = null, before = null;
   function go(make, title, opts = {}) { if (lv && before && before.s) leave(); else endLevel(); const keep = C.dirty; if (keep) C.remember(); C.load(make, title, { ...opts, keep }); mineId = opts.mine || 0; ready = opts.id || ''; if (keep) GS.toast('↶ brings your last world back', 2600); }
   function readyMade(id) { const w = Worlds.LIST.find(q => q.id === id) || Worlds.LIST[0]; go(() => Worlds.build(w.id, ...C.roomFor()), w.name, { id: w.id }); C.tip(w.name, w.say, 6000); if (w.id === 'valley' || w.id === 'fireworks') C.party(); }
-  function empty() { go(() => { const o = E.make(...C.roomFor()); o.sky = S.sky || 'day'; E.use(o); }, '', { counting: true }); C.tip('An empty world', 'pick something and draw'); }
+  function empty() { go(() => { const o = E.make(...C.roomFor()); o.sky = SKY[S.sky] ? S.sky : 'day'; E.use(o); }, '', { counting: true }); C.tip('An empty world', 'pick something and draw'); }
   const read = c => { try { const b = Squeeze.unpack(c); return b && E.decode(b); } catch { return null; } };
 
   /* ---- keeping worlds on this device ---- */
@@ -95,7 +95,7 @@ const Menus = (() => {
     open(lv ? 'Pause' : 'More', 'mid', b => {
       const o = C.o, g = el('div', 'grid2'), add = (t, f) => g.append(btn('btn', t, '', f));
       if (lv) { add('↺ Start again', () => { close(); play(lv.k); }); add('🏆 All challenges', levels); add('✕ Leave', () => { close(); leave(); }); }
-      else { add('💾 Save', save); add('🔗 Share', share); add('📷 Picture', () => { close(); photo(); }); add('➕ Empty world', () => { close(); empty(); }); add('🗑 Clear this one', () => { close(); C.wipe(); }); add('🌍 Worlds', worlds); }
+      else { add('💾 Save', save); add('🔗 Share', share); add('📷 Picture', () => { close(); photo(); }); add('➕ Empty world', () => { close(); empty(); }); add('🗑 Clear it', () => { close(); C.wipe(); }); if (ready) add('↺ From the start', () => { close(); readyMade(ready); }); add('🌍 Worlds', worlds); }
       b.append(g, el('h3', 'sect', 'Speed'), seg(C.SPEEDS.map((v, k) => [v, C.SPEEDNAMES[k]]), S.speed, 'Speed', C.setSpeed));
       if (C.small.matches) { const r = el('div', 'line tight'); r.append(btn('btn', '⏭ One step', '', () => { close(); C.step(); }), btn('btn', '↷ Redo', '', () => { close(); C.redo(); })); b.append(r); }
       if (!lv) {

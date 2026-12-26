@@ -8,8 +8,8 @@ const Crumbs = (() => {
   const cv = $('#c'), g = cv.getContext('2d'), stage = $('#stage'), rough = matchMedia('(pointer: coarse)').matches;
   // ✏️ EDIT: brush sizes and speeds
   const SIZES = [1, 2, 3, 4, 5, 7, 9, 12, 16, 22, 30, 42], SPEEDS = [.25, .5, 1, 2, 4], SPEEDNAMES = ['¼×', '½×', '1×', '2×', '4×'];
-  // ✏️ EDIT: little ideas for beginners: [what it finds in the book, the words]
-  const IDEAS = [['water+lava', 'Pour water on lava'], ['burn:wood', 'Hold fire to some wood'], ['tree', 'Plant a seed in dirt and water it'], ['melt:sand', 'Pour lava on sand. What does it melt into?'], ['burn:tnt', 'Light some TNT'], ['salt+ice', 'Put salt on ice'], ['fulgurite', 'Let lightning strike the sand'], ['light', 'Put a lamp next to a battery'], ['water+cement', 'Mix cement with water and wait'], ['oil+ash', 'Make soap from oil and ash'], ['bake', 'Bake mud very hot'], ['acid+sugar', 'Pour acid on sugar'], ['antfood', 'Give sugar to an ant'], ['shroom', 'Drop spores on mud'], ['freeze', 'Freeze some water'], ['split', 'Put a battery into salt water'], ['honey', 'Bring a bee to a flower'], ['diamond', 'Blow up coal. Again and again.'], ['water+sodium', 'Throw sodium into water'], ['fishkids', 'Feed a fish with leaves'], ['turn', 'Let a fan blow on a turbine'], ['tocloud', 'Make steam high up in the sky'], ['cactus', 'Plant a seed in sand'], ['mercury+uranium', 'Find out how to make gold'], ['plasma', 'Heat up a gas to 4000 °C'], ['meltdown', 'Make a really big pile of uranium']];
+  // ✏️ EDIT: little ideas for beginners: [what it finds in the book, the words, what a tap on it picks]
+  const IDEAS = [['water+lava', 'Pour water on lava', 'water'], ['burn:wood', 'Hold fire to some wood', 'fire'], ['tree', 'Plant a seed in dirt and water it', 'seed'], ['melt:sand', 'Pour lava on sand. What does it melt into?', 'lava'], ['burn:tnt', 'Light some TNT', 'fire'], ['salt+ice', 'Put salt on ice', 'salt'], ['fulgurite', 'Let lightning strike the sand', 'bolt'], ['light', 'Put a lamp next to a battery', 'lamp'], ['water+cement', 'Mix cement with water and wait', 'water'], ['oil+ash', 'Make soap from oil and ash', 'oil'], ['bake', 'Bake mud very hot', 'heat'], ['acid+sugar', 'Pour acid on sugar', 'acid'], ['antfood', 'Give sugar to an ant', 'sugar'], ['shroom', 'Drop spores on mud', 'spores'], ['freeze', 'Freeze some water', 'cold'], ['split', 'Put a battery into salt water', 'battery'], ['honey', 'Bring a bee to a flower', 'bee'], ['diamond', 'Blow up coal. Again and again.', 'coal'], ['water+sodium', 'Throw sodium into water', 'sodium'], ['fishkids', 'Feed a fish with leaves', 'fish'], ['turn', 'Let a fan blow on a turbine', 'fan'], ['tocloud', 'Make steam high up in the sky', 'heat'], ['cactus', 'Plant a seed in sand', 'seed'], ['mercury+uranium', 'Find out how to make gold', 'mercury'], ['plasma', 'Heat up a gas to 4000 °C', 'heat'], ['meltdown', 'Make a really big pile of uranium', 'uranium']];
   const SIGNS = { heat: '🌡', cold: '❄', power: '⚡', boom: '💥', bolt: '⚡', wind: '💨' }, WORDS = { heat: 'heat', cold: 'cold', power: 'electricity', boom: 'a bang' };
 
   /* ---- what the visitor chose, kept for next time ---- */
@@ -25,6 +25,7 @@ const Crumbs = (() => {
 
   /* ---- the world on the screen ---- */
   let o, W, H, sc, wc, wx, img, px, lc, lx, limg, L, dpr = 1, fitK = 1, K = 1, X = 0, Y = 0, anim = 0, frameNo = 0, paused = false, erase = false, view = '', name = '', dirty = false, flash = 0, shake = 0, party = null, rules = null;
+  let thrifty = false, slowT = 0, slowN = 0;
   const eye = { z: 1, x: .5, y: .5 }, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   function setup() {                                    // a different world: new pictures
     o = E.cur; W = E.W; H = E.H; wc = canvas(W, H); wx = wc.getContext('2d'); img = wx.createImageData(W, H); px = new Uint32Array(img.data.buffer);
@@ -34,6 +35,7 @@ const Crumbs = (() => {
   function fit() {
     const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || !o) return;
     dpr = Math.min(2, window.devicePixelRatio || 1); let k = Math.min(w * dpr / W, h * dpr / H); const n = Math.floor(k + .001); if (n >= 1 && k - n < k * .05) k = n;      // whole pixels look sharper
+    if (thrifty && k > 2) { dpr *= 2 / k; k = 2; }       // slow phone: fewer pixels, same size
     fitK = k; const big = eye.z > 1.001, cw = big ? w : Math.min(w, W * k / dpr), ch = big ? h : Math.min(h, H * k / dpr);
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; place();
   }
@@ -236,7 +238,7 @@ const Crumbs = (() => {
     } bar();
   }
   function bar() {
-    if (!keys.play) return; keys.play.textContent = paused ? '▶' : '⏸'; keys.play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); keys.play.title = paused ? 'Play' : 'Pause'; press(keys.play, paused); keys.speed.textContent = SPEEDNAMES[SPEEDS.indexOf(S.speed)]; press(keys.speed, S.speed !== 1); keys.undo.disabled = !past.length; keys.redo.disabled = !future.length; press(keys.erase, erase); press(keys.view, !!view); press(keys.zoom, eye.z > 1.01); keys.clear.disabled = keys.grav.disabled = !!api.level;
+    if (!keys.play) return; keys.play.textContent = paused ? '▶' : '⏸'; keys.play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); keys.play.title = paused ? 'Play' : 'Pause'; press(keys.play, paused); keys.play.classList.toggle('gold', !!(paused && api.level && api.level.d.hold)); keys.speed.textContent = SPEEDNAMES[SPEEDS.indexOf(S.speed)]; press(keys.speed, S.speed !== 1); keys.undo.disabled = !past.length; keys.redo.disabled = !future.length; press(keys.erase, erase); press(keys.view, !!view); press(keys.zoom, eye.z > 1.01); keys.clear.disabled = keys.grav.disabled = !!api.level;
     const a = Math.round(Math.atan2(o ? o.gy : 1, o ? o.gx : 0) / .7854); keys.grav.textContent = tilt ? '📱' : o && !o.gx && !o.gy ? '✕' : ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][a + 8 & 7]; press(keys.grav, o && (tilt || o.gx !== 0 || o.gy !== 1));
   }
   /* ---- gravity in any direction, or by tilting the phone ---- */
@@ -278,8 +280,10 @@ const Crumbs = (() => {
     const n = $('#news'), c = cardsLeft.shift(); if (!c) { n.classList.remove('show'); cardT = 0; more = 0; return; } const [p, fresh] = c, f = el('div', 'f'), outs = p.out.slice(0, 2); f.append(icon(p.a), '+', icon(p.b)); if (outs.length) f.append('=', ...outs.map(icon));
     n.textContent = ''; n.append(f, el('small', '', (outs.length ? big(outs.map(word).join(' and ')) + '. ' : '') + (p.text || '') + (fresh ? ' You can use it now!' : '') + (more && !cardsLeft.length ? ` (${more} more in your book)` : ''))); n.classList.add('show'); GS.sfx('point'); GS.say(`New in your book: ${word(p.a)} and ${word(p.b)}${outs.length ? ' make ' + outs.map(word).join(' and ') : ''}`); cardT = setTimeout(nextCard, 2700);
   }
-  let ideaNow = null; function idea() { const n = $('#idea'), i = IDEAS.find(q => !found.has(q[0]) && !(idea.skip || []).includes(q[0])); ideaNow = i; n.hidden = !i || !S.ideas || !!api.level; if (i) n.textContent = S.drawn ? '💡 ' + i[1] : '👆 Draw in the world'; }
-  $('#idea').onclick = () => { if (!S.drawn) { S.drawn = true; idea(); return; } (idea.skip = idea.skip || []).push(ideaNow[0]); if (!IDEAS.some(q => !found.has(q[0]) && !idea.skip.includes(q[0]))) idea.skip = []; idea(); }; $('#idea').title = 'Tap for another idea';
+  let ideaNow = null; const ideaText = $('#idea').children[0], skip = [];
+  function idea() { const n = $('#idea'), i = IDEAS.find(q => !found.has(q[0]) && !skip.includes(q[0])); ideaNow = i; n.hidden = !i || !S.ideas || !!api.level; if (i) ideaText.textContent = S.drawn ? '💡 ' + i[1] : '👆 Draw in the world'; }
+  ideaText.onclick = () => { if (!S.drawn) { S.drawn = true; idea(); return; } pick(ideaNow[2], true); };
+  $('#idea').children[1].onclick = () => { S.drawn = true; skip.push(ideaNow[0]); if (!IDEAS.some(q => !found.has(q[0]) && !skip.includes(q[0]))) skip.length = 0; idea(); };
   $('#zoomed').onclick = () => { zoom(1); bar(); };
 
   /* ---- the heart: 60 steps a second (or what the phone can do) ---- */
@@ -292,13 +296,14 @@ const Crumbs = (() => {
     draw(); Snd.listen(); if (rules && frameNo % 6 === 0) counts();
     if (mouse.on && frameNo % 8 === 0 && !$('#look').dataset.tip) { const l = $('#look'), x = mouse.x | 0, y = mouse.y | 0, i = y * W + x, t = E.inside(x, y) ? o.type[i] : 0; l.hidden = !t && view !== 'heat'; if (!l.hidden) l.textContent = `${t === ID.melt ? 'Melted ' + MATS[o.aux[i]].name.toLowerCase() : t ? MATS[t].name : 'Air'} · ${Math.round(o.temp[i])} °C`; }
     tired = tired * .98 + (performance.now() - t0) * .02;
+    slowN++; if (now - slowT > 2500) { if (!thrifty && frameNo > 240 && now - slowT < 3500 && slowN * 1000 / (now - slowT) < 38) { thrifty = true; fit(); } slowT = now; slowN = 0; }
   }
   function load(make, title, opts = {}) {               // make() has to bring a new world to life
     if (!opts.keep) { past.length = future.length = 0; } make(); name = title || ''; setup(); hand = null; view = ''; dirty = false; party = null; if (tilt) setTilt(false); paused = !!opts.paused; o.counting = !!opts.counting; E.news.length = 0; stage.classList.remove('drawing'); bar(); idea(); owed = 0;
   }
   const small = matchMedia('(max-width: 820px) and (orientation: portrait), (max-width: 620px), (orientation: landscape) and (max-height: 520px)'), home = () => { (small.matches ? stage : $('#side')).append($('#brush')); $('#brush').classList.remove('open'); };
   const api = { E, S, el, btn, icon, word, big, press, keep, found, known, unlock, can, pick, load, picture, remember, pause, step, setSpeed, setView, setG, setTilt, zoom, roomFor, tip, bar, mats, tabs, about, idea, shut, paintSky, fit, turner, SPEEDS, SPEEDNAMES, VIEWS, canvas, clamp, rand, Snd, small, rough, setErase, tapOn, hideTip, wipe, brush, redo: () => jump(future, past), pad: null, begun: null, keys: null,
-    over: null, block: null, tick: null, level: null, frozen: false, get o() { return o; }, get name() { return name; }, set name(v) { name = v; }, get dirty() { return dirty; }, set dirty(v) { dirty = v; }, get paused() { return paused; }, get cell() { return [X, Y, K, dpr]; }, get rules() { return rules; }, set rules(v) { rules = v; }, get view() { return view; }, get tired() { return tired; }, get eye() { return eye; }, get cv() { return cv; }, map: (x, y) => [(X + x * K) / dpr, (Y + y * K) / dpr],
+    over: null, block: null, tick: null, level: null, frozen: false, get o() { return o; }, get name() { return name; }, set name(v) { name = v; }, get dirty() { return dirty; }, set dirty(v) { dirty = v; }, get paused() { return paused; }, get cell() { return [X, Y, K, dpr]; }, get rules() { return rules; }, set rules(v) { rules = v; }, get view() { return view; }, get tired() { return tired; }, get thrifty() { return thrifty; }, get eye() { return eye; }, get cv() { return cv; }, map: (x, y) => [(X + x * K) / dpr, (Y + y * K) / dpr],
     party() { if (!GS.calm()) party = { at: performance.now() + 700, n: 0 }; }, start() { requestAnimationFrame(frame); } };
   home(); small.addEventListener('change', () => { home(); }); makeBar(); tabs(); brush(); mats(); about(); turner(); $('#found').textContent = found.size;
   new ResizeObserver(() => fit()).observe(stage); document.addEventListener('visibilitychange', () => { if (document.hidden) Snd.stop(); else Snd.resume(); });
