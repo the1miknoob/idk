@@ -25,7 +25,7 @@ const Felt = (() => {
   F.put = (id, x, y, z, { down = false, deep = false, delay = 0, tilt = 0 } = {}) => {
     const e = F.els[id]; x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; e.z = z;
     if (e.x !== x || e.y !== y || e.tilt !== tilt || e.off) {
-      e.style.transform = `translate3d(${x}px,${y}px,0)${tilt ? ` rotate(${tilt}deg)` : ''}`; e.style.transitionDelay = delay ? delay + 'ms' : ''; e.style.zIndex = 1000 + z + (delay ? 200 - Math.min(199, delay / 10 | 0) : 0);
+      e.style.transform = `translate3d(${x}px,${y}px,0)${tilt ? ` rotate(${tilt}deg)` : ''}`; e.style.transitionDelay = delay ? `${delay}ms, ${deep ? delay + 300 : 0}ms` : ''; e.style.zIndex = 1000 + z + (delay ? 200 - Math.min(199, delay / 10 | 0) : 0);
       e.x = x; e.y = y; e.tilt = tilt; e.off = false; moving.add(e);
     } else if (!moving.has(e)) e.style.zIndex = z;
     if (down !== e.down) { e.down = down; const turn = () => { e.classList.toggle('down', e.down); if (!e.down) { e.classList.add('turn'); setTimeout(() => e.classList.remove('turn'), 240); } }; if (delay) setTimeout(turn, delay); else turn(); }

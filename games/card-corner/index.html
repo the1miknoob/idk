@@ -74,7 +74,7 @@
     .calm .pc { --t: 0s; } .calm .pc.turn svg, .calm .pc.no svg { animation: none; }
     @media (max-width: 560px) { main.wrap { padding-left: 8px; padding-right: 8px; } .strip { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
     @media (orientation: landscape) and (max-height: 520px) {
-      main > .game { grid-template-columns: minmax(0, 1fr) 132px; grid-template-rows: auto 1fr; gap: 6px 12px; justify-items: stretch; } main > .game > .stage { grid-row: 1 / span 2; } .bar { flex-wrap: wrap; min-height: 0; } .bar .hud { margin: 0; } .bar .chip { min-width: 0; padding: 3px 7px; } .bar .chip b { font-size: 14px; } .bar .chip small { display: none; }
+      main > .game { grid-template-columns: minmax(0, 1fr) 132px; grid-template-rows: auto auto; align-items: start; gap: 6px 12px; justify-items: stretch; } main > .game > .stage { grid-row: 1 / span 2; } .bar { flex-wrap: wrap; min-height: 0; } .bar .hud { margin: 0; } .bar .chip { min-width: 0; padding: 3px 7px; } .bar .chip b { font-size: 14px; } .bar .chip small { display: none; }
       .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; } .tools button { min-height: 44px; padding: 4px 2px 5px; } body.lefty main > .game { grid-template-columns: 132px minmax(0, 1fr); } body.lefty main > .game > .stage { grid-column: 2; } body.lefty main > .game > :not(.stage) { grid-column: 1; }
     }
   </style>

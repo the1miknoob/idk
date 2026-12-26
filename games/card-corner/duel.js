@@ -57,7 +57,7 @@ const Duel = (() => {
       },
       step() {
         const s = D.s; this.home = this.home || {}; this.draw();
-        if (s.phase === 'give') { const to = name(Hearts.to(s)); if (!picked.length) F.line(`Choose three cards for ${to}. The bad ones!`, 4500); keysRow(picked.length === 3 ? [[`Give to ${to}`, () => { const g = [picked, ...[1, 2, 3].map(p => Hearts.pass3(s, p))]; picked = []; Hearts.give(s, g); F.snd.draw(); keysRow([]); this.step(); }, true]] : []); return; }
+        if (s.phase === 'give') { const to = name(Hearts.to(s)); if (!picked.length) F.line(`Choose three cards for ${to}. The bad ones!`, 4500); keysRow(picked.length === 3 ? [[`Give to ${to}`, () => { const g = [picked, ...[1, 2, 3].map(p => Hearts.pass3(s, p))]; picked = []; F.line(''); Hearts.give(s, g); F.snd.draw(); keysRow([]); this.step(); }, true]] : []); return; }
         keysRow([]); if (s.phase === 'score' || s.phase === 'end') return this.score();
         if (s.t.length === 4) return later(950, () => { const cs = s.t.map(t => t[1]), n = cs.reduce((k, c) => k + Rivals.pts(c), 0), w = Hearts.sweep(s); cs.forEach(c => { this.home[c] = w; }); if (n) { if (w) bubble(w, n > 12 ? 'Oh no, the queen!' : n > 1 ? `Ouch, ${n}!` : 'Ouch!'); else { GS.sfx(n > 12 ? 'hit' : 'error'); F.line(`You got ${n} point${n > 1 ? 's' : ''}.`); } } else F.snd.draw(); GS.say(`${name(w)} ${w ? 'takes' : 'take'} the cards`); this.step(); });
         if (s.turn) return later(s.t.length ? 480 : 700, () => { const p = s.turn, c = Hearts.bot(s, D.lv, rnd); Hearts.play(s, c); F.snd.place(); GS.say(`${name(p)}: ${label(c)}`); this.step(); });

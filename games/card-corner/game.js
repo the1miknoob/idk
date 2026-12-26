@@ -62,12 +62,13 @@ function deal(g, v, no = pickNo(g, v), info = {}) {
   const old = saves[g]; if (old && old.c && !(old.no === no && old.v === v)) { const n = numbers(g + old.v); n.s = 0; }   // left without winning: the row of wins ends
   data.kind[g] = v; keep(); begin(g, v, no, { info }); GS.played('card-corner');
 }
+let tipT = 0;
 function begin(g, v, no, opt) {
   $('overlay').classList.remove('show'); rest(); way = null; const day = opt.info && opt.info.day, sure = Deals.has(g + v, no);
   $('gname').innerHTML = `${MENU[g][0]}<small>${day ? 'Deal of the day' : [kindName(g, v), 'deal ' + no].filter(Boolean).join(' · ')}</small>`; $('gname').title = sure ? 'This deal can be won' : 'Nobody knows if this deal can be won';
   $('mlabel').textContent = 'Moves'; $('time').previousSibling.textContent = 'Time'; $('time').textContent = clock(opt.t || 0); Solo.start(g, v, no, opt);
-  if (opt.info && opt.info.rival) setTimeout(() => Felt.line(`Your friend won this deal in ${clock(opt.info.rival)}. Can you be faster?`, 5200), 1300);
-  else if (data.tips[g] < 2 && !(opt.list || []).length) { data.tips[g]++; keep(); setTimeout(() => { if (Solo.on && Solo.s.g === g && !Solo.list.length) { const h = Rules.hint(Solo.s); if (h && h[0] !== GAMES[g].stock) Solo.show(h, MENU[g][3]); else Felt.line(MENU[g][3], 5000); } }, 1500); }
+  clearTimeout(tipT); if (opt.info && opt.info.rival) tipT = setTimeout(() => Felt.line(`Your friend won this deal in ${clock(opt.info.rival)}. Can you be faster?`, 5200), 1300);
+  else if (data.tips[g] < 2 && !(opt.list || []).length) { data.tips[g]++; keep(); tipT = setTimeout(() => { if (Solo.on && Solo.s.g === g && !Solo.list.length) { const h = Rules.hint(Solo.s); if (h && h[0] !== GAMES[g].stock) Solo.show(h, MENU[g][3]); else Felt.line(MENU[g][3], 5000); } }, 1500); }
 }
 Solo.ontick = () => { $('time').textContent = clock(Solo.t); };
 Solo.onchange = () => {
