@@ -152,8 +152,8 @@
   }
 
   function step(w, dt, sport) {
-    dt = dt || DT; w.t += dt; w.n++; const M = w.men, O = w.balls, back = w.n & 1;       // every second step goes backwards through the lists: fair for both sides
-    for (const m of M) manStep(w, m, dt, sport);
+    dt = dt || DT; w.t += dt; w.n++; const M = w.men, O = w.balls, back = (w.n >> 2 ^ w.n) & 1;       // half of the steps go backwards through the lists (also half of those right after a key press): fair for both sides
+    for (let k = 0; k < M.length; k++) manStep(w, M[back ? M.length - 1 - k : k], dt, sport);
     for (const b of O) if (!b.dead) ballStep(w, b, dt);
     for (const m of M) turn(m); for (const b of O) turn(b);
     for (let k = 0; k < O.length; k++) {
