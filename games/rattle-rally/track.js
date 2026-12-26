@@ -61,7 +61,9 @@
       else if (k === 'V') { const g = -Math.min(base(h, x), base(h, x + a)); w.fans.push({ x0: x, x1: x + a, y0: g - c, y1: g + 9, f: b }); }
     }
     if (!w.walls) { w.walls = 1; solid(.2, -(h[0] ?? 0) - 7, 1.6, 9, { kind: 'wall' }); if (!tr.endless) solid(N - 2, -(h[N - 1] ?? 0) - 7, 1.6, 9, { kind: 'wall' }); }
-    const lows = w.lows = w.lows || []; for (let i = Math.max(0, from - 14); i < N; i++) { let low = -1e9; for (let k = Math.max(0, i - 14); k < Math.min(N, i + 15); k++) if (h[k] != null && -h[k] > low) low = -h[k]; lows[i] = (low < -1e8 ? 0 : low) + 7; }   // (below this you fell off)
+    const lows = w.lows = w.lows || []; for (let i = Math.max(0, from - 14); i < N; i++) { let low = -1e9; for (let k = Math.max(0, i - 14); k < Math.min(N, i + 15); k++) if (h[k] != null && -h[k] > low) low = -h[k];
+      if (low < -1e8) { let a = i, b = i; while (a > 0 && h[a] == null) a--; while (b < N - 1 && h[b] == null) b++; low = Math.max(h[a] == null ? low : -h[a], h[b] == null ? low : -h[b]); }   // (over a very wide hole: the road before and after it)
+      lows[i] = (low < -1e8 ? 0 : low) + 7; }   // (below this you fell off)
   };
   R.makeWorld = tr => { const t = R.WORLDS[tr.w] || R.WORLDS[0], w = new World(t.g, t.grip); R.grow(w, tr); return w; };
 
@@ -122,16 +124,17 @@
     }
     return { n: String(j.n || 'My track').slice(0, 24), w: Math.max(0, Math.min(5, Math.round(+j.w) || 0)), h, o, f };
   };
-  // A track as short text for a link: every meter is one letter (how much higher than the meter before, in 10 cm), many equal ones get counted
-  const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+  // A track as short text for a link. Two letters for every meter: how much higher than the meter before, in whole cm (exact, or a friend's ghost would drive on another road).
+  // ! is a hole, + and three letters a height by itself, . and a letter means: this many times
+  const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_', word = (v, n) => { let s = ''; for (; n--; v >>= 6) s = AZ[v & 63] + s; return s; };
   R.packTrack = t => {
-    let s = '', y = 0; for (const v of t.h) { if (v === null) { s += '-'; continue; } const a = Math.round(v * 10), d = a - y; if (d >= -30 && d <= 30) s += AZ[d + 30]; else { const u = a + 2048; s += '_' + AZ[u >> 6 & 63] + AZ[u & 63]; } y = a; }
-    let z = ''; for (let i = 0; i < s.length;) { if (s[i] === '_') { z += s.slice(i, i + 3); i += 3; continue; } let n = 1; while (s[i + n] === s[i] && n < 60) n++; z += n > 3 ? '.' + s[i] + AZ[n] : s[i].repeat(n); i += n; }
+    const L = []; let y = 0, z = ''; for (const v of t.h) { if (v === null) { L.push('!'); continue; } const a = Math.round(v * 100), d = a - y + 2048; L.push(d >= 0 && d < 4096 ? word(d, 2) : '+' + word(a + 8192, 3)); y = a; }
+    for (let i = 0; i < L.length;) { let n = 1; while (L[i + n] === L[i] && n < 63) n++; z += n > 2 ? '.' + AZ[n] + L[i] : L[i].repeat(n); i += n; }
     return { n: t.n, w: t.w, f: t.f, h: z, o: t.o.filter(q => q[0] !== 'H').map(q => q[0] + q.slice(1).join()).join(';') };
   };
   R.unpackTrack = j => {
-    if (!j || typeof j.h !== 'string' || j.h.length > 4000) return null; const h = [], s = j.h; let y = 0; const one = c => { if (c === '-') h.push(null); else { y += AZ.indexOf(c) - 30; h.push(y / 10); } };
-    for (let i = 0; i < s.length && h.length < 800; i++) { const c = s[i]; if (c === '.') { for (let k = AZ.indexOf(s[i + 2]); k > 0; k--) one(s[i + 1]); i += 2; } else if (c === '_') { y = AZ.indexOf(s[i + 1]) * 64 + AZ.indexOf(s[i + 2]) - 2048; h.push(y / 10); i += 2; } else one(c); }
+    if (!j || typeof j.h !== 'string' || j.h.length > 4000) return null; const h = [], s = j.h; let y = 0, i = 0; const read = n => { let v = 0; for (; n--; i++) { const k = i < s.length ? AZ.indexOf(s[i]) : -1; if (k < 0) return NaN; v = v * 64 + k; } return v; };
+    while (i < s.length && h.length < 800) { let n = 1; if (s[i] === '.') { i++; n = read(1); } const c = s[i]; let d = 0; if (c === '!') i++; else if (c === '+') { i++; y = read(3) - 8192; } else d = read(2) - 2048; if (!Number.isFinite(n + d + y)) return null; for (; n > 0 && h.length < 800; n--) { y += d; h.push(c === '!' ? null : y / 100); } }
     return R.trackOf({ n: j.n, w: j.w, f: j.f, h, o: typeof j.o === 'string' && j.o ? j.o.split(';').map(q => [q[0], ...q.slice(1).split(',').map(Number)]) : [] });
   };
   // What you can pick up, in one list

@@ -11,10 +11,11 @@
 
   // ---- the track of the day: the same one for everybody ----
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  let day = null, busy = false; const mine = () => save.day.key === today() ? save.day : null;
+  let day = null, busy = false, want = false; const mine = () => save.day.key === today() ? save.day : null;
   A.daily = () => {
-    const key = today(); if (day && day.key === key) return dayCard(); if (busy) return; busy = true; card('<h2>Track of the day</h2><p>The robot is testing today\'s road…</p>');
-    R.makeDay(key, (tr, b) => { busy = false; day = { key, tr, gold: Math.round((b ? b.n : tr.f * 10) * .97), k: b ? R.packKeys(b.keys) : '' }; if (A.view === 'home') dayCard(); });
+    const key = today(); if (day && day.key === key) return dayCard(); want = true; card('<h2>Track of the day</h2><p>The robot is testing today\'s road…</p><div class="row"><button class="btn" data-do="no">Back</button></div>', { on: { no: () => { want = false; closeCard(); } } }); if (busy) return; busy = true;
+    const ready = d => { if (!busy) return; busy = false; day = { key, tr: d.tr, gold: Math.round((d.n || d.tr.f * 10) * .97), k: d.k }; if (A.view === 'home' && want && A.shown()) dayCard(); }, here = () => R.makeDay(key, d => ready(d));
+    try { const w = new Worker('day.js'); w.onmessage = e => { w.terminate(); ready(e.data); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(key); } catch (e) { here(); }   // (in the background, so nothing stands still)
   };
   const dayMode = () => { const m = { kind: 'daily', id: 'daily', key: day.key, title: 'Track of the day', tr: day.tr, gold: day.gold, finish: dayEnd, fresh: q => { q.ghosts = ghosts(); } }, ghosts = () => { const L = [], b = mine(), robot = { ...R.carOf({ id: 'pip' }), c: ['#c9d2ee', '#58e0ff'] }; if (save.ghost !== 'off' && b && b.k && save.ghost === 'best') L.push({ k: R.unpackKeys(b.k) || [], car: R.carOf(b.c) || robot, name: 'You' }); else if (save.ghost !== 'off' && day.k) L.push({ k: R.unpackKeys(day.k) || [], car: robot, name: 'Robot' }); return L; }; m.ghosts = ghosts(); return m; };
   function dayCard() {
@@ -52,5 +53,5 @@
   }
   $('goEndless').onclick = () => { GS.sfx('click'); A.endless(); }; $('goDay').onclick = () => { GS.sfx('click'); A.daily(); };
   const home = R.onShow.home; R.onShow.home = () => { home(); $('farBest').textContent = save.far.m ? 'Best: ' + save.far.m + ' m' : ''; const b = mine(); $('dayBest').textContent = b ? 'Today: ' + fmt(b.n) : ''; }; R.onShow.home();
-  addEventListener('hashchange', openLink); setTimeout(openLink, 60);
+  addEventListener('hashchange', openLink); setTimeout(openLink, 60); if (GS.dare && GS.dare.id === 'rattle-rally' && !location.hash) A.endless();   // (somebody sent how far they got: go and beat it)
 })(globalThis.RR);

@@ -17,8 +17,8 @@
   R.carJson = c => c.id ? { id: c.id, up: c.up || [0, 0, 0, 0], c: c.c } : { d: c.d, c: c.c, n: c.n };
   const load = () => {
     let s = GS.store.get(KEY, null); if (!s || typeof s !== 'object' || Array.isArray(s)) s = {}; const o = { v: 1, best: {}, bolts: int(s.bolts, 0, 1e7, 0), cars: {}, car: typeof s.car === 'string' ? s.car : 'pip', mine: [], tracks: [], parts: Array.isArray(s.parts) ? s.parts.filter(p => typeof p === 'string' && Object.hasOwn(R.PARTS, p)) : [], ghost: s.ghost === 'robot' || s.ghost === 'off' ? s.ghost : 'best', day: {}, far: { m: int(s.far && s.far.m, 0, 1e6, 0) } };
-    const good = b => b && typeof b === 'object' && Number.isFinite(b.n) && b.n > 0; for (const k in s.best || {}) if (good(s.best[k])) o.best[k] = s.best[k]; if (good(s.day) && typeof s.day.key === 'string') o.day = s.day;
-    for (const t of Array.isArray(s.tracks) ? s.tracks.slice(0, 40) : []) { const q = R.trackOf(t); if (q) { if (good(t.b) && typeof t.b.k === 'string') q.b = t.b; o.tracks.push(q); } }
+    const good = b => b && typeof b === 'object' && Number.isFinite(b.n) && b.n > 0, run = b => ({ n: int(b.n, 1, 1e7), m: int(b.m, 0, 3, 1), k: typeof b.k === 'string' ? b.k : '', c: b.c, f: Array.isArray(b.f) ? b.f.map(x => int(x, 0, 1e7, 0)) : [] }); for (const k in s.best || {}) if (good(s.best[k])) o.best[k] = run(s.best[k]); if (good(s.day) && typeof s.day.key === 'string') o.day = { ...run(s.day), key: s.day.key };
+    for (const t of Array.isArray(s.tracks) ? s.tracks.slice(0, 40) : []) { const q = R.trackOf(t); if (q) { if (good(t.b) && typeof t.b.k === 'string') q.b = run(t.b); o.tracks.push(q); } }
     for (const id in CARS) { const c = (s.cars || {})[id]; if (c && typeof c === 'object' || id === 'pip') { const q = R.carOf({ id, up: c && c.up, c: c && c.c }); o.cars[id] = { up: q.up, c: q.c }; } }
     for (const m of Array.isArray(s.mine) ? s.mine.slice(0, 24) : []) { const c = R.carOf({ ...m, id: 0 }); if (c) o.mine.push(R.carJson(c)); } return o;
   };
@@ -40,7 +40,8 @@
   // ---- buttons ----
   let keysHeld = 0, padHeld = 0, joyHeld = 0, joyWas = 0, lastKey = false; const KEYS = { ArrowRight: 1, KeyD: 1, ArrowLeft: 2, KeyA: 2, ArrowUp: 4, KeyW: 4, ArrowDown: 8, KeyS: 8, Space: 16, ShiftLeft: 16, ShiftRight: 16 }, typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   addEventListener('keydown', e => {
-    lastKey = true; if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; if (view !== 'play') { if (e.code === 'Escape' && view !== 'home' && !shown()) { e.preventDefault(); go(R.back ? R.back() : 'home'); } return; }
+    lastKey = true; if (e.code === 'Escape' && shown()) { e.preventDefault(); if (e.repeat) return; if (view === 'play' && G && !G.end) return resume(); for (const k of ['no', 'ok', 'out', 'map']) { const q = $('card').querySelector(`[data-do=${k}]`); if (q) return q.click(); } return; }   // (Esc: out of every card)
+    if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; if (view !== 'play') { if (e.code === 'Escape' && view !== 'home' && !shown()) { e.preventDefault(); go(R.back ? R.back() : 'home'); } return; }
     if (e.code === 'KeyR' || e.code === 'Backspace') { e.preventDefault(); if (!e.repeat) again(); return; } if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) (shown() ? resume : pause)(); return; } if (shown()) return;
     const b = KEYS[e.code]; if (b) { e.preventDefault(); keysHeld |= b; press(); }
   });

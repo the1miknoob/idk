@@ -40,11 +40,11 @@
   };
   // The track of the day: everybody gets the same one. The robot drives it first, so it can surely be finished
   R.dayRoad = (seed, w) => {
-    const T = { n: 'Track of the day', w, h: [], o: [], dice: R.rnd(seed) }; R.lay(T, 'f16'); let k = 0; for (const to of [90, 190, 280]) { while (T.h.length < to) add(T, w, .15 + .12 * k); if (++k < 3) R.lay(T, 'f5 ! f4'); } if (T.dice() < .7) R.lay(T, 'f3 +'); R.lay(T, 'f10 |'); R.settle(T); return { n: T.n, w, h: T.h, o: T.o, f: T.f };
+    const T = { n: 'Track of the day', w, h: [], o: [], dice: R.rnd(seed) }; R.lay(T, 'f16'); let k = 0; for (const to of [90, 190, 280]) { while (T.h.length < to) add(T, w, .15 + .12 * k); if (++k < 3) R.lay(T, 'f5 ! f4'); } if (T.dice() < .7) R.lay(T, 'f3 +'); R.lay(T, 'f10 |'); R.settle(T); return R.trackOf({ n: T.n, w, h: T.h, o: T.o, f: T.f });   // (the same numbers as in a link)
   };
   const seedOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }, WAYS = [[17], [14], [12], [10], [19, true], [8.5]];
   R.makeDay = (key, ready, later = f => setTimeout(f, 0)) => {
     const s0 = seedOf('day' + key), car = { ...R.CARS.pip, up: [0, 0, 0, 0] }; let k = 0, w = s0 % 6, tr = null, best = null, j = 0;
-    const go = () => { if (!tr) { tr = R.dayRoad(s0 + k * 7919, w); best = null; j = 0; } const [v, f] = WAYS[j++], d = R.drive(tr, car, v, 60, f); if (d.ok && !d.tries && (!best || d.n < best.n)) best = d; if (j < WAYS.length && !(best && j > 3)) return later(go); if (best || k > 14) return ready(tr, best); k++; tr = null; later(go); }; go();
+    const go = () => { if (!tr) { tr = R.dayRoad(s0 + k * 7919, w); best = null; j = 0; } const [v, f] = WAYS[j++], d = R.drive(tr, car, v, 60, f); if (d.ok && !d.tries && (!best || d.n < best.n)) best = d; if (j < WAYS.length && !(best && j > 3)) return later(go); if (best || k > 14) return ready({ tr, n: best ? best.n : 0, k: best ? R.packKeys(best.keys) : '' }); k++; tr = null; later(go); }; go();
   };
 })(globalThis.RR);
