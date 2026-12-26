@@ -12,10 +12,62 @@
   <script src="../look.js"></script>
   <link rel="stylesheet" href="../games/shared.css">
   <style>
-    .game { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    /* the stage is as big as fits: --below is the room everything above and under it needs */
-    .stage { width: min(100%, calc((100dvh - var(--below, 250px)) * 1.6)); min-width: min(100%, 300px); aspect-ratio: 1.6; border-radius: 16px; }
-    canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); }
+    /* ✏️ EDIT: one color for each kind of sound */
+    :root { --c-Kick: #ff6b62; --c-Snare: #ff9d3c; --c-Hat: #ffcf3a; --c-Drums: #a9d94c; --c-Keys: #3fcf96; --c-Pads: #35cbcf; --c-Bass: #57aaff; --c-Plucks: #9b98ff; --c-Lead: #c98aff; --c-Funny: #ff86bf; --row: 38px; --name: 128px; }
+    .wrap.wide { max-width: 1300px; padding-bottom: 24px; }
+    .g-title { margin: 0 0 10px; flex-wrap: nowrap; } .g-title h1 { font-size: 26px; white-space: nowrap; }
+    .files, .bar { display: flex; gap: 9px; align-items: center; } .files .btn { white-space: nowrap; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 14px; align-items: start; }
+    .bar { margin-bottom: 11px; } #play { min-width: 118px; font-size: 18px; }
+    .bar .gap { flex: 1; }
+    .tabs button { display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; } .tabs [data-v="sound"] { display: none; }
+    .pats { display: flex; gap: 6px; } .pats button { width: 40px; height: 40px; border: 0; border-radius: 10px; font: 700 16px Rubik, sans-serif; color: var(--text); background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; }
+    .pats button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); } .pats button.next { box-shadow: 0 3px 0 var(--accent-edge), inset 0 0 0 3px var(--accent); }
+    .pats button:active { transform: translateY(2px); }
+    .view { display: none; } .view.show { display: block; }
+    .box { background: var(--surface); border-radius: 16px; padding: 10px; }
+    /* the grid: two halves of 8 steps; side by side on a wide screen, one under the other on an upright phone, like lines in a book */
+    .halves { display: grid; grid-template-columns: calc(var(--name) + 6px + (100% - var(--name) - 6px) / 2) 1fr; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .half + .half .name { display: none; } .ruler { display: flex; height: 17px; color: var(--muted); font-size: 12px; font-weight: 600; } .ruler::before { content: ''; width: calc(var(--name) + 6px); flex: none; } .half + .half .ruler::before { display: none; }
+    .ruler span { flex: 1; text-align: center; } .ruler span.now { color: var(--link); }
+    .line { display: flex; height: var(--row); align-items: stretch; }
+    .name { width: var(--name); margin: 2px 6px 2px 0; flex: none; display: flex; align-items: center; gap: 7px; padding: 0 5px 0 7px; border: 0; border-radius: 9px; background: none; color: var(--text); font: 600 14px/1.05 Rubik, sans-serif; text-align: left; cursor: pointer; overflow: hidden; }
+    .name i { width: 13px; height: 13px; border-radius: 4px; background: var(--c); flex: none; } .name.on { background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--link); } .off .name { color: var(--muted); text-decoration: line-through; } .off .name i { background: var(--rim); }
+    .cells { flex: 1; display: flex; touch-action: pan-y; min-width: 0; }
+    .c { flex: 1; min-width: 0; border: 0; padding: 2px; background: none; cursor: pointer; position: relative; font: 700 11.5px Rubik, sans-serif; color: #10162b; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+    .c::before { content: ''; position: absolute; inset: 2px; border-radius: 8px; background: var(--surface-2); }
+    .c.b::before { background: color-mix(in srgb, var(--surface-2) 80%, var(--text) 9%); }
+    .c span { position: relative; pointer-events: none; }
+    .c.now::before { background: color-mix(in srgb, var(--surface-2) 72%, var(--link)); }
+    .c.t::before { background: color-mix(in srgb, var(--c) 46%, var(--surface)); left: -3px; border-radius: 0 8px 8px 0; }
+    .c.x::before { background: var(--c); box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--c) 70%, #000); }
+    .c.v1::before { inset: 8px 6px; border-radius: 6px; } .c.v3::before { box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--c) 62%, #000), inset 0 0 0 2.5px #fff9; }
+    .off .c.x::before, .off .c.t::before { background: color-mix(in srgb, var(--rim) 60%, var(--surface-2)); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .16); }
+    .c.x.now::before { background: color-mix(in srgb, var(--c) 62%, #fff); }
+    .c.want::after { content: ''; position: absolute; inset: 1px; border-radius: 9px; border: 3px dashed var(--gold-edge); pointer-events: none; }
+    .c:focus-visible { outline: 3px solid var(--link); outline-offset: -1px; border-radius: 9px; z-index: 2; }
+    @media (hover: hover) { .c:hover:not(.x)::before { background: color-mix(in srgb, var(--c) 34%, var(--surface-2)); } }
+    @keyframes pop { 0% { transform: scale(.86); } 45% { transform: scale(1.09); } 100% { transform: none; } } .c.pop::before { animation: pop .17s; }
+    @media (prefers-reduced-motion: reduce) { .c.pop::before { animation: none; } } .calm .c.pop::before { animation: none; }
+    .under { display: flex; gap: 9px; align-items: center; justify-content: space-between; margin-top: 8px; flex-wrap: wrap; } .under .seg button { padding: 6px 11px; font-size: 14px; min-height: 34px; }
+    #band { display: block; width: 100%; height: 122px; border-radius: 14px; background: var(--surface); cursor: pointer; touch-action: manipulation; } #band:focus:not(:focus-visible) { outline: 0; }
+    .side { display: grid; gap: 12px; }
+    @media (min-width: 1000px) { .side .view { display: block; } }
+    @media (max-width: 999px) { .cols { grid-template-columns: minmax(0, 1fr); } .tabs [data-v="sound"] { display: inline-flex; } .side { order: -1; } .side .view { display: none; } .side .view.show { display: block; } #band { height: 96px; } }
+    /* an upright phone: the tabs move to the thumb */
+    @media (max-width: 700px) {
+      :root { --row: 34px; --name: 54px; } .wrap.wide { padding: 0 12px 84px; } .g-nav { height: 52px; } .g-title { display: block; } .g-title h1 { font-size: 23px; margin-bottom: 8px; }
+      .files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .files .btn { padding: 6px 2px 8px; font-size: 13px; line-height: 1.25; display: grid; justify-items: center; }
+      .bar { flex-wrap: wrap; gap: 9px 7px; } .bar .gap { display: none; } #play { flex: 1; min-width: 92px; } .pats { order: 5; width: 100%; } .pats button { flex: 1; max-width: 58px; }
+      .halves { display: block; } .half + .half .name { display: flex; } .half + .half .ruler::before { display: block; } .half + .half { margin-top: 5px; }
+      .name { font-size: 11px; padding: 0 2px 0 4px; gap: 0; box-shadow: inset 4px 0 0 var(--c); border-radius: 6px; background: var(--surface-2); padding-left: 8px; } .name i { display: none; } .name.on { box-shadow: inset 4px 0 0 var(--c), inset 0 0 0 2px var(--link); } .c { font-size: 11px; }
+      .box { padding: 7px; } .under .seg { width: 100%; justify-content: space-between; } .under .seg button { flex: 1; padding: 6px 2px; min-height: 40px; }
+      .tabs { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; border-radius: 16px 16px 0 0; justify-content: space-around; flex-wrap: nowrap; padding: 5px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -2px 0 var(--border); max-width: none; }
+      .tabs button { flex: 1; display: grid; justify-items: center; gap: 1px; padding: 5px 0; font-size: 12px; min-height: 48px; } #band { height: 84px; }
+    }
+    @media (max-height: 480px) and (min-width: 600px) {
+      :root { --row: 29px; --name: 92px; } .g-title h1 { font-size: 19px; } .files .btn { padding: 5px 10px 7px; font-size: 14px; } .tabs .w { display: none; } .bar { margin-bottom: 7px; gap: 6px; } #play { min-width: 86px; } .pats button { width: 36px; } .side #bandbox { display: none; } .cols { gap: 8px; } .name { font-size: 12.5px; } .box { padding: 6px 8px; }
+    }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Beat Bakery · Mishmash">
@@ -41,22 +93,54 @@
     </nav>
     <div class="g-title">
       <h1><img class="h-ico" src="../icons/beat-bakery.svg" width="36" height="36" alt="">Beat Bakery</h1>
-      <div class="hud">
-        <div class="chip"><small>Score</small><b id="score">0</b></div>
-        <div class="chip"><small>Best</small><b id="best">0</b></div>
+      <div class="files">
+        <button class="btn" id="bReady"><span>📂</span> Beats</button>
+        <button class="btn" id="bLucky"><span>🎲</span> Surprise me</button>
+        <button class="btn" id="bLearn"><span>🎓</span> Learn</button>
+        <button class="btn" id="bShare"><span>📤</span> Save</button>
       </div>
     </div>
-    <div class="game">
-      <div class="stage" id="stage">
-        <canvas id="c" aria-label="Beat Bakery"></canvas>
-        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+    <div class="bar">
+      <button class="btn gold" id="play">▶ Play</button>
+      <button class="icon-btn" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button>
+      <button class="icon-btn" id="redo" aria-label="Redo" title="Redo (Ctrl+Y)">⇄</button>
+      <button class="btn" id="bTempo" title="Tempo, swing and scale"></button>
+      <div class="pats" id="pats" role="group" aria-label="Patterns"></div>
+      <span class="gap"></span>
+      <div class="seg tabs" id="tabs">
+        <button data-v="beat"><span>▦</span><span class="w">Beat</span></button>
+        <button data-v="notes"><span>🎹</span><span class="w">Notes</span></button>
+        <button data-v="sound"><span>🎛</span><span class="w">Sound</span></button>
+        <button data-v="mixer"><span>🎚</span><span class="w">Mixer</span></button>
+        <button data-v="song"><span>🧱</span><span class="w">Song</span></button>
+        <button data-v="pads"><span>🥁</span><span class="w">Pads</span></button>
       </div>
-      <div class="row" id="tools"></div>
-      <p class="help"><span class="keys">With a keyboard…</span><span class="touch">With your fingers…</span></p>
+    </div>
+    <div class="cols">
+      <div class="main">
+        <div id="coach" hidden></div>
+        <section class="view box" id="v-beat" aria-label="Beat"><div class="halves" id="grid"></div><div class="under" id="brush"></div></section>
+        <section class="view box" id="v-notes" aria-label="Notes"></section>
+        <section class="view box" id="v-mixer" aria-label="Mixer"></section>
+        <section class="view box" id="v-song" aria-label="Song"></section>
+        <section class="view box" id="v-pads" aria-label="Pads"></section>
+      </div>
+      <aside class="side">
+        <div id="bandbox"><canvas id="band" tabindex="0" role="img" aria-label="Your band: every sound is a little block. Tap one to send it to sleep."></canvas></div>
+        <section class="view box" id="v-sound" aria-label="Sound"></section>
+      </aside>
     </div>
   </main>
 
   <script src="../games/shared.js"></script>
+  <script src="sounds.js"></script>
+  <script src="song.js"></script>
+  <script src="files.js"></script>
+  <script src="writer.js"></script>
+  <script src="engine.js"></script>
   <script src="app.js"></script>
+  <script src="band.js"></script>
+  <script src="roll.js"></script>
+  <script src="more.js"></script>
 </body>
 </html>
