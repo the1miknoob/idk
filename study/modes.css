@@ -1,0 +1,33 @@
+/* Study Buddy's more ways to study (modes.js, exam.js, planner.js, tower.js, extra.js). Comes along when one of them is opened. */
+.mode { max-width: 720px; margin: 0 auto; }
+.mode .btn { min-height: 44px; }
+.mode .count .linkbtn { min-height: 40px; }
+/* how far you are: every card is a block */
+.wall { display: flex; flex-wrap: wrap; gap: 5px 4px; justify-content: center; margin: 2px auto 8px; }
+.wall i, .wall-key i { width: 17px; height: 13px; border-radius: 4px; background: var(--surface); box-shadow: 0 2.5px 0 var(--edge); transition: background .25s; }
+.wall.many i { width: 12px; height: 9px; border-radius: 3px; box-shadow: 0 2px 0 var(--edge); } .wall.many { gap: 4px 3px; }
+.wall .l1, .wall-key .l1 { background: color-mix(in srgb, var(--accent) 60%, var(--surface)); box-shadow: 0 2.5px 0 color-mix(in srgb, var(--accent-edge) 60%, var(--edge)); }
+.wall .l2, .wall-key .l2 { background: var(--gold); box-shadow: 0 2.5px 0 var(--gold-edge); }
+.wall .at { outline: 2px solid var(--text); outline-offset: 2px; }
+.wall .pop { animation: wallpop .45s; }
+@keyframes wallpop { 35% { transform: translateY(-7px) scale(1.5); } 70% { transform: scale(.9); } }
+.wall-key { display: flex; justify-content: center; gap: 4px 16px; flex-wrap: wrap; color: var(--muted); font-size: 14.5px; margin: 0 0 18px; } .wall-key span { display: inline-flex; align-items: center; gap: 7px; } .wall-key i { width: 13px; height: 10px; }
+/* one question */
+.mode .qtop { min-height: 26px; }
+.mode .answers button.off { opacity: .35; box-shadow: none; } .mode .answers button { min-height: 52px; }
+.qhelp { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; } .qhelp:empty { display: none; }
+.letters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; } .letters[hidden] { display: none; }
+.letters b { min-width: 27px; height: 33px; display: grid; place-items: center; border-radius: 7px; background: var(--surface-2); box-shadow: inset 0 -3px 0 var(--edge); font-size: 18px; } .letters .sp { min-width: 12px; background: none; box-shadow: none; }
+.selfbox .btn { min-height: 50px; } .selfbox .cardnav { margin-top: 14px; justify-content: flex-start; } .quote.ans { box-shadow: inset 0 0 0 2px var(--accent); font-weight: 500; } .quote.ans small { display: block; font-weight: 400; font-size: 16px; color: var(--muted); margin-top: 7px; }
+.mode .feedback p + p, .mode .feedback .vs { margin-top: 8px; } .src-line { display: block; margin-top: 10px; }
+.mode .next { display: flex; gap: 9px; justify-content: flex-end; margin-top: 14px; }
+/* two things you mixed up, next to each other */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .vs > div { background: var(--surface); border-radius: 12px; padding: 11px 13px; min-width: 0; overflow-wrap: anywhere; } .vs .ok { box-shadow: inset 0 0 0 2px var(--good); }
+.vs small { display: block; color: var(--muted); font-size: 14px !important; } .vs b { display: block; font-size: 17px; margin-bottom: 3px; } .vs span { font-size: 15.5px; line-height: 1.45; display: block; }
+@media (max-width: 480px) { .vs { grid-template-columns: 1fr; } }
+.how { max-width: 660px; margin: 26px auto 0; } .how summary { cursor: pointer; color: var(--muted); min-height: 40px; display: flex; align-items: center; justify-content: center; font-size: 15.5px; } .how > div { display: grid; gap: 14px; justify-items: center; padding: 10px 0; } .how .seg { flex-wrap: wrap; justify-content: center; }
+.mode .result h3 { font-size: 24px; } .mode .result .row { justify-content: center; margin-top: 18px; }
+.got { list-style: none; padding: 0 !important; text-align: left; margin: 18px 0 4px; } .got li { background: var(--bg); border-radius: 12px; padding: 10px 14px; border-left: 5px solid var(--gold); line-height: 1.45 !important; max-width: none !important; } .got li.was { border-color: var(--accent); }
+.got b { display: block; } .got span { color: var(--muted); font-size: 15.5px; } .got small { display: block; font-size: 14.5px; }
+@media (max-height: 500px) and (orientation: landscape) { .wall-key { display: none; } .wall { margin-bottom: 12px; } }
+@media (prefers-reduced-motion: reduce) { .wall .pop { animation: none; } }
