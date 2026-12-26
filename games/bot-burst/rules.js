@@ -37,7 +37,7 @@ const UPS = BB.UPS = {
   tug2: ['🌋', 'Wrecking throw', 'What you throw explodes', 1, m => m.tug2 = 1, 'tug'], bubble2: ['🫧', 'Soap trap', 'Robots in a bubble take 60% more', 1, m => m.bubble2 = 1, 'bubble'],
   wall2: ['🧱', 'Tough walls', 'Walls hold three times as much', 1, m => m.wall2 = 1, 'wall'], buddy2: ['👥', 'Best buddies', 'They stay twice as long and shoot faster', 1, m => m.buddy2 = 1, 'buddy'],
 };
-BB.eyeY = e => e.kind === 'tower' ? .68 + 1.5 * (e.L || 3) : e.k.eye || e.h * .6; // how high the eye is
+BB.eyeY = e => e.kind === 'tower' ? .68 + 1.5 * (e.L || 3) : e.k.eye * e.sc || e.h * .6; // how high the eye is
 const fwd = BB.fwd = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
 const ev = (S, k, o) => { S.ev.push({ ...o, k }); };
 
