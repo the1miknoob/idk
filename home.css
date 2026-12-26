@@ -90,7 +90,7 @@ footer.site-only { padding: 26px 0 40px; border-top: 2px solid var(--border); co
 
 @media (max-width: 1080px) {   /* tablets: 4 next to each other */
   .wall { grid-template-columns: repeat(4, minmax(0, 1fr)); } .door.late { grid-column: span 2; } .door.dice { grid-column: span 3; } .door.late .pic img { position: absolute; inset: 0; aspect-ratio: auto; } .door.late .pic { min-height: 110px; } .door.wide .pic { min-height: 124px; } .wall:not(.sims) .door:not(.big, .wide, .dice, .late) small { display: none; }
-  .wall.sims { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sims .door.wide { grid-column: auto; } .sims .door.wide .pic img { position: static; aspect-ratio: 1.6; }
+  .wall.sims { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sims .door.wide { grid-column: auto; } .sims .door.wide .pic img { position: static; aspect-ratio: 1.6; }
   .minis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .shelf-row { grid-auto-columns: calc((100% - 4 * 14px) / 4.4); }
   .lead { flex-direction: column; align-items: flex-start; } .hero .link.wide { display: none; }
   #main #you { grid-template-columns: repeat(2, minmax(0, 1fr)); } #you-today { grid-column: 1 / -1; }

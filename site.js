@@ -41,11 +41,14 @@
     ['🚩', 'Flaglands', 'games/flaglands/', 'strategy war turn based hexagon hex tanks planes ships conquer map general campaign map maker two players', 'game', '#23a06f', 'Take the map, city by city'],
     ['✈', 'Blockwing', 'games/blockwing/', 'flight simulator plane planes jet fighter air battle dogfight aircraft helicopter drone spitfire f-16 landing carrier fly 3d two players split screen', 'game', '#3a8ee6', 'Fly 18 real aircraft in 3D: missions, races, landings'],
     ['🚀', 'Rocket Yard', 'rocket-yard/', 'rocket space orbit moon planet launch build simulator physics satellite station rover docking landing science spaceship', 'game', '#2f62d9', 'Build a rocket, fly it to the moon and beyond'],
+    ['🃏', 'Card Corner', 'games/card-corner/', 'cards card games solitaire patience klondike spider freecell pyramid tripeaks golf yukon hearts crazy wild eights war battle memory pairs twenty-one 21 deck daily deal', 'game', '#1d7a56', 'Solitaire and friends: twelve card games'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
     ['🧱', 'Chunkworks', 'chunkworks/', '3d build builder building blocks bricks cubes voxel castle house robot ship dragon city world island moon landscape sandbox creative model step by step instructions walk first person stl obj 3d print printer gif film picture to blocks art design', 'app', '#1557ff', 'Build anything in 3D, block by block'],
     ['💻', 'Code with Bix', 'code/', 'learn to code coding programming javascript js blocks robot turtle beginner lessons functions loops variables make games', 'app', '#1c8ee0', 'Learn to code with a small robot'],
+    ['🐾', 'Wobblings', 'evolve/', 'evolution simulator evolve natural selection learn to walk creature creatures animals neural network brain ai genetic algorithm biology science ecosystem predator prey draw your own', 'app', '#8a4be0', 'Little block creatures learn to walk by themselves'],
+    ['🎛', 'Beat Bakery', 'beat-bakery/', 'beat maker music maker make beats drums song studio synth piano loop sequencer producer drum machine melody bass wav midi', 'app', '#ff5f8f', 'Tap blocks, make beats, share them with a link'],
     ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
 
@@ -76,6 +79,7 @@
     { id: 'flaglands', page: 'games/flaglands/', tags: ['Strategy', '2 players'] },
     { id: 'blockwing', page: 'games/blockwing/', tags: ['Action', '2 players'] },
     { id: 'rocket-yard', page: 'rocket-yard/', tags: ['Building', 'Brain'] },
+    { id: 'card-corner', page: 'games/card-corner/', tags: ['Relaxing', 'Brain', 'Strategy'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -90,14 +94,14 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'beat-bakery/',
+    'evolve/',
+    'games/card-corner/',
     'rocket-yard/',
     'games/blockwing/',
     'games/flaglands/',
     'games/beltyard/',
     'games/bot-burst/',
-    'games/blockford/',
-    'code/',
-    'games/plug-dash/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
