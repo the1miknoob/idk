@@ -444,6 +444,13 @@
     applySettings();
     start(mode); ticks();
     if (done && mode === 'daily') { if (!plain(WH.past()[dayNumber()]).word) noteWord(); if (!location.hash) setTimeout(showStats, 400); }
+    // a new day began while the page was open: show the new puzzles when somebody comes back
+    let openDay = dayNumber();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || openDay === dayNumber()) return; openDay = dayNumber();
+      document.querySelectorAll('dialog[open]').forEach(d => d.close()); ticks();
+      if (WH.now !== 'word') WH.fresh(); else if (mode === 'daily') start(mode);
+    });
     const from = /^#(w=.+|twins|four|w4|w6|w7|pot|ladder|cross|search|more|past|friend)$/.exec(location.hash);
     if (from) go(from[1].startsWith('w=') ? 'friend' : from[1], from[1].startsWith('w=') ? { code: from[1].slice(2) } : undefined);
   </script>

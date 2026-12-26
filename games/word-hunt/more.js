@@ -51,7 +51,7 @@ WH.games.more = c => {
       for (let i = 1; i <= days; i++) { const d = new Date(y, m, i), n = num(d), r = plain(all[n]), k = dayDone(r), b = E('button', 'cal-day' + (k === 6 ? ' full' : k ? ' some' : '') + (n === day ? ' on' : ''), i); b.type = 'button'; b.disabled = !can(d); if (k) b.append(E('small', '', `${k}/6`)); b.setAttribute('aria-label', `${WH.date(n)}${k ? `, ${k} of 6 done` : ''}`); b.addEventListener('click', () => { day = n; GS.sfx('click'); draw(); games(n); }); grid.append(b); }
       box.replaceChildren(head, grid);
     };
-    const games = n => { const d = plain(all[n]); pickBox.replaceChildren(E('h3', '', WH.date(n)), ...SET.map(g => big(d[g] ? '✓' : '▶', nameOf(g).replace("Today's", 'The'), d[g] ? `${d[g][1]}, ${d[g][0]} of 3 stars` : 'Play', () => WH.go(g === 'word' ? 'w5' : g, { day: n }), !!d[g]))); if (pickBox.getBoundingClientRect().bottom > innerHeight) pickBox.scrollIntoView({ block: 'nearest', behavior: GS.calm() ? 'auto' : 'smooth' }); };
+    const games = n => { const d = plain(all[n]); pickBox.replaceChildren(E('h2', '', WH.date(n)), ...SET.map(g => big(d[g] ? '✓' : '▶', nameOf(g).replace("Today's", 'The'), d[g] ? `${d[g][1]}, ${d[g][0]} of 3 stars` : 'Play', () => WH.go(g === 'word' ? 'w5' : g, { day: n }), !!d[g]))); if (pickBox.getBoundingClientRect().bottom > innerHeight) pickBox.scrollIntoView({ block: 'nearest', behavior: GS.calm() ? 'auto' : 'smooth' }); };
     draw(); if (day != null) games(day); else pickBox.append(E('p', 'muted', 'Pick a day to see its six games.'));
   }
 };

@@ -104,7 +104,7 @@ WH.games.search = c => {
   function check(p) {
     const w = p && [...P.list, P.secret].find(x => !st.f.includes(x) && (spot(x).join() === p.join() || spot(x).join() === [...p].reverse().join())); show(null);
     if (!w) { if (p && p.length > 2) GS.sfx('error'); return false; }
-    c.began(); st.f.push(w); c.save(); const l = stroke(spot(w), 'mark ' + colorOf(w)); l.style.animation = 'draw .3s ease both'; spot(w).forEach((k, i) => setTimeout(() => { cells[k].classList.remove('hop'); void cells[k].offsetWidth; cells[k].classList.add('hop'); }, i * 35));
+    c.began(); st.f.push(w); c.save(); c.line(''); const l = stroke(spot(w), 'mark ' + colorOf(w)); l.style.animation = 'draw .3s ease both'; spot(w).forEach((k, i) => setTimeout(() => { cells[k].classList.remove('hop'); void cells[k].offsetWidth; cells[k].classList.add('hop'); }, i * 35));
     [523, 659, 784].forEach((f, i) => GS.tone(f * Math.pow(1.0595, st.f.length), .1, 'triangle', .12, i * .07)); GS.say(`Found ${w}. ${left()} to go.`); if (w === P.secret) { GS.toast('You found the secret word!', 2000); GS.confetti(); } render();
     if (!left() && st.f.includes(P.secret)) { over = true; stop(); setTimeout(end, 900); } else if (!left()) c.line('All seven found! Can you find the secret word too?');
     return true;

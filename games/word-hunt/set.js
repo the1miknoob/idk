@@ -65,7 +65,7 @@
     }
     const me = c = {
       ...g, ...opt, id, kind, no, saved, play, side, box,
-      save() { if (kind === 'daily') { const t = today(); t[id] = saved; GS.store.set('wordhunt-set', t); } else if (kind === 'free') { const f = free(); f[id] = saved; GS.store.set('wordhunt-free', f); } },
+      save() { if (kind === 'daily') { if (no !== WH.day()) return; const t = today(); t[id] = saved; GS.store.set('wordhunt-set', t); } else if (kind === 'free') { const f = free(); f[id] = saved; GS.store.set('wordhunt-free', f); } },
       line(t) { line.textContent = t; }, off(f) { offs.push(f); },
       began() { if (!saved.on) { saved.on = 1; GS.played('wordhunt'); } },
       mark(stars, short) { if (kind === 'daily' || kind === 'past') WH.note(no, g.as || id, stars, short, kind === 'past'); },   // (good enough for today, but you may go on)
@@ -75,6 +75,7 @@
     part = WH.games[g.file](me); WH.ticks();
     if (!plainPage && !ended) GS.say(`${g.name}. ${g.how[0]}`);
   };
+  WH.fresh = () => { if (c && (c.kind === 'daily')) WH.open(c.id); };
   WH.kind = v => WH.open(c.id, { kind: v === 'practice' ? 'free' : 'daily' });
   WH.hint = () => { if (ended) GS.toast('This one is finished'); else if (part && part.hint) part.hint(); };
   WH.date = no => new Date(2026, 0, 1 + no).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' });

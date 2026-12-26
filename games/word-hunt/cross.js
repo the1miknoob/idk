@@ -18,7 +18,7 @@ WH.games.cross = c => {
   box.style.setProperty('--s', S); c.play.classList.add('cross-play');
   const cells = at.map(i => { if (!white(i)) { const d = E('i', 'block'); box.append(d); return d; } const b = E('button', 'cell'); b.type = 'button'; b.append(E('b')); if (numbers[i]) b.append(E('small', '', numbers[i])); b.addEventListener('click', () => { const other = has(i, 1 - word.down); if (i === cell && other) word = other; else if (!word.cells.includes(i)) word = has(i, word.down) || other; cell = i; render(); }); box.append(b); return b; });
   const items = words.map(w => { const b = E('button', 'clue-item'); b.type = 'button'; b.append(E('b', '', w.num), ' ' + w.clue); b.addEventListener('click', () => go(w)); return b; });
-  lists.forEach((l, d) => l.append(E('h3', '', d ? 'Down' : 'Across'), ...items.filter((b, i) => words[i].down === d)));
+  lists.forEach((l, d) => l.append(E('h2', '', d ? 'Down' : 'Across'), ...items.filter((b, i) => words[i].down === d)));
   c.play.append(lists[0], box, lists[1]); const keys = WH.keyboard(false); c.side.prepend(bar); c.side.append(clock);
   const stop = st.done ? () => {} : WH.clock(c, clock);
   prev.addEventListener('click', () => turn(-1)); next.addEventListener('click', () => turn(1)); clue.addEventListener('click', () => { const o = has(cell, 1 - word.down); if (o) { word = o; render(); } });
