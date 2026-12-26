@@ -33,6 +33,7 @@
       ['chunkworks/', '🏃', 'Walk around in your own Chunkworks world', 'chunk-walk', 1],
       ['games/crumbs/', '📖', 'Find 10 things in the Crumbs book', 'crumbs-found', 10],
       ['games/plug-dash/', '🏃', 'Finish 5 levels in Plug Dash', 'plug-dash-levels', 5],
+      ['code/', '💻', 'Finish 3 levels in Code with Bix', 'code-day', 3],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/chess/', '♟️', 'Win a game of chess against the computer', 'chess-won', 1],
@@ -48,6 +49,7 @@
       ['games/hold-the-road/', '🏰', 'Win a map in Hold the Road', 'hold-won', 1],
       ['games/orefront/', '🪖', 'Win a mission in Orefront', 'orefront-miss', 1],
       ['games/plug-dash/', '🔨', 'Build a level in Plug Dash and finish it', 'plug-dash-built', 1],
+      ['code/', '🧰', 'Change an example in the workshop of Code with Bix and run it', 'code-own', 1],
     ],
   ];
 
@@ -177,6 +179,8 @@
     ['hold8', '🏰', 'Road holder', 'Win 8 maps in Hold the Road', () => [Object.values(read('hold-the-road', {}).stars || {}).filter(x => x && Object.keys(x).length).length, 8], 'games/hold-the-road/'],
     ['rally8', '🚗', 'Road tripper', 'Finish 8 tracks in Rattle Rally', () => [Object.values(read('rattle-rally', {}).best || {}).filter(x => x && x.m > 0).length, 8], 'games/rattle-rally/'],
     ['rally1000', '♾', 'Going the distance', 'Drive 1,000 m on the endless road in Rattle Rally', () => [num('game-best-rattle-rally'), 1000], 'games/rattle-rally/'],
+    ['code10', '💻', 'Hello, world', 'Finish 10 levels in Code with Bix', () => [Object.keys(read('code', {}).done || {}).length, 10], 'code/'],
+    ['code54', '🧠', 'Real coder', 'Finish all 54 levels in Code with Bix', () => [Object.keys(read('code', {}).done || {}).length, 54], 'code/'],
     ['plugdash12', '🔋', 'Plugged in', 'Finish 12 levels in Plug Dash', () => [Object.values(read('plug-dash', {}).lv || {}).filter(l => l && l.m & 1).length, 12], 'games/plug-dash/'],
     ['plugdashgems', '💎', 'Gem finder', 'Find 10 hidden gems in Plug Dash', () => [Object.values(read('plug-dash', {}).lv || {}).filter(l => l && l.m & 8).length, 10], 'games/plug-dash/'],
     ['ore7', '🪖', 'Commander', 'Win 7 missions in Orefront', () => [Object.keys(read('orefront-done', {})).length, 7], 'games/orefront/'],
