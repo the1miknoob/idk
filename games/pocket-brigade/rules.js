@@ -224,7 +224,7 @@ globalThis.PB = globalThis.PB || {};
   function enter(F, id, at) {
     const d = PB.FOES[id], hp = Math.round((d.hp[0] + Math.floor(rnd(F) * (d.hp[1] - d.hp[0] + 1))) * F.hm), f = { id, hp, max: hp, armor: 0, s: {}, pi: 0, k: ++F.uid };
     if (at === undefined) F.foes.push(f); else F.foes.splice(at, 0, f);
-    emit({ t: 'enter', w: F.foes.indexOf(f) }); act(F, d.start, { foe: F.foes.indexOf(f) }); plan(F, f);
+    emit({ t: 'enter', w: F.foes.indexOf(f), k: f.k, hp }); act(F, d.start, { foe: F.foes.indexOf(f) }); plan(F, f);
   }
   // o: who, hp, max, deck [{c,u}], gad [ids], lock (cards not found yet), hm / dm: how much health and damage enemies have
   PB.fight = (o, foes, seed) => {

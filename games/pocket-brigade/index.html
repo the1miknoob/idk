@@ -12,10 +12,52 @@
   <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
-    .game { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    /* the stage is as big as fits: --below is the room everything above and under it needs */
-    .stage { width: min(100%, calc((100dvh - var(--below, 250px)) * 1.6)); min-width: min(100%, 300px); aspect-ratio: 1.6; border-radius: 16px; }
-    canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); }
+    /* ---------- the page ---------- */
+    .game { display: block; }
+    .stage { position: relative; width: 100%; height: calc(100dvh - var(--below, 150px)); min-height: 300px; max-height: 860px; border-radius: 16px; background: var(--surface-2); box-shadow: 0 6px 0 var(--edge); overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
+    #view { position: relative; min-height: 0; overflow: hidden auto; } #view.fix { overflow: hidden; }
+    body.run .g-title, body.run .help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; } body.run .stage { --below: 92px; } body.run main { padding-bottom: 0; }
+    @media (max-width: 640px) { body.run .stage { --below: 76px; } body.run .g-nav { margin-bottom: 4px; } body.run main { padding: 6px 6px 0; } }
+    @media (orientation: landscape) and (max-height: 520px) { main > .game { display: block !important; } body.run .stage { --below: 54px; min-height: 280px; } body.run .g-nav { margin: 0 0 2px; } body.run main { padding: 2px 6px 0; } }
+    /* ---------- cards ---------- */
+    .cd { --w: var(--cw, 124px); position: relative; flex: none; width: var(--w); height: calc(var(--w) * 1.42); padding: 0 calc(var(--w) * .045) calc(var(--w) * .045); border: 0; border-radius: calc(var(--w) * .1); background: var(--c1); color: #fff; box-shadow: 0 calc(var(--w) * .045) 0 var(--c2); font: 600 calc(var(--w) * .084)/1.24 Rubik, sans-serif; display: flex; flex-direction: column; text-align: center; cursor: pointer; }
+    .cd.A { --c1: #cb3341; --c2: #8c1f2a; } .cd.O { --c1: #2c69cf; --c2: #1a4389; } .cd.S { --c1: #7447d2; --c2: #482a8d; } .cd.J { --c1: #646b79; --c2: #3f4551; }
+    .cd .nm { height: calc(var(--w) * .2); display: flex; align-items: center; justify-content: center; padding: 0 0 0 calc(var(--w) * .17); font-size: calc(var(--w) * .092); font-weight: 700; line-height: 1; } .cd.plus .nm { color: #c8ffb0; }
+    .cd .co { position: absolute; left: calc(var(--w) * -.04); top: calc(var(--w) * -.05); width: calc(var(--w) * .25); height: calc(var(--w) * .25); border-radius: calc(var(--w) * .07); background: #f7bd3f; color: #3a2600; box-shadow: 0 calc(var(--w) * .025) 0 #b57d10; font-size: calc(var(--w) * .16); font-weight: 800; display: grid; place-items: center; line-height: 1; } .cd .co.no { background: #cfd4de; box-shadow: 0 calc(var(--w) * .025) 0 #8d94a3; } .cd .co.free { background: #8fe07a; box-shadow: 0 calc(var(--w) * .025) 0 #3e9a2b; }
+    .cd .ar { display: block; height: calc(var(--w) * .5); border-radius: calc(var(--w) * .05) calc(var(--w) * .05) 0 0; overflow: hidden; flex: none; } .cd .ar svg { width: 100%; height: 100%; display: block; }
+    .cd .tx { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; background: #fffaf0; color: #232a3d; border-radius: 0 0 calc(var(--w) * .06) calc(var(--w) * .06); padding: 0 calc(var(--w) * .035); font-weight: 500; } .cd .tx.long { font-size: .87em; line-height: 1.18; } .cd .tx > span { display: block; }
+    .cd .tx u, .txt u { text-decoration: underline dotted 1.5px; text-underline-offset: 2px; font-weight: 700; cursor: help; } .cd .tx b, .txt b { font-weight: 800; } .cd .tx .hi { color: #0f7a35; } .cd .tx .lo { color: #c01f2c; }
+    .cd .sm { display: none; flex: 1; align-items: center; justify-content: center; gap: .3em; background: #fffaf0; color: #232a3d; border-radius: 0 0 calc(var(--w) * .06) calc(var(--w) * .06); font-size: calc(var(--w) * .19); font-weight: 800; white-space: nowrap; }
+    .cd.r-u { outline: calc(var(--w) * .022) solid #b9d3ff; outline-offset: calc(var(--w) * -.022); } .cd.r-r { outline: calc(var(--w) * .03) solid #ffc83d; outline-offset: calc(var(--w) * -.03); }
+    .mini .cd:not(.up) .sm { display: flex; } .mini .cd:not(.up) .tx { display: none; } .mini .cd:not(.up) .nm { font-size: calc(var(--w) * .1); }
+    button.cd:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    /* ---------- the fight ---------- */
+    .fight { position: absolute; inset: 0; display: grid; grid-template: "field field" minmax(0, 1fr) "hint hint" auto "left right" auto "hand hand" auto / auto 1fr; }
+    .fight.wide { grid-template: "field field field" minmax(0, 1fr) "hint hint hint" auto "left hand right" auto / auto minmax(0, 1fr) auto; }
+    .field { grid-area: field; position: relative; min-height: 0; overflow: hidden; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 6px 6px; } .field > svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .unit { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; padding: 0; font: 700 12px/1.1 Rubik, sans-serif; color: #fff; min-width: 0; } .unit .pic { width: var(--ps); height: var(--ps); display: block; } .unit .pic svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .me { width: 27%; max-width: 190px; flex: none; } .foes { flex: 1; display: flex; align-items: flex-end; justify-content: space-evenly; min-width: 0; height: 100%; } button.foe { cursor: pointer; transition: opacity .3s, transform .15s; border-radius: 12px; touch-action: none; } .foe.gone { opacity: 0; pointer-events: none; }
+    .foe .pic, .me .pic { animation: idle 2.6s ease-in-out infinite; transform-origin: 50% 100%; } .foe:nth-child(2n) .pic { animation-delay: -1.2s; } @keyframes idle { 50% { transform: scale(1.02, .97); } }
+    .hp { position: relative; width: min(100%, 118px); height: 17px; border-radius: 6px; background: #232a3d; overflow: hidden; display: block; } .hp i { position: absolute; inset: 0 auto 0 0; background: #d23a48; transition: width .25s; } .me .hp i { background: #23803f; } .hp em { position: absolute; inset: 0 auto 0 0; background: #ffc83d; } .hp b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; text-shadow: 0 1px 0 #232a3d, 0 0 3px #232a3d; }
+    .hpw { position: relative; width: 100%; display: flex; justify-content: center; } .arm { position: absolute; left: -5px; top: -7px; z-index: 2; min-width: 26px; height: 26px; padding: 0 3px; border-radius: 8px; background: #2c69cf; box-shadow: 0 3px 0 #1a4389; display: grid; place-items: center; font-size: 13px; } .arm[hidden] { display: none; }
+    .sts { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 20px; max-width: 128px; } .sts span { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 4px; border-radius: 6px; background: #1f6d39; font-size: 11.5px; } .sts .bad { background: #7d2b7e; } .sts .sys { background: #5b36a8; }
+    .sign { position: relative; z-index: 3; display: flex; align-items: center; gap: 3px; height: 28px; padding: 0 7px; margin-bottom: 1px; border-radius: 9px; background: #232a3d; font-size: 15px; white-space: nowrap; animation: bob 1.8s ease-in-out infinite; } .sign.hot { background: #c22c3a; box-shadow: 0 3px 0 #801b25; } @keyframes bob { 50% { transform: translateY(-3px); } }
+    .foe.aim .pic { filter: drop-shadow(0 0 0 #ffc83d) drop-shadow(0 0 5px #ffc83d); } .foe.aim::before { content: '▼'; position: absolute; top: -15px; color: #ffc83d; font-size: 14px; text-shadow: 0 1px 2px #000; }
+    .foe .loss { position: absolute; z-index: 4; top: 34px; padding: 3px 7px; border-radius: 8px; background: #ffc83d; color: #3a2600; font-size: 15px; font-weight: 800; }
+    .next { padding: 2px 7px; border-radius: 7px; background: #c22c3a; font-size: 12px; white-space: nowrap; } .next.ok { background: #1f6d39; }
+    .heat { display: flex; gap: 2px; width: min(100%, 118px); } .heat i { flex: 1; height: 8px; border-radius: 2px; background: #232a3d; } .heat i.on { background: #ffb224; } .heat i.on.x { background: #ff5a36; }
+    .drones { position: absolute; left: 0; right: -30px; top: -34px; display: flex; gap: 2px; justify-content: center; z-index: 2; } .drones span { position: relative; width: 36px; height: 36px; animation: bob 1.5s ease-in-out infinite; } .drones span:nth-child(2n) { animation-delay: -.7s; } .drones b { position: absolute; right: -2px; bottom: -3px; min-width: 17px; padding: 1px 2px; border-radius: 5px; background: #232a3d; font-size: 11px; text-align: center; }
+    .hint { grid-area: hint; margin: 0; min-height: 26px; padding: 4px 10px; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text); } .hint.bad { color: var(--bad); } .hint.coach { background: var(--accent); color: var(--on-accent); border-radius: 10px; margin: 4px 6px; padding: 7px 10px; }
+    .left, .right { display: flex; align-items: center; gap: 7px; padding: 4px 8px 7px; } .left { grid-area: left; } .right { grid-area: right; justify-content: flex-end; } .wide .left, .wide .right { flex-direction: column; justify-content: flex-end; padding-bottom: 12px; }
+    .fuel { min-width: 54px; height: 46px; border-radius: 13px; background: #f7bd3f; color: #3a2600; box-shadow: 0 4px 0 #b57d10; font: 800 20px/1 Rubik, sans-serif; display: grid; place-items: center; } .fuel.none { background: #cfd4de; box-shadow: 0 4px 0 #8d94a3; }
+    .pile { min-width: 44px; height: 42px; padding: 0 6px; border: 0; border-radius: 11px; background: var(--key); color: var(--text); box-shadow: 0 4px 0 var(--edge); font: 700 13px/1.05 Rubik, sans-serif; display: grid; place-content: center; text-align: center; cursor: pointer; } .pile small { display: block; font-size: 10.5px; font-weight: 600; color: var(--muted); } .pile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); } .pile:disabled { opacity: .45; }
+    .endturn { min-height: 46px; padding: 0 16px; font-weight: 800; } .endturn.call { animation: call 1s ease-in-out infinite; } @keyframes call { 50% { transform: scale(1.06); } }
+    .hand { grid-area: hand; position: relative; height: calc(var(--cw) * 1.42 + 16px); z-index: 30; } .hand .cd { position: absolute; left: 0; bottom: 9px; transform-origin: 50% 100%; transition: transform .17s cubic-bezier(.2, 1.1, .4, 1); touch-action: none; } .hand .cd.drag { transition: none; z-index: 90 !important; } .hand .cd.dim { filter: saturate(.45) brightness(.86); } .hand .cd.up.go { box-shadow: 0 calc(var(--w) * .045) 0 var(--c2), 0 0 0 calc(var(--w) * .035) #ffc83d; }
+    .fly { position: absolute; z-index: 70; pointer-events: none; font: 800 24px/1 Rubik, sans-serif; color: #fff; text-shadow: 0 2px 0 #232a3d, 0 0 4px #232a3d, 0 0 2px #232a3d; white-space: nowrap; } .ghostcard { position: absolute; z-index: 65; pointer-events: none; }
+    #tip { position: absolute; z-index: 95; width: max-content; max-width: min(290px, calc(100% - 16px)); padding: 9px 12px; border-radius: 12px; background: #232a3d; color: #fff; font-size: 14px; line-height: 1.38; box-shadow: 0 4px 0 #10141f; text-align: left; } #tip b { font-weight: 800; } #tip p { margin: 4px 0 0; } #tip u { text-decoration: none; font-weight: 700; color: #ffd46b; } #tip .hi { color: #9be88b; } #tip .lo { color: #ffa1a8; }
+    @media (prefers-reduced-motion: reduce) { .unit .pic, .sign, .drones span, .endturn.call { animation: none !important; } }
+/*MORE*/
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Pocket Brigade · Mishmash">
@@ -43,22 +85,29 @@
     </nav>
     <div class="g-title">
       <h1><img class="h-ico" src="../../icons/pocket-brigade.svg" width="36" height="36" alt="">Pocket Brigade</h1>
-      <div class="hud">
-        <div class="chip"><small>Score</small><b id="score">0</b></div>
-        <div class="chip"><small>Best</small><b id="best">0</b></div>
-      </div>
+      <div class="hud"><div class="chip"><small>Best</small><b id="best">0</b></div></div>
     </div>
     <div class="game">
       <div class="stage" id="stage">
-        <canvas id="c" aria-label="Pocket Brigade"></canvas>
-        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+        <div id="bar"></div>
+        <div id="view"></div>
+        <canvas id="fx" aria-hidden="true"></canvas>
+        <div id="tip" role="status" hidden></div>
+        <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
       </div>
-      <div class="row" id="tools"></div>
-      <p class="help"><span class="keys">With a keyboard…</span><span class="touch">With your fingers…</span></p>
     </div>
+    <p class="help"><span class="keys">Keys: <kbd>1</kbd> to <kbd>9</kbd> pick a card, again to play it. <kbd>←</kbd> <kbd>→</kbd> choose an enemy. <kbd>E</kbd> end turn, <kbd>Z</kbd> undo, <kbd>P</kbd> menu.</span><span class="touch">Tap a card to see it big. Tap it again or pull it up to play it. Touch a word to see what it means.</span></p>
   </main>
 
   <script src="../shared.js"></script>
+  <script src="cards.js"></script>
+  <script src="rules.js"></script>
+  <script src="foes.js"></script>
+  <script src="gadgets.js"></script>
+  <script src="run.js"></script>
+  <script src="art.js"></script>
+  <script src="text.js"></script>
+  <script src="fight.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
