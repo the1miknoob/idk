@@ -33,6 +33,7 @@
 
   PP.make = (k, level, seed) => { const P = PP.kinds[k].make(level, seed); P.k = k; P.l = level; P.s = seed; return P; };
   PP.fresh = P => PP.kinds[P.k].fresh(P);
+  PP.step = (P, S, max) => PP.kinds[P.k].step(P, S, max);
   PP.put = (S, st) => { (st.put || []).forEach(([i, v]) => S.v[i] = v); (st.out || []).forEach(([i, m]) => S.x[i] |= m); };
   // solve a puzzle step by step like a person. top = the hardest step it needed
   PP.think = (P, max = 9, S = PP.fresh(P)) => {
