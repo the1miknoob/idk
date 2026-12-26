@@ -106,6 +106,7 @@ function tick() {
   const s = App.show; if (!s) return; s.t++;
   for (const c of s.list) if (!c.w.done || c.limp < (c.w.fell ? 80 : 200)) { c.w.step(); if (c.w.done) c.limp++; }
   if (!s.judge) {
+    if (!s.race && !App.peak && s.t % 6 === 0) { const far = Math.max(...s.list.map(c => c.w.score)); if (far > .05) $('#best').textContent = App.fmt(far); }   // nobody has a record yet: show how far they are right now
     const all = s.list.every(c => c.w.done); if (s.race) { if (all) { s.judge = 1; App.raceEnd(s); } return; } const hist = App.run.hist, newer = App.set.pace === 'fast' && s.t > 210 && hist[hist.length - 1].best > s.d.best * 1.04;
     if (all || s.list[0].w.done || newer) { s.judge = 1; if (s.d.best > App.peak) { App.peak = s.d.best; $('#best').textContent = App.fmt(App.peak); if ((navigator.userActivation || {}).hasBeenActive) GS.sfx('point'); } if (!newer) tell(s.d.gen === 1 ? `By pure luck, one made ${App.fmt(s.d.best)}. Only the best 10 have children.` : s.d.gen < 5 ? 'The best 10 of 48 have children. The others don\'t.' : `Best of generation ${s.d.gen}: ${App.fmt(s.d.best)}.`); App.tell('judge'); }
   } else if (s.race) s.judge++; else if (++s.judge > (App.set.pace === 'fast' ? 40 : 110)) { const h = App.run.hist, d = h[h.length - 1]; if (d.pop && (d !== s.d || h.length >= App.until)) newShow(d); else if (!Pool.busy) pump(); }
