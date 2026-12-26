@@ -79,10 +79,15 @@ const ART = (() => {
   let size = 0;
   function pic(name, w, h, draw) {                        // draw once, keep it
     let p = pics.get(name);
-    if (!p) { p = document.createElement('canvas'); p.width = Math.max(1, Math.ceil(w)); p.height = Math.max(1, Math.ceil(h)); c = p.getContext('2d'); draw(c, p); pics.set(name, p); }
+    if (!p) {
+      const W = Math.max(1, Math.ceil(w)), H = Math.max(1, Math.ceil(h)), off = typeof OffscreenCanvas !== 'undefined', old = c;
+      if (off) p = new OffscreenCanvas(W, H); else { p = document.createElement('canvas'); p.width = W; p.height = H; }
+      c = p.getContext('2d'); draw(c, p); c = old; if (off) p = p.transferToImageBitmap();   // bitmaps draw a lot faster
+      pics.set(name, p);
+    }
     return p;
   }
-  function scale(S) { if (S !== size) { size = S; pics.clear(); } }
+  function scale(S) { if (S !== size) { size = S; for (const p of pics.values()) if (p.close) p.close(); pics.clear(); } }
   const machine = k => pic('m' + k, KIND[k].s * size, (KIND[k].s + .12) * size, () => { c.scale(size, size); if (k === K.WHEEL) BODY[k](); else { base(KIND[k].s, ...COLOR[k], KIND[k].s === 1 ? .2 : .26); BODY[k](); } });
 
   // moving parts, drawn around their middle
@@ -116,6 +121,8 @@ const ART = (() => {
       c.restore();
     }
   });
+  // 4 straight belt blocks in one picture
+  const four = (dark, d, q) => pic('four' + dark + d + '.' + q, d & 1 ? size : size * 4, d & 1 ? size * 4 : size, () => { const b = belts(dark); for (let i = 0; i < 4; i++) c.drawImage(b, q * size, ((d + 2 & 3) * 4 + d) * size, size, size, d & 1 ? 0 : i * size, d & 1 ? i * size : 0, size, size); });
   const BOXES = {                                         // the small ones that stand on belts
     [K.SPLIT]: d => { key(.04, .02, .92, .94, .2, '#ffd25e', '#c08c1c', .12); for (let i = 0; i < 4; i++) { c.save(); c.translate(.5, .43); c.rotate(i * Math.PI / 2); poly([[.2, -.12], [.36, 0], [.2, .12]], '#8a5a0c'); c.restore(); } dot(.5, .43, .1, '#8a5a0c'); },
     [K.FILTER]: d => { key(.04, .02, .92, .94, .2, '#f2f5fb', '#8f9bb0', .12); box(.14, .1, .72, .66, .12, '#3fc07c'); box(.2, .16, .6, .54, .1, '#fff'); },
@@ -125,6 +132,8 @@ const ART = (() => {
   };
   const small = (k, d) => pic('s' + k + (k === K.TIN || k === K.TOUT ? d : ''), size, size, () => { c.scale(size, size); BOXES[k](d); });
   const things = () => pic('things', ITEMS.length * Math.ceil(size * .56), Math.ceil(size * .56), (_, p) => { const s = p.height; for (let i = 1; i < ITEMS.length; i++) { c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse((i + .5) * s, s * .84, s * .34, s * .12, 0, 0, TAU); c.fill(); const q = c; item(q, i, (i + .5) * s, s * .48, s * .86); c = q; } });
+  // two equal things behind each other, for full belts
+  const pair = (id, v) => { const t = things(), s = t.height, h = size >> 1; return pic('pair' + id + v, v ? s : s + h, v ? s + h : s, () => { c.drawImage(t, id * s, 0, s, s, 0, 0, s, s); c.drawImage(t, id * s, 0, s, s, v ? 0 : h, v ? h : 0, s, s); }); };
   // a picture for a button or a card
   function icon(el, what, px) {
     const dpr = Math.min(2, window.devicePixelRatio || 1), s = Math.round(px * dpr), old = c;
@@ -146,5 +155,7 @@ const ART = (() => {
     c = old;
   }
   const big = id => pic('big' + id, size * 2.2, size * 2.2, (_, p) => { const q = c; item(q, id, p.width / 2, p.height / 2, p.width * .92); c = q; });
-  return { ctx: () => c, big, item, machine, part, belts, small, things, icon, scale, at, pic, PH, COLOR, TAU, use: x => { c = x; }, box, dot, key, line, poly, ring, get size() { return size; } };
+  // the little doors on machines: way 0 to 3, out or in
+  const door = (d, out) => pic('door' + d + out, size, size, () => { c.translate(size / 2, size / 2); c.scale(size, size); c.rotate(d * Math.PI / 2); box(-.13, -.33, .26, .66, .08, '#2b3142'); poly([[-.07, -.17], [.09, 0], [-.07, .17]], out ? '#ffd25e' : '#9fb0d0'); });
+  return { door, four, pair, ctx: () => c, big, item, machine, part, belts, small, things, icon, scale, at, pic, PH, COLOR, TAU, use: x => { c = x; }, box, dot, key, line, poly, ring, get size() { return size; } };
 })();

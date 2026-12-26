@@ -9,7 +9,7 @@ const GOALS = (() => {
     { t: 'Hot plates', need: { 9: 10 }, kinds: [K.SMELT], recipes: [1, 2], tip: 'Put a smelter right on the belt.' },
     { t: 'Full speed', need: { 9: 50 }, tip: 'More drills next to the belt dig more.' },
     { t: 'Red metal', need: { 10: 20 }, tip: 'Copper is on the right side of the yard.' },
-    { t: 'Gears', need: { 14: 10 }, kinds: [K.MAKER], recipes: [6], tip: 'Put a maker on the iron plate belt.' },
+    { t: 'Gears', need: { 14: 10 }, kinds: [K.MAKER], recipes: [6], tip: 'Place a maker. Drag a belt from the smelter to it, and one from it to the yard.' },
     { t: 'Share it', need: { 14: 40, 9: 100 }, kinds: [K.SPLIT], tip: 'Drag out of the middle of a belt to split it.' },
     { t: 'Round things', need: { 16: 20 }, recipes: [8], tip: 'A maker needs gears and iron plates for wheels.' },
     { t: 'Bricks', need: { 11: 30 }, recipes: [3], tip: 'Stone is on the left. Smelters make bricks from it.' },

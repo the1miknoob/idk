@@ -113,7 +113,7 @@ const VIEW = (() => {
         g.fillStyle = '#ffd25e'; g.beginPath(); g.roundRect(x + .66 * Z, y + .78 * Z, .68 * Z, .4 * Z, .1 * Z); g.fill(); g.globalAlpha = 1;
       }
       if (k === K.SMELT && m.r) thing(img, si, RECIPES[m.r].out, x + Z, y + .94 * Z, wi * 1.25);
-      if (m.busy && !calm && Z > 16) for (let i = 0; i < 3; i++) { const u = (now / 1600 + i / 3 + m.x * .37) % 1; g.fillStyle = dark ? `rgba(170,182,210,${.34 * (1 - u)})` : `rgba(90,98,118,${.3 * (1 - u)})`; g.beginPath(); g.arc(x + ((k === K.SMELT ? 1.59 : .38) + Math.sin(u * 4 + i) * .1 + u * .25) * Z, y + (.1 - u * 1.1) * Z, (.12 + u * .24) * Z, 0, TAU); g.fill(); }
+      if (m.busy && !calm && Z > 22) for (let i = 0; i < 3; i++) { const u = (now / 1600 + i / 3 + m.x * .37) % 1; g.fillStyle = dark ? `rgba(170,182,210,${.34 * (1 - u)})` : `rgba(90,98,118,${.3 * (1 - u)})`; g.beginPath(); g.arc(x + ((k === K.SMELT ? 1.59 : .38) + Math.sin(u * 4 + i) * .1 + u * .25) * Z, y + (.1 - u * 1.1) * Z, (.12 + u * .24) * Z, 0, TAU); g.fill(); }
     }
     else if (k === K.MAKER) {
       const down = m.busy ? Math.abs(Math.sin(m.pr * Math.PI * 3)) : 0;
@@ -132,6 +132,8 @@ const VIEW = (() => {
     }
     else if (k === K.PUMP) { const u = .5 + .5 * Math.sin(t * 1.3), r = (.34 + .16 * u) * Z; g.fillStyle = '#1f8378'; g.beginPath(); g.arc(x + Z, y + Z, r * 1.08, 0, TAU); g.fill(); g.fillStyle = '#bff3ea'; g.beginPath(); g.arc(x + Z, y + .94 * Z, r, 0, TAU); g.fill(); thing(img, si, m.item, x + Z, y + .94 * Z, wi * (.9 + .4 * u)); }
     else if (k === K.WHEEL) spin(ART.part('rotor'), x + Z, y + .95 * Z, now / (calm ? 4000 : 900));
+    else if (k === K.TURRET) spin(ART.part('gun'), x + Z, y + .92 * Z, m.aim || 0);
+    else if (k === K.DRONE) { if (!m.air) MORE.drone(g, x + Z, y + .9 * Z, Z, still ? 0 : now, true); const n = m.inv[0] ? m.inv[1] : m.buf ? m.item : 0; if (n) thing(img, si, n, x + 1.62 * Z, y + 1.5 * Z, wi); g.fillStyle = '#ffce4a'; g.font = `800 ${Math.round(.5 * Z)}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.set || 1, x + .38 * Z, y + 1.5 * Z); }
     else if (k === K.STEAM) spin(ART.part('fly'), x + 2.08 * Z, y + 1.68 * Z, t * 2);
     else if (k === K.REACTOR) { g.globalAlpha = m.busy ? .75 + (calm ? 0 : .2 * Math.sin(now / 300)) : .15; g.fillStyle = '#86f05a'; g.beginPath(); g.arc(x + 1.5 * Z, y + 1.42 * Z, .6 * Z, 0, TAU); g.fill(); g.globalAlpha = 1; }
     else if (k === K.BOX) { if (m.buf) { large(m.item, x + Z, y + .9 * Z, Z * .82); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + .5 * Z, y + 1.42 * Z, Z, .1 * Z); g.fillStyle = '#46b872'; g.fillRect(x + .5 * Z, y + 1.42 * Z, Z * m.buf / SIM.BOXMAX, .1 * Z); } }
@@ -158,17 +160,32 @@ const VIEW = (() => {
 
     // belts, then things on them, then what covers them
     const S = ART.size, belts = ART.belts(dark), img = ART.things(), si = img.height, sz = si * q, PH = ART.PH, go = still ? 0 : 1, ph = Math.floor(((sim.tick + a * go) * SIM.SPEED[sim.up.belt] / 120 % 1) * PH), cover = [];
+    const skip = new Uint8Array(x1 - x0 + 5), run = (t, s, d) => { const sh = shape[t], j = n[t] && !mv[t * 4]; for (let i = 1; i < 4; i++) { const u = t + s * i; if (kind[u] !== K.BELT || shape[u] !== sh || !(n[u] && !mv[u * 4]) !== !j) return false; } return true; };
     for (let y = y0; y <= y1; y++) for (let x = x0, t = y * w + x0; x <= x1; x++, t++) {
+      if (skip[x - x0]) { skip[x - x0]--; continue; }
       const k = kind[t]; if (!k || k >= 10) continue;
+      if (k === K.BELT) {
+        const d = dir[t]; if (shape[t] === (d + 2 & 3) * 4 + d && (d & 1 ? y + 3 <= y1 && run(t, w) : x + 3 <= x1 && run(t, 1))) {
+          g.drawImage(ART.four(dark, d, n[t] && !mv[t * 4] ? 0 : ph), X + x * Z, Y + y * Z, d & 1 ? Z : 4 * Z, d & 1 ? 4 * Z : Z);
+          if (d & 1) skip[x - x0] = 3; else { x += 3; t += 3; } continue;
+        }
+      }
       const px = X + x * Z, py = Y + y * Z;
       if (k === K.SPLIT || k === K.FILTER) { cover.push(t); continue; }
       if (k === K.CROSS) { g.drawImage(ART.small(k, 0), px, py, Z, Z); continue; }
       g.drawImage(belts, (n[t] && !mv[t * 4] ? 0 : ph) * S, shape[t] * S, S, S, px, py, Z, Z);
       if (k !== K.BELT) cover.push(t);
     }
-    const tiny = Z < 15;
+    const tiny = Z < 15, small = Math.max(2, Z * .45 | 0);
     for (let y = y0; y <= y1; y++) for (let x = x0, t = y * w + x0; x <= x1; x++, t++) {
       const k = kind[t]; if (!k || k >= 10 || k === K.SPLIT || k === K.FILTER) continue;
+      if (!tiny && k === K.BELT && n[t] === 2) {
+        const b = t * 4, d = dir[t], f = d + 2 & 3;
+        if (it[b] === it[b + 1] && fr[b] === f && fr[b + 1] === f && ps[b] - ps[b + 1] === 120 && mv[b] === mv[b + 1]) {
+          const u = (ps[b + 1] - (1 - a) * mv[b] * go) / L - .5, v = u + .5, i = ART.pair(it[b], d & 1), e = d < 2 ? u : -v, px = X + (x + .5 + (d & 1 ? 0 : e)) * Z, py = Y + (y + .5 + (d & 1 ? e : 0)) * Z;
+          g.drawImage(i, px - sz / 2 + .5 | 0, py - sz / 2 + .5 | 0, i.width * q, i.height * q); continue;
+        }
+      }
       for (let l = 0; l < 2; l++) {
         const c = l ? k === K.CROSS ? n2[t] : 0 : n[t];
         for (let j = 0, b = t * 4 + l * 2; j < c; j++, b++) {
@@ -178,8 +195,8 @@ const VIEW = (() => {
           if (p < 0) { u = .5 + DX[f] * (.5 - p / L); v = .5 + DY[f] * (.5 - p / L); }
           else { const i = ((f * 4 + d) * (L + 1) + (p | 0)) * 2; u = PATH[i]; v = PATH[i + 1]; }
           const px = X + (x + u) * Z, py = Y + (y + v) * Z;
-          if (tiny) { g.fillStyle = DATA.ITEMS[it[b]].c; g.fillRect(px - Z * .2, py - Z * .2, Z * .4, Z * .4); }
-          else g.drawImage(img, it[b] * si, 0, si, si, px - sz / 2, py - sz / 2, sz, sz);
+          if (tiny) { g.fillStyle = DATA.ITEMS[it[b]].c; g.fillRect(px - Z * .2 | 0, py - Z * .2 | 0, small, small); }
+          else g.drawImage(img, it[b] * si, 0, si, si, px - sz / 2 + .5 | 0, py - sz / 2 + .5 | 0, sz, sz);
         }
       }
     }
@@ -192,15 +209,14 @@ const VIEW = (() => {
     }
     if (Z > 18) for (let i = 0; i < ports.length; i += 4) {   // doors: yellow arrow = comes out here
       const px = X + (ports[i] + .5) * Z, py = Y + (ports[i + 1] + .5) * Z; if (px < -Z || py < -Z || px > W + Z || py > H + Z) continue;
-      g.save(); g.translate(px, py); g.rotate(ports[i + 2] * Math.PI / 2);
-      g.fillStyle = '#2b3142'; g.beginPath(); g.roundRect(-.13 * Z, -.33 * Z, .26 * Z, .66 * Z, .08 * Z); g.fill();
-      g.fillStyle = ports[i + 3] ? '#ffd25e' : '#9fb0d0'; g.beginPath(); g.moveTo(-.07 * Z, -.17 * Z); g.lineTo(.09 * Z, 0); g.lineTo(-.07 * Z, .17 * Z); g.fill(); g.restore();
+      g.drawImage(ART.door(ports[i + 2], ports[i + 3]), px - Z / 2 | 0, py - Z / 2 | 0, Z, Z);
     }
     if (o.above) o.above(g, X, Y, Z, a);
+    MORE.draw(g, X, Y, Z, sim, a, now, calm);
 
     // small bubbles say what's missing
     if (Z > 14) for (const m of sim.machs) {
-      const bad = m.st === 1 && (m.r || m.k === K.SMELT) || m.st === 3 || m.st === 4 || m.st === 6;
+      const bad = m.st === 1 && (m.r || m.k === K.SMELT || m.k === K.TURRET) || m.st === 3 || m.st === 4 || m.st === 6;
       m.still = bad ? (m.still || 0) + (still ? 0 : 1) : 0;
       if (m.still < (m.st === 1 ? 110 : 70) || m.x > x1 || m.y > y1 || m.x + m.s < x0 || m.y + m.s < y0) continue;
       const r = Math.max(9 * dpr, .36 * Z), x = X + (m.x + m.s / 2) * Z, y = Y + (m.y - .1) * Z - (calm ? 0 : Math.abs(Math.sin(now / 420 + m.x)) * .1 * Z);

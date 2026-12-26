@@ -10,13 +10,17 @@ const UI = (() => {
   const pic = (what, px) => { const c = el('canvas'); ART.icon(c, what, px); c.setAttribute('aria-hidden', 'true'); return c; };
   const btn = (cls, text, f, name) => { const b = el('button', cls, text); b.type = 'button'; if (name) { b.setAttribute('aria-label', name); b.title = name; } b.onclick = f; return b; };
 
+  $('parts').addEventListener('wheel', e => { if (e.deltaY) { e.preventDefault(); $('parts').scrollLeft += e.deltaY; } }, { passive: false });
+  const more = () => { const p = $('parts'); p.classList.toggle('more', p.scrollLeft + p.clientWidth < p.scrollWidth - 8); };
+  $('parts').addEventListener('scroll', more, { passive: true }); new ResizeObserver(more).observe($('parts'));
   let sayT = 0;
   function say(text, ms = 2600) { const s = $('say'); s.textContent = text; s.classList.toggle('on', !!text); clearTimeout(sayT); if (text && ms) sayT = setTimeout(() => s.classList.remove('on'), ms); }
 
   /* ---- choosing a tool ---- */
   function choose(t, k = 0, quiet = false) {
     if (t === 'part' && tool.t === 'part' && tool.k === k && !quiet) t = 'look';
-    Object.assign(tool, { t, k, set: t === 'part' ? last[k] || 0 : 0 }); stroke = null; planned = null; if (t !== 'look') pick(null);
+    Object.assign(tool, { t, k, set: t === 'part' ? last[k] || 0 : 0 });
+    if (t === 'part' && k === K.DRONE) { const c = {}; for (const m of sim.machs) if (m.k === k) c[m.set] = (c[m.set] || 0) + 1; tool.set = 1; while (c[tool.set] > 1) tool.set++; } stroke = null; planned = null; if (t !== 'look') pick(null);
     if (t === 'part' && (k === K.MAKER || k === K.MIXER || k === K.BUILDER) && host.recipes(k).length === 1) tool.set = host.recipes(k)[0].id;
     keys(); if (!quiet) GS.sfx('click');
     const drag = touch ? 'Drag' : 'Drag';
@@ -34,11 +38,11 @@ const UI = (() => {
     const a = $('tools'), b = $('parts'); a.textContent = b.textContent = '';
     for (const [t, ic, name, tip] of TOOLS) { const q = btn('tool', undefined, () => t === 'undo' ? back() : t === 'redo' ? forth() : t === 'turn' ? turn() : choose(t), tip); q.append(el('span', t === 'redo' ? 'flip' : '', ic), name); q.dataset.t = t; a.append(q); }
     host.parts().forEach((k, i) => { const q = btn('tool', undefined, () => choose('part', k), KIND[k].name + ': ' + KIND[k].line); if (i < 9) q.append(el('u', '', i + 1)); q.append(pic(-k, 36), KIND[k].name); q.dataset.k = k; b.append(q); });
-    keys();
+    keys(); requestAnimationFrame(more);
   }
   function keys() {
     for (const q of $('tools').children) { const t = q.dataset.t; q.classList.toggle('on', t === tool.t || t === 'copy' && tool.t === 'paste'); if (t === 'undo') q.disabled = !undo.length; if (t === 'redo') q.disabled = !redo.length; }
-    for (const q of $('parts').children) { const on = tool.t === 'part' && +q.dataset.k === tool.k; q.classList.toggle('on', on); q.setAttribute('aria-pressed', on); q.classList.toggle('tip', +q.dataset.k === host.tipKey() && !on); }
+    for (const q of $('parts').children) { const on = tool.t === 'part' && +q.dataset.k === tool.k; q.classList.toggle('on', on); q.setAttribute('aria-pressed', on); q.classList.toggle('tip', +q.dataset.k === host.tipKey() && !on); if (on && q.offsetLeft + q.offsetWidth > $('parts').scrollLeft + $('parts').clientWidth) $('parts').scrollLeft = q.offsetLeft - 60; }
   }
 
   /* ---- building ---- */
@@ -60,6 +64,7 @@ const UI = (() => {
     for (let y = Math.floor(fy) - s + 1; y <= Math.floor(fy); y++) for (let x = Math.floor(fx) - s + 1; x <= Math.floor(fx); x++) {
       const no = sim.no(k, x, y); let v = -Math.hypot(x + s / 2 - fx, y + s / 2 - fy) - (no ? 9 : 0);
       if (on && !no) { const c = {}; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const g = sim.ground[(y + j) * sim.w + x + i]; if (on.includes(g)) c[g] = (c[g] || 0) + 1; } v += Math.max(0, ...Object.values(c)) * .6; }
+      if (!on && !no && s > 1 && (host.snap() || sim.kind[Math.floor(fy) * sim.w + Math.floor(fx)] === K.BELT)) { let c = 0; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (sim.kind[(y + j) * sim.w + x + i] === K.BELT) c++; v += c; }
       if (!best || v > best.v) best = { v, x, y, no };
     }
     return best;
@@ -100,6 +105,7 @@ const UI = (() => {
     const t = tool.t, k = tool.k;
     act(good, p.dels.map(d => [d[0], d[1]]));
     if (t === 'part' && good.length === 1 && (KIND[k].by || [K.MAKER, K.MIXER, K.BUILDER, K.FILTER].includes(k)) && !tool.set) { choose('look', 0, true); pick([good[0].x, good[0].y]); }
+    if (k === K.DRONE && t === 'part') choose('part', k, true);
     host.built(k, good);
   }
 

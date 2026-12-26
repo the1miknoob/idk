@@ -298,8 +298,8 @@ const SIM = (() => {
         } else if (d.gives) { sup += d.gives * (m.k === K.WHEEL ? m.rate0 || 1 : 1); m.run++; m.st = 0; }
         else if (m.k === SOURCE) { m.st = 0; if (m.buf < 3) { m.pr += m.rate / TPS; if (m.pr >= 1) { m.pr -= 1; m.buf++; } } }
         else if (m.k === SINK) { if (m.rate && m.fill > 0) m.fill = Math.min(m.need + 1, Math.max(0, m.fill - m.rate * .75 / TPS)); }
-        else if (d.makes && !m.set && m.k !== BOX) m.st = 4;
-        if (m.buf > 0 && m.outs.length && m.k !== K.DRONE) this.hand(m);
+        else if (d.makes && !m.set && m.k !== BOX && m.k !== K.DRONE) { m.st = d.auto ? 1 : 4; m.miss = 0; }
+        if (m.buf > 0 && m.outs.length) this.hand(m);
       }
       if (this.stepMore) dem += this.stepMore();
       this.supply = sup; this.demand = dem;
@@ -334,11 +334,13 @@ const SIM = (() => {
 
     /* ---- in one line: why does it stand still? ---- */
     why(m) {
-      const nm = i => ITEMS[i].many, d = KIND[m.k];
+      const nm = i => ITEMS[i] ? ITEMS[i].many : 'things', d = KIND[m.k];
       if (m.k === HUB || m.k === BIN) return d.line;
       if (m.k === BOX) return m.buf >= BOXMAX ? 'Full.' : m.buf ? 'Holds ' + m.buf + ' ' + nm(m.item) + '.' : 'Empty.';
       if (m.k === SINK) return 'Wants ' + nm(m.set) + (m.rate ? ', ' + Math.round(m.rate * 60) + ' a minute.' : '.');
       if (m.k === SOURCE) return 'Gives ' + nm(m.set) + (m.mix ? ' and ' + nm(m.mix) : '') + '.';
+      if (m.k === K.TURRET) return m.inv[0] ? 'Has ' + m.inv[0] + ' shells.' : 'Needs shells. Bring them on a belt.';
+      if (m.k === K.DRONE) return m.st === 2 ? 'Waits: no free pad with the same number.' : m.inv[0] || m.air ? 'Sends ' + nm(m.inv[1]) + ' to the other pad.' : m.buf ? 'Got ' + m.buf + ' ' + nm(m.item) + '. Drag a belt out of it.' : 'Bring things here on a belt. Build a second pad with the same number.';
       if (m.st === 4) return 'Choose what it makes.';
       if (m.st === 6) return 'No belt leads away. Drag one out of it.';
       if (m.st === 2) return 'Full: nobody takes the ' + nm(m.item) + '.';
@@ -361,7 +363,7 @@ const SIM = (() => {
         }
       }
       for (const q of this.machs) m.push([q.k, q.y * this.w + q.x, q.d, q.set, q.out, q.r, q.inv.join('.'), q.buf, q.item, +q.pr.toFixed(3), q.busy ? 1 : 0, q.fixed ? 1 : 0, q.need, q.rate, q.link || 0]);
-      return { w: this.w, h: this.h, t: this.tick, p, s, m, up: this.up, stock: [...this.stock], total: [...this.total] };
+      return { w: this.w, h: this.h, t: this.tick, p, s, m, up: this.up, raid: this.raid ? { on: this.raid.on, wave: this.raid.wave, broken: this.raid.broken, beaten: this.raid.beaten } : null, stock: [...this.stock], total: [...this.total] };
     }
     restore(o) {                                           // onto the same ground; anything odd is skipped
       const s = String(o.s || ''); let at = 0;
@@ -388,6 +390,7 @@ const SIM = (() => {
       }
       this.tick = o.t | 0; for (const k in this.up) this.up[k] = Math.min(3, (o.up || {})[k] | 0);
       for (const k of ['stock', 'total']) this[k].forEach((_, i) => { this[k][i] = Math.max(0, +(o[k] || [])[i] || 0); });
+      if (o.raid && this.raids) { this.raid = { wave: Math.min(999, o.raid.wave | 0), beaten: o.raid.beaten | 0, broken: (Array.isArray(o.raid.broken) ? o.raid.broken : []).filter(p => p && KIND[p.k] && Number.isInteger(p.x) && Number.isInteger(p.y)) }; this.raid = Object.assign({ next: 0, bots: [], shots: [], seed: 5 + this.raid.wave }, this.raid); this.raids(!!o.raid.on); }
       this.was.got.set(this.total); this.dirty = true;
       return this;
     }
