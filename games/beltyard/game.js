@@ -100,12 +100,13 @@
     if (p.k === K.DRONE) { const s = el('div', 'seg'); for (let v = 1; v < 7; v++) s.append(btn(p.set === v ? 'on' : '', v + '', () => set(v), 'Number ' + v)); info.append(el('h4', '', 'Flies to the pad with the same number'), s); }
     if (p.k === K.SPLIT) { const s = el('div', 'seg'); [['In turn', 0], ['Straight on first', 1]].forEach(([n, v]) => s.append(btn(p.set === v ? 'on' : '', n, () => set(v)))); info.append(el('h4', '', 'Who gets it?'), s); }
     if (m && KIND[p.k].makes && !p.fixed) { const s = el('div', 'seg'); [['Any', 0], ['→', 1], ['↓', 2], ['←', 3], ['↑', 4]].forEach(([n, v]) => s.append(btn((p.out || 0) === v ? 'on' : '', n, () => { UI.act([Object.assign({}, me, { out: v })], [[p.x, p.y]], true); UI.pick([p.x, p.y]); }, ['Any side', 'Right side', 'Below', 'Left side', 'Above'][v]))); info.append(el('h4', '', 'Where does it come out?'), s); }
+    if (p.k < 10) { const r = el('div', 'row'); r.append(btn('btn', '↺ Empty this belt', () => { for (const t of BUILD.line(sim, p.y * sim.w + p.x)) sim.clear(t); GS.sfx('clear'); why(); })); info.append(r); }
     if (!p.fixed) { const r = el('div', 'row'); r.append(btn('btn', '🗑 Remove', () => UI.act([], [[p.x, p.y]]))); if (host.can(p.k)) r.append(btn('btn', '➕ One more', () => { UI.last[p.k] = p.set; UI.choose('part', p.k, true); })); info.append(r); }
     why();
   }
   function grid(title, items, now, f) { const g = el('div', 'grid'); info.append(el('h4', '', title), g); for (const i of items) { const b = btn('tool' + (i === now ? ' on' : ''), undefined, () => f(i), ITEMS[i].name); b.append(pic(i, 32), ITEMS[i].name); g.append(b); } if (!items.length) g.append(el('p', 'muted', 'Nothing yet.')); }
   function set(v) { const p = Object.assign({}, me, { set: v }); UI.last[p.k] = v; UI.act([p], [[p.x, p.y]], true); GS.sfx('click'); UI.pick([p.x, p.y]); }
-  function why() { if (!me || info.hidden) return; const m = sim.at[me.y * sim.w + me.x], w = info.querySelector('.why'); if (w) w.textContent = m ? sim.why(m) : me.k === K.SPLIT || me.k === K.FILTER || me.k === K.CROSS ? KIND[me.k].line : BUILD.whyBelt(sim, me.x, me.y); }
+  function why() { if (!me || info.hidden) return; const m = sim.at[me.y * sim.w + me.x], w = info.querySelector('.why'); if (w) w.textContent = m ? sim.why(m) : me.k === K.SPLIT || me.k === K.CROSS ? KIND[me.k].line : BUILD.whyBelt(sim, me.x, me.y); }
 
   /* ---- the yard shows what it wants ---- */
   function hub(g, x, y, Z) {
@@ -229,12 +230,12 @@
     const R = sim.raid && sim.raid.on, raid = mode === 'free' || mode === 'main' && S.goal > 15 ? [btn('btn', R ? '🤖 Robot raids: on' : '🤖 Robot raids: off', () => { sim.raids(!R); opens(); UI.build(); power(); save(); back(); UI.say(R ? 'The robots stay at home.' : 'Raids are on. Build turrets and feed them shells!', 5000); })] : null;
     const row = [btn('btn', '📊 Graphs', graphs), btn('btn', '🧮 Helper', helper), btn('btn', '📐 Plans', plans)];
     show('Paused', mode === 'puzzle' ? '' : 'Your factory is saved.', [btn('btn gold', '▶ Carry on', back)], [el('span', 'muted', 'Speed'), seg], mode === 'puzzle' ? [btn('btn', '🧩 All puzzles', puzzles)] : row, ...(raid ? [raid] : []), [btn('btn', '🏠 Start page', () => { save(); leave(); })]);
-    const k = el('p', 'muted keys', 'Keys: 1 to 9 parts, R turn, E erase, C copy, V paste, Z undo, Q take the part under the mouse, WASD move, + and − zoom, arrows and Enter build, H home.'); k.style.fontSize = '14px'; card.append(k);
+    const k = el('p', 'muted keys', 'Keys: 1 to 9 parts, R turn, E erase, C copy, V paste, Z undo, N speed, Q take the part under the mouse, WASD move, + and − zoom, arrows and Enter build, H home.'); k.style.fontSize = '14px'; card.append(k);
   }
   const graphs = () => open('Graphs', SHEETS.graphs(sim));
   const helper = () => { opens(); open('Ratio helper', SHEETS.helper(sim, RECIPES.filter(r => r && r.out && recs.has(r.id)).map(r => r.out))); };
   const plans = () => open('Plans', SHEETS.plans({ clip: UI.clip, clear: () => UI.setClip(null), again: plans, use: l => { sheet.close(); overlay.classList.remove('show'); if (!playing) play(); UI.setClip(l); focus(); } }));
-  host.key = k => { if (k === 't' && !$('rs').hidden) research(); else if (k === 'g') graphs(); else if (k === 'b') helper(); else if (k === 'l') plans(); };
+  host.key = k => { if (k === 't' && !$('rs').hidden) research(); else if (k === 'g') graphs(); else if (k === 'b') helper(); else if (k === 'l') plans(); else if (k === 'n') { if (mode === 'puzzle') fast.click(); else { speed = speed > 3 ? 1 : speed * 2; UI.say('Speed ' + speed + '×', 1200); } } };
   // a link with a plan in it
   function link() {
     const q = /^#puzzle=(d?)(\d{1,6})(?:\.(\d{1,3}))?$/.exec(location.hash); if (q) { const p = q[1] ? PUZZLES.daily(+q[2]) : PUZZLES.list[q[2] - 1]; history.replaceState(null, '', location.pathname); if (p) puzzle(p, q[3]); return; }

@@ -14,23 +14,26 @@ const BUILD = (() => {
     const x0 = Math.max(0, Math.min(ax, bx) - 14), y0 = Math.max(0, Math.min(ay, by) - 14), x1 = Math.min(w - 1, Math.max(ax, bx) + 14), y1 = Math.min(sim.h - 1, Math.max(ay, by) + 14);
     const bw = x1 - x0 + 1, id = s => (((s / 5 | 0) / w | 0) - y0) * bw * 5 + ((s / 5 | 0) % w - x0) * 5 + s % 5, C = new Int32Array(bw * (y1 - y0 + 1) * 5).fill(1e9), P = new Int32Array(C.length).fill(-1), heap = [];
     const cost = { get: s => C[id(s)], set: (s, v) => { C[id(s)] = v; } }, prev = { get: s => { const v = P[id(s)]; return v < 0 ? undefined : v; }, set: (s, v) => { P[id(s)] = v; } };
-    const push = (c, s) => { let i = heap.push([c, s]) - 1; while (i) { const p = i - 1 >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    // the heap keeps one number per place: way so far * 131072 + place
+    const push = (c, s) => { const v = c * 131072 + s; let i = heap.push(v) - 1; while (i) { const p = i - 1 >> 1; if (heap[p] <= v) break; heap[i] = heap[p]; i = p; } heap[i] = v; };
     const pop = () => {
-      const top = heap[0], last = heap.pop();
-      if (heap.length) { heap[0] = last; for (let i = 0; ;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } }
+      const top = heap[0], v = heap.pop(), n = heap.length;
+      if (n) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && heap[c + 1] < heap[c]) c++; if (heap[c] >= v) break; heap[i] = heap[c]; i = c; } heap[i] = v; }
       return top;
     };
     const sideFed = t => { const d = dir[t]; for (const s of [d + 1 & 3, d + 3 & 3]) { const x = t % w + DX[s], y = (t / w | 0) + DY[s]; if (sim.inside(x, y)) { const u = y * w + x; if (kind[u] > 0 && kind[u] < 10 && dir[u] === (s + 2 & 3) && kind[u] !== K.CROSS) return true; } } return false; };
+    const flowsIn = (t, d) => { const u = t - DX[d] - DY[d] * w; return (kind[u] === K.BELT || kind[u] === K.TOUT || kind[u] === K.SPLIT || kind[u] === K.FILTER) && (dir[u] === d || kind[u] > 1 && kind[u] < 4) && dir[t] !== (d + 2 & 3); };
     cost.set(A * 5 + 4, 0); push(0, A * 5 + 4);
     let end = -1, n = 0;
     while (heap.length && n++ < 30000) {
-      const [c, s] = pop();
+      const v0 = pop(), s = v0 % 131072, c = (v0 - s) / 131072;
       if (c > cost.get(s)) continue;
       const t = s / 5 | 0, d = s % 5, x = t % w, y = t / w | 0;
       if (t === Z || mZ && at[t] === mZ) { end = s; break; }
-      const mustStraight = d < 4 && t !== A && (kind[t] === K.CROSS || kind[t] === K.BELT && (dir[t] ^ d) & 1);
+      const old = d < 4 && t !== A && kind[t] === K.BELT, along = old && (dir[t] === d || flowsIn(t, d)), mustStraight = d < 4 && t !== A && (kind[t] === K.CROSS || old && !along && (dir[t] ^ d) & 1);
       for (let e = 0; e < 4; e++) {
         if (d < 4 && (e === (d + 2 & 3) || mustStraight && e !== d) && at[t] !== mA) continue;
+        if (along && e !== dir[t] && !split) continue;
         if (d === 4 && (kind[t] === K.TOUT || kind[t] === K.TIN) && e !== dir[t]) continue;
         const nx = x + DX[e], ny = y + DY[e];
         if (nx < x0 || ny < y0 || nx > x1 || ny > y1) continue;
@@ -40,8 +43,9 @@ const BUILD = (() => {
         else if (!goal) {
           if (at[u] || sim.no(K.BELT, nx, ny)) continue;
           if (k && k !== K.BELT && k !== K.CROSS) continue;
-          if (k === K.BELT) { if (dir[u] === e) q = 9; else if (dir[u] === (e + 2 & 3)) q = 60; else if (sideFed(u)) q = 90; else q = 28; }
+          if (k === K.BELT) { if (dir[u] === e) q = 9; else if (dir[u] === (e + 2 & 3)) q = 60; else if (flowsIn(u, e)) q = 9; else if (sideFed(u)) continue; else q = 28; }
         } else if (!mZ && (sim.no(K.BELT, nx, ny) || k === K.TOUT || k === K.TIN && dir[u] === (e + 2 & 3))) continue;
+        if (along && e !== dir[t]) q += 8;                // a splitter
         if (d < 4 && d !== e && !(mA && at[t] === mA)) q += 6;
         if (first >= 0 && e !== first && (d === 4 || mA && at[t] === mA) && !inA) q += 3;
         const v = u * 5 + e, g = c + q;
@@ -65,6 +69,7 @@ const BUILD = (() => {
         }
       } else if (i === way.length - 1 && k) { if (k !== K.BELT || dir[t] !== (d + 2 & 3)) continue; }
       else if (k === K.CROSS) continue;
+      else if (k === K.BELT && (dir[t] === d || flowsIn(t, d))) { if (dir[t] !== next) out.push({ k: split ? K.SPLIT : K.BELT, x, y, d: next }); continue; }
       else if (k === K.BELT && (dir[t] ^ d) & 1 && next === d && !sideFed(t)) { out.push({ k: K.CROSS, x, y, d }); continue; }
       else if (k === K.BELT && dir[t] === next) continue;
       out.push({ k: K.BELT, x, y, d: next });
@@ -90,10 +95,33 @@ const BUILD = (() => {
   const open = a => (Array.isArray(a) ? a : []).slice(0, 3000).filter(q => Array.isArray(q) && KIND[q[0]] && q[0] < 30 && q.every(v => Number.isInteger(v) && v >= 0 && v < 400))
     .map(q => Object.assign({ k: q[0], x: q[1], y: q[2], d: q[3] & 3, set: q[4] | 0 }, q[5] > 0 && q[5] < 5 ? { out: q[5] } : {}));
 
+  // all blocks of one belt line, up to the machines at its ends
+  function line(sim, t) {
+    if (sim.dirty) sim.link();
+    const seen = new Set([t]), { w, kind, nx } = sim;
+    for (const u of seen) {
+      if (seen.size > 600) break;
+      for (let s = 0; s < 4; s++) {
+        const v = nx[u * 4 + s]; if (v >= 0) seen.add(v);
+        const x = u % w + DX[s], y = (u / w | 0) + DY[s], b = y * w + x; if (sim.inside(x, y) && kind[b] > 0 && kind[b] < 10 && nx[b * 4 + (s + 2 & 3)] === u) seen.add(b);
+      }
+    }
+    return seen;
+  }
+
+  // a filter that has no way for the thing in it
+  function stuck(sim, t) {
+    if (!sim.n[t] || sim.mv[t * 4] || !sim.set[t]) return '';
+    const s = sim.fr[t * 4], it = sim.it[t * 4], way = q => sim.nx[t * 4 + (q & 3)] !== -1;
+    if (it === sim.set[t]) return way(s + 2) ? '' : ITEMS[it].name + ' goes straight on here, but no belt leads there.';
+    return way(s + 1) || way(s + 3) ? '' : ITEMS[it].name + ' has to leave at the side, but no belt starts there.';
+  }
+
   // Why does a belt stand still? Look where it ends.
   function whyBelt(sim, x, y) {
     let t = y * sim.w + x, i = 0;
     const k = sim.kind[t], n = sim.n[t] + sim.n2[t], what = n ? ITEMS[sim.it[t * 4 + (sim.n[t] ? 0 : 2)]] : null;
+    if (k === K.FILTER) return stuck(sim, t) || 'Your chosen thing goes straight on, the rest goes to the sides.';
     if (!n) return k === K.TIN && sim.nx[t * 4 + sim.dir[t]] < 0 ? 'This tunnel has no exit.' : 'Empty: nothing comes in.';
     if (sim.mv[t * 4]) return 'Carries ' + what.many + '.';
     for (; i < 4000 && sim.kind[t] < 10 && sim.kind[t] !== K.SPLIT && sim.kind[t] !== K.FILTER && sim.kind[t] !== K.CROSS; i++) {
@@ -124,6 +152,6 @@ const BUILD = (() => {
     sim.place({ k: K.HUB, x: cx - 2, y: cy - 2, d: 0, fixed: 1 });
     return sim;
   }
-  return { route, size, turn, flip, move, cut, pack, open, whyBelt, land, rng };
+  return { stuck, line, route, size, turn, flip, move, cut, pack, open, whyBelt, land, rng };
 })();
 if (typeof module !== 'undefined') module.exports = BUILD;

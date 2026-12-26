@@ -200,7 +200,7 @@ const VIEW = (() => {
         }
       }
     }
-    for (const t of cover) { const x = X + t % w * Z, y = Y + (t / w | 0) * Z, k = kind[t]; g.drawImage(ART.small(k, dir[t]), x, y, Z, Z); if (k === K.FILTER) { if (sim.set[t]) thing(img, si, sim.set[t], x + Z / 2, y + .42 * Z, sz * .95); else if (Z > 20) mark('?', x + Z / 2, y + .46 * Z, Z * .7); } }
+    for (const t of cover) { const x = X + t % w * Z, y = Y + (t / w | 0) * Z, k = kind[t]; g.drawImage(ART.small(k, dir[t]), x, y, Z, Z); if (k === K.FILTER) { if (sim.set[t]) thing(img, si, sim.set[t], x + Z / 2, y + .42 * Z, sz * .95); else if (Z > 20) mark('?', x + Z / 2, y + .46 * Z, Z * .7); if (BUILD.stuck(sim, t)) { const r = Math.max(8 * dpr, .3 * Z); g.fillStyle = '#e5383b'; g.beginPath(); g.arc(x + .95 * Z, y + .05 * Z, r, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${Math.round(r * 1.5)}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', x + .95 * Z, y + .05 * Z + r * .08); } } }
     for (const m of sim.machs) {
       if (m.x > x1 || m.y > y1 + 1 || m.x + m.s < x0 || m.y + m.s < y0) continue;
       const x = X + m.x * Z, y = Y + m.y * Z, p = ART.machine(m.k);
@@ -222,7 +222,8 @@ const VIEW = (() => {
       const r = Math.max(9 * dpr, .36 * Z), x = X + (m.x + m.s / 2) * Z, y = Y + (m.y - .1) * Z - (calm ? 0 : Math.abs(Math.sin(now / 420 + m.x)) * .1 * Z);
       g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.arc(x, y + r * .16, r, 0, TAU); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.moveTo(x - r * .3, y + r * .85); g.lineTo(x + r * .3, y + r * .85); g.lineTo(x, y + r * 1.35); g.fill();
-      if (m.st === 1 && m.miss) { thing(img, si, m.miss, x, y, r * 1.35); }
+      if (m.st === 1 && m.bad && sim.tick - m.badT < 40) { thing(img, si, m.bad, x, y, r * 1.35); g.strokeStyle = '#e5383b'; g.lineWidth = r * .24; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - r * .6, y + r * .6); g.lineTo(x + r * .6, y - r * .6); g.stroke(); }   // a wrong thing waits at the door
+      else if (m.st === 1 && m.miss) thing(img, si, m.miss, x, y, r * 1.35);
       else if (m.st === 3) { ART.use(g); g.save(); g.translate(x, y); g.scale(r, r); ART.poly([[.15, -.7], [-.4, .15], [-.02, .15], [-.15, .7], [.4, -.15], [.02, -.15]], '#e65f5f'); g.restore(); }
       else { g.fillStyle = m.st === 6 ? '#e65f5f' : '#345cba'; g.font = `800 ${Math.round(r * 1.4)}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.st === 6 ? '!' : '?', x, y + r * .08); }
     }
