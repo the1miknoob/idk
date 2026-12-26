@@ -87,8 +87,9 @@ function drawPats() {
   if (many < BB.LIM.pats) box.append(btn('➕', '', () => ui.newPat && ui.newPat(), 'New pattern'));
 }
 ui.openPat = i => { if (P.on && P.mode === 'loop' && i !== P.pat) { P.next = i; drawPats(); BB.bank.prepare(S, [i]); return; } if (P.on && P.mode === 'song') { P.mode = 'loop'; P.next = i; } else P.pat = i; ui.pat = i; ui.bar = 0; GS.sfx('click'); draw(); };
-ui.pick = ti => { ui.ti = ti; hear(ti, S.pt[ui.pat].n[ti][0] || { s: 0, d: 0, l: 2, v: 2, r: 1 }); draw(); };
-ui.show = v => { ui.view = document.body.dataset.view = v; for (const x of document.querySelectorAll('.view')) x.classList.toggle('show', x.id === 'v-' + v); for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } draw(); };
+ui.pick = ti => { ui.ti = ti; ui.chosen = true; hear(ti, S.pt[ui.pat].n[ti][0] || { s: 0, d: 0, l: 2, v: 2, r: 1 }); draw(); };
+ui.show = v => { if (v === 'notes' && !ui.chosen && BB.isDrum(S.tr[ui.ti])) { const i = S.tr.findIndex((t, k) => !BB.isDrum(t) && S.pt[ui.pat].n[k].length); if (i >= 0) ui.ti = i; }   // until you choose a sound yourself: open the notes on one with a tune
+  ui.view = document.body.dataset.view = v; for (const x of document.querySelectorAll('.view')) x.classList.toggle('show', x.id === 'v-' + v); for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } draw(); };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { GS.sfx('click'); ui.show(b.dataset.v); } };
 function draw() {
   if (ui.view === 'beat') { drawGrid(); drawUnder(); } drawPats(); $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
