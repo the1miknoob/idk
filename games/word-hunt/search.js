@@ -85,7 +85,7 @@ WH.searchGrid = (no, S = 9) => {
   }
 };
 WH.games.search = c => {
-  const { E, btn } = WH, P = WH.searchGrid(c.no % 728), S = P.S, st = c.saved, spot = w => P.spots.find(s => s.w === w).cells;
+  const { E, btn } = WH, P = WH.searchGrid(c.no % 720), S = P.S, st = c.saved, spot = w => P.spots.find(s => s.w === w).cells;
   st.f = (Array.isArray(st.f) ? st.f : []).filter((w, i, a) => (P.list.includes(w) || w === P.secret) && a.indexOf(w) === i);
   const NS = 'http://www.w3.org/2000/svg', box = E('div', 'ws'), svg = document.createElementNS(NS, 'svg'), list = E('div', 'ws-list'), title = E('b', 'ws-title', P.theme), clock = E('small', 'clock');
   box.style.setProperty('--s', S); svg.setAttribute('viewBox', `0 0 ${S} ${S}`); svg.setAttribute('aria-hidden', 'true'); box.append(svg);
