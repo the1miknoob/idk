@@ -5,7 +5,7 @@ const UI = (() => {
   const tool = { t: 'look', k: 0, d: 0, set: 0 };         // t: look, part, erase, copy, paste
   let sim, host, stroke = null, hover = null, picked = null, clip = null, cursor = null, undo = [], redo = [], planned = null, planKey = '', touch = false;
   const last = {};                                        // the recipe you used last, per machine
-  const WHY = { ore: 'A drill needs ore below it.', wet: 'A pump goes on water or oil.', lake: 'It has to stand on water.', taken: 'Something is in the way.', water: 'Not on water.', rock: 'A rock is in the way.', edge: 'The land ends here.' };
+  const WHY = { ore: 'A drill needs ore below it.', wet: 'A pump goes on water or oil.', lake: 'It has to stand on water.', taken: 'Something is in the way.', water: 'Not on water.', rock: 'A rock is in the way.', edge: 'The land ends here.', site: 'Your big project stands here.' };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const pic = (what, px) => { const c = el('canvas'); ART.icon(c, what, px); c.setAttribute('aria-hidden', 'true'); return c; };
   const btn = (cls, text, f, name) => { const b = el('button', cls, text); b.type = 'button'; if (name) { b.setAttribute('aria-label', name); b.title = name; } b.onclick = f; return b; };
@@ -94,7 +94,7 @@ const UI = (() => {
   function commit() {
     const p = plan(); stroke = null; planKey = '';
     if (!p) return;
-    if (tool.t === 'copy') { const c = BUILD.cut(sim, p.box[0], p.box[1], p.box[2] - 1, p.box[3] - 1); if (!c.parts.length) { say('Nothing in there to copy.'); return; } clip = c.parts; choose('paste', 0, true); GS.sfx('click'); say('Copied. Tap to build it again.'); return; }
+    if (tool.t === 'copy') { const c = BUILD.cut(sim, p.box[0], p.box[1], p.box[2] - 1, p.box[3] - 1); if (!c.parts.length) { say('Nothing in there to copy.'); return; } clip = c.parts; choose('paste', 0, true); GS.sfx('click'); say('Copied. Tap to build it again, or keep it: ⏸ then Plans.', 4500); return; }
     const good = p.adds.filter(q => !q.bad);
     if (!good.length && !p.dels.length) { if (p.why) { say(p.why); GS.sfx('error'); } return; }
     const t = tool.t, k = tool.k;
@@ -188,5 +188,5 @@ const UI = (() => {
     o.pick = picked; o.cursor = cursor; o.grid = tool.t !== 'look'; return o;
   }
   return { use(s, h) { sim = s; host = h; undo = []; redo = []; stroke = picked = hover = cursor = null; planKey = ''; Object.assign(tool, { t: 'look', k: 0 }); $('info').hidden = true; build(); },
-    build, keys, choose, act, pick, say, extras, frame, el, pic, btn, turn, flip, back, tool, last, setClip(l) { clip = l; choose('paste'); }, get clip() { return clip; }, get picked() { return picked; }, get busy() { return !!stroke; }, drop() { stroke = null; planKey = ''; } };
+    build, keys, choose, act, pick, say, extras, frame, el, pic, btn, turn, flip, back, tool, last, setClip(l) { clip = l; choose(l ? 'paste' : 'look'); }, get clip() { return clip; }, get picked() { return picked; }, get busy() { return !!stroke; }, drop() { stroke = null; planKey = ''; } };
 })();

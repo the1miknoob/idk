@@ -39,7 +39,7 @@
     <div class="stage" id="stage">
       <canvas id="c" tabindex="0" aria-label="Your factory. Arrow keys move the marker, Enter builds or opens, 1 to 9 choose parts, Escape puts them away."></canvas>
       <div class="top">
-        <button class="goal" id="goal" aria-label="Goal"></button>
+        <div class="left"><button class="goal" id="goal" aria-label="Goal"></button><span class="pow" id="pow" hidden></span></div>
         <div class="side" id="side"></div>
       </div>
       <div class="info" id="info" hidden></div>
@@ -60,9 +60,11 @@
   <script src="sim.js"></script>
   <script src="build.js"></script>
   <script src="art.js"></script>
+  <script src="big.js"></script>
   <script src="view.js"></script>
   <script src="goals.js"></script>
   <script src="ui.js"></script>
+  <script src="sheets.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -145,5 +145,6 @@ const ART = (() => {
     }
     c = old;
   }
-  return { item, machine, part, belts, small, things, icon, scale, at, pic, PH, COLOR, TAU, use: x => { c = x; }, box, dot, key, line, poly, ring, get size() { return size; } };
+  const big = id => pic('big' + id, size * 2.2, size * 2.2, (_, p) => { const q = c; item(q, id, p.width / 2, p.height / 2, p.width * .92); c = q; });
+  return { ctx: () => c, big, item, machine, part, belts, small, things, icon, scale, at, pic, PH, COLOR, TAU, use: x => { c = x; }, box, dot, key, line, poly, ring, get size() { return size; } };
 })();

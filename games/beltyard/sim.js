@@ -28,7 +28,7 @@ const SIM = (() => {
       for (let j = 0; j < d.s; j++) for (let i = 0; i < d.s; i++) {
         if (!this.inside(x + i, y + j)) return 'edge';
         const t = (y + j) * this.w + x + i, g = this.ground[t];
-        if (g === 9) return 'rock';
+        if (g > 8) return g === 9 ? 'rock' : 'site';
         if (this.at[t]) return 'taken';
         if (g === 7 && !d.wet) return 'water';
         if (d.on && d.on.includes(g)) ok++;
@@ -302,7 +302,7 @@ const SIM = (() => {
       }
       if (this.stepMore) dem += this.stepMore();
       this.supply = sup; this.demand = dem;
-      this.sat = dem > sup ? sup / dem : 1; this.load = sup ? Math.min(1, dem / sup) : 0;
+      this.sat = dem > sup && !this.freePower ? sup / dem : 1; this.load = sup ? Math.min(1, dem / sup) : 0;
     }
     hand(m) {
       const o = m.outs, c = o.length;

@@ -20,7 +20,7 @@ const VIEW = (() => {
     W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr); snap();
   }
   function use(s) { sim = s; linked = null; chunks.clear(); fx = []; }
-  const theme = () => { dark = document.documentElement.dataset.theme === 'dark'; chunks.clear(); };
+  const theme = () => { const n = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), h = n.replace('#', ''), v = h.length < 6 ? h[0] + h[0] : h.slice(0, 2); dark = parseInt(v, 16) < 110; chunks.clear(); };
   const zmin = () => Math.max(9, Math.min(W / dpr / sim.w, H / dpr / sim.h) * .8), zmax = 84;
   function snap() { cam.z = Math.max(4, Math.round(cam.z * dpr)) / dpr; ART.scale(Math.round(cam.z * dpr)); }   // whole pixels = sharp blocks
   const ox = () => Math.round(W / 2 - cam.x * cam.z * dpr), oy = () => Math.round(H / 2 - cam.y * cam.z * dpr);
@@ -58,7 +58,7 @@ const VIEW = (() => {
       }
     }
     for (let pass = 0; pass < 2; pass++) for (let y = cy * CH - 2; y <= cy * CH + CH + 1; y++) for (let x = cx * CH - 2; x <= cx * CH + CH + 1; x++) {
-      const v = at(x, y); if (v < 1) continue;
+      const v = at(x, y); if (v < 1 || v === 10) continue;
       const same = s => at(x + DX[s], y + DY[s]) === v, [r, d, l, u] = [0, 1, 2, 3].map(same), q = .42, h = hash(x, y);
       const rad = [l || u ? 0 : q, r || u ? 0 : q, r || d ? 0 : q, l || d ? 0 : q], grow = pass ? 0 : .14;
       if (v === 9) { if (pass) { ART.key(x + .06, y + .05, .88, .88, .26, dark ? '#5a6684' : '#a9afbd', dark ? '#3b4560' : '#7d8494', .16); ART.dot(x + .35, y + .32, .09, 'rgba(255,255,255,.35)'); } continue; }
@@ -69,6 +69,7 @@ const VIEW = (() => {
       else if (v === 8) { if (h > .5) { ART.dot(x + .5, y + .5, .16, '#5d4c86'); ART.dot(x + .44, y + .44, .05, '#b9a5ea'); } }
       else { const I = DATA.ITEMS[v]; for (let i = 0; i < 3; i++) { const e = hash(x * 3 + i, y * 7 + i), px = x + .24 + i * .26 + (e - .5) * .14, py = y + (i === 1 ? .28 : .66) + (e - .5) * .22, s = .15 + e * .07; ART.key(px - s, py - s, s * 2, s * 2, s * .55, I.c, I.d, .07); ART.dot(px - s * .35, py - s * .45, s * .28, 'rgba(255,255,255,.5)'); } }
     }
+    if (sim.site && cx * CH < BIG.site[0] + 7 && cx * CH + CH > BIG.site[0] && cy * CH < BIG.site[1] + 5 && cy * CH + CH > BIG.site[1]) BIG.floor(c);
     return p;
   }
   function drawLand(X, Y, Z, x0, y0, x1, y1) {
@@ -117,12 +118,12 @@ const VIEW = (() => {
     else if (k === K.MAKER) {
       const down = m.busy ? Math.abs(Math.sin(m.pr * Math.PI * 3)) : 0;
       spin(ART.part('cog'), x + .46 * Z, y + .46 * Z, t); spin(ART.part('cog'), x + 1.56 * Z, y + 1.46 * Z, -t, .8);
-      if (m.r) thing(img, si, RECIPES[m.r].out, x + Z, y + .97 * Z, wi * (1.75 - down * .16)); else mark('?', x + Z, y + .97 * Z, Z);
+      if (m.r) large(RECIPES[m.r].out, x + Z, y + .95 * Z, Z * (.96 - down * .08)); else mark('?', x + Z, y + .97 * Z, Z);
     }
     else if (k === K.MIXER) { spin(ART.part('paddle'), x + Z, y + .94 * Z, t); if (m.r) thing(img, si, RECIPES[m.r].out, x + Z, y + .94 * Z, wi * 1.2); else mark('?', x + Z, y + .94 * Z, Z); }
     else if (k === K.BUILDER) {
       const a = m.pr * TAU;
-      if (m.r) { g.globalAlpha = m.busy ? .35 + .65 * m.pr : .5; thing(img, si, RECIPES[m.r].out, x + 1.5 * Z, y + 1.48 * Z, wi * 2.6); g.globalAlpha = 1; } else mark('?', x + 1.5 * Z, y + 1.45 * Z, Z);
+      if (m.r) { g.globalAlpha = m.busy ? .35 + .65 * m.pr : .5; large(RECIPES[m.r].out, x + 1.5 * Z, y + 1.46 * Z, Z * 1.45); g.globalAlpha = 1; } else mark('?', x + 1.5 * Z, y + 1.45 * Z, Z);
       for (const [bx, by, s] of [[.62, .7, 1], [2.38, 2.2, -1]]) {
         const ex = x + (1.5 + s * (-.34 + .22 * Math.cos(a * 3))) * Z, ey = y + (1.45 + s * .3 * Math.sin(a * 2)) * Z, mx = (x + bx * Z + ex) / 2, my = (y + by * Z + ey) / 2 - s * .25 * Z;
         g.lineCap = g.lineJoin = 'round'; for (const [col, w] of [['#b4831b', .2], ['#ffce4a', .13]]) { g.strokeStyle = col; g.lineWidth = w * Z; g.beginPath(); g.moveTo(x + bx * Z, y + by * Z); g.lineTo(mx, my); g.lineTo(ex, ey); g.stroke(); }
@@ -133,11 +134,12 @@ const VIEW = (() => {
     else if (k === K.WHEEL) spin(ART.part('rotor'), x + Z, y + .95 * Z, now / (calm ? 4000 : 900));
     else if (k === K.STEAM) spin(ART.part('fly'), x + 2.08 * Z, y + 1.68 * Z, t * 2);
     else if (k === K.REACTOR) { g.globalAlpha = m.busy ? .75 + (calm ? 0 : .2 * Math.sin(now / 300)) : .15; g.fillStyle = '#86f05a'; g.beginPath(); g.arc(x + 1.5 * Z, y + 1.42 * Z, .6 * Z, 0, TAU); g.fill(); g.globalAlpha = 1; }
-    else if (k === K.BOX) { if (m.buf) { thing(img, si, m.item, x + Z, y + .9 * Z, wi * 1.5); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + .5 * Z, y + 1.42 * Z, Z, .1 * Z); g.fillStyle = '#46b872'; g.fillRect(x + .5 * Z, y + 1.42 * Z, Z * m.buf / SIM.BOXMAX, .1 * Z); } }
-    else if (k === K.SOURCE) thing(img, si, m.set, x + Z, y + .92 * Z, wi * 2.1);
-    else if (k === K.SINK) { const f = Math.min(1, m.fill / m.need); thing(img, si, m.set, x + Z, y + .8 * Z, wi * 1.75); g.fillStyle = '#e3c3a4'; g.beginPath(); g.roundRect(x + .34 * Z, y + 1.3 * Z, 1.32 * Z, .2 * Z, .1 * Z); g.fill(); g.fillStyle = f >= 1 ? '#2fa35c' : '#f28f4b'; g.beginPath(); g.roundRect(x + .34 * Z, y + 1.3 * Z, 1.32 * Z * f, .2 * Z, .1 * Z); g.fill(); }
+    else if (k === K.BOX) { if (m.buf) { large(m.item, x + Z, y + .9 * Z, Z * .82); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + .5 * Z, y + 1.42 * Z, Z, .1 * Z); g.fillStyle = '#46b872'; g.fillRect(x + .5 * Z, y + 1.42 * Z, Z * m.buf / SIM.BOXMAX, .1 * Z); } }
+    else if (k === K.SOURCE) large(m.set, x + Z, y + .92 * Z, Z * 1.15);
+    else if (k === K.SINK) { const f = Math.min(1, m.fill / m.need); large(m.set, x + Z, y + .78 * Z, Z * .95); g.fillStyle = '#e3c3a4'; g.beginPath(); g.roundRect(x + .34 * Z, y + 1.3 * Z, 1.32 * Z, .2 * Z, .1 * Z); g.fill(); g.fillStyle = f >= 1 ? '#2fa35c' : '#f28f4b'; g.beginPath(); g.roundRect(x + .34 * Z, y + 1.3 * Z, 1.32 * Z * f, .2 * Z, .1 * Z); g.fill(); }
     if (on && m.pr > 0 && Z > 30 && m.r && k !== K.SOURCE) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + .3 * Z, y + (m.s - .22) * Z, (m.s - .6) * Z, .07 * Z); g.fillStyle = '#fff'; g.fillRect(x + .3 * Z, y + (m.s - .22) * Z, (m.s - .6) * Z * m.pr, .07 * Z); }
   }
+  const large = (id, x, y, w) => g.drawImage(ART.big(id), x - w / 2, y - w / 2, w, w);
   const mark = (s, x, y, Z) => { g.fillStyle = '#345cba'; g.font = `800 ${Math.round(Z * .7)}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
   let still = false;
 

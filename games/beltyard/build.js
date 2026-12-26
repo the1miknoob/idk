@@ -12,7 +12,8 @@ const BUILD = (() => {
     if (A === Z) return mA || kind[A] && kind[A] !== K.BELT || sim.no(K.BELT, ax, ay) ? [] : [{ k: K.BELT, x: ax, y: ay, d: kind[A] ? dir[A] + 1 & 3 : turnTo }];
     if (mA && mA === mZ) return [];
     const x0 = Math.max(0, Math.min(ax, bx) - 14), y0 = Math.max(0, Math.min(ay, by) - 14), x1 = Math.min(w - 1, Math.max(ax, bx) + 14), y1 = Math.min(sim.h - 1, Math.max(ay, by) + 14);
-    const cost = new Map(), prev = new Map(), heap = [];
+    const bw = x1 - x0 + 1, id = s => (((s / 5 | 0) / w | 0) - y0) * bw * 5 + ((s / 5 | 0) % w - x0) * 5 + s % 5, C = new Int32Array(bw * (y1 - y0 + 1) * 5).fill(1e9), P = new Int32Array(C.length).fill(-1), heap = [];
+    const cost = { get: s => C[id(s)], set: (s, v) => { C[id(s)] = v; } }, prev = { get: s => { const v = P[id(s)]; return v < 0 ? undefined : v; }, set: (s, v) => { P[id(s)] = v; } };
     const push = (c, s) => { let i = heap.push([c, s]) - 1; while (i) { const p = i - 1 >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
     const pop = () => {
       const top = heap[0], last = heap.pop();
@@ -30,6 +31,7 @@ const BUILD = (() => {
       const mustStraight = d < 4 && t !== A && (kind[t] === K.CROSS || kind[t] === K.BELT && (dir[t] ^ d) & 1);
       for (let e = 0; e < 4; e++) {
         if (d < 4 && (e === (d + 2 & 3) || mustStraight && e !== d) && at[t] !== mA) continue;
+        if (d === 4 && (kind[t] === K.TOUT || kind[t] === K.TIN) && e !== dir[t]) continue;
         const nx = x + DX[e], ny = y + DY[e];
         if (nx < x0 || ny < y0 || nx > x1 || ny > y1) continue;
         const u = ny * w + nx, k = kind[u], inA = mA && at[u] === mA, goal = u === Z || mZ && at[u] === mZ;
@@ -39,7 +41,7 @@ const BUILD = (() => {
           if (at[u] || sim.no(K.BELT, nx, ny)) continue;
           if (k && k !== K.BELT && k !== K.CROSS) continue;
           if (k === K.BELT) { if (dir[u] === e) q = 9; else if (dir[u] === (e + 2 & 3)) q = 60; else if (sideFed(u)) q = 90; else q = 28; }
-        } else if (!mZ && sim.no(K.BELT, nx, ny)) continue;
+        } else if (!mZ && (sim.no(K.BELT, nx, ny) || k === K.TOUT || k === K.TIN && dir[u] === (e + 2 & 3))) continue;
         if (d < 4 && d !== e && !(mA && at[t] === mA)) q += 6;
         if (first >= 0 && e !== first && (d === 4 || mA && at[t] === mA) && !inA) q += 3;
         const v = u * 5 + e, g = c + q;
