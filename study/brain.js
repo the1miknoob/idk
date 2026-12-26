@@ -189,7 +189,7 @@
       const more = (sentences(clean(d.extract).split('\n')[0] || '')[0] || '').trim();   // its first sentence, for "more"
       let def = d.description && d.description.split(' ').length >= 3 && !GENERIC.test(d.description) ? d.description : '';
       if (!def) def = more.replace(/^.*?\b(is|are|was|were)\s+(an?|the)?\s*/i, '').replace(/\.$/, '');   // or what the first sentence says it is
-      if (!def || def.split(' ').length < 2 || /^["“(]?(?:for|see|not to be confused|this (?:article|page))\b/i.test(def)) continue;   // ("For the film, see …" isn't a meaning)
+      if (!def || def.split(' ').length < 2 || /^["“(]?(?:for|see|not to be confused|this (?:article|page))\b|^\w{2,12}: /i.test(def)) continue;   // ("For the film, see …" isn't a meaning)
       def = def.charAt(0).toUpperCase() + def.slice(1);
       const masked = mask(def, c.name);
       if ((masked.match(/___/g) || []).length > 1 || masked.replace(/___/g, '').trim().length < 8) continue;
@@ -210,7 +210,7 @@
     const out = [], re = /(?:^|[^.!?]\s)((?:[A-Z][a-zà-ÿ'’-]+|[A-Z]{2,}|XVI|XIV|XV|XIII|II|III|IV|VI|VII|VIII|IX|XI|XII)(?:\s(?:of|the|de|von|van|da|del|du|la|le)?\s?(?:[A-Z][a-zà-ÿ'’-]+|[A-Z]{2,}|[IVX]{1,5})){0,3})/g;
     let m;
     while ((m = re.exec(t))) {
-      const p = m[1].trim().replace(/\s(of|the|de|von|van|da|del|du|la|le)$/, '');
+      const p = m[1].trim().replace(/\s(of|the|de|von|van|da|del|du|la|le)$/, '').replace(/[-–’']+$/, '');
       if (m.index === 0 && t.indexOf(p) === 0) continue;
       if (new RegExp(`^(${MONTHS}|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|The|A|An|In|On|At|By|It|This|However|During|After|Before|When|While|Since|Although)$`).test(p)) continue;
       if (p.length > 2) out.push(p);
@@ -383,7 +383,7 @@
     const share = Math.max(Math.ceil(n / 2) - Math.min(4, T.filter(t => t.own).length), Math.ceil(n * .3), n - Math.floor(pool.length * .6));
     for (const q0 of asks.concat(gaps)) {
       if (qs.length >= share) break;
-      const q = { ...q0, q: q0.q.replace(/(\w)(_{3,})/g, '$1 $2') };
+      const q = { ...q0, q: q0.q.replace(/([^\s_(“"])(_{3,})/g, '$1 $2').replace(/(_{3,})(?=[A-Za-z0-9])/g, '$1 ') };
       if (q.blank) qs.push({ kind: 'type', prompt: 'Fill in the blank', quote: q.q, answer: q.a, explain: q.q.replace('_____', q.a), s: q.s });
       else if (q.o.length === 2) qs.push({ kind: 'tf', prompt: 'True or false?', quote: q.q, answer: q.o[q.a], options: q.o, explain: q.why || '', s: q.s });
       else qs.push({ kind: 'mc', prompt: q.q, answer: q.o[q.a], keep: q.o.some(o => /\b(?:above|both|neither|all of|none of|[a-d] and [a-d])\b/i.test(o)), options: q.o.some(o => /\b(?:above|both|neither|all of|none of|[a-d] and [a-d])\b/i.test(o)) ? q.o : shuffle(q.o, r), explain: q.why || '', s: q.s });   // ("all of the above" has to stay at the bottom)
