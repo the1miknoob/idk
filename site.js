@@ -20,7 +20,7 @@
     ['🛡️', 'Tank Armor Sim', 'armor-sim/', 'tank shell armor penetration ricochet heat sim sandbox physics particles vehicle builder destruction turret rocket missile rpg motor tail fins projectile maker make your own shell custom aim-9 sidewinder amraam air-to-air fighter jet challenges volley burst formulas ballistic limit plutonium dart cannonball musket pykrete tiger panther maus t-34 sherman kv-1 churchill pershing leopard abrams t-90 bmp merkava armata t-14 bob semple', 'app', '#5a6682', 'Fire shells at armor and at tanks made of particles'],
     ['🎮', 'Games Arcade', 'games/', 'all games play', 'app', '#ff3d5e', 'All the games in one place'],
     ['🏅', 'Trophies', 'games/trophies/', 'achievements goals streak stats scores best progress', 'app', '#2a3568', 'Your trophies, daily goals and best scores'],
-    ['🧩', 'Block Pop', 'games/block-pop/', 'puzzle blocks', 'game', '#2a3568', 'Fit the blocks, clear the lines'],
+    ['🧩', 'Block Pop', 'games/block-pop/', 'puzzle blocks lines combo adventure levels gems ice daily puzzle duel two players zen falling', 'game', '#2a3568', 'Fit the blocks, pop the lines, 80 levels'],
     ['🪐', 'Merge Drop', 'games/merge-drop/', 'planets merge puzzle', 'game', '#3a37b8', 'Drop and merge the planets'],
     ['🔤', 'Word Hunt', 'games/word-hunt/', 'word words daily guess crossword mini cross ladder search letters spelling four two words friend past days', 'game', '#0f8f6b', 'Six word games, new every day'],
     ['🌙', 'Night Swarm', 'games/night-swarm/', 'survive action', 'game', '#232a6e', 'Survive the swarm for as long as you can'],
@@ -55,7 +55,7 @@
   const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const GAMES = [
     { id: 'chessvstanks', page: 'games/modified-chess/', tags: ['Strategy', 'Action', '2 players'], flag: 'Start here', best: 'Battles won' },
-    { id: 'blockpop', page: 'games/block-pop/', tags: ['Puzzle', 'Relaxing'] },
+    { id: 'blockpop', page: 'games/block-pop/', tags: ['Puzzle', 'Relaxing', '2 players'] },
     { id: 'mergedrop', page: 'games/merge-drop/', tags: ['Puzzle', 'Relaxing'] },
     { id: 'wordhunt', page: 'games/word-hunt/', tags: ['Puzzle', 'Brain'], flag: 'Daily', best: 'Streak' },
     { id: 'nightswarm', page: 'games/night-swarm/', tags: ['Action'], best: 'Best time', fmt: time },
