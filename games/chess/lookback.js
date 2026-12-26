@@ -70,9 +70,9 @@ window.LookBack = (() => {
 
   // ---------- Try again from the middle of the game ----------
   function retry() {
-    if (!kept) kept = { game, review, i: at }; const { game: g, review: r, i } = kept, t = r.turns[i]; kept.tried = false;
+    if (!kept) kept = { game, review, i: at }; const { game: g, review: r, i } = kept, t = r.turns[i], other = t.own ? '' : person(g.positions[t.k].turn); kept.tried = false;
     newGame({ mode: 'ai', level: g.level, human: g.positions[t.k].turn, fen: g.fen, moves: g.moves.slice(0, t.k).map(x => Play.slim(x.m)), counted: true, practice: true });
-    say({ ply: t.k, text: 'Your turn again! What would you play now?', mood: 'think', btns: [['Show me', 'lb-tell'], ['Back', 'lb-back']] }); seeBoard();
+    say({ ply: t.k, text: other ? `Now you play for ${other}. What would you do here?` : 'Your turn again! What would you play now?', mood: 'think', btns: [['Show me', 'lb-tell'], ['Back', 'lb-back']] }); seeBoard();
   }
   function tried(m) {   // your new move, looked at right away
     const t = kept && kept.review.turns[kept.i], g = game; if (!t || kept.tried || g.moves.length !== t.k + 1) return false; kept.tried = true;

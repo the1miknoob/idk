@@ -175,7 +175,7 @@
 
 // ---------- In the page: thinking in the background, pockets, small signs at the players, the rules ----------
 if (typeof document !== 'undefined') Object.assign(Kinds, (() => {
-  const { LIST, best, skill } = Kinds; let worker = null, broken = false, n = 0; const FOG = 2;   // (in the fog nobody should think too far ahead: it's all guessed)
+  const { LIST, best, skill } = Kinds; let worker = null, broken = false, n = 0; const FOG = 3;   // (in the fog it's all guessed: thinking further ahead made the strong ones lose)
    const waiting = new Map();
   const here = (pos, opt) => { try { return best(pos, { ...opt, ms: Math.min(opt.ms || 400, 400) }); } catch (e) { return null; } };
   function ask(pos, opt) {
