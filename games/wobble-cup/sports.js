@@ -38,6 +38,7 @@
   }
   function goalTick(w, dt, time) {
     const s = w.s; if (w.t > time && !w.quiet && s.gh < 330) { if (!s.grow) { s.grow = 1; say(w, 'grow', w.W / 2, 100); } s.gh += dt * 13; for (const b of w.bars) if (b.goal !== undefined) { b.y1 = GY - s.gh - 20; b.y2 = GY - s.gh; } }   // nobody scores? then the goals start growing
+    if (w.t > time + 14 && !w.quiet && s.gd < 330) { if (!s.near) { s.near = 1; say(w, 'closer', w.W / 2, 100); } s.gd += dt * 15; for (const b of w.bars) if (b.goal !== undefined) b.x2 = mine(w, b.goal, s.gd); }   // still nobody? then they come closer, so every round ends
     for (const b of w.balls) if (b.y > GY - s.gh + 2) { if (b.x < s.gd - 6) won(w, 1, 'goal', b.x, b.y); else if (b.x > w.W - s.gd + 6) won(w, 0, 'goal', b.x, b.y); }
   }
   const feet = (w, m, b, o) => { const d = (b.x + b.vx * .03 - m.x) * m.f; m.low = d > -20 * m.size && d < (o || 62) * m.size + (b.r - 15) * .8 && b.y > m.y - 4 * m.size ? w.balls.indexOf(b) + 1 : 0; };
@@ -64,7 +65,7 @@
 
   // ---------- 2 ice hockey: they slide, the puck is flat and hardly bounces ----------
   S.hockey = {
-    name: 'Ice hockey', how: 'Hit the puck with your stick. Careful: it slides through your legs!', time: 28, arena: 'ice', shove: .5, glide: .75, far: 74, through: 'foot', boot: { v: 740, up: .1, tilt: .45, m: .22 }, twists: 'low high three fog night heads giants minis rubber long crowd alone power fast slow two huge springs',
+    name: 'Ice hockey', how: 'Hit the puck with your stick. Careful: it slides through your legs!', time: 28, arena: 'ice', shove: .5, glide: .75, far: 74, through: 'foot', boot: { v: 740, up: .1, tilt: .45, m: .22 }, twists: 'low high three fog night heads giants minis rubber long crowd alone power fast slow two springs',
     make(w, o) { w.mu = .035; goals(w, clamp(96 * (o.goal || 1), 52, 200), 50); teams(w, o, { 1: [190], 2: [78, 250], 3: [66, 170, 285] }, { limb: 'stick', hop: 'dash', lean: .2, per: 1.2, walk: 120 }); balls(w, o, { r: 13, m: .22, e: .4, g: 1.5, mu: .1, roll: .02, drag: .12, look: 'puck' }, 250); },
     touch: forward, tick(w, dt) { goalTick(w, dt, 20); goalSeek(w); for (const m of w.men) m.vx -= m.vx * .5 * dt; }, value: goalValue,
   };
