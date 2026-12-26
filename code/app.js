@@ -40,7 +40,7 @@ const App = (() => {
   function worlds(k, done = 0) { const w = $('worlds'); w.replaceChildren(...(level.maps.length < 2 ? [] : level.maps.map((_, i) => { const b = h('button', (i === k ? 'on' : '') + (i < done ? ' ok' : ''), String(i + 1)); b.setAttribute('aria-label', `World ${i + 1}`); b.onclick = () => { show(i); }; return b; }))); }
   function vars(frames) { const el = $('vars'), old = new Map([...el.children].map(e => [e.dataset.n, e.dataset.v])); el.replaceChildren(...frames.flatMap(f => [...f.v].map(([n, v]) => { const e = h('span', old.has(n) && old.get(n) !== v ? 'new' : '', n + ' = ', h('b', '', v)); e.dataset.n = n; e.dataset.v = v; return e; }))); }
   function stopPlay() { clearTimeout(timer); if (!cur) return; cur = null; art.say(null); editor.freeze(false); code.freeze(false); editor.mark(null); for (const b of $('prog').querySelectorAll('.badge')) b.remove(); code.mark(0); $('time').disabled = true; $('time').value = 0; buttons(); }
-  function buttons() { const on = !!cur && cur.go; $('stage').classList.toggle('running', on && !!cur.live); $('run').textContent = on ? '⏸ Pause' : cur ? '▶ Go on' : '▶ Run'; $('run').classList.toggle('gold', !on); }
+  function buttons() { const end = !!cur && !cur.live && cur.done && cur.pos >= cur.end, on = !!cur && cur.go && !end; $('stage').classList.toggle('running', on && !!cur.live); $('run').textContent = on ? '⏸ Pause' : cur && !end ? '▶ Go on' : '▶ Run'; $('run').classList.toggle('gold', !on); }
   function line(l) { cur.line = l; if (cur.at) editor.mark(cur.at.get(l) || null); else code.mark(l); }
   function apply(e, ms) {      // one thing that happened
     const c = cur, top = c.frames[c.frames.length - 1];
@@ -100,7 +100,7 @@ const App = (() => {
     const c = cur, r = c.res.runs[c.k]; if (c.done) return; editor.freeze(false); code.freeze(false);
     if (r.err || r.miss) { c.done = true; c.go = false; if (!c.per) art.mood('sad'); buttons(); if (r.err) return oops(r.err, c); const m = Words.missing(r.miss); talk((level.maps.length > 1 && c.k ? `World ${c.k + 1}: ` : '') + m.text, m.tip, 'bad'); GS.sfx('error'); return fail(); }
     if (c.k + 1 < c.res.runs.length) { const go = c.go; timer = setTimeout(() => { if (cur === c) { begin(c.k + 1, go); timer = setTimeout(tick, 200); } }, 450 / c.speed); return; }
-    c.done = true; if (c.per) { pic.bix(null); pic.show(); } if (level.shop) { c.go = false; return buttons(); } win(c);
+    c.done = true; if (c.per) { pic.bix(null); pic.show(); } if (level.shop) { c.go = false; return buttons(); } buttons(); win(c);
   }
   function win(c) {
     const stars = World.starsFor(c.res.size, level.par), before = save.done[level.id] || 0, first = !before; save.done[level.id] = Math.max(before, stars); if (!c.per && !c.live) { art.mood('happy'); worlds(c.k, level.maps.length); }

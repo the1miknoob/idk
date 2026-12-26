@@ -67,3 +67,5 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); } dialog.wide h2 { margin: 
 main.wrap.wide { max-width: 1240px; } .stage.running .vars { display: none; } .goalpar { font-weight: 500; font-size: 13.5px; color: var(--muted); margin-left: 9px; white-space: nowrap; }
 @media (max-width: 800px) and (orientation: portrait) { .par { display: none; } .phead { flex-wrap: nowrap; } .phead .seg { flex-wrap: nowrap; } .phead .seg button { padding: 8px 9px; font-size: 14.5px; white-space: nowrap; } #talk { min-height: 0; } }
 @media (max-height: 480px) and (orientation: landscape) { .shead { flex-wrap: nowrap; gap: 6px; } .shead .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; } .shead .row { flex-wrap: nowrap; gap: 5px; } .shead .btn { font-size: 13.5px; padding: 6px 8px; white-space: nowrap; } .shead ~ .more { display: none; } .tools { max-height: 40%; } }
+/* on a phone the stars go under the name of the level */
+@media (max-width: 800px) and (orientation: portrait) { #talk .goalpar { display: block; margin: 0 0 3px; } }
