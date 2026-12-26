@@ -41,6 +41,7 @@
     .bodies { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 11px 9px; } .bodies button { padding: 6px 4px 7px; border: 0; border-radius: 12px; background: var(--key); color: var(--text); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; font-size: 14px; font-weight: 500; }
     .bodies button.on { background: var(--accent-soft); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 45%, var(--edge)), inset 0 0 0 2.5px var(--accent); } .bodies canvas { width: 100%; height: 56px; display: block; }
     .toggle { display: flex; align-items: center; gap: 12px; justify-content: space-between; } .toggle small { display: block; color: var(--muted); font-size: 13.5px; }
+    .legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin: 0 6px 0 0; } .legend i + i, .legend { white-space: pre-wrap; } .words { display: grid; gap: 9px; }
     @media (min-width: 980px) {
       .game { grid-template-columns: minmax(0, 1fr) 376px; grid-template-rows: auto auto 1fr; } .side { grid-column: 2; grid-row: 1 / span 3; }
       .stage { height: calc(100dvh - 214px); min-height: 300px; max-height: 690px; }
@@ -103,5 +104,6 @@
   <script src="art.js"></script>
   <script src="app.js"></script>
   <script src="panels.js"></script>
+  <script src="saved.js"></script>
 </body>
 </html>
