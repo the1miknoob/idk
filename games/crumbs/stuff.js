@@ -41,7 +41,7 @@ const Stuff = (() => {
   add('saltw', 'Salt water', LIQUID, '#4fc3e8 #38a8d6', 'Electricity runs through it, and slowly splits it into two gases.', { tab: 'liquid', lock: 1, d: 104, go: 1, reach: 7, k: .4, hold: 3, wire: 1, tough: .3 });
   add('mud', 'Mud', LIQUID, '#835838 #67432a', 'Wet dirt. Dries when warm. Bake it quickly and you get bricks.', { tab: 'liquid', lock: 1, d: 130, go: .05, reach: 1, k: .25, hold: 2, acid: .02, tough: .5 });
   add('oil', 'Oil', LIQUID, '#5c4872 #46355a', 'Swims on water and burns well.', { tab: 'liquid', d: 80, go: .8, reach: 5, k: .15, fuel: [.12, 160, '', 1000, 250], shine: '#a184cc', tough: .3 });
-  add('lava', 'Lava', LIQUID, '#ff7a1f #ff4d10', '1250 °C hot. Lights and melts things. Becomes stone when it cools down.', { tab: 'liquid', d: 190, go: .3, reach: 2, k: .35, hold: 12, born: 1250, cold: [700, 'stone'], tough: .6 });
+  add('lava', 'Lava', LIQUID, '#ff7a1f #ff4d10', '1250 °C hot. Lights and melts things. Becomes stone when it cools down.', { tab: 'liquid', d: 190, go: .3, reach: 2, k: .3, hold: 32, born: 1250, cold: [700, 'stone'], tough: .6 });
   add('acid', 'Acid', LIQUID, '#c0f53a #93dd18', 'Eats almost everything. Not glass, not gold.', { tab: 'liquid', d: 106, go: .9, reach: 6, k: .3, hold: 2, tough: .3 });
   add('honey', 'Honey', LIQUID, '#ffb92b #f29d10', 'Slow and sticky. Bees make it.', { tab: 'liquid', lock: 1, d: 142, go: .06, reach: 1, k: .15, fuel: [.02, 200, 'coal', 700, 400], acid: .03, tough: .4 });
   add('mercury', 'Mercury', LIQUID, '#dbe2ee #a9b3c6', 'Liquid metal, very heavy. Electricity runs through it.', { tab: 'liquid', d: 230, go: .95, reach: 6, k: .7, hot: [357, 'fumes'], wire: 1, tough: .8 });

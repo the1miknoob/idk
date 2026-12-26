@@ -9,7 +9,7 @@ const Engine = (() => {
     fire: FIRE, plasma: PLASMA, stone: STONE, wood: WOOD, glass: GLASS, ice: ICE, concrete: CONCRETE, brick: BRICK, diamond: DIAMOND, sponge: SPONGE, fuse: FUSE, dryice: DRYICE, vine: VINE, leaf: LEAF, flower: FLOWER, mushroom: MUSHROOM, sprout: SPROUT,
     battery: BATTERY, switch: SWITCH, lamp: LAMP, heater: HEATER, cooler: COOLER, touch: TOUCH, thermo: THERMO, diode: DIODE, not: NOT, door: DOOR, fan: FAN, turbine: TURBINE, pump: PUMP, chime: CHIME, belt: BELT, source: SOURCE, drain: DRAIN, porta: PORTA, portb: PORTB, hole: HOLE,
     ant: ANT, fish: FISH, bee: BEE, firefly: FIREFLY, goo: GOO } = ID;
-  const CHUNK = 16, ROOM = 22, SPARK = 126;     // SPARK: a glowing bit that only looks pretty
+  const CHUNK = 16, ROOM = 22, SPARK = 126; let room = ROOM;     // SPARK: a glowing bit that only looks pretty
 
   /* ---- tables: one number per material, so step() never has to look into objects ---- */
   const u8 = () => new Uint8Array(128), f32 = v => new Float32Array(128).fill(v), idOf = k => k ? ID[k.split(':')[0]] : 0;
@@ -70,11 +70,11 @@ const Engine = (() => {
   const ev = { boom: 0, bx: 0, by: 0, hiss: 0, zap: 0, splash: 0, pop: 0, whoosh: 0, crack: 0, light: 0, notes: [] };      // what could be heard since the last look
   const seen = new Uint8Array(BOOK.length), news = [];
 
-  function make(w, h) {
+  function make(w, h, warm0 = ROOM) {
     w = Math.max(64, Math.min(640, w + 3 >> 2 << 2)); h = Math.max(64, Math.min(640, h + 3 >> 2 << 2));
-    const n = w * h, cw = Math.ceil(w / CHUNK), cv = Math.ceil(h / CHUNK), aw = w >> 2, ah = h >> 2, o = { w, h, cw, cv, aw, ah, tick: 0, gx: 0, gy: 1, edges: 0, sky: 'night', counting: false };
+    const n = w * h, cw = Math.ceil(w / CHUNK), cv = Math.ceil(h / CHUNK), aw = w >> 2, ah = h >> 2, o = { w, h, cw, cv, aw, ah, tick: 0, gx: 0, gy: 1, edges: 0, sky: 'night', room: warm0, counting: false };
     for (const k of ['type', 'tint', 'aux', 'life', 'burn', 'speed', 'spark', 'moved', 'gate']) o[k] = new Uint8Array(n);
-    o.temp = new Float32Array(n).fill(ROOM); o.chunkAt = new Uint16Array(n); o.airAt = new Uint16Array(n);
+    o.temp = new Float32Array(n).fill(warm0); o.chunkAt = new Uint16Array(n); o.airAt = new Uint16Array(n);
     for (const k of ['awake', 'busy', 'warm', 'redraw']) o[k] = new Uint8Array(cw * cv);
     for (const k of ['ap', 'ax', 'ay', 'bx', 'by', 'bp']) o[k] = new Float32Array(aw * ah);
     o.wall = new Uint8Array(aw * ah);
@@ -84,7 +84,7 @@ const Engine = (() => {
   }
   function use(o) {
     if (cur) cur.tick = tick;
-    cur = o; W = o.w; H = o.h; N = W * H; CW = o.cw; CV = o.cv; NC = CW * CV; AW = o.aw; AH = o.ah; tick = o.tick;
+    cur = o; W = o.w; H = o.h; N = W * H; CW = o.cw; CV = o.cv; NC = CW * CV; AW = o.aw; AH = o.ah; tick = o.tick; room = o.room;
     ({ type, tint, aux, life, burn, temp, speed, spark, moved, gate, chunkAt, airAt, awake, busy, warm, redraw, ap, ax, ay, bx, by, bp, wall } = o);
     N4[1] = W; N4[3] = -W; TURN[0] = -W; TURN[1] = 1; TURN[2] = W; TURN[3] = -1;                    // TURN: up, right, down, left
     if (que.length < N) { que = new Int32Array(N); mark = new Uint16Array(N); markNo = 0; }
@@ -418,7 +418,7 @@ const Engine = (() => {
     const n = F.n++; F.x[n] = i % W + .5; F.y[n] = (i / W | 0) + .5; F.vx[n] = vx; F.vy[n] = vy; F.t[n] = type[i]; F.c[n] = tint[i]; F.a[n] = aux[i]; F.T[n] = temp[i]; F.l[n] = 600;
     wipe(i); return true;
   }
-  function toss(x, y, vx, vy, t, c, l) { if (F.n >= MAXF) return; const n = F.n++; F.x[n] = x; F.y[n] = y; F.vx[n] = vx; F.vy[n] = vy; F.t[n] = t; F.c[n] = c; F.a[n] = 0; F.T[n] = ROOM; F.l[n] = l; }
+  function toss(x, y, vx, vy, t, c, l) { if (F.n >= MAXF) return; const n = F.n++; F.x[n] = x; F.y[n] = y; F.vx[n] = vx; F.vy[n] = vy; F.t[n] = t; F.c[n] = c; F.a[n] = 0; F.T[n] = room; F.l[n] = l; }
   function sparkle(i, v, c, l) { const a = r01() * 6.28; toss(i % W + .5, (i / W | 0) + .5, Math.cos(a) * v * r01(), Math.sin(a) * v * r01() - dy * .3, SPARK, c, l + (rnd() & 7)); }
   function launch(i) { const t = tint[i]; ev.whoosh += 3; toss(i % W + .5, (i / W | 0) + .5, (r01() - .5) * .7 - dx * (2 + r01() * 1.4), (r01() - .5) * .7 - (D ? dy : 1) * (2 + r01() * 1.4), FIREWORK, t, 26 + (rnd() & 31)); wipe(i); }
   function burst(x, y, c) {                             // ✏️ EDIT: how fireworks open
@@ -495,7 +495,7 @@ const Engine = (() => {
     for (let y = 0, a = 0; y < AH; y++) for (let x = 0; x < AW; x++, a++) {        // the wind moves the pressure, and carries itself along
       if (wall[a]) { bx[a] = by[a] = 0; bp[a] = ap[a]; continue; }
       const vl = x ? ax[a - 1] : 0, vr = x < AW - 1 ? ax[a + 1] : 0, vu = y ? ay[a - AW] : 0, vd = y < AH - 1 ? ay[a + AW] : 0;
-      bp[a] = (ap[a] - (vr - vl + vd - vu) * .32) * .994;
+      bp[a] = (ap[a] - (vr - vl + vd - vu) * .32) * .997;
       const vx = ax[a], vy = ay[a], b = (vx > .3 && x ? -1 : vx < -.3 && x < AW - 1 ? 1 : 0) + (vy > .3 && y ? -AW : vy < -.3 && y < AH - 1 ? AW : 0), c = b && !wall[a + b] ? a + b : a;
       bx[a] = vx * .62 + ax[c] * .3 + (vl + vr + (y ? ax[a - AW] : 0) + (y < AH - 1 ? ax[a + AW] : 0)) * .02;
       by[a] = vy * .62 + ay[c] * .3 + (vu + vd + (x ? ay[a - 1] : 0) + (x < AW - 1 ? ay[a + 1] : 0)) * .02;
@@ -529,7 +529,7 @@ const Engine = (() => {
         if (d > .6 || d < -.6) { const q = d * flowK[b | u]; a -= q * s; temp[j] += q * soak[u]; if (q > .3 || q < -.3) { hot = 1; if ((x & 15) === 15) warm[chunkAt[j]] = 8; } }
         j = i + W; u = type[j]; d = a - temp[j];
         if (d > .6 || d < -.6) { const q = d * flowK[b | u]; a -= q * s; temp[j] += q * soak[u]; if (q > .3 || q < -.3) { hot = 1; if ((y & 15) === 15) warm[chunkAt[j]] = 8; } }
-        if (t === AIR) a += (ROOM - a) * .02; else if (a > 60 || a < -10) a += (ROOM - a) * .0006;
+        if (t === AIR) a += (room - a) * .02; else if (a > 60 || a < -10) a += (room - a) * .0006;
         temp[i] = a;
         if (a > hotAt[t]) tooHot(i, t, a); else if (a < coldAt[t]) tooCold(i, t, a);
         if ((x === x0 && x > 1 && Math.abs(a - temp[i - 1]) > 12)) warm[c - 1] = 8;
@@ -543,8 +543,8 @@ const Engine = (() => {
     if (burn[i]) return;
     const r = rnd() & 255;
     switch (t) {
-      case WATER: temp[i] = 100; if (r < 50 + (a - 100) * 3) { note(NOTE.boil); become(i, STEAM); puff(i, .3); ev.hiss++; } return;
-      case SALTW: temp[i] = 105; if (r < 50 + (a - 105) * 3) { note(NOTE.boil2); become(i, r & 3 ? STEAM : SALT); temp[i] = 108; puff(i, .3); ev.hiss++; } return;
+      case WATER: temp[i] = 100; if (r < 50 + (a - 100) * 3) { note(NOTE.boil); become(i, STEAM); puff(i, .55); ev.hiss++; } return;
+      case SALTW: temp[i] = 105; if (r < 50 + (a - 105) * 3) { note(NOTE.boil2); become(i, r & 3 ? STEAM : SALT); temp[i] = 108; puff(i, .55); ev.hiss++; } return;
       case MUD: if (a > 400) { if (r < 40) { note(NOTE.bake); become(i, BRICK); } } else if (r < 3) { note(NOTE.dry); become(i, SOIL); } return;
       case SPONGE: if (aux[i]) { temp[i] = 100; if (r < 60) { const j = i + N4[r & 3]; if (type[j] === AIR) { aux[i]--; become(j, STEAM); note(NOTE.wring); wake(i); } } return; } break;
       case ACID: if (r < 40) { note(NOTE.shroomsoup); become(i, FUMES); } return;
@@ -563,7 +563,7 @@ const Engine = (() => {
     }
   }
   function tooCold(i, t, a) {
-    if (t === MELT) { const o = aux[i]; if (a < meltAt[o] - 40 && !(rnd() & 7)) { note(PAGE.set[o]); become(i, o); temp[i] = a; } return; }
+    if (t === MELT) { const o = aux[i]; if (a < meltAt[o] - Math.min(40, meltAt[o] * .3) && !(rnd() & 7)) { note(PAGE.set[o]); become(i, o); temp[i] = a; } return; }
     const r = rnd() & 255;
     switch (t) {
       case WATER: temp[i] = 0; if (r < 20 - a * 3) { note(NOTE.freeze); become(i, ICE); temp[i] = Math.min(-2, a); } return;
@@ -724,9 +724,12 @@ const Engine = (() => {
     let h = aux[i] & 7; const r = rnd(), load = life[i];
     if ((r & 31) < 5) h = h + (r & 32 ? 1 : 7) & 7;
     if (load && D && !(r >>> 6 & 7)) h = D === W ? 0 : D === -W ? 4 : D === 1 ? 6 : 2;                  // with dirt on its back: up and out
+    if (!load && D && !(r >>> 6 & 7)) h = (D === W ? 4 : D === -W ? 0 : D === 1 ? 2 : 6) + [-2, -1, 0, 1, 2, 2, -2, 0][r >>> 12 & 7] & 7;
     const j = i + ring[h], t = type[j];
     if (open[t] && t !== VOID && t !== FIRE) {
-      if (grips(j, i)) { go(i, j); aux[j] = h; }
+      const k = j - D * 9;
+      if (load && D && (r >>> 9 & 7) < 2 && k > W && k < N - W && open[type[k]] && open[type[j - D * 4]] && open[type[j - D * 2]]) { become(j, load); life[i] = 0; aux[i] = h + 4 & 7; }
+      else if (grips(j, i)) { go(i, j); aux[j] = h; }
       else { if (load && (r >>> 9 & 3) === 0) { become(j, load); life[i] = 0; } aux[i] = h + (r & 64 ? 2 : 6) & 7; }
       return;
     }
@@ -783,7 +786,7 @@ const Engine = (() => {
       const r = rnd(), dark = t === STORM;
       if ((r & 8191) < (dark ? 5 : 3)) {                  // it rains from the bottom of thick clouds
         let j = i, n = 0; while (n++ < 40 && open[type[j]] && type[j] !== AIR && j > W && j < N - W) j += D || W;
-        if (type[j] === AIR) { note(NOTE.rain); become(j, temp[i] < -1 ? SNOW : WATER); temp[j] = Math.min(ROOM, temp[i]); if (!life[i]) life[i] = 6; if (--life[i] < 1) { wipe(i); return; } }
+        if (type[j] === AIR) { note(NOTE.rain); become(j, temp[i] < -1 ? SNOW : WATER); temp[j] = Math.min(room, temp[i]); if (!life[i]) life[i] = 6; if (--life[i] < 1) { wipe(i); return; } }
       }
       if (dark && !(r >>> 13 & 0x3ffff) && D) { strike(i); return; }
       if ((r >>> 13 & 15) > 1) return;
@@ -858,7 +861,9 @@ const Engine = (() => {
       wake(i);
       const r = rnd(), j = i + N4[r & 3], t = type[j];
       if (!aux[i]) { for (let k = 0; k < 4; k++) { const q = type[i + N4[k]]; if (q === SOURCE && aux[i + N4[k]]) { aux[i] = aux[i + N4[k]]; return; } if (q && q !== WALL && q !== VOID && q !== SOURCE && q !== DRAIN && thick[q] !== 2 | 0 || kind[q] === KIND.GAS || kind[q] === KIND.FLAME || kind[q] === KIND.BUG) { aux[i] = q; note(NOTE.copy); return; } } return; }
-      if (t === AIR && !(r >>> 2 & 7)) { const c = aux[i]; if (c === ANT || c === FISH || c === BEE || c === FIREFLY) { if (r >>> 5 & 127) return; } become(j, c); if (born[c] !== born[c]) temp[j] = ROOM; if (c === FISH || c === ANT) aux[j] = r >>> 12 & 7; }
+      if (kind[t] === KIND.LIQUID && kind[aux[i]] === KIND.GAS && !(r >>> 2 & 31)) { let k = j, n = 0; while (type[k] === t && n++ < 400) k -= D || W; if (open[type[k]] && type[k] !== VOID) { go(j, k); if (type[j] === AIR) { const T = temp[j]; become(j, aux[i]); temp[j] = T; } } return; }
+      if (t === aux[i]) { if (born[t] === born[t]) temp[j] = born[t]; return; }          // (and it keeps its lava hot)
+      if (t === AIR) { const c = aux[i]; if (c === ANT || c === FISH || c === BEE || c === FIREFLY) { if (r >>> 5 & 127) return; } become(j, c); if (born[c] !== born[c]) temp[j] = room; if (c === FISH || c === ANT) aux[j] = r >>> 12 & 7; }
     },
     [HOLE](i) {
       wake(i);
@@ -938,7 +943,7 @@ const Engine = (() => {
     if (found.length || holes.length) holeStep();
     if (booms.length) boomStep();
     if (F.n) flyStep();
-    if (wells.length) levelStep();
+    if (wells.length && !(tick % 3)) levelStep();
     for (let n = bolts.length - 1; n >= 0; n--) if (--bolts[n].life <= 0) { for (const i of bolts[n].pts) redraw[chunkAt[i]] = 2; bolts.splice(n, 1); }
   }
   function cellStep() {
@@ -975,7 +980,7 @@ const Engine = (() => {
   const inside = (x, y) => x > 0 && y > 0 && x < W - 1 && y < H - 1;
   function put(x, y, t, a) {                            // one block, no questions asked
     if (!inside(x, y)) return;
-    const i = y * W + x; become(i, t); if (born[t] !== born[t]) temp[i] = ROOM; gate[i] = 0;
+    const i = y * W + x; become(i, t); if (born[t] !== born[t]) temp[i] = room; gate[i] = 0;
     if (a !== undefined) aux[i] = a; else if (t === FISH || t === ANT || t === BEE || t === FIREFLY) aux[i] = rnd() & 7;
     if (t === CLOUD || t === STORM) life[i] = 6;
     if (t === PORTB || t === PORTA) outs = null;
@@ -988,50 +993,56 @@ const Engine = (() => {
     const list = Array.from(que.subarray(0, tail)); if (fn) list.forEach(fn); return list.length;
   }
   const KEEP = ['type', 'tint', 'aux', 'life', 'burn', 'temp', 'gate'];
-  const snapshot = () => { const s = { w: W, h: H, gx: cur.gx, gy: cur.gy, edges: cur.edges }; for (const k of KEEP) s[k] = cur[k].slice(); return s; };
+  const snapshot = () => { const s = { w: W, h: H, gx: cur.gx, gy: cur.gy, edges: cur.edges, sky: cur.sky, room }; for (const k of KEEP) s[k] = cur[k].slice(); return s; };
   function restore(s) {
     if (s.w !== W || s.h !== H) return false;
     for (const k of KEEP) cur[k].set(s[k]);
-    spark.fill(0); speed.fill(0); ap.fill(0); ax.fill(0); ay.fill(0); cur.gx = s.gx; cur.gy = s.gy; setEdges(s.edges); use(cur); return true;
+    spark.fill(0); speed.fill(0); ap.fill(0); ax.fill(0); ay.fill(0); cur.gx = s.gx; cur.gy = s.gy; setEdges(s.edges); cur.sky = s.sky; cur.room = s.room; use(cur); return true;
   }
   function setEdges(v) { cur.edges = v ? 1 : 0; const t = v ? VOID : WALL; for (let x = 0; x < W; x++) type[x] = type[N - 1 - x] = t; for (let y = 0; y < H; y++) type[y * W] = type[y * W + W - 1] = t; awake.fill(3); }
   function setGravity(x, y) { cur.gx = x; cur.gy = y; awake.fill(3); aim(); }
-  function clear() { for (let i = 0; i < N; i++) if (i > W && i < N - W && i % W && i % W < W - 1) { type[i] = AIR; burn[i] = spark[i] = gate[i] = 0; temp[i] = ROOM; } ap.fill(0); ax.fill(0); ay.fill(0); use(cur); }
+  function clear() { for (let i = 0; i < N; i++) if (i > W && i < N - W && i % W && i % W < W - 1) { type[i] = AIR; burn[i] = spark[i] = gate[i] = 0; temp[i] = room; } ap.fill(0); ax.fill(0); ay.fill(0); use(cur); }
 
   // a world as bytes: what every block is, plus the little extras some of them need (which way a fan blows, what a source makes …)
   const EXTRA = u8(); for (const t of [SOURCE, LAMP, DIODE, NOT, FAN, PUMP, BELT, SWITCH, MELT, SPONGE, LEAF, FLOWER, MUSHROOM, SPROUT, SOIL, SAND, ANT, FISH]) EXTRA[t] = 1;
   const SKIES = ['night', 'day', 'dusk', 'space', 'cave', 'plain'];
+  const HEAD = 10;
   function encode(warmth) {
-    const n = (W - 2) * (H - 2), out = new Uint8Array(9 + n * (warmth ? 3 : 2));
-    out.set([1, W & 255, W >> 8, H & 255, H >> 8, Math.round(cur.gx * 100) + 100, Math.round(cur.gy * 100) + 100, cur.edges, Math.max(0, SKIES.indexOf(cur.sky))]);
-    for (let y = 1, k = 9; y < H - 1; y++) for (let x = 1; x < W - 1; x++, k++) {
+    const n = (W - 2) * (H - 2), out = new Uint8Array(HEAD + n * (warmth ? 3 : 2));
+    out.set([1, W & 255, W >> 8, H & 255, H >> 8, Math.round(cur.gx * 100) + 100, Math.round(cur.gy * 100) + 100, cur.edges, Math.max(0, SKIES.indexOf(cur.sky)), Math.round(room) + 100]);
+    for (let y = 1, k = HEAD; y < H - 1; y++) for (let x = 1; x < W - 1; x++, k++) {
       const i = y * W + x, t = gate[i] ? DOOR : type[i]; out[k] = t;
       if (EXTRA[t]) out[k + n] = t === LEAF ? tint[i] >> 6 : aux[i];
-      if (warmth) { const b = born[t] === born[t] ? born[t] : ROOM, d = temp[i] - b; if (Math.abs(d) > 25) out[k + 2 * n] = Math.max(1, Math.min(255, Math.round(d / 25) + 128)); }
+      if (warmth) { const b = born[t] === born[t] ? born[t] : room, d = temp[i] - b; if (Math.abs(d) > 25) out[k + 2 * n] = Math.max(1, Math.min(255, Math.round(d / 25) + 128)); }
     }
     return out;
   }
   function decode(b) {                                  // careful: these bytes can come from anybody's link
-    if (!b || b.length < 9 || b[0] !== 1) return null;
+    if (!b || b.length < HEAD || b[0] !== 1) return null;
     const w = b[1] | b[2] << 8, h = b[3] | b[4] << 8, n = (w - 2) * (h - 2);
-    if (w < 64 || h < 64 || w > 640 || h > 640 || w & 3 || h & 3 || b.length < 9 + n * 2) return null;
-    const o = make(w, h), was = cur, T = b.length >= 9 + n * 3;
+    if (w < 64 || h < 64 || w > 640 || h > 640 || w & 3 || h & 3 || b.length < HEAD + n * 2) return null;
+    const o = make(w, h, Math.max(-60, Math.min(60, b[9] - 100))), was = cur, T = b.length >= HEAD + n * 3;
     use(o); o.gx = Math.max(-1, Math.min(1, (b[5] - 100) / 100)); o.gy = Math.max(-1, Math.min(1, (b[6] - 100) / 100)); o.sky = SKIES[b[8]] || 'night';
-    for (let y = 1, k = 9; y < h - 1; y++) for (let x = 1; x < w - 1; x++, k++) {
+    for (let y = 1, k = HEAD; y < h - 1; y++) for (let x = 1; x < w - 1; x++, k++) {
       const t = b[k]; if (!t || t >= MATS.length) continue;
       put(x, y, t); const i = y * w + x, e = b[k + n];
       if (EXTRA[t]) { if (t === LEAF) tint[i] = (e & 3) << 6 | tint[i] & 63; else aux[i] = (t === SOURCE || t === MELT) && e >= MATS.length ? 0 : e; }
       if (t === MELT) temp[i] = (meltAt[aux[i]] < 1e9 ? meltAt[aux[i]] : 1000) + 200;
       if (t === SPROUT) life[i] = 12;
-      if (T && b[k + 2 * n]) temp[i] = (born[t] === born[t] ? born[t] : ROOM) + (b[k + 2 * n] - 128) * 25;
+      if (T && b[k + 2 * n]) temp[i] = (born[t] === born[t] ? born[t] : room) + (b[k + 2 * n] - 128) * 25;
     }
     setEdges(b[7]); if (was) use(was);
     return o;
   }
+  function aside(fn) {                                  // do something in another world, then come back as if nothing had happened
+    const was = cur, n = F.n, keep = FK.map(k => F[k].slice(0, n)), s = seed; let out;
+    try { out = fn(); } finally { if (was) { use(was); FK.forEach((k, q) => F[k].set(keep[q])); F.n = n; } seed = s; }
+    return out;
+  }
   return {
-    make, use, step, put, become, wipe, plant, explode, bolt, zap, ignite, pulse, flood, snapshot, restore, setEdges, setGravity, clear, encode, decode, note, fly, toss, light, inside, wake,
+    aside, make, use, step, put, become, wipe, plant, explode, bolt, zap, ignite, pulse, flood, snapshot, restore, setEdges, setGravity, clear, encode, decode, note, fly, toss, light, inside, wake,
     F, SPARK, SKIES, ev, seen, news, open, kind, born, ROOM, CHUNK,
-    get cur() { return cur; }, get W() { return W; }, get H() { return H; }, get tick() { return tick; }, get bolts() { return bolts; }, get holes() { return holes; }, get airOn() { return airOn; }, get D() { return D; },
+    get cur() { return cur; }, get W() { return W; }, get H() { return H; }, get tick() { return tick; }, get bolts() { return bolts; }, get holes() { return holes; }, get airOn() { return airOn; }, get D() { return D; }, get room() { return room; },
     wind(x, y, vx, vy, r) { for (let b = -r; b <= r; b += 4) for (let a = -r; a <= r; a += 4) if (a * a + b * b <= r * r && inside(x + a, y + b)) { const q = airAt[(y + b) * W + x + a]; ax[q] += vx; ay[q] += vy; } airOn = true; },
     warmth(x, y, r, d) { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (a * a + b * b <= r * r && inside(x + a, y + b)) { const i = (y + b) * W + x + a; temp[i] = Math.max(-220, Math.min(5000, temp[i] + d)); warm[chunkAt[i]] = 8; wake(i); } },
     seeds(s) { seed = s | 1; },
