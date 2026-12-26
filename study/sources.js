@@ -152,7 +152,7 @@
     const cands = B.candidates(art, R, linked).filter((c, i) => c.score > 1.5 || i < 14), defs = cands.length ? await B.definitions(cands.map(c => c.link), art.lang, f).catch(() => ({})) : {};
     const dull = t => !t.main && !/country|place/.test(ctx.kind || '') && (EVERYDAY.test(t.term) || MENTIONED.test(t.def)), all = B.terms(cands, defs, art), good1 = all.filter(t => !dull(t)), T = good1.concat(all.filter(dull).slice(0, Math.max(0, 12 - good1.length)).map(t => ({ ...t, dull: 1 })));
     const F = B.blanks(R, T, art), N = B.notes(art, R, T, F), s = 'wiki', tag = x => ({ ...x, s });
-    return { place: 'wiki', srcs: [src('wiki', art.title, art.url, art.lang === 'simple' ? { name: 'Simple English Wikipedia' } : null)], summary: N.summary, keyFacts: N.keyFacts.filter(t => !/^(?:(?:It|This|That) (?:means?|is why)|These|Those|Such|As such|So|But|And|Then|Here|There|Also)\b/.test(t)).map(t => ({ t, s })), outline: N.outline.map(tag), timeline: N.timeline.map(tag),
+    return { place: 'wiki', srcs: [src('wiki', art.title, art.url, art.lang === 'simple' ? { name: 'Simple English Wikipedia' } : null)], summary: N.summary.filter(t => t.split(' ').length > 4 && !/^(?:Where|With) /.test(t)), keyFacts: N.keyFacts.filter(t => /[.!?]["”’)]?$/.test(t) && (ctx.kind !== 'math' || K.within(K.toks(name), K.toks(t)) >= 0) && !/^(?:(?:It|This|That) (?:means?|is why)|These|Those|Such|As such|So|But|And|Then|Here|There|Also)\b/.test(t)).map(t => ({ t, s })), outline: N.outline.map(tag), timeline: N.timeline.map(tag),
       terms: T.map(tag), facts: F.map(tag), sections: R.secs.map(x => ({ title: x.title, level: x.level, text: x.text })), words: R.all.reduce((a, x) => a + x.n, 0), note: art.title };
   }
 

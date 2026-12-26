@@ -138,6 +138,9 @@
   function read(art) {
     const secs = sections(art.text), all = [];
     secs.forEach((sec, si) => sec.text.split('\n').forEach((par, pi) => sentences(par).forEach((t, k) => all.push({ t, si, pi, k, sec: sec.title, lead: si === 0 }))));
+    // "It" only means the topic when the sentence before it is about the topic (and not, say, about the king)
+    const self = new RegExp(`^(?:The |An? )?${art.title.replace(/\s*\(.*\)$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:e?s)?\\b`, 'i');
+    all.forEach((s, i) => { const b = all[i - 1]; s.it = /^It\b/.test(s.t) && !!b && b.si === s.si && b.pi === s.pi && (b.it || self.test(b.t)); });
     // how important each word is: often used here, and in the title
     const freq = new Map(), title = new Set(content(art.title));
     for (const s of all) for (const w of new Set(content(s.t))) freq.set(w, (freq.get(w) || 0) + 1);
@@ -188,7 +191,7 @@
       const d = defs[c.link]; if (!d) continue;
       const more = (sentences(clean(d.extract).split('\n')[0] || '')[0] || '').trim();   // its first sentence, for "more"
       let def = d.description && d.description.split(' ').length >= 3 && !GENERIC.test(d.description) ? d.description : '';
-      if (!def) def = more.replace(/^.*?\b(is|are|was|were)\s+(an?|the)?\s*/i, '').replace(/\.$/, '');   // or what the first sentence says it is
+      if (!def) def = more.replace(/^.*?\b(?:is|are|was|were)\s+(?:(?:an?|the)\s+)?/i, '').replace(/\.$/, '');   // or what the first sentence says it is
       if (!def || def.split(' ').length < 2 || /^["“(]?(?:for|see|not to be confused|this (?:article|page))\b|^\w{2,12}: /i.test(def)) continue;   // ("For the film, see …" isn't a meaning)
       def = def.charAt(0).toUpperCase() + def.slice(1);
       const masked = mask(def, c.name);
@@ -229,7 +232,7 @@
     for (const s of pool) {
       if (facts.length >= max) break;
       if ((perSec.get(s.si) || 0) >= 5) continue;
-      const t = named(s.t, art.title), opts = [];
+      const t = (s.it ? named(s.t, art.title) : s.t), opts = [];
       if (LOOSE.test(t)) continue;
       for (const n of termNames) {
         if (n.toLowerCase() === self.toLowerCase()) continue;
@@ -257,9 +260,9 @@
   // ---------- notes ----------
   function notes(art, R, T, F) {
     const lead = R.all.filter(s => s.lead);
-    const summary = lead.slice(0, 4).map(s => named(s.t, art.title));
+    const summary = lead.slice(0, 4).map(s => (s.it ? named(s.t, art.title) : s.t));
     const used = new Set(lead.slice(0, 4).map(s => s.i));
-    const keyFacts = R.all.filter(s => !used.has(s.i) && s.n >= 7 && s.n <= 40).sort((a, b) => b.score - a.score).slice(0, 8).sort((a, b) => a.i - b.i).map(s => named(s.t, art.title));
+    const keyFacts = R.all.filter(s => !used.has(s.i) && s.n >= 7 && s.n <= 40 && (s.it || !/^(?:It|This|These|Those|They|Such)\b/.test(s.t))).sort((a, b) => b.score - a.score).slice(0, 8).sort((a, b) => a.i - b.i).map(s => (s.it ? named(s.t, art.title) : s.t));
     const parent = []; let cur = 0;   // each sub-section belongs to the main section above it
     R.secs.forEach((s, i) => { if (s.level === 1) cur = i; parent[i] = cur; });
     const outline = R.secs.map((sec, si) => ({ sec, si })).filter(x => x.si > 0 && x.sec.level === 1).slice(0, 10).map(({ sec, si }) => ({
