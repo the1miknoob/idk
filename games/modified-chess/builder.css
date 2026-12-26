@@ -1,5 +1,6 @@
 /* Build your own battle: the editor (builder.js). The board itself looks like the game's board (index.html). */
-body.building .layout, body.building .g-title { display: none; }
+body.building .layout, body.building .g-title button { display: none; }
+body.building .g-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }   /* (screen readers still find the page's heading) */
 #own-edit { display: none; } body.own-on #own-edit { display: inline-flex; } body.building #own-edit { display: none; }
 body.building main.wrap { max-width: 1240px; }
 #own-edit { flex: none; } .own-on .g-title #mode-pill { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -33,7 +34,6 @@ body.building main.wrap { max-width: 1240px; }
 .unit.vip::after { content: ''; position: absolute; left: 0; top: 0; width: 40%; height: 40%; background: #ffd23f; clip-path: polygon(50% 0, 62% 34%, 98% 36%, 69% 57%, 80% 92%, 50% 71%, 20% 92%, 31% 57%, 2% 36%, 38% 34%); }
 .unit.vip::before { content: ''; position: absolute; left: -4%; top: -4%; right: auto; bottom: auto; width: 48%; height: 48%; border-radius: 50%; background: rgba(20, 16, 8, .82); filter: none; opacity: 1; }
 #builder .seg button, .bld-lib .seg button { min-height: 40px; }
-.b-h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* what to put down */
 .bld-groups { display: flex; flex-wrap: wrap; gap: 7px 6px; } .bld-groups[hidden] { display: none; }
 .bld-groups .btn { min-width: 42px; padding: 0 8px; font-size: 18px; flex: none; }

@@ -16,7 +16,6 @@
     // ---------- the page ----------
     const box = make('section', 'bld'); box.id = 'builder'; box.hidden = true; box.setAttribute('aria-label', 'Build your own battle');
     box.innerHTML = `
-      <h1 class="b-h1">Build your own battle</h1>
       <div class="bld-top">
         <button class="btn" id="b-back" aria-label="Back to the game">←<span class="wide"> Back</span></button>
         <button class="btn" id="b-icon" aria-label="Change the picture of your battle"></button>
@@ -483,7 +482,7 @@
       // the battle that's saved is the one on the board again
       refresh() { const n = stored(), g = store.get('cvt-game', null); if (n) ready(n); else { if (g && g.st && g.st.army === 'own') store.set('cvt-game', null); if (G.S.army === 'own') { if (now) O.load(now.d); else G.S.army = 'tanks'; } } },
       // a battle starts: keep what it is, and put an ordinary one aside that was still going
-      begin() { const g = G.waiting(); if (g && g.st.army !== 'own' && g.st.ply >= 3) store.set('cvt-own-aside', store.get('cvt-game', null)); if (now) { const { d, ...more } = now; store.set('cvt-own-now', { ...more, d: O.toLink(d) }); } GS.result('own-played', 1); },
+      begin() { const g = G.waiting(); if (g && g.st.army !== 'own' && g.st.ply >= 3) store.set('cvt-own-aside', store.get('cvt-game', null)); if (now) { const { d, ...more } = now; store.set('cvt-own-now', { ...more, d: O.toLink(d) }); } GS.result('own-played', 1); if (now && now.id) GS.result('own-built', 1); },
       start() { fromHash(); },
       get test() { return { D, list, now, open, show, tryIt: $('b-try').onclick, share, stroke: fn => change(fn), put, moveTo, tap, undo, redo, setTool: t => { tool = t; }, get tool() { return tool; } }; },
     };

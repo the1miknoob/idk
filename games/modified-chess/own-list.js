@@ -40,8 +40,8 @@
     { k: 'zoo', i: '🌙', tag: 'Night', n: 'Night at the zoo', s: 'Somebody left the gate open, and somebody else turned off the lights.', night: true, who: { d: 'k9', c: 'crawler', k: 'kaiju', s: 'spitter' },
       map: ['. . . . . . . .', '. d . k . . d .', '. . . . . . . .', '. c . . . . c .', '. . . . . . . .', '. . . . . . . .', 'P P P P P P P P', 'R N B Q K B N R'],
       land: ['........', '........', 'j......j', '..j..j..', '........', 'j......j', '........', '........'] },
-    { k: 'sky', i: '🚀', tag: 'Hard', n: 'Don\'t look up', s: 'The ground is empty. That\'s the bad news.', who: { b: 'b17', h: 'heli', s: 'stuka', y: 'fighter', d: 'drone', g: 'gunship' },
-      map: ['. b . g . . b .', 'y . s . . s . y', '. . . h d . . .', '. . . . . . . .', '. . . . . . . .', '. . . . . . . .', 'P P P P P P P P', 'R N B Q K B N R'] },
+    { k: 'sky', i: '🚀', tag: 'Hard', n: 'Don\'t look up', s: 'The ground is empty. That\'s the bad news.', who: { b: 'b17', h: 'heli', s: 'stuka', y: 'fighter', g: 'gunship' },
+      map: ['. b . g g . b .', 'y . s . . s . y', '. y . . h . . .', '. . . . . . . .', '. . . . . . . .', '. . . . . . . .', 'P P P P P P P P', 'R N B Q K B N R'] },
     { k: 'party', i: '🏰', tag: 'Huge', n: 'Everybody came', s: 'We invited every army for cake. Nobody brought cake.', who: { t: 't34b', h: 'heli', o: 'how1', f: 'fo1', e: 'eng1', r: 'rifle1', q: 'quad1', j: 'jeep', s: 'skier', z: 'haz1', g: 'flak', u: 'guer1', y: 'spycar', c: 'crawler', b: 'bot1', k: 'cloak1', d: 'k9', p: 'para', x: 'spitter' },
       map: ['o t x . . j g y', '. u b e . s . q', '. d c f k p . .', '. . . . . . . .', '. . . . . . . .', 'R B N . . N B R', 'P P P P P P P P', 'R N B Q K B N R'] },
   ];
