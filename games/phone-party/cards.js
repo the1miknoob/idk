@@ -632,7 +632,7 @@ run up an escalator the wrong way`, 3: `
 changed your mind in the middle of an argument and not said so
 nodded for a whole talk without understanding anything
 written a poem you never showed
-googled yourself, or wanted to
+searched for your own name on the internet
 read the terms before you pressed “agree”
 learned a sentence in a language nobody here speaks
 won an argument and later found out you were wrong
@@ -1400,8 +1400,8 @@ People have exactly five senses. | There’s also balance, warmth and a few more
 Reading in bad light ruins your eyes forever. | They only get tired.
 Your hair grows back thicker when you shave it. | The tips are blunt, so it only feels that way.
 Venus is cold because it’s covered in clouds. | It’s the hottest planet. The clouds keep the heat in.
-Toilets were invented by a man called Crapper. | He sold them. They’re much older.
-Long ago, most people thought the Earth was flat until Columbus sailed. | The old Greeks already knew that it’s round.
+Tulips first grew in the Netherlands. | They came from the mountains of Central Asia.
+In the Middle Ages everybody thought the Earth was flat. | The old Greeks already knew that it’s round, and people read their books.
 You lose most of your body heat through your head. | Only about as much as its size.
 Coffee is made from beans. | They’re the seeds of a kind of cherry.
 Tomatoes are vegetables for a scientist. | They’re fruits. Botanically even berries.
