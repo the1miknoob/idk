@@ -1,5 +1,5 @@
 // 6-letter words. First the answers with their meanings (written for this site), then other words you may type: common ones, rare ones (packed like in words.js).
-// Those come from the SCOWL word lists by Kevin Atkinson (free to use with this note, http://wordlist.aspell.net/), without rude words.
+// Those come from the SCOWL word lists, Copyright 2000-2011 by Kevin Atkinson (http://wordlist.aspell.net/, see word-lists-license.txt), without rude words.
 WH.words(6, `
 online on the internet
 target you aim at it with an arrow
