@@ -131,5 +131,14 @@ BB.STYLES = STY.map((y, i) => ({ i, name: y.name, title: y.title, line: y.line, 
 BB.surprise = (si = -1, seed = Math.floor(Math.random() * 1e6) + 1) => { const R = BB.rng(seed), i = si < 0 ? Math.floor(R() * STY.length) : si; let best = null, bx = 9; for (let k = 0; k < 4; k++) { const s = BB.write(i, 1 + Math.floor(R() * 1e6)), x = BB.rub(s, 0) + BB.rub(s, 1); if (x < bx) { bx = x; best = s; } } return best; };
 /** A new melody that fits the chords of this pattern (for the Notes page). */
 BB.tune = (s, pi, seed) => { const len = s.pt[pi].bars * 16, R = BB.rng(seed), n = BB.SCALES[s.scale][2].length, pr = Array.from({ length: len / 8 }, (_, i) => { const c = BB.chordAt(s, s.pt[pi], i * 8); return c === null ? 0 : c; }); const m = melody(R, s, pr, 8, len, Math.floor(R() * 3)); return n === 7 ? m : m.map(x => ({ ...x, d: BB.toScale(s, BB.SCALES[s.scale][3] === BB.SCALES[1][2] ? 1 : 0, x.d) })).filter((x, i, a) => !a.some((y, j) => j < i && y.s === x.s && y.d === x.d)); };
+/** Makes a whole song out of one pattern: a soft start, the beat, a fill, a break, and the beat again. */
+BB.arrange = (s, pi) => {
+  const kind = i => s.tr[i].i >= 240 ? 'Funny' : BB.INST[s.tr[i].i].group, p = s.pt[pi], len = p.bars * 16, any = q => q.n.some(L => L.length);
+  const make = (keep, curve) => ({ bars: p.bars, n: p.n.map((L, i) => L.filter(n => keep(kind(i), n)).map(n => ({ ...n }))), au: p.au.map((a, i) => curve && curve(kind(i)) || (a ? { k: a.k, p: [...a.p] } : null)) });
+  let intro = make(k => !['Kick', 'Snare', 'Bass', 'Lead'].includes(k), k => ['Keys', 'Pads', 'Plucks'].includes(k) ? { k: 'cut', p: Array.from({ length: len }, (_, i) => Math.round(4 + 12 * i / (len - 1))) } : null); if (!any(intro)) intro = make((k, n) => n.s % 8 === 0);
+  let brk = make((k, n) => !['Kick', 'Snare', 'Hat'].includes(k) && (k !== 'Bass' || n.s % 8 < 2)); if (!any(brk)) brk = make(k => k === 'Hat' || k === 'Drums'); if (!any(brk)) brk = make((k, n) => n.s < len / 2);
+  const fill = make((k, n) => n.s < len - 4 || k !== 'Kick' && k !== 'Snare'), sn = s.tr.findIndex((t, i) => kind(i) === 'Snare'); if (sn >= 0) for (const [d, v, r] of [[4, 2, 1], [2, 2, 1], [1, 3, 2]]) fill.n[sn].push({ s: len - d, d: 0, l: 1, v, r });
+  if (s.pt.length + 3 > BB.LIM.pats) return false; const a = s.pt.length; s.pt.push(intro, fill, brk); s.ord = [a, pi, pi, a + 1, a + 2, pi, pi, a + 1]; return true;
+};
 BB.first = () => BB.write(0);
 }

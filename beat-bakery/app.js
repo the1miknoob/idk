@@ -51,7 +51,7 @@ const showNow = i => { if (i === nowCol) return; for (const row of cells) { if (
 /** One tap on a block. want: undefined = the other way round, true/false = paint or wipe. Returns what it did. */
 const tap = ui.tap = (ti, s, want) => {
   const t = S.tr[ti], L = S.pt[ui.pat].n[ti], here = L.filter(n => n.s === s), [k, x] = [ui.brush[0], +ui.brush[1]], v = k === 'v' ? x : 2, r = k === 'r' ? x : 1;
-  if (here.length) { const same = here[0].v === v && here[0].r === r; if (want === true && same || want === undefined && !same) { for (const n of here) { n.v = v; n.r = r; } } else if (want !== true) for (const n of here) L.splice(L.indexOf(n), 1); else for (const n of here) { n.v = v; n.r = r; } if (want === false || same && want === undefined) return false; hear(ti, here[0]); return true; }
+  if (here.length) { const same = ui.brush === 'v2' && want === undefined || here[0].v === v && here[0].r === r;   /* the normal block always takes away, the special ones change what's there */ if (want === true && same || want === undefined && !same) { for (const n of here) { n.v = v; n.r = r; } } else if (want !== true) for (const n of here) L.splice(L.indexOf(n), 1); else for (const n of here) { n.v = v; n.r = r; } if (want === false || same && want === undefined) return false; hear(ti, here[0]); return true; }
   if (want === false) return false; if (L.length >= BB.LIM.notes) return false;
   const len = S.pt[ui.pat].bars * 16; let l = 1; if (t.ch) { const next = L.find(n => n.s > s); l = Math.min(next ? next.s - s : 8, 8, len - s); for (const n of L) if (n.s < s && n.s + n.l > s) n.l = s - n.s; } else if (!BB.isDrum(t)) l = Math.min(BB.INST[t.i] && BB.INST[t.i].group === 'Pads' ? 4 : 2, len - s);
   const n = { s, d: BB.autoNote(S, ui.pat, ti, s), l, v, r }; L.push(n); L.sort((a, b) => a.s - b.s || a.d - b.d); hear(ti, n); return true;
@@ -61,7 +61,7 @@ const hear = ui.hear = async (ti, n, always) => { if (P.on && !always) return; P
 
 // Fingers: a tap works when you let go (so you can still scroll up and down), pulling sideways paints. Every finger has its own turn.
 const hands = new Map(), cellAt = e => { const c = document.elementFromPoint(e.clientX, e.clientY); return c && c.classList.contains('c') && grid.contains(c) ? c : null; };
-const start = h => { if (h.did) return; h.did = true; h.want = tap(h.t, h.s0); draw(); };
+const start = h => { if (h.did) return; h.did = true; ui.follow = false; h.want = tap(h.t, h.s0); draw(); };
 grid.addEventListener('pointerdown', e => { const c = cellAt(e); if (!c || e.button > 0) return; const ti = +c.dataset.t, s = ui.bar * 16 + +c.dataset.s, h = { t: ti, s0: s, s, x: e.clientX, before: BB.pack(S) }; hands.set(e.pointerId, h); if (e.pointerType === 'mouse') { e.preventDefault(); start(h); focus(ti, +c.dataset.s); } else h.hold = setTimeout(() => start(h), 110); });
 grid.addEventListener('pointermove', e => { const h = hands.get(e.pointerId); if (!h) return; const c = cellAt(e); if (!c) return; const s = ui.bar * 16 + +c.dataset.s; if (+c.dataset.t !== h.t || s === h.s) return; start(h); const step = s > h.s ? 1 : -1; for (let i = h.s + step; i !== s + step; i += step) tap(h.t, i, h.want); h.s = s; draw(); });
 const up = (e, gone) => { const h = hands.get(e.pointerId); if (!h) return; hands.delete(e.pointerId); clearTimeout(h.hold); if (gone) { if (h.did && h.s === h.s0) { S = BB.unpack(h.before); touch(); } else commit(); return; } start(h); commit(); };
@@ -78,7 +78,7 @@ const BRUSH = [['v2', '■', 'Block'], ['v1', '▪', 'Soft'], ['v3', '⬛', 'Lou
 function drawUnder() {
   const box = $('brush'), key = [ui.brush, ui.bar, S.pt[ui.pat].bars, S.tr.length].join(); if (box._k === key) return; box._k = key; box.textContent = '';
   const seg = el('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Which block to put'); for (const [id, , name] of BRUSH) { const b = btn(id[0] === 'r' ? '×' + id[1] : name, ui.brush === id ? 'on' : '', () => { ui.brush = id; GS.sfx('click'); drawUnder(); }, id[0] === 'r' ? 'Rolls ' + name : name); b.setAttribute('aria-pressed', ui.brush === id); seg.append(b); } box.append(seg);
-  const bars = S.pt[ui.pat].bars; if (bars > 1) { const s2 = el('div', 'seg'); for (let i = 0; i < bars; i++) s2.append(btn('Bar ' + (i + 1), i === ui.bar ? 'on' : '', () => { ui.follow = i === ui.bar && !ui.follow; ui.bar = i; draw(); })); box.append(s2); }
+  const bars = S.pt[ui.pat].bars; if (bars > 1) { const s2 = el('div', 'seg bars'); for (let i = 0; i < bars; i++) { const b = btn('Bar ' + (i + 1), i === ui.bar ? 'on' : '', () => { ui.follow = i === ui.bar && !ui.follow; ui.bar = i; draw(); }); b.dataset.b = i; s2.append(b); } box.append(s2); }
   if (S.tr.length < BB.LIM.tracks) box.append(btn('➕ Add a sound', 'btn', () => ui.addTrack && ui.addTrack()));
 }
 function drawPats() {
@@ -88,7 +88,7 @@ function drawPats() {
 }
 ui.openPat = i => { if (P.on && P.mode === 'loop' && i !== P.pat) { P.next = i; drawPats(); BB.bank.prepare(S, [i]); return; } if (P.on && P.mode === 'song') { P.mode = 'loop'; P.next = i; } else P.pat = i; ui.pat = i; ui.bar = 0; GS.sfx('click'); draw(); };
 ui.pick = ti => { ui.ti = ti; hear(ti, S.pt[ui.pat].n[ti][0] || { s: 0, d: 0, l: 2, v: 2, r: 1 }); draw(); };
-ui.show = v => { ui.view = v; for (const x of document.querySelectorAll('.view')) x.classList.toggle('show', x.id === 'v-' + v); for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } draw(); };
+ui.show = v => { ui.view = document.body.dataset.view = v; for (const x of document.querySelectorAll('.view')) x.classList.toggle('show', x.id === 'v-' + v); for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } draw(); };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { GS.sfx('click'); ui.show(b.dataset.v); } };
 function draw() {
   if (ui.view === 'beat') { drawGrid(); drawUnder(); } drawPats(); $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
@@ -98,17 +98,17 @@ ui.draw = draw;
 
 // ---- Play ----
 const face = () => { const b = $('play'); b.textContent = P.on ? '⏸ Stop' : '▶ Play'; b.setAttribute('aria-pressed', P.on); };
-ui.play = async (mode = 'loop') => { P.wake(S); P.mode = mode; if (mode === 'song') { P.pat = S.ord[P.pos] || 0; } else P.pat = ui.pat; const b = $('play'); b.textContent = '⏳ …'; await Promise.race([BB.bank.prepare(S, mode === 'song' ? S.ord : [ui.pat]), new Promise(r => setTimeout(r, 6000))]); if (GS.muted) GS.toast('🔇 The sound is off. The key at the top turns it on.'); P.start(); ui.follow = true; face(); frame(); GS.played('beat-bakery'); };
+ui.play = async (mode = 'loop') => { P.wake(S); P.mode = mode; if (mode === 'song') { P.pat = S.ord[P.pos] || 0; } else P.pat = ui.pat; const b = $('play'); b.textContent = '⏳ …'; await Promise.race([BB.bank.prepare(S, mode === 'song' ? S.ord : [ui.pat]), new Promise(r => setTimeout(r, 6000))]); if (GS.muted) GS.toast('🔇 The sound is off. The key at the top turns it on.'); P.start(); ui.follow = true; face(); frame(); };
 ui.stop = () => { P.stop(); face(); showNow(-1); draw(); };
 $('play').onclick = ui.toggle = () => { if (P.on) ui.stop(); else ui.play(ui.view === 'song' ? 'song' : 'loop'); };
 const popped = new Map();
 function frame() {
   if (!P.on) return; const t = P.now(); let steps = null; while (P.ev.length && P.ev[0].t <= t) {
     const e = P.ev.shift(); if (e.step !== undefined) steps = e; else { ui.onHit.forEach(f => f(e)); if (ui.view === 'beat' && nowCol >= 0 && t - e.t < .1) { const c = cells[e.hit] && cells[e.hit][nowCol]; if (c && c._k.includes(' x')) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } }
-    if (steps) { const pi = e.pi === undefined ? ui.pat : e.pi, bar = steps.step >> 4; if (pi !== ui.pat || ui.follow && bar !== ui.bar) { ui.pat = pi; if (ui.follow) ui.bar = bar; else ui.bar = Math.min(ui.bar, S.pt[pi].bars - 1); draw(); } if (ui.view === 'beat') showNow(bar === ui.bar ? steps.step & 15 : -1); ui.at = steps; ui.onStep.forEach(f => f(steps)); }
+    if (steps) { const pi = e.pi === undefined ? ui.pat : e.pi, bar = steps.step >> 4; if (pi !== ui.pat || ui.follow && bar !== ui.bar) { ui.pat = pi; if (ui.follow) ui.bar = bar; else ui.bar = Math.min(ui.bar, S.pt[pi].bars - 1); draw(); } if (ui.view === 'beat') { showNow(bar === ui.bar ? steps.step & 15 : -1); if (!(steps.step & 15)) for (const b of $('brush').querySelectorAll('.bars button')) b.classList.toggle('now', +b.dataset.b === bar); } ui.at = steps; ui.onStep.forEach(f => f(steps)); }
   } requestAnimationFrame(frame);
 }
-P.ev.sort; GS.onAway(() => { if (P.on) ui.stop(); }); GS.leaving(() => { if (last) save(); }); document.addEventListener('click', e => { if (e.target.closest('[data-mute-toggle]')) setTimeout(() => P.hear()); });
+GS.onAway(() => { if (P.on) ui.stop(); }); GS.leaving(() => { if (last) save(); }); document.addEventListener('click', e => { if (e.target.closest('[data-mute-toggle]')) setTimeout(() => P.hear()); });
 addEventListener('keydown', e => {
   if (e.target.closest('input:not([type=range]), textarea, select') || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); (e.shiftKey ? $('redo') : $('undo')).click(); } else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); $('redo').click(); } else if (e.ctrlKey || e.metaKey || e.altKey) return;

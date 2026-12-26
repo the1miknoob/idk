@@ -144,7 +144,7 @@ add('Lead', 'softlead', 'Soft lead', { ...lead, ...L }, f => { const a = sine(),
 BB.byId = Object.fromEntries(INST.map((x, i) => [x.id, i]));
 BB.GROUPS = ['Kick', 'Snare', 'Hat', 'Drums', 'Bass', 'Keys', 'Pads', 'Plucks', 'Lead', 'Funny'];
 // ✏️ EDIT: how loud each kind is in the mix (in dB, measured the way ears hear it)
-const LOUD = { Kick: -13.5, Snare: -17, Hat: -27, Drums: -21, Bass: -17.5, Keys: -23, Pads: -26, Plucks: -23, Lead: -23, Funny: -20 };
+const LOUD = { Kick: -13.5, Snare: -16.5, Hat: -24, Drums: -18, Bass: -16.5, Keys: -22.5, Pads: -25.5, Plucks: -24.5, Lead: -22, Funny: -18 };
 
 /** How loud a piece of sound is for ears: the loudest 150 ms, low rumble counts less and high tones more. */
 BB.loud = x => { const h = filt('h', .5), s = filt('h', .7), w = floor(SR * .15), hop = floor(w / 3); const e = [0]; let c = 0; for (let i = 0; i < x.length + w; i++) { const v = i < x.length ? h(x[i], 38) : 0, y = v + .58 * s(v, 1500); c += y * y; if ((i + 1) % hop === 0) e.push(c); } let m = 0; for (let i = 0; i + 3 < e.length; i++) m = max(m, e[i + 3] - e[i]); return 10 * Math.log10(m / w + 1e-12); };
