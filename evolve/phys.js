@@ -5,7 +5,7 @@
   const SUB = 4, H = 1 / (60 * SUB), IH = 60 * SUB;          // every picture is 4 tiny steps: that keeps joints calm
   // "soft" joints and ground: a tiny bit springy, so nothing can ever explode
   const soft = (hz, z) => { const o = 2 * Math.PI * hz, a1 = 2 * z + H * o, a2 = H * o * a1, a3 = 1 / (1 + a2); return { b: o / a1, m: a2 * a3, i: a3 }; };
-  const JS = soft(60, 2), CS = soft(30, 10), MS = soft(5, 0.9);
+  const JS = soft(60, 2), CS = soft(30, 10), MS = soft(3.6, 0.9);
   const MU = 0.95, HID = 6;                                   // ✏️ EDIT: MU = how much the ground grips
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const rnd = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -55,7 +55,7 @@
   class Walker {
     constructor(body, g, env) {
       const P = body.length, load = env.load ? 1 : 0, ball = env.goal === 'throw' ? 1 : 0, n = P + load + ball;
-      this.P = P; this.n = n; this.g = g; this.env = env; this.gr = ground(env.goal === 'swim' ? 'water' : env.ground);
+      this.P = P; this.n = n; this.g = g; this.bodyDef = body; this.env = env; this.gr = ground(env.goal === 'swim' ? 'water' : env.ground);
       const F = () => new Float64Array(n);
       const px = this.px = F(), py = this.py = F(), c = this.c = F(), s = this.s = F(); this.a = F(); this.vx = F(); this.vy = F(); this.w = F();
       const m = this.m = F(), im = this.im = F(), ii = this.ii = F(), L = this.L = F(), W = this.W = F();
@@ -82,7 +82,7 @@
         if (L[i] > 0.75) { cir.push([i, 0, 0, wd / 2]); if (L[i] > 1.3) cir.push([i, h / 2, 0, wd / 2], [i, -h / 2, 0, wd / 2]); }
       }
       let M = 0; for (let i = 0; i < P; i++) M += m[i];
-      for (let i = 1; i < P; i++) this.tq[i] = 0.3 * M * 9.8 * clamp(W[i] / 0.13, 0.75, 1.5);      // ✏️ EDIT: 0.3 = how strong muscles are
+      for (let i = 1; i < P; i++) this.tq[i] = 0.23 * M * 9.8 * clamp(W[i] / 0.13, 0.75, 1.5);      // ✏️ EDIT: 0.23 = how strong muscles are
       let e = P;
       if (load) {                                              // the crate on its back
         const z = 0.5; m[e] = M * 0.6; ii[e] = 6 / (m[e] * z * z); c[e] = 1; L[e] = 0; W[e] = z; this.kind[e] = 1; this.par[e] = 0;
@@ -104,7 +104,7 @@
       this.t = 0; this.score = 0; this.fit = 0; this.done = false; this.fell = false; this.mx = 0; this.my = this.y0; this.far = 0; this.farT = 0; this.air = 0;
       this.end = Math.round((env.time || 10) * 60); this.fall = env.fall !== false && !this.gr.water && env.goal !== 'jump';
       this.inp = new Float64Array(inputs(P)); this.hid = new Float64Array(HID); this.out = new Float64Array(P); this.inp[0] = 1;
-      const v = g ? 2 * Math.PI * (1.4 + 1.1 * clamp(g[0] / 512, -1, 1)) / 30 : 0, v2 = v * v;      // the clock in its head: 0.3 to 2.5 beats a second
+      const v = g ? 2 * Math.PI * (1.05 + 0.8 * clamp(g[0] / 512, -1, 1)) / 30 : 0, v2 = v * v;      // the clock in its head: 0.3 to 2.5 beats a second
       this.ks = v * (1 - v2 / 6 * (1 - v2 / 20 * (1 - v2 / 42))); this.kc = 1 - v2 / 2 * (1 - v2 / 12 * (1 - v2 / 30)); this.cs = 0; this.cc = 1;
       this.letGo = g ? Math.round(60 * (1.6 + 1.3 * clamp(g[1] / 512, -1, 1))) : 1e9;
     }
