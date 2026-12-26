@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Puzzle Pad · Mishmash</title>
+  <meta name="description" content="Quiet logic puzzles: sudoku, mines, hidden pictures and more. Every one can be solved by thinking.">
+  <link rel="icon" href="../../icons/puzzle-pad.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    /* ---- the book: one card for every kind of puzzle ---- */
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; margin: 0 0 16px; }
+    .top p { color: var(--muted); flex: 1 1 300px; }
+    .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 16px 12px; } @media (min-width: 900px) { .shelf { grid-template-columns: repeat(5, 1fr); } } .playing .wrap { padding-bottom: 8px; }
+    .kind { display: flex; flex-direction: column; border-radius: 16px; background: var(--surface); box-shadow: 0 4px 0 var(--edge), inset 0 0 0 1px var(--border); }
+    .kind .go { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 16px 16px 0 0; padding: 0 0 8px; }
+    .kind .art { display: block; border-radius: 16px 16px 0 0; background: var(--k); box-shadow: inset 0 -4px 0 var(--ke); overflow: hidden; }
+    .kind .art svg { display: block; width: 100%; height: auto; transition: transform .2s; }
+    @media (hover: hover) { .kind .go:hover svg { transform: scale(1.05); } }
+    .kind b { display: block; font-size: 17px; font-weight: 700; padding: 9px 12px 0; line-height: 1.2; }
+    .kind small { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.3; padding: 3px 12px 0; }
+    .kind .day { margin: 0 10px 12px; min-height: 40px; padding: 6px 10px; font-size: 15px; }
+    .kind .day.did { background: var(--surface-2); color: var(--good); box-shadow: none; }
+
+    /* ---- one puzzle: the board, with its keys below it or beside it ---- */
+    #play { display: grid; gap: 10px 26px; justify-content: center; justify-items: center; align-items: start; grid-template: "head" auto "stage" auto "side" auto / minmax(0, 1fr); }
+    #phead { grid-area: head; width: 100%; max-width: 560px; display: flex; align-items: center; gap: 9px; }
+    #stage { grid-area: stage; border-radius: 12px; min-width: 200px; min-height: 160px; display: grid; place-items: center; }
+    #side { grid-area: side; width: 100%; max-width: 560px; display: grid; gap: 9px; position: relative; }
+    .what { flex: 1; min-width: 0; line-height: 1.2; } .what b { display: block; font-size: 18px; font-weight: 700; } .what small { display: block; color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #phead .icon-btn { width: 42px; height: 42px; }
+    #b-pause { font-variant-numeric: tabular-nums; padding: 8px 12px; min-width: 88px; }
+    #board { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 10px; cursor: pointer; }
+    #board:focus:not(:focus-visible) { outline: 0; } #board svg { display: block; overflow: visible; }
+    #stage.hid #board { visibility: hidden; }
+    .wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--muted); font-weight: 500; text-align: center; }
+    .wait i { display: grid; grid-template-columns: repeat(3, 14px); gap: 4px; } .wait i::before, .wait i::after, .wait i span { content: ""; width: 14px; height: 14px; border-radius: 4px; background: var(--accent); animation: pp-wait 1s infinite alternate; } .wait i span { animation-delay: .25s; } .wait i::after { animation-delay: .5s; }
+    @keyframes pp-wait { from { opacity: .25; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 7px; }
+    .tool, .npk { border: 0; border-radius: 12px; background: var(--key); color: var(--text); cursor: pointer; box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); transition: transform .08s, box-shadow .08s; min-height: 48px; padding: 4px 2px 5px; font-size: 18px; line-height: 1.15; touch-action: manipulation; }
+    .tool small, .npk small { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); } .tool .flip { display: inline-block; transform: scaleX(-1); }
+    .tool:active, .npk:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 1px var(--border); }
+    .tool:disabled { opacity: .45; cursor: default; }
+    .tool.on, .npk.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); } .tool.on small, .npk.on small { color: inherit; }
+    .numpad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 7px; }
+    .npk { min-height: clamp(52px, 8.2vh, 74px); } .npk b { font-size: 25px; font-weight: 700; line-height: 1.1; color: var(--accent); } .npk.on b, .npk.rub b { color: inherit; } .npk small { margin-top: -1px; }
+    .npk.full b { color: var(--muted); opacity: .6; } .numpad.notes .npk:not(.rub) b { font-size: 19px; line-height: 1.45; }
+    .tip, .fin { background: var(--surface); border-radius: 14px; box-shadow: 0 4px 0 var(--edge), inset 0 0 0 2px var(--gold); padding: 11px 14px 13px; }
+    .tip b { display: block; font-size: 16.5px; } .tip p { font-size: 15.5px; line-height: 1.4; margin: 2px 0 9px; } .tip .row { gap: 8px; } .tip .btn { padding: 8px 14px; }
+    #side.over .tip { position: absolute; inset: 0 0 auto; min-height: 100%; z-index: 5; animation: card-in .18s; }
+    .fin { text-align: center; box-shadow: 0 4px 0 var(--edge); padding: 12px 14px 16px; animation: card-in .25s; } .fin h2 { font-size: 21px; font-weight: 800; } .fin .big { font-size: 40px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; } .fin p { color: var(--muted); font-size: 15px; margin: 2px 0 10px; } .fin .row { justify-content: center; gap: 9px; }
+    @media (min-width: 800px) and (min-aspect-ratio: 1/1), (orientation: landscape) and (max-height: 520px) {
+      #play { grid-template: "stage head" auto "stage side" 1fr / auto 340px; }
+      .numpad { grid-template-columns: repeat(3, 1fr); } .npk { min-height: 60px; } .numpad .rub { grid-column: 1 / -1; min-height: 46px; }
+    }
+    @media (orientation: landscape) and (max-height: 520px) {
+      #play { grid-template-columns: auto minmax(250px, 320px); gap: 8px 20px; } .numpad { grid-template-columns: repeat(5, 1fr); } .npk { min-height: 48px; } .numpad .rub { grid-column: auto; }
+      .numpad.n4 { grid-template-columns: repeat(5, 1fr); } .numpad.n6 { grid-template-columns: repeat(4, 1fr); }
+      .fin { padding: 8px 12px 11px; } .fin h2 { font-size: 18px; } .fin .big { font-size: 28px; } .fin p { font-size: 14px; margin: 0 0 7px; } .fin .row { gap: 7px; } .fin .btn { padding: 8px 12px; font-size: 15px; }
+    }
+    .numpad.n4 { grid-template-columns: repeat(5, 1fr); } .numpad.n4 .rub { grid-column: auto; } .numpad.n6 { grid-template-columns: repeat(4, 1fr); } .numpad.n6 .rub { grid-column: span 2; min-height: 0; }
+    @media (max-width: 400px) { .what b { font-size: 16.5px; letter-spacing: -.01em; } #b-pause { min-width: 80px; padding: 8px 9px; } #phead { gap: 7px; } }
+
+    /* ---- what's drawn on the board ---- */
+    #play, #paper { --cell: var(--surface); --tray: color-mix(in srgb, var(--text) 24%, var(--surface)); --peer: color-mix(in srgb, var(--accent) 11%, var(--surface)); --same: color-mix(in srgb, var(--accent) 32%, var(--surface)); --see: color-mix(in srgb, var(--good) 36%, var(--surface)); --mid: color-mix(in srgb, #a24bff 40%, var(--surface)); }
+    #board svg text, #paper svg text { font-family: Rubik, sans-serif; text-anchor: middle; }
+    .in { transform-box: fill-box; transform-origin: center; }
+    @keyframes pp-pop { 40% { transform: scale(1.14); } }
+    .tray { fill: var(--tray); } .c { fill: var(--cell); transition: fill .1s; }
+    .t0 { --tint: #ff8a3d; } .t1 { --tint: #2f9bff; } .t2 { --tint: #31b56a; } .t3 { --tint: #e25fc0; } .t4 { --tint: #e0b000; } .c[class*=" t"] { fill: color-mix(in srgb, var(--tint) 24%, var(--surface)); }
+    .c.peer { fill: var(--peer); } .c[class*=" t"].peer { fill: color-mix(in srgb, var(--tint) 24%, var(--same)); } .c.same { fill: var(--same) !important; }
+    .c.sel, .c.at { fill: var(--gold) !important; } .c.sel + .num, .c.at + .num { fill: var(--on-gold); } .c.sel ~ .note, .c.at ~ .note { fill: var(--on-gold); }
+    .c.see { fill: var(--see) !important; } .c.mid { fill: var(--mid) !important; } .c.dim { opacity: .8; } .c.bad { fill: color-mix(in srgb, var(--bad) 30%, var(--surface)) !important; }
+    .num { font-size: 27px; font-weight: 600; fill: var(--link); } .num.giv { font-weight: 700; fill: var(--text); } .num.wrong { fill: var(--bad) !important; text-decoration: line-through; }
+    .c.dim + .num { opacity: .75; }
+    .note { font-size: 11px; font-weight: 500; fill: var(--muted); } .note.on { fill: var(--text); font-weight: 700; } .notelit { fill: var(--same); } .c.sel ~ .notelit { fill: #fff; opacity: .5; }
+    .note.no { fill: var(--bad) !important; font-weight: 700; text-decoration: line-through; } .note.yes { fill: var(--text) !important; font-weight: 700; }
+    .ring { fill: none; stroke: var(--link); stroke-width: 3; pointer-events: none; }
+    .fence { fill: none; stroke: color-mix(in srgb, var(--text) 62%, var(--surface)); stroke-width: 1.1; stroke-dasharray: 3.4 2.2; pointer-events: none; } #board .sum { font-size: 10px; font-weight: 700; text-anchor: start; fill: var(--text); pointer-events: none; } .sumbg { fill: color-mix(in srgb, var(--tint) 24%, var(--surface)); }
+    .tag { fill: var(--text); } .tagtext { fill: var(--bg); font-size: 17px; font-weight: 700; }
+
+    .modes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 9px; } .modes .tool { min-height: 58px; font-size: 21px; } .dotic, .inkic { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: currentColor; margin: 6px; } .inkic { width: 20px; height: 20px; border-radius: 5px; margin: 2px; }
+    .count { text-align: center; color: var(--muted); font-size: 15px; padding: 6px 0; } .count b { color: var(--text); font-size: 18px; }
+    .ke { fill: color-mix(in srgb, var(--accent) 62%, #0b1020); } .kt { fill: color-mix(in srgb, var(--accent) 42%, var(--surface)); } .kt.at { fill: var(--gold) !important; } .ke.at { fill: var(--gold-edge) !important; } .kt.dim, .ke.dim { opacity: .55; } .kt.bad { fill: var(--bad); }
+    .mn { font-size: 27px; font-weight: 700; fill: color-mix(in srgb, var(--mc) 72%, var(--text)); } .m1 { --mc: #1f6bff; } .m2 { --mc: #0f9d58; } .m3 { --mc: #e0263f; } .m4 { --mc: #8a3ffc; } .m5 { --mc: #c25700; } .m6 { --mc: #008b96; } .m7, .m8 { --mc: var(--text); }
+    .pole { stroke: var(--text); stroke-width: 3; stroke-linecap: round; } .flag { fill: var(--bad); stroke: var(--surface); stroke-width: 1; } .bomb path { stroke: var(--text); stroke-width: 3; stroke-linecap: round; } .bomb circle { fill: var(--text); } .bomb .glint { fill: var(--surface); }
+    .wall { fill: color-mix(in srgb, var(--text) 78%, var(--surface)); } .wall.see { fill: var(--good) !important; } .wall.dim { opacity: .6; } .wn { font-size: 27px; font-weight: 700; fill: var(--surface); } .wn.ok { opacity: .55; } .wn.over { fill: #ff7584; }
+    .c.lit { fill: color-mix(in srgb, #ffc21a 34%, var(--surface)); } .c.clash { fill: color-mix(in srgb, var(--bad) 34%, var(--surface)) !important; } .bulb { fill: #ffc21a; stroke: #b36b00; stroke-width: 2.500; } .shine { fill: #fff; } .glow { stroke: #e09600; stroke-width: 3; stroke-linecap: round; } .dot { fill: var(--muted); }
+    .c.fix { fill: color-mix(in srgb, var(--text) 13%, var(--surface)); }
+    .ink { fill: color-mix(in srgb, var(--text) 84%, var(--accent)); } .cross { stroke: var(--muted); stroke-width: 3.500; stroke-linecap: round; opacity: .75; } .sky { fill: #cfe0f5; } .px { animation: pp-in .5s both; } @keyframes pp-in { from { fill: var(--text); } }
+    .cbg { fill: var(--surface); } .cbg.on { fill: var(--same); } .cl { font-size: 25px; font-weight: 600; fill: var(--text); } .cl.ok { opacity: .38; }
+    .sea { fill: color-mix(in srgb, #2aa6d8 24%, var(--surface)); } .way { stroke: color-mix(in srgb, var(--text) 13%, transparent); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; } .ile { fill: var(--surface); stroke: color-mix(in srgb, var(--text) 55%, var(--surface)); stroke-width: 1.500; } .ile-e { fill: color-mix(in srgb, var(--text) 45%, var(--surface)); } .ile.ok { fill: color-mix(in srgb, var(--good) 32%, var(--surface)); } .ile.over { fill: color-mix(in srgb, var(--bad) 40%, var(--surface)); } .ile.sel { stroke: var(--link); stroke-width: 4; } .ile.at { fill: var(--gold); } .in-t { font-size: 22px; font-weight: 700; fill: var(--text); pointer-events: none; } .ile.at + .in-t { fill: var(--on-gold); }
+    .br { stroke: color-mix(in srgb, #9a5b34 82%, var(--text)); stroke-width: 5; stroke-linecap: round; } .br.wrong { stroke: var(--bad); } .hintway { stroke: var(--gold); stroke-width: 20; opacity: .75; } .aim { stroke: var(--link); stroke-width: 9; opacity: .45; stroke-linecap: round; }
+    .pipe { transform-origin: 20px 20px; transition: transform .14s; } .pipe path { fill: none; } .p-out { stroke: color-mix(in srgb, var(--text) 62%, var(--surface)); stroke-width: 15; } .p-in { stroke: color-mix(in srgb, var(--text) 18%, var(--surface)); stroke-width: 9; transition: stroke .2s; } .p-oute { fill: color-mix(in srgb, var(--text) 62%, var(--surface)); } .p-ine { fill: color-mix(in srgb, var(--text) 18%, var(--surface)); transition: fill .2s; } .wet .p-in { stroke: #35b8f2; } .wet .p-ine { fill: #35b8f2; } .wet .p-out { stroke: #0d5f94; } .wet .p-oute { fill: #0d5f94; } .pump { fill: var(--gold); } .c.lock { fill: color-mix(in srgb, var(--text) 13%, var(--surface)); } .pin { fill: var(--muted); }
+    .cell .in { transition: transform .13s; } .glass { fill: color-mix(in srgb, var(--text) 9%, var(--surface)); stroke: color-mix(in srgb, var(--text) 42%, var(--surface)); stroke-width: 2.500; } .glass.at { stroke: var(--gold); stroke-width: 6; } .rim { stroke: color-mix(in srgb, var(--text) 50%, var(--surface)); stroke-width: 5; stroke-linecap: round; } .lt { font-size: 12.500px; font-weight: 700; fill: #fff; opacity: .72; } .cork { fill: var(--gold); } .corkv { fill: none; stroke: var(--on-gold); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .drop { animation: pp-drop .22s cubic-bezier(.3, 1.3, .5, 1) both; } @keyframes pp-drop { from { transform: translateY(-34px); opacity: 0; } }
+    .te { fill: color-mix(in srgb, var(--accent) 62%, #0b1020); } .tt { fill: color-mix(in srgb, var(--accent) 34%, var(--surface)); } .tile.home .tt { fill: color-mix(in srgb, var(--good) 38%, var(--surface)); } .tile.home .te { fill: color-mix(in srgb, var(--good) 72%, #0b1020); } .tile.at .tt { fill: var(--gold); } .tile.at .te { fill: var(--gold-edge); } .tn { font-size: 19px; font-weight: 700; fill: var(--text); } .tile.at .tn { fill: var(--on-gold); }
+
+    /* ---- pop-ups ---- */
+    dialog h2 { font-size: 23px; font-weight: 800; } dialog > p { color: var(--muted); margin: 3px 0 14px; } dialog .btn { width: 100%; } dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .levels { display: grid; gap: 9px; margin-top: 12px; } .levels .btn { justify-content: space-between; } .levels small { font-weight: 500; color: var(--muted); font-size: 14px; } .levels .btn.gold small { color: inherit; } .levels .btn.primary small { color: inherit; }
+    .opt { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border); } .opt span small { display: block; color: var(--muted); font-size: 13.5px; }
+    dialog .x { position: absolute; right: 14px; top: 14px; } dialog { position: relative; } dialog:modal { position: fixed; }
+    .kh { margin: 14px 0 0 !important; font-size: 14px; } .gold { color: var(--text); }
+    .kic { display: inline-block; flex: none; width: 46px; border-radius: 7px; background: var(--k); overflow: hidden; } .kic svg { display: block; width: 100%; }
+    .calhead { display: flex; align-items: center; justify-content: space-between; } .calhead .icon-btn { width: 42px; height: 42px; } .calhead .icon-btn:disabled { opacity: .35; }
+    .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 8px 0 14px; text-align: center; } .cal small { color: var(--muted); font-size: 13px; }
+    .cal button { border: 0; border-radius: 9px; background: var(--surface-2); min-height: 42px; font-weight: 600; font-size: 15px; cursor: pointer; padding: 3px 0 7px; position: relative; overflow: hidden; } .cal button:disabled { background: none; color: var(--muted); cursor: default; font-weight: 400; } .cal button.on { box-shadow: inset 0 0 0 3px var(--accent); } .cal i { position: absolute; left: 0; bottom: 0; height: 6px; width: calc(var(--p) * 100%); background: var(--good); } .cal .all { background: var(--gold); color: var(--on-gold); } .cal .all i { display: none; }
+    dialog h3 { font-size: 17px; margin-bottom: 8px; } dialog h3 small { color: var(--muted); font-weight: 500; }
+    .daylist { display: grid; gap: 8px; } .daylist .btn { justify-content: flex-start; padding: 5px 12px 6px 6px; } .daylist span { flex: 1; text-align: left; } .daylist .btn.did { background: var(--surface-2); box-shadow: none; opacity: 1; color: var(--good); }
+    .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; } .nums .chip { background: var(--surface-2); padding: 6px 4px; min-width: 0; } .nrow { display: flex; align-items: center; gap: 11px; padding: 9px 0; border-bottom: 1px solid var(--border); line-height: 1.3; } .nrow span { flex: 1; } .nrow small { display: block; color: var(--muted); font-size: 13.5px; } .nrow > b { font-size: 20px; }
+    .album { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 9px; margin-bottom: 12px; } .album figure { text-align: center; font-size: 12.5px; line-height: 1.2; color: var(--muted); } .album canvas, .album i { display: grid; place-content: center; width: 100%; aspect-ratio: 1; border-radius: 9px; background: var(--surface-2); image-rendering: pixelated; font-style: normal; font-size: 24px; margin-bottom: 3px; }
+    #paper { display: none; }
+    @media print {
+      body { background: #fff !important; } body > :not(#paper) { display: none !important; } @page { margin: 14mm; }
+      #paper { display: block; --surface: #fff; --text: #000; --muted: #333; --accent: #555; --link: #000; --bg: #fff; color: #000; --tray: #444; --cell: #fff; } #paper h1 { font-size: 24px; } #paper p { margin: 4px 0 14px; }
+      #paper svg { display: block; width: 100%; max-height: 105mm; } #paper .one svg { max-height: 215mm; } #paper .four { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; } #paper .answers { break-before: page; } #paper .six { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin-top: 10px; }
+      #paper .lit, #paper .c.fix { fill: #fff !important; } #paper .sea { fill: #fff; stroke: #999; }
+    }
+  </style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Puzzle Pad · Mishmash">
+  <meta property="og:description" content="Quiet logic puzzles: sudoku, mines, hidden pictures and more. Every one can be solved by thinking.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/puzzle-pad.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <script src="../../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
+      <a href="../">← Games</a>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title">
+      <h1><img class="h-ico" src="../../icons/puzzle-pad.svg" width="36" height="36" alt="">Puzzle Pad</h1>
+      <div class="hud">
+        <div class="chip"><small>Today</small><b id="c-day">0 of 10</b></div>
+        <div class="chip"><small>Days in a row</small><b id="c-row">0</b></div>
+      </div>
+    </div>
+    <section id="book">
+      <div class="top"><p>Quiet puzzles for your head. Each one has just one answer, and you can always find it by thinking.</p>
+        <div class="row"><button class="btn" data-a="surprise">🎲 Surprise me</button><button class="btn" id="b-cal">📅 Calendar</button><button class="btn" id="b-stats">📊 My numbers</button></div></div>
+      <div class="shelf" id="shelf"></div>
+    </section>
+    <div class="game" id="play" hidden>
+      <div id="phead">
+        <button class="icon-btn" id="b-back" aria-label="Back to all puzzles" title="Back to all puzzles">←</button>
+        <div class="what"><b id="p-name"></b><small id="p-level"></small></div>
+        <button class="btn" id="b-pause" aria-label="Pause">⏸ <span id="clock">0:00</span></button>
+        <button class="icon-btn" id="b-opts" aria-label="Options" title="Options">⚙</button>
+      </div>
+      <div class="stage" id="stage">
+        <div id="board" tabindex="0" role="application"></div>
+        <div class="wait" id="wait" hidden><i><span></span></i>Making a puzzle…</div>
+        <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+      <div id="side"><div class="tip" id="tip" role="status" hidden></div><div class="tools" id="tools"></div><div id="pad"></div><div class="fin" id="fin" hidden></div></div>
+    </div>
+  </main>
+  <dialog id="dlg"></dialog>
+  <div id="paper"></div>
+
+  <script src="../shared.js"></script>
+  <script src="logic.js"></script>
+  <script src="logic-grid.js"></script>
+  <script src="pictures.js"></script>
+  <script src="logic-more.js"></script>
+  <script src="board.js"></script>
+  <script src="views-numbers.js"></script>
+  <script src="views-grid.js"></script>
+  <script src="views-more.js"></script>
+  <script src="tricks.js"></script>
+  <script src="game.js"></script>
+  <script src="extras.js"></script>
+</body>
+</html>
