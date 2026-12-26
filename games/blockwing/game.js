@@ -3,6 +3,7 @@
 'use strict';
 const BW = globalThis.BW, GS = window.GS, V = BW.V, cl = BW.clamp, $ = id => document.getElementById(id), stage = $('stage'), cv = $('c'), hc = $('h'), ctx = hc.getContext('2d'), pad = $('pad'), overlay = $('overlay'), card = $('card');
 const G = BW.G = { mode: 'menu', view: null, sim: null, keys: {}, mouse: { on: false, x: 0, y: 0 }, touch: { x: 0, y: 0 }, cam: 'chase', look: null, w: 1, h: 1, hud: null, set: { help: 0, flip: 0, ...GS.store.get('blockwing-set', {}) } };
+if (![0, 1, 2].includes(G.set.help)) G.set.help = 0;
 const touchy = G.touchy = matchMedia('(pointer: coarse)').matches;
 let last = 0, acc = 0, raf = 0;
 

@@ -18,7 +18,7 @@ const { add, sub, mul, dot, cross, len, norm, rot, qmul } = V, cl = (x, a, b) =>
 BW.clamp = cl; const KMH = BW.KMH = .42 / 3.6, G0 = BW.G0 = 7; // km/h to units per second; gravity (a bit friendlier than real)
 
 // ✏️ EDIT: the aircraft. Rough public numbers: stall and top speed in km/h (dry: without afterburner), push = how strongly it speeds up, g = hardest turn, roll in turns, hp, span and length in units
-const guns = { mg: { rate: 14, dmg: 3.4, v: 330, r: 560 }, mg6: { rate: 20, dmg: 3.6, v: 360, r: 620 }, can: { rate: 11, dmg: 6.5, v: 340, r: 640 }, gat: { rate: 26, dmg: 4.4, v: 430, r: 760 }, big: { rate: 22, dmg: 8.5, v: 420, r: 800 }, chin: { rate: 12, dmg: 6, v: 380, r: 640 } };
+const PI2 = Math.PI / 2, guns = { mg: { rate: 14, dmg: 3.4, v: 330, r: 560 }, mg6: { rate: 20, dmg: 3.6, v: 360, r: 620 }, can: { rate: 11, dmg: 6.5, v: 340, r: 640 }, gat: { rate: 26, dmg: 4.4, v: 430, r: 760 }, big: { rate: 22, dmg: 8.5, v: 420, r: 800 }, chin: { rate: 12, dmg: 6, v: 380, r: 640 } };
 const PL = (id, name, year, kind, stall, dry, top, push, g, roll, hp, span, leng, gun, more) => ({ id, name, year, kind, stall, dryK: dry, topK: top, vs: stall * KMH, vd: dry * KMH, vm: top * KMH, push, g, roll, hp, span, len: leng, gun: guns[gun], gunName: gun, leg: 1.6, mis: 0, bomb: 0, flare: 0, ...more });
 const PLANES = BW.PLANES = [
   PL('t6', 'T-6 Texan', 1938, 'prop', 105, 335, 350, 4, 5, 1.7, 80, 12.8, 9, 'mg', { cost: 0, about: 'A trainer from 1938. Slow, kind, perfect for learning.' }),
@@ -42,18 +42,18 @@ const PLANES = BW.PLANES = [
 ];
 // the invented robot air force
 const ROBOTS = BW.ROBOTS = [
-  PL('dart', 'Dart', 0, 'bot', 95, 420, 430, 4.6, 5.4, 2, 34, 7, 7, 'mg', { pts: 100 }),
-  PL('manta', 'Manta', 0, 'bot', 170, 900, 950, 8.5, 7, 2.6, 62, 10, 8, 'can', { mis: 2, flare: 2, pts: 200 }),
-  PL('needle', 'Needle', 0, 'bot', 190, 1150, 1900, 13, 9, 3.4, 95, 9, 14, 'gat', { mis: 4, flare: 5, pts: 400 }),
-  PL('brick', 'Brick', 0, 'bot', 130, 430, 440, 3.4, 2.4, .8, 230, 24, 16, 'mg', { turrets: 2, heavy: 1, pts: 350 }),
-  PL('whale', 'Whale', 0, 'bot', 20, 90, 90, 1, 1.2, .3, 900, 26, 60, 'mg', { turrets: 5, heavy: 1, ship: 1, pts: 900 }),
+  PL('dart', 'Dart', 0, 'bot', 95, 420, 430, 4.6, 5.4, 2, 58, 7, 7, 'mg', { pts: 100 }),
+  PL('manta', 'Manta', 0, 'bot', 170, 900, 950, 8.5, 7, 2.6, 105, 10, 8, 'can', { mis: 2, flare: 2, pts: 200 }),
+  PL('needle', 'Needle', 0, 'bot', 190, 1150, 1900, 13, 9, 3.4, 150, 9, 14, 'gat', { mis: 4, flare: 3, pts: 400 }),
+  PL('brick', 'Brick', 0, 'bot', 130, 430, 440, 3.4, 2.4, .8, 340, 24, 16, 'mg', { turrets: 1, heavy: 1, pts: 350 }),
+  PL('whale', 'Whale', 0, 'bot', 20, 90, 90, 1, 1.2, .3, 900, 26, 60, 'mg', { turrets: 3, heavy: 1, ship: 1, pts: 900 }),
   PL('cargo', 'Cargo plane', 0, 'friend', 130, 460, 470, 3.6, 2.4, .9, 420, 24, 20, 'mg', { heavy: 1, pts: 0 })
 ];
 for (const t of [...PLANES, ...ROBOTS]) { t.jet = t.kind === 'jet' || t.id === 'manta' || t.id === 'needle'; t.cd = t.push * (t.jet ? .85 : .5) / (t.vd * t.vd); t.more = Math.max(t.push * .12, t.cd * t.vm * t.vm - t.push * .85); t.ind = t.jet ? .13 : .1; t.corner = t.heli ? t.vd * .6 : t.vs * Math.sqrt(t.g) * 1.12; }
 BW.type = id => PLANES.find(t => t.id === id) || ROBOTS.find(t => t.id === id);
 
 let uid = 0;
-BW.plane = function (id, pos, h, o = {}) { const t = BW.type(id), v0 = o.speed !== undefined ? o.speed : t.heli ? 0 : Math.max(t.vs * 1.9, t.vd * .62); return { uid: ++uid, t, pos: pos.slice(), q: V.ypr(h, o.climb || 0, 0), v: mul(V.dir(h, o.climb || 0), v0), w: [0, 0, 0], thr: o.ground ? 0 : .75, boost: 0, brake: 0, gear: o.ground ? 1 : 0, flap: o.ground ? 1 : 0, ground: !!o.ground, hp: t.hp, max: t.hp, hurt: [0, 0, 0, 0], c: { roll: 0, pitch: 0, yaw: 0, n: null }, g: 1, a: 0, heat: 0, team: 1, h, hov: !!(t.heli || (t.vtol && o.ground && o.hov)), mis: t.mis, bomb: t.bomb, flare: t.flare, t0: 0, boostLeft: 1 }; };
+BW.plane = function (id, pos, h, o = {}) { const t = BW.type(id), v0 = o.speed !== undefined ? o.speed : t.heli ? 0 : Math.max(t.vs * 1.9, t.vd * .62); return { uid: ++uid, t, pos: pos.slice(), q: V.ypr(h, o.climb || 0, 0), v: mul(V.dir(h, o.climb || 0), v0), w: [0, 0, 0], thr: o.ground ? 0 : .75, boost: 0, brake: 0, gear: o.ground ? 1 : 0, flap: o.ground ? 1 : 0, ground: !!o.ground, hp: t.hp, max: t.hp, hurt: [0, 0, 0, 0], c: { roll: 0, pitch: 0, yaw: 0, n: null }, g: 1, a: 0, heat: 0, team: 1, h, hov: !!(t.heli || (t.vtol && o.ground && o.hov)), mis: t.mis, bomb: t.bomb, flare: t.flare, t0: 0, boostLeft: 1, agl: 99 }; };
 const axes = BW.axes = p => { p.F = rot(p.q, [0, 0, -1]); p.U = rot(p.q, [0, 1, 0]); p.R = cross(p.F, p.U); return p; };
 
 // ---- one small step of flying. S is the world: { L: land, decks: [ships to land on], wind }. p.real: can stall and spin
@@ -103,14 +103,16 @@ BW.steer = function (p, d, o = {}) {
   const er = Math.atan2(dot(up, R), dot(up, U)); c.roll = cl((er * 3.2 - p.w[2] * .25) / t.roll, -1, 1); c.n = cl(n, -1.3, t.g * (o.g || 1)) * (n > 0 ? Math.max(.1, Math.cos(er)) : 1); c.yaw = Math.abs(er) < .5 ? cl(dot(d, R) * 1.2, -.5, .5) : 0; c.pitch = 0;
 };
 // how steep you have to climb to get over the ground ahead (radians; very negative when all is free)
-BW.guard = function (p, S, h, room = 26, T = 5) { const v = Math.max(20, p.speed || len(p.v)); let need = -9; for (let i = 1; i <= 6; i++) { const s = v * T * i / 6, g = BW.solid(S.L, p.pos[0] + Math.sin(h) * s, p.pos[2] - Math.cos(h) * s) + room; need = Math.max(need, Math.atan2(g - p.pos[1], s)); } return need; };
+BW.guard = function (p, S, h, room = 26, T = 5) { const v = Math.max(20, p.speed || len(p.v)); T = Math.max(T, v / (p.t.g * G0) * T * .42); const n = Math.min(16, Math.ceil(T * 1.8)); let need = -9; for (let i = 1; i <= n; i++) { const s = v * T * i / n, g = BW.solid(S.L, p.pos[0] + Math.sin(h) * s, p.pos[2] - Math.cos(h) * s) + room; need = Math.max(need, Math.atan2(g - p.pos[1], s)); } return need; };
 // if the way we are flying now ends in the ground: wings level and up, everything else can wait
 BW.safe = function (p, S, d, room, T = 3.4) { const hv = V.head(p.v), now = Math.asin(cl(p.v[1] / Math.max(1, len(p.v)), -1, 1)), need = BW.guard(p, S, hv, room, T); if (need < now - .03) return null; return V.dir(hv + cl(V.wrap(V.head(d) - hv), -.35, .35), cl(Math.max(need + .16, Math.asin(cl(d[1], -1, 1))), -1.1, 1.15)); };
+// is there a runway or a ship right ahead? Then the helper lets you go down to land
+BW.nearField = function (p, S) { const h = V.head(p.v); for (const f of [...S.L.sites, ...(S.decks || [])]) { if (f.k === 'city') continue; const c = f.pos || [f.x, 0, f.z], a = f.k ? (f.d ? PI2 : 0) : f.h, d = V.dir(a), x = p.pos[0] - c[0], z = p.pos[2] - c[2], along = x * d[0] + z * d[2], side = Math.abs(-x * d[2] + z * d[0]), out = Math.max(0, Math.abs(along) - f.len / 2), e = Math.abs(V.wrap(h - a)); if (out < 950 && side < 40 + out * .4 && (e < .7 || e > 2.44)) { p.out = out; p.low = (f.k ? f.h : f.y) + p.t.leg + 2.5 + Math.max(0, out - 25) * .06; return f; } } return null; };
 // easy flying: stick left and right turns, up and down climbs. Let go and the plane flies level again
 BW.easy = function (p, x, y, S, free) {
   const h0 = p.t.heli || p.hov ? p.h : V.head(p.speed > 3 ? norm(p.v) : p.F); if (p.t.heli || p.hov) { p.c.x = x; p.c.y = y; if (!p.ground && !free && p.agl < 9 && y > -.1 && p.spd > 12) p.c.y = Math.max(y, .5); return; }
   if (p.ground) { p.c.n = null; p.c.pitch = p.speed > p.t.vs * .95 ? Math.max(y, .55) : 0; p.c.roll = x; p.c.yaw = 0; return; }
-  let climb = y * 1.0; const slow = p.speed < p.t.vs * 1.35; if (slow) climb = Math.min(climb, (p.speed / p.t.vs - 1.12) * .8); if (!free) { const need = BW.guard(p, S, h0 + x * .3, 16 + p.t.span * .5, 3.4); if (need > climb) climb = Math.min(1.1, need + .06); }
+  let climb = y * 1.0; if (!free && p.gear && BW.nearField(p, S)) { free = 1; x *= cl((p.agl || 0) / 16, .12, 1); climb = Math.max(climb, -(.045 + Math.max(0, p.agl) * .007)); if (p.out > 0 && p.pos[1] < p.low) { climb = Math.max(climb, .03 + (p.low - p.pos[1]) * .03); p.thr = Math.max(p.thr, p.speed < p.t.vs * 1.5 && !p.dry ? .6 : 0); } } const slow = p.speed < p.t.vs * 1.35; if (slow) climb = Math.min(climb, (p.speed / p.t.vs - 1.12) * .8); if (!free) { const need = BW.guard(p, S, h0 + x * .3, 16 + p.t.span * .5, 3.4); if (need > climb) { climb = Math.min(1.1, need + .06); if (need > .05) p.thr = Math.max(p.thr, .85); } }
   const up = !free && !slow && BW.safe(p, S, V.dir(h0 + x * 1.05, climb), 12 + p.t.span * .5, 2.6); if (up) return BW.steer(p, up, { soft: 1, g: 1, k: 3.2 });
   BW.steer(p, V.dir(h0 + x * 1.05, climb), { soft: 1, k: 2.1 + Math.abs(x) * 1.2, g: .45 + .5 * Math.max(Math.abs(x), Math.abs(y)) });
 };
