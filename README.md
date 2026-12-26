@@ -20,6 +20,7 @@ Live at: https://the1miknoob.github.io/idk/ (the address still has the repo's na
 - **Typing Test** (`typing-test/`): timed or word-count tests, with a chart of your past tests
 - **Tier List Maker** (`tier-list/`): keep several lists, paste in a whole list, tap to place things, save a picture or share a link
 - **Spin the Wheel** (`spin-wheel/`): save wheels by name and share them with a link
+- **Chunkworks** (`chunkworks/`): Chunkworks is a 3D block builder drawn with its own WebGL code: 11 shapes and more than 100 kinds of blocks, tools for boxes, balls, towers, roofs, filling, mirroring and copying, day and night with glowing lamps, weather and little people. It has 28 models to build step by step, 8 landscapes, an idea for every day, words and photos turned into blocks, and you can walk around inside of what you made. Builds are saved by themselves and can be sent as a link, a picture, a GIF or video, or a file for 3D printers.
 
 ## Add a page
 1. Make a folder for it with an `index.html` (copy a page that looks like it). Give it an icon `icons/NAME.svg`, a picture `previews/NAME.webp` (800 × 500) and one for shared links, `share/NAME.jpg` (1200 × 630). NAME is the last part of its address.

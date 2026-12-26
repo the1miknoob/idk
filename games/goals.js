@@ -28,6 +28,7 @@
       ['games/night-swarm/', '🌙', 'Survive 2 minutes in Night Swarm', 'nightswarm', 120, 0, time],
       ['games/block-pop/', '🧩', 'Score 300 in Block Pop', 'blockpop', 300],
       ['games/hold-the-road/', '📅', 'Play a daily battle in Hold the Road', 'hold-daily', 1],
+      ['chunkworks/', '🏃', 'Walk around in your own Chunkworks world', 'chunk-walk', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/chess/', '♟️', 'Win a game of chess against the computer', 'chess-won', 1],
