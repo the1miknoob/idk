@@ -3,7 +3,7 @@
 const Duel = (() => {
   const { Eights, Hearts, Battle, Pairs, One, suit, rank, val, worth21 } = Rivals, F = Felt, el = F.el, LV = { 1: 'Easy', 2: 'Medium', 3: 'Hard' }, rnd = Math.random;
   const MENU = {
-    eights: ['Wild Eights', 'Get rid of all your cards first', LV, 'Play a card with the same suit or the same number.', ['Play a card that has the same suit or the same number as the open one.', 'An 8 always fits, and you choose the next suit.', 'A 2: the next player takes two cards, or adds another 2. A queen: the next one is skipped. An ace: the other way round.', 'Nothing fits? Take a card. The first one without cards wins.']],
+    eights: ['Wild Eights', 'Get rid of all your cards first', LV, 'Play a card with the same suit or the same number.', ['Play a card that has the same suit or the same number as the open one.', 'An 8 always fits, and you choose the next suit.', 'A 2: the next player takes two cards, or adds another 2. A queen: the next one is skipped. An ace: the other way round.', 'Nothing fits? Take a card. The first one without cards wins. On hard you start with two cards more.']],
     hearts: ['Hearts', 'Take as few points as you can', LV, 'Follow the suit if you can. Hearts and the queen of spades are bad.', ['Everybody plays one card. You must play the suit that came first, if you have it.', 'The highest card of that suit takes all four. Every heart in there is 1 bad point, the queen of spades is 13.', 'Before a round you give three cards away. Give the bad ones.', 'When somebody has 50 points, the one with the fewest wins. Somebody takes all 26? Then all the others get them.']],
     battle: ['Battle', 'The higher card wins. Good for little ones', LV, 'Choose one of your three cards. The higher one takes both.', ['Choose one of your three cards. The other side has chosen already.', 'The higher card takes both. The ace is the highest.', 'Same number? The cards stay there, and the next winner takes them all.', 'After 26 rounds the one with more cards wins.']],
     pairs: ['Pairs', 'Remember where the cards are', LV, 'Turn over two cards. Same number? They are yours.', ['Turn over two cards. If they have the same number you keep them and go on.', 'If not, they turn back and it\'s the other one\'s turn.', 'The one with more pairs wins. Easy has 12 cards, medium 18, hard 24.']],
@@ -30,7 +30,7 @@ const Duel = (() => {
 
   const GAME = {
     eights: {
-      bots: 2, start: () => Eights.start(rnd, 3), size: () => Math.min(F.W / 7.3, (F.H - 84) / (F.W < 600 ? 3.1 : 2.35) / 1.4, 100),
+      bots: 2, start: () => Eights.start(rnd, 3, D.lv > 2 ? 2 : 0), size: () => Math.min(F.W / 7.3, (F.H - 84) / (F.W < 600 ? 3.1 : 2.35) / 1.4, 100),
       draw() {
         const s = D.s, { W, H, cw, ch } = F, mine = s.turn === 0 && s.win < 0, ok = Eights.legal(s, 0); seatInfo(p => [s.h[p].length + (s.h[p].length === 1 ? ' card' : ' cards'), s.turn === p]); hand(sorted(s.h[0]), { ok: mine ? ok : [] });
         const y = top + (H - low - 40 - top - ch) / 2, x = W / 2; s.stock.forEach((c, i) => put(c, x - cw * 1.25, y - (i > 9 ? 2 : 0), i + 1, true, i < s.stock.length - 2)); s.pile.forEach((c, i) => put(c, x + cw * .25, y, i + 1, false, i < s.pile.length - 4, (c * 37 % 11 - 5) * 1.6));

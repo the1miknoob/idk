@@ -9,9 +9,9 @@
   // ---- Wild Eights: get rid of your cards first --------------------------------------------------------
   // 8 always fits and you choose the suit · 2: the next one takes two (or adds a 2) · queen: the next one is skipped · ace: the other way round
   const Eights = {
-    start(rnd, players = 3) {
+    start(rnd, players = 3, more = 0) {   // more: extra cards for you, on hard
       const s = { g: 'eights', h: [], pile: [], stock: Rules.shuffle(all(), rnd), turn: 0, dir: 1, owe: 0, drew: false, lack: Array.from({ length: players }, () => [0, 0, 0, 0]), win: -1 };
-      for (let p = 0; p < players; p++) s.h[p] = s.stock.splice(-6); let i = s.stock.length - 1; while ([0, 1, 7, 11].includes(rank(s.stock[i]))) i--; s.pile = s.stock.splice(i, 1); s.suit = suit(s.pile[0]); return s;
+      for (let p = 0; p < players; p++) s.h[p] = s.stock.splice(p ? -6 : -6 - more); let i = s.stock.length - 1; while ([0, 1, 7, 11].includes(rank(s.stock[i]))) i--; s.pile = s.stock.splice(i, 1); s.suit = suit(s.pile[0]); return s;
     },
     fits(s, c) { const top = s.pile[s.pile.length - 1]; return s.owe ? rank(c) === 1 : rank(c) === 7 || suit(c) === s.suit || rank(c) === rank(top); },
     legal(s, p = s.turn) { return s.h[p].filter(c => Eights.fits(s, c)); },
