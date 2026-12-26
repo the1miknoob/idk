@@ -29,6 +29,7 @@ const Play = (() => {
   }
   function hush() { clearTimeout(talkTimer); $('say').classList.remove('show'); if (game && foe()) setMood('ok'); }
   function bar(col) {   // the name part of a player's bar
+    if (game.mode === 'far') return Far.bar(col);
     const p = foe(); if (!p) return `<span class="dot" style="background:${col === 'w' ? '#fbfbfb' : '#1c1c22'}"></span>${col === 'w' ? 'White' : 'Black'}`;
     if (col === game.human) { const m = me(); return `<span class="dot" style="background:${col === 'w' ? '#fbfbfb' : '#1c1c22'}"></span>You${m.r ? `<small class="elo">${m.r}</small>` : ''}`; }
     return `<button class="face" id="foe-face" data-ladder aria-label="${p.name}, rating ${p.elo}. Choose another opponent">${Pe.face(p.id, mood)}</button><span class="nm"><b>${p.name}</b><small>${p.elo}</small></span>`;

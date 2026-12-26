@@ -41,3 +41,11 @@ body[data-task] .player-bar { display: none; } body[data-task] .board-wrap { wid
 .opening { font-weight: 700; font-size: 14.5px; margin: -2px 0 5px; } .opening:empty { display: none; }
 @media (max-width: 480px) { #ladder-list .no small { display: none; } }
 @media (max-height: 480px) and (min-width: 640px) { .player-bar.top .turn { display: none; } }
+
+/* Playing by link: the card under the board and the list of games */
+.far-card { margin-top: 8px; padding: 11px 13px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); font-size: 15.5px; line-height: 1.35; }
+.far-card:empty { display: none; } .far-card p { margin: 0; } .far-card .btns { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 9px; } .far-card .btn { flex: 1 1 auto; min-height: 44px; } .far-card .btn.gold { flex: 1 1 100%; font-size: 17px; }
+.far-card .toggle { flex: 1 1 100%; margin: 0; font-size: 14.5px; } .far-nm { display: flex; align-items: center; gap: 9px; margin-top: 8px; font-size: 14.5px; font-weight: 600; } .far-nm input { flex: 1; min-width: 0; min-height: 40px; padding: 6px 11px; border: 2px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text); font: inherit; font-weight: 500; font-size: 16px; }
+.far-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .far-row > button:first-child { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 50px; padding: 6px 12px; border: 0; border-radius: 12px; background: var(--key); box-shadow: 0 3px 0 var(--edge); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.far-row > button:first-child:active { transform: translateY(3px); box-shadow: none; } .far-row.on > button:first-child { box-shadow: 0 3px 0 var(--edge), inset 0 0 0 2.5px var(--accent); } .far-row em { font-style: normal; font-weight: 600; font-size: 13.5px; color: var(--muted); white-space: nowrap; } .far-row em.go { padding: 3px 9px; border-radius: 99px; background: var(--gold); color: var(--on-gold); }
+.ways-btn { width: 100%; margin-top: 10px; }
