@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code with Bix · Mishmash</title>
+  <meta name="description" content="Learn to code by playing: program a small robot with blocks, then type real JavaScript, draw pictures and make your own games.">
+  <link rel="icon" href="../icons/code.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../look.css">
+  <script src="../look.js"></script>
+  <link rel="stylesheet" href="../games/shared.css">
+  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Code with Bix · Mishmash">
+  <meta property="og:description" content="Learn to code by playing: program a small robot with blocks, then type real JavaScript, draw pictures and make your own games.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/code.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <script src="../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mishmash</a>
+      <div class="right">
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title">
+      <h1><img class="h-ico" src="../icons/code.svg" width="36" height="36" alt="">Code with Bix</h1>
+      <div class="seg" id="views" role="group" aria-label="Parts of this page"><button type="button" data-v="map">🗺 Levels</button><button type="button" data-v="shop">🧰 Workshop</button><button type="button" data-v="next">🚀 What next</button></div>
+    </div>
+    <section class="play" id="play" aria-label="Your program">
+      <div class="left">
+        <div class="talk" id="talk"><canvas id="face" width="88" height="96" aria-hidden="true"></canvas><div role="status" id="say"></div><button class="icon-btn" id="hint" aria-label="Give me a hint">💡</button></div>
+        <div class="stage" id="stage"><canvas id="c" role="img" aria-label="The world of Bix"></canvas><canvas id="p" role="img" aria-label="Your picture" hidden></canvas><div class="vars" id="vars" aria-hidden="true"></div><div class="worlds" id="worlds"></div><div class="overlay" id="overlay"><div class="card" id="card"></div></div></div>
+        <div class="ctl"><button class="btn gold go" id="run">▶ Run</button><button class="btn" id="step" aria-label="One step" title="One step (S)">⏭</button><input type="range" id="time" min="0" max="0" value="0" aria-label="Go back and forth in time" disabled><button class="btn" id="speed" aria-label="Speed">1×</button><button class="btn" id="reset" aria-label="Back to the start" title="Back to the start (R)">↺</button></div>
+      </div>
+      <div class="right">
+        <div class="tools" id="tools" role="group" aria-label="Blocks to use"></div>
+        <div class="phead"><div class="seg" id="kind" role="group" aria-label="Show the program as"><button type="button" data-k="blocks">🧩 Blocks</button><button type="button" data-k="js">⌨ JavaScript</button></div><span class="sp"></span><span class="par" id="par"></span><button class="icon-btn" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button><button class="icon-btn" id="clear" aria-label="Remove everything">🗑</button></div>
+        <div class="prog lst" id="prog" role="group" aria-label="Your program"></div>
+        <div class="codebox" id="codebox" hidden></div>
+      </div>
+    </section>
+    <section id="map" class="doc" hidden></section>
+    <section id="next" class="doc" hidden></section>
+  </main>
+
+  <script src="../games/shared.js"></script>
+  <script src="lang.js"></script>
+  <script src="exec.js"></script>
+  <script src="world.js"></script>
+  <script src="paint.js"></script>
+  <script src="blocks.js"></script>
+  <script src="words.js"></script>
+  <script src="levels.js"></script>
+  <script src="art.js"></script>
+  <script src="editor.js"></script>
+  <script src="code.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
