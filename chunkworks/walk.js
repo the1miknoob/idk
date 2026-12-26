@@ -19,14 +19,17 @@ const bump = (x, y, z, r = ME.r, tall = ME.tall) => {
   } return t;
 };
 
+const face = (yaw, pitch) => [-Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch), -Math.cos(pitch) * Math.cos(yaw)];
+/* where to look first: not into a wall, and rather at something than at nothing */
+const nice = (x, y, z, yaw) => { let best = yaw, top = -1e9; for (let i = 0; i < 24; i++) { const a = yaw + i * Math.PI / 12; let s = -Math.abs(Math.atan2(Math.sin(a - yaw), Math.cos(a - yaw))) * 6; for (let j = -4; j < 5; j++) for (const p of [.03, -.1]) { const h = A.world.ray(x, y + ME.eye, z, ...face(a + j * .15, p), 40); s += !h ? 8 : h.t < 4 ? -9 : Math.min(h.t, 16); } if (s > top) { top = s; best = a; } } return best; };
+
 /* ---------- walking ---------- */
 const keys = {}, stick = { x: 0, y: 0, id: null }, look = { id: null }; let jump = false, down = false;
-const face = (yaw, pitch) => [-Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch), -Math.cos(pitch) * Math.cos(yaw)];
 A.startWalk = () => {
   if (A.walk) return; A.closePop(); if (A.stamp) A.useStamp(null); const w = A.world, c = A.cur, h = w.ray(...c.eye, ...c.f), b = w.bounds() || [0, 0, 0, w.W - 1, 0, w.D - 1]; let x, y, z; if (h) [x, y, z] = [h.nx + .5, h.ny, h.nz + .5]; else [x, y, z] = [(b[0] + b[3] + 1) / 2, b[4] + 1, (b[2] + b[5] + 1) / 2];
   for (let r = 0; r < 14; r++) { let ok = false; for (let i = 0; i < Math.max(1, r * 8) && !ok; i++) { const a = i / Math.max(1, r * 8) * Math.PI * 2, X = Math.floor(x + Math.cos(a) * r), Z = Math.floor(z + Math.sin(a) * r), s = stand(X, Math.floor(y), Z); if (s !== null) { x = X + .5; z = Z + .5; y = s; ok = true; } } if (ok) break; }   // (the nearest dry place)
   const free = () => { for (let i = 0; i < 160; i++) { const t = bump(x, y, z); if (t < -1) return; y = Math.max(t, y + .05); } }; free(); const home = [x, y + .1, z], from = { eye: c.eye.slice(), yaw: A.cam.yaw, pitch: A.cam.pitch }, touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
-  let yaw = A.cam.yaw, pitch = .1, vx = 0, vy = 0, vz = 0, ground = false, fly = false, sink = 0, t = 0, walked = 0, bob = 0, active = performance.now(), lastJump = -1e9; for (const k in keys) delete keys[k]; stick.x = stick.y = 0; jump = down = false;
+  let yaw = nice(x, y, z, A.cam.yaw), pitch = .04, vx = 0, vy = 0, vz = 0, ground = false, fly = false, sink = 0, t = 0, walked = 0, bob = 0, active = performance.now(), lastJump = -1e9; for (const k in keys) delete keys[k]; stick.x = stick.y = 0; jump = down = false;
   const go = (dx, dz) => {   // one little step sideways: up low steps by itself, and on phones it also hops up one block
     const X = x + dx, Z = z + dz, p = bump(X, y, Z), wet = liquid(x, y + .5, z); if (p < -1) { x = X; z = Z; return; } if ((ground && p - y < .66 || wet && p - y < 1.3) && bump(X, p, Z) < -1) { sink += p - y; y = p; x = X; z = Z; return; }
     if (touch && ground && p - y < 1.06 && bump(X, y + 1.05, Z) < -1 && bump(x, y + 1.05, z) < -1) { vy = ME.jump * .93; ground = false; }
@@ -59,6 +62,7 @@ A.stopWalk = () => {
   const W = A.walk; if (!W) return; A.walk = null; if (document.pointerLockElement) document.exitPointerLock(); ui.classList.remove('walking'); $('walkui').hidden = $('cross').hidden = $('under').hidden = true; $('stick').hidden = true; stick.id = look.id = null; A.setHover(null);
   const f = face(W.yaw, W.pitch), p = W.at; Object.assign(A.cam, { yaw: W.yaw, pitch: W.pitch, dist: 3, t: W.eye.map((v, i) => v + f[i] * 3) }); Object.assign(A.goal, { yaw: W.yaw, pitch: .5, dist: 32, t: [p[0], p[1] + 1, p[2]] }); A.touch();
 };
+document.addEventListener('pointerlockchange', () => { if (A.walk && !document.pointerLockElement && !document.querySelector('dialog[open]')) A.tell('Click to go on walking. Esc stops.'); });
 const lock = () => { try { const r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
 /* put, take away or paint what's in front of you */
 const use = (verb, x, y) => {
