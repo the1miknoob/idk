@@ -20,7 +20,6 @@
     grow: 16,            // the black hole: after this many turns it starts pulling from 2 squares away
     burn: 2,             // the laser maze: how much armor the beam takes from a robot (and from its own cannon)
     through: 2,          // …how many chess pieces in a row the beam burns through
-    home: 60,            // …how much the computer likes having guards next to its cannon
     scratch: 1,          // …and how much a chess piece takes from the laser cannon, however strong it is
     seal: 3,             // the fortress: how many parts have to be broken before the reactor lies open
     climb: 3,            // the mechs: the armor of an empty mech when an enemy pilot climbs in
@@ -362,12 +361,12 @@
       about: `Fires after every move, yours and theirs. The beam bounces off the mirrors and burns right through ${C.through} chess pieces, or takes ${C.burn} armor from a robot. Your pieces only scratch it for ${C.scratch}, but its own beam takes ${C.burn}: turn the mirrors against it! Destroy it and you win.` },
     mbot1: { name: 'Mirror bot 1', what: 'Turns the mirrors', fly: true, hp: 2, move: 2, turns: 3, mark: '1',
       about: 'No gun, but it can turn any mirror up to 3 squares away. Without the mirror bots nobody can aim the laser at you.' },
-    zapper1: { name: 'Guard bot 1', what: 'Robot guard', hp: 3, move: 1, gun: { dirs: 'all', range: 3 }, reload: 1, mark: '1', fx: 'laser', verb: 'zapped',
-      about: 'Its little laser shoots 3 squares in any straight line. Recharges for 1 turn.' },
+    zapper1: { name: 'Guard bot 1', what: 'Robot guard', hp: 4, move: 1, gun: { dirs: 'all', range: 3 }, reload: 0, mark: '1', fx: 'laser', verb: 'zapped',
+      about: 'Its little laser shoots 3 squares in any straight line, and it never has to recharge.' },
     prism: { name: 'Prism tank', what: 'Splits its beam', hp: 4, move: 1, gun: { dirs: 'diag', range: 4, pierce: 2 }, reload: 1, fx: 'laser', verb: 'zapped',
       about: 'Its prism shoots diagonally, 4 squares, through 2 pieces in a row. Recharges for 1 turn.' },
   });
-  add({ mbot2: { ...TANKS.mbot1, name: 'Mirror bot 2', mark: '2' }, mbot3: { ...TANKS.mbot1, name: 'Mirror bot 3', mark: '3' }, zapper2: { ...TANKS.zapper1, name: 'Guard bot 2', mark: '2' }, zapper3: { ...TANKS.zapper1, name: 'Guard bot 3', mark: '3' } });
+  add({ mbot2: { ...TANKS.mbot1, name: 'Mirror bot 2', mark: '2' }, mbot3: { ...TANKS.mbot1, name: 'Mirror bot 3', mark: '3' }, zapper2: { ...TANKS.zapper1, name: 'Guard bot 2', mark: '2' }, zapper3: { ...TANKS.zapper1, name: 'Guard bot 3', mark: '3' }, zapper4: { ...TANKS.zapper1, name: 'Guard bot 4', mark: '4' } });
   // the way of the beam with these mirrors: { from, path: squares, hits: the squares it burns, out: which way it leaves the board }
   function beam(cells, m) {
     const from = cells.findIndex(u => u && u.k === 'emitter'); if (from < 0) return null;
@@ -428,13 +427,12 @@
       show(b);
       each(st.cells, 't', (i, u) => { if (TANKS[u.k].turns) for (const k of b.path) if (m[k] !== undefined && dist(i, k) <= TANKS[u.k].turns) show(beam(st.cells, flipped(m, k))); });
     },
-    score(st) { const b = beam(st.cells, st.x.m); let s = 0; if (b) { let near = 0; each(st.cells, 't', i => { if (dist(i, b.from) === 1) near++; }); s = -C.home * Math.min(3, near); }   // (keep a few guards at home)
-      return s + (b && b.hits.some(i => st.cells[i].s === 't') ? (st.turn === 'c' ? 340 : 150) : 0); },
+    score(st) { const b = beam(st.cells, st.x.m); return b && b.hits.some(i => st.cells[i].s === 't') ? (st.turn === 'c' ? 340 : 150) : 0; },   // (its own robots in the beam: bad for it)
     order: (st, a) => a.burns ? a.burns.reduce((n, i) => n + WORTH[st.cells[i].t], 0) : undefined,
     over(st) { return R.unitsOf(st.cells, 't').some(([, u]) => u.k === 'emitter') ? null : { winner: 'c', why: 'The laser cannon is destroyed: the whole maze goes dark!' }; },
   };
-  ARMIES.laser = { rows: ['mbot1', 'zapper1', 'zapper3', 'emitter', 'prism', 'mbot2', 'zapper2', 'mbot3'], name: 'the laser base', one: 'robot', army: 'The laser base', allGone: 'The laser base is taken', dark: true,
-    place: [['emitter', 7, 3], ['prism', 7, 4], ['mbot1', 6, 0], ['mbot2', 6, 4], ['mbot3', 5, 7], ['zapper1', 6, 2], ['zapper3', 7, 2], ['zapper2', 7, 5]], terrain: [], hooks: laser };
+  ARMIES.laser = { rows: ['mbot1', 'zapper1', 'zapper3', 'zapper4', 'emitter', 'prism', 'mbot2', 'zapper2', 'mbot3'], name: 'the laser base', one: 'robot', army: 'The laser base', allGone: 'The laser base is taken', dark: true,
+    place: [['emitter', 7, 3], ['prism', 7, 4], ['mbot1', 6, 0], ['mbot2', 6, 4], ['mbot3', 5, 7], ['zapper1', 6, 2], ['zapper3', 7, 2], ['zapper4', 5, 2], ['zapper2', 7, 5]], terrain: [], hooks: laser };
 
   // ---------- Chess vs Mechs: steal one and shoot back ----------
   // ✏️ EDIT: what a chess piece can do in each mech: how it shoots, how hard, and how long it reloads
