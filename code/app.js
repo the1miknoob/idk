@@ -31,7 +31,7 @@ const App = (() => {
   function changed() { if (cur) show(); const src = program().src; if (level.shop) { shop.saved(src); return info(src); } save.prog[level.id] = kind === 'blocks' ? { b: editor.list } : { s: src }; keep(); info(src); }
   function info(src) {
     let n = 0; try { n = Lang.size(Lang.parse(src)); } catch (e) { n = -1; }
-    $('par').textContent = n < 0 || level.shop ? '' : `${n} ${kind === 'blocks' ? 'block' : 'command'}${n === 1 ? '' : 's'} · ⭐⭐⭐ up to ${level.par}`; $('undo').disabled = kind === 'blocks' && !editor.canUndo; $('run').classList.toggle('pulse', level.no === 1 && !save.done.a1 && n >= 3); if (n > 0) $('tools').classList.remove('first');
+    $('par').textContent = n < 0 ? '' : `${n} ${kind === 'blocks' ? 'block' : 'command'}${n === 1 ? '' : 's'}`; $('undo').disabled = kind === 'blocks' && !editor.canUndo; $('run').classList.toggle('pulse', level.no === 1 && !save.done.a1 && n >= 3); if (n > 0) $('tools').classList.remove('first');
   }
 
   // ---- playing back what the program did ----
@@ -40,7 +40,7 @@ const App = (() => {
   function worlds(k, done = 0) { const w = $('worlds'); w.replaceChildren(...(level.maps.length < 2 ? [] : level.maps.map((_, i) => { const b = h('button', (i === k ? 'on' : '') + (i < done ? ' ok' : ''), String(i + 1)); b.setAttribute('aria-label', `World ${i + 1}`); b.onclick = () => { show(i); }; return b; }))); }
   function vars(frames) { const el = $('vars'), old = new Map([...el.children].map(e => [e.dataset.n, e.dataset.v])); el.replaceChildren(...frames.flatMap(f => [...f.v].map(([n, v]) => { const e = h('span', old.has(n) && old.get(n) !== v ? 'new' : '', n + ' = ', h('b', '', v)); e.dataset.n = n; e.dataset.v = v; return e; }))); }
   function stopPlay() { clearTimeout(timer); if (!cur) return; cur = null; art.say(null); editor.freeze(false); code.freeze(false); editor.mark(null); for (const b of $('prog').querySelectorAll('.badge')) b.remove(); code.mark(0); $('time').disabled = true; $('time').value = 0; buttons(); }
-  function buttons() { const on = !!cur && cur.go; $('stage').classList.toggle('running', on); $('run').textContent = on ? '⏸ Pause' : cur ? '▶ Go on' : '▶ Run'; $('run').classList.toggle('gold', !on); }
+  function buttons() { const on = !!cur && cur.go; $('stage').classList.toggle('running', on && !!cur.live); $('run').textContent = on ? '⏸ Pause' : cur ? '▶ Go on' : '▶ Run'; $('run').classList.toggle('gold', !on); }
   function line(l) { cur.line = l; if (cur.at) editor.mark(cur.at.get(l) || null); else code.mark(l); }
   function apply(e, ms) {      // one thing that happened
     const c = cur, top = c.frames[c.frames.length - 1];
@@ -112,8 +112,8 @@ const App = (() => {
   }
 
   // ---- levels ----
-  function task() { talk(level.text, '', ''); $('talk').querySelector('div').prepend(h('b', '', `${level.no}. ${level.name}`)); }
-  function enter(l) { stopPlay(); level = l; const p = !!(l.pic || l.live); $('c').hidden = p; $('p').hidden = !p; $('stage').classList.toggle('pic', p); $('play').classList.toggle('shop', !!l.shop); $('goal').hidden = !(l.pic && l.sol); if (l.pic && l.sol) Pic.still($('goalc'), Paint.draw(Lang.parse(l.sol)).cmds); $('goal').classList.remove('big'); $('hint').hidden = !!l.shop; $('step').hidden = $('time').hidden = false; $('worlds').replaceChildren(); $('overlay').classList.remove('show'); code.tools(p ? [...Paint.NAMES, 'Math'] : ['move', 'turnLeft', 'turnRight', 'take', 'place', 'paint', 'say', 'wallAhead', 'waterAhead', 'gemHere', 'atFlag', 'onColor', 'read', 'Math'], l.shop ? ['circle', 'rect', 'text', 'sprite', 'for', 'if', 'function', 'tick', 'key', 'random', 'forward', 'right', 'pen'] : l.tools || []); }
+  function task() { talk(level.text, '', ''); $('talk').querySelector('div').prepend(h('b', '', `${level.no}. ${level.name}`, h('span', 'goalpar', `⭐⭐⭐ up to ${level.par} ${kind === 'blocks' ? 'block' : 'command'}${level.par === 1 ? '' : 's'}`))); }
+  function enter(l) { stopPlay(); level = l; const p = !!(l.pic || l.live); $('c').hidden = p; $('p').hidden = !p; $('stage').classList.toggle('pic', p); $('play').classList.toggle('shop', !!l.shop); $('goal').hidden = !(l.pic && l.sol); if (l.pic && l.sol) Pic.still($('goalc'), Paint.draw(Lang.parse(l.sol)).cmds); $('goal').classList.remove('big'); $('hint').hidden = !!l.shop; $('tools').classList.remove('first'); $('step').hidden = $('time').hidden = false; $('worlds').replaceChildren(); $('overlay').classList.remove('show'); code.tools(p ? [...Paint.NAMES, 'Math'] : ['move', 'turnLeft', 'turnRight', 'take', 'place', 'paint', 'say', 'wallAhead', 'waterAhead', 'gemHere', 'atFlag', 'onColor', 'read', 'Math'], l.shop ? ['circle', 'rect', 'text', 'sprite', 'for', 'if', 'function', 'tick', 'key', 'random', 'forward', 'right', 'pen'] : l.tools || []); }
   function openShop(l, src) { view('play'); enter(l); kind = save.kind; editor.allow(l.tools, l.sense); let ls = []; try { ls = Blocks.fromJS(src); } catch (e) { kind = 'js'; } editor.set(ls); code.set(src); view2(); show(); info(src); viewOn('shop'); keep(); }
   function open(l) {
     view('play'); enter(l); save.last = l.id; hintNo = 0; fails = 0; $('hint').classList.remove('pulse'); $('overlay').classList.remove('show'); keep();

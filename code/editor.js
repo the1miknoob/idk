@@ -118,7 +118,7 @@ const Editor = (() => {
     function items() {
       const own = names(list, 'def'), defs = {}; each(list, b => { if (b.t === 'def') defs[b.name] = b.p ? b.p.split(',').length : 0; });
       const all = allowed.includes('*') ? [...Object.keys(CALLS).filter(c => allowed.includes('robot') ? ['go', 'do'].includes(CALLS[c][0]) && c !== 'beep' && c !== 'stop' : !['move', 'turnLeft', 'turnRight', 'take', 'place', 'paint', 'say'].includes(c)), ...Object.keys(TOOLS)] : allowed;
-      return [...all.map(a => CALLS[a] ? { group: CALLS[a][0], label: CALLS[a][1].replace(/,? ?(at |to |by |size )?\{\d\}( degrees| wide)?/g, '').trim(), make: () => ({ t: 'call', name: a, args: [...(CALLS[a][3] || [])] }) } : TOOLS[a] ? { group: TOOLS[a][0], label: TOOLS[a][1], make: () => fresh(a) } : null).filter(Boolean),
+      return [...all.map(a => CALLS[a] ? { group: CALLS[a][0], label: CALLS[a][1].split('{')[0].replace(/ at $/, '').trim(), make: () => ({ t: 'call', name: a, args: [...(CALLS[a][3] || [])] }) } : TOOLS[a] ? { group: TOOLS[a][0], label: TOOLS[a][1], make: () => fresh(a) } : null).filter(Boolean),
         ...own.map(n => ({ group: 'own', label: '⭐ ' + n, make: () => ({ t: 'use', name: n, args: new Array(defs[n]).fill('1') }) }))];
     }
     function fresh(a) {
