@@ -28,6 +28,19 @@ function pad({ lines = [], pen = PENS[0], tools = true, one = false, onLine }) {
   return me;
 }
 
+// The truth comes out: who had no clue, and did you find them? (for No Clue and One Line Each)
+function truth(r, { who, c, twin, use, again }, voted) {
+  suspense(`${list(voted)}…`, () => {
+    const found = who.filter(i => voted.includes(i)), all = found.length === who.length, f = found[0] || voted[0]; if (found.length) GS.sfx('win'); else snd.boo();
+    const end = right => roundEnd({ title: !found.length ? `It was ${list(who)}!` : right ? 'Right! Saved at the last second.' : all ? `You found ${who.length > 1 ? 'both' : name(who[0])}!` : `Half right! It was ${list(who)}.`, text: twin ? `Most of you had “${c.a}”, ${list(who)} had “${c.b}”.` : `The word was “${c.t}”.`, pts: Rules.Odd.score(r.ids, who, voted, right), next: again });
+    const guess = () => { // the one who was found may still guess the word
+      const pool = c.topic ? Words.list(use, levels(), [c.topic]) : [...own('words'), ...Words.list(use, levels())], six = Rules.shuffle([c, ...Rules.shuffle(pool.filter(x => x.t !== c.t)).slice(0, 5)]);
+      screen({ body: [H(`Last chance, ${list(found)}! What was the word?`), h('div.words', null, six.map(x => btn(x.t, () => { const ok = x.t === c.t; ok ? GS.sfx('win') : snd.no(); end(ok); })))], title: round() });
+    };
+    screen({ tint: color(f), body: [art(face(f, found.length ? 'wow' : 'sad'), 'who'), HUGE(found.length ? `${list(found)} had ${twin ? 'the other word' : 'no clue'}!` : `${list(voted)} knew the word!`, 60, .25), P(found.length ? (twin ? 'Well spotted!' : 'Well spotted! But there is one last chance…') : 'Oh no. Wrong one!')], foot: btn('Go on', found.length && !twin ? guess : () => end(false), 'primary wide'), title: round() });
+  }, voted[0]);
+}
+
 // ---- No Clue ----
 GAMES.odd = {
   name: 'No Clue', line: 'Everybody sees the secret word. One of you has no clue. Find out who!', min: 3, mins: 5, tags: ['bus', 'quick'],
@@ -46,16 +59,7 @@ GAMES.odd = {
       if (!two) return vote({ title: 'Who got the most fingers?', pick: id => id ? show([id]) : screen({ body: [H('A tie!'), P('Everybody says one more word. Then point again.')], foot: btn('Vote again', () => countdown(ask), 'primary') }) });
       let got = []; const ok = btn('Show the truth', () => show(got), 'primary', { disabled: true }); screen({ body: [H('Who got the most fingers? Tap two.'), faces(r.ids, x => { got = x; ok.disabled = x.length !== 2; }, { multi: true })], foot: ok, title: round() });
     };
-    const show = voted => suspense(`${list(voted)}…`, () => {
-      const found = who.filter(i => voted.includes(i)), all = found.length === who.length; if (found.length) GS.sfx('win'); else snd.boo();
-      const end = right => { const p = Rules.Odd.score(r.ids, who, voted, right); roundEnd({ title: !found.length ? `It was ${list(who)}!` : right ? 'Right! Saved at the last second.' : all ? 'You found them!'.replace('them', two ? 'both' : name(who[0])) : `Half right! It was ${list(who)}.`, text: twin ? `Most of you had “${c.a}”, ${list(who)} had “${c.b}”.` : `The word was “${c.t}”.`, pts: p, next: () => GAMES.odd.play(r) }); };
-      const guess = () => { // the one who was found may still guess the word
-        const pool = c.topic ? Words.list('s', levels(), [c.topic]) : [...own('words'), ...Words.list('s', levels())], six = Rules.shuffle([c, ...Rules.shuffle(pool.filter(x => x.t !== c.t)).slice(0, 5)]);
-        screen({ body: [H(`Last chance, ${list(found)}! What was the word?`), h('div.words', null, six.map(x => btn(x.t, () => { const ok = x.t === c.t; ok ? GS.sfx('win') : snd.no(); end(ok); })))], title: round() });
-      };
-      const f = found[0] || voted[0];
-      screen({ tint: color(f), body: [art(face(f, found.length ? 'wow' : 'sad'), 'who'), HUGE(found.length ? `${list(found)} had ${twin ? 'the other word' : 'no clue'}!` : `${list(voted)} knew the word!`, 60, .25), P(found.length ? (twin ? 'Well spotted!' : 'Well spotted! But there is one last chance…') : 'Oh no. Wrong one!')], foot: btn('Go on', found.length && !twin ? guess : () => end(false), 'primary'), title: round() });
-    }, voted[0]); // the drum roll
+    const show = voted => truth(r, { who, c, twin, use: 's', again: () => GAMES.odd.play(r) }, voted);
     pass(0);
   }
 };
