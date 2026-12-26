@@ -8,8 +8,8 @@ const four = (w, f) => { for (let k = 0; k < 4; k++) { w.turn = k; f(k); } w.tur
 BB.ARENAS = {
   yard: {
     name: 'Sunny yard', line: 'Jump pads, a lift and lots of cover', ico: '☀',
-    look: { sun: [.45, .8, .3], sunC: '#fff0d0', sunP: 2.3, sky: '#3f8df0', far: '#bfe3ff', up: '#a9c8ff', down: '#c9b7a0', fog: .0045, clouds: 1 },
-    col: { floor: '#cfd8ea', wall: '#5877e8', wall2: '#4562d0', a: '#ff8563', b: '#ffc94a', c: '#2ebfa9', d: '#8f74f2', e: '#f4f6ff', g1: '#ffcf4a', g2: '#4fe3ff' },
+    look: { sun: [.45, .8, .3], sunC: '#fff0d0', sunP: 2.1, sky: '#3f8df0', far: '#bfe3ff', up: '#a9c8ff', down: '#c9b7a0', fog: .0045, clouds: 1 },
+    col: { floor: '#b7c5e4', wall: '#5877e8', wall2: '#4562d0', a: '#ff8563', b: '#ffc94a', c: '#2ebfa9', d: '#8f74f2', e: '#f4f6ff', g1: '#ffcf4a', g2: '#4fe3ff' },
     build(w) {
       w.start = [0, 0, 14, 0]; w.box(0, -1, 0, 54, 1, 54, 'floor', 1); w.box(0, 0, 0, 12, 2, 12, 'e', 1);
       w.mover(0, 1.6, 0, 3.4, .5, 3.4, 'b', 2, { k: 'lift', d: [0, 5.5, 0], T: 9 });

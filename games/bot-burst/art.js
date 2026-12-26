@@ -49,7 +49,7 @@ A.bot = (e, dt) => { e.gait = hyp(e.vx, e.vz); e.step = (e.step || 0) + e.gait *
 // ---- The tools in your hand ---- drawn in front of the eye: x right, y up, -z away from you
 const TOOL = {
   zap(t, c, k) { P(0, 0, 0, .1, .12, .36, '#5a70e8'); P(0, .03, -.26, .06, .06, .3, DARK); P(0, .03, -.42, .08, .08, .05, c, .5 + k * .45); P(0, -.02, -.08, .115, .05, .22, c, .6); P(0, -.13, .1, .07, .18, .1, DARK, 0, .25); },
-  bounce(t, c, k) { P(0, 0, 0, .13, .13, .34, '#ff9f43'); P(0, .01, -.27, .15, .15, .26, DARK); P(0, .01, -.41, .18, .18, .06, c, .3 + k * .6); P(0, .14, .02, .15, .15, .15, c, .55, .78, 0, .78); P(0, -.13, .1, .07, .18, .1, DARK, 0, .25); },
+  bounce(t, c, k) { P(0, 0, 0, .13, .13, .34, '#ff9f43'); P(0, .01, -.27, .15, .15, .26, DARK); P(0, .01, -.41, .18, .18, .06, c, .3 + k * .6); P(0, .13, .02, .13, .13, .13, c, .2, .78, 0, .78); P(0, -.13, .1, .07, .18, .1, DARK, 0, .25); },
   scatter(t, c, k) { P(0, 0, .02, .15, .13, .32, '#e0523a'); for (const x of [-.05, .05]) for (const y of [-.02, .06]) P(x, y, -.3, .075, .065, .36, DARK); P(0, .02, -.47, .19, .16, .04, c, .2 + k * .75); P(0, -.09, -.22 + k * .1, .12, .07, .16, GRIP); P(0, -.14, .12, .07, .18, .1, DARK, 0, .25); },
   beam(t, c, k) { P(0, 0, 0, .12, .14, .4, '#fff3c4'); for (let i = 0; i < 4; i++) P(0, 0, -.24 - i * .07, .17 - i * .025, .17 - i * .025, .035, c, .25 + k * .7, 0, 0, t * (2 + k * 14) + i * .4); P(0, 0, -.52, .05, .05, .1, c, .9); P(0, -.14, .1, .07, .18, .1, DARK, 0, .25); },
   boom(t, c, k) { P(0, 0, .02, .14, .14, .3, '#d85fb8'); P(0, .02, -.24, .19, .19, .26, DARK); P(0, .02, -.38, .21, .21, .04, c, .4 + k * .5); for (let i = 0; i < 3; i++) P(-.07 + i * .07, .13, -.02, .06, .08, .12, c, .5); P(0, -.14, .12, .07, .18, .1, DARK, 0, .25); },
@@ -61,7 +61,7 @@ const TOOL = {
   buddy(t, c, k) { P(0, -.05, -.06, .24, .05, .26, DARK); P(0, .06, -.08, .16, .16, .16, GRIP); P(0, .07, -.17, .1, .06, .02, c, .9); P(0, .17, -.08, .03, .07, .03, DARK); P(0, .21, -.08, .05, .05, .05, c, .8); P(0, -.12, .1, .09, .1, .2, '#3a9e4a'); },
 };
 A.tool = (C, id, o) => { // o: time, kick 0..1, sway, battery, side (-1 left hand), down 0..1 while changing
-  const s = o.side; A.hand = true; const pos = [s * (.19 + o.sx) + o.wide * s, -.165 + o.sy - o.down * .4, -.5 + o.kick * .1]; const q = qm(qe(C.pitch, -C.yaw, C.roll || 0), qe(o.kick * .22 - o.down * .9 + o.rx, o.ry, o.rz - s * .04)); A.q = q; A.sc = .64; A.n = 0; const c = E.C, v = i => c.e[i] + c.r[i] * pos[0] + c.u[i] * pos[1] - c.f[i] * pos[2]; A.o = [v(0), v(1), v(2)]; const T = BB.TOOLS[id]; TOOL[id](o.t, T.c, o.kick); if (T.cost) for (let i = 0; i < 5; i++) P(s * -.085, .055, .14 - i * .045, .02, .035, .032, o.bat * 5 > i + .05 ? T.c : DARK, o.bat * 5 > i + .05 ? .9 : 0);
+  const s = o.side; A.hand = true; const pos = [s * (.19 + o.sx) + o.wide * s, -.165 + o.sy - o.down * .4, -.5 + o.kick * .1]; const q = qm(qe(C.pitch, -C.yaw, C.roll || 0), qe(o.kick * .22 - o.down * .9 + o.rx, o.ry, o.rz - s * .04)); A.q = q; A.sc = .56; A.n = 0; const c = E.C, v = i => c.e[i] + c.r[i] * pos[0] + c.u[i] * pos[1] - c.f[i] * pos[2]; A.o = [v(0), v(1), v(2)]; const T = BB.TOOLS[id]; TOOL[id](o.t, T.c, o.kick); if (T.cost) for (let i = 0; i < 5; i++) P(s * -.085, .055, .14 - i * .045, .02, .035, .032, o.bat * 5 > i + .05 ? T.c : DARK, o.bat * 5 > i + .05 ? .9 : 0);
   const m = qr(q, 0, .02, -.4); A.muzzle = [A.o[0] + m[0], A.o[1] + m[1], A.o[2] + m[2]]; A.hand = false;
 };
 

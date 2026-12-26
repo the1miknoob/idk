@@ -2,7 +2,8 @@
 // Bot Burst: the screens behind the buttons of the start card, and the end cards of missions, courses and target practice.
 (function () {
 const BB = globalThis.BB, { el, btn, bigKey, save, keep, hyp, clamp } = BB; if (!BB.E) return; // no 3D: nothing to choose
-const MED = ['🥇', '🥈', '🥉'], names = Object.keys(BB.ARENAS).filter(k => !BB.ARENAS[k].hidden), need = k => BB.ARENAS[k].need || 0, sec = t => t.toFixed(1) + ' s'; if (!save.range || typeof save.range !== 'object') save.range = {};
+const MED = ['🥇', '🥈', '🥉'], names = Object.keys(BB.ARENAS).filter(k => !BB.ARENAS[k].hidden), need = k => BB.ARENAS[k].need || 0, sec = t => t.toFixed(1) + ' s'; if (!save.range || typeof save.range !== 'object') save.range = {}; save.burst = +save.burst || 0; if (!Object.hasOwn(BB.TOOLS, save.start || '')) save.start = ''; if (!names.includes(save.arena)) save.arena = 'yard'; for (const k in save.times) { const t = save.times[k]; if (!t || !(+t.t > 0) || !Array.isArray(t.g)) delete save.times[k]; } // a broken save must not break the game
+
 const screen = (t, ...kids) => BB.card(el('h2', {}, t), ...kids, el('div', { cls: 'row' }, btn('← Back', BB.menu))), today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
 // ---- Arenas ----
 const arenas = () => { const found = ['', ...Object.keys(BB.TOOLS).filter(t => t !== 'zap' && save.found[t])], pickT = t => { save.start = t; keep(); arenas(); };
@@ -27,7 +28,7 @@ const aim = i => BB.play({ arena: 'range', mode: 'range', tools: ['zap', 'rail']
 const practice = () => screen('Target practice', el('div', { cls: 'picks3' }, ...KINDS.map((k, i) => bigKey('🎯', k[0], k[1] + (save.range[i] ? ' · best ' + save.range[i] : ''), () => aim(i)))));
 // ---- The run of the day ----
 const daily = () => { const d = today(), o = BB.day(d), b = save.day && save.day.d === d ? save.day.score : 0; screen('Run of the day', el('p', {}, el('b', {}, o.tw[0]), ': ' + o.tw[1] + '.'), el('p', { cls: 'muted' }, BB.ARENAS[o.arena].name + ' with ' + BB.TOOLS[o.tools[1]].name + '. The same for everybody, a new one tomorrow.' + (b ? ' Your best today: ' + b : '')), btn('▶ Play', () => BB.play({ ...o, title: 'Run of the day', line: o.tw[0] + '. ' + o.tw[1], quiet: 1, setup: S => o.tw[2](S) }), 'gold go')); };
-BB.MORE = [['🗺 Arenas', arenas], ['🚩 Missions', missions], ['⏱ Courses', courses], ['🎯 Targets', practice], ['📅 Today', daily]]; Object.assign(BB, { race, task$: task, aim$: aim, screens: { arenas, missions, courses, practice, daily } });
+BB.opened = (a, b) => names.filter(k => need(k) > a && need(k) <= b).map(k => BB.ARENAS[k].name); BB.MORE = [['🗺 Arenas', arenas], ['🚩 Missions', missions], ['⏱ Courses', courses], ['🎯 Targets', practice], ['📅 Today', daily]]; Object.assign(BB, { race, task$: task, aim$: aim, screens: { arenas, missions, courses, practice, daily } });
 // ---- A friend's ghost in the link (everything in it is checked) ----
 const h = /^#ghost=([\w-]{10,20000})$/.exec(location.hash); if (h) { const o = GS.unpack(h[1]); history.replaceState(null, '', location.pathname + location.search); if (o && Object.hasOwn(BB.COURSES, o.c) && o.t > 1 && o.t < 900 && Array.isArray(o.g) && o.g.length < 9000 && o.g.every(Number.isFinite)) { const g = o.g.slice(); for (let i = 3; i < g.length; i++) g[i] += g[i - 3]; BB.friend = () => race(o.c, { t: +o.t, g }); BB.MORE.unshift(['👋 Race your friend', BB.friend]); } else GS.toast('This link is broken'); }
 })();
