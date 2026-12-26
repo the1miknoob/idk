@@ -140,7 +140,7 @@
     if (L.chase && !S.demo || L.chase && S.t > 0) chaser(c, S, V); if (L.rise) flood(c, S, V);
     if (L.def.dark) { night(c, V, S, ox, oy); world(); for (const m of L.mov) { const q = R.movAt(m, S.t); if ('sxzr'.includes(m.k) && Math.hypot(q.x - S.x, q.y - S.y) > 3) for (const e of [-.14, .14]) disc(c, q.x + .5 + e, q.y + .5, .07, '#ff6b7f'); } }
     c.setTransform(1, 0, 0, 1, 0, 0); if (L.def.signs && !S.demo) for (const g of L.def.signs) sign(c, V, g, S.device, ox, oy);
-    if (S.way) { c.font = '700 ' + 13 * u + 'px Rubik, sans-serif'; c.textAlign = 'center'; const x = (S.way.x + .33) * T - ox, y = S.way.y * T - oy - T * .5; box(c, x - 38 * u, y - 18 * u, 76 * u, 20 * u, 8 * u, '#17403a'); c.fillStyle = '#d9fff0'; c.textBaseline = 'middle'; c.fillText('Follow me', x, y - 7.5 * u); c.textAlign = 'left'; }
+    if (S.way) { c.font = '700 ' + 13 * u + 'px Rubik, sans-serif'; c.textAlign = 'center'; const x = (S.way.x + .33) * T - ox, y = S.way.y * T - oy - T * .5; box(c, x - 38 * u, y - 18 * u, 76 * u, 20 * u, 8 * u, '#17403a'); c.fillStyle = '#d9fff0'; c.textBaseline = 'middle'; c.fillText(S.wayName, x, y - 7.5 * u); c.textAlign = 'left'; }
     if (S.state === 'won' && !calm) { const q = Math.max(0, .35 - Math.abs(S.since - .4)); if (q > 0) { c.globalAlpha = q; c.fillStyle = '#fff3b0'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
   };
 

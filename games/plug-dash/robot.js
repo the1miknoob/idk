@@ -16,7 +16,7 @@
   }
   // Keys first (nearest one next), then the plugs of a boss, then the socket. o.gem: the gem too, on the way
   function goals(L, o) {
-    const out = L.keys.map((k, n) => ({ ...k, ok: s => s.keys & 1 << n })); if (o.via) for (const v of o.via) out.push({ x: v[0], y: v[1], ok: s => Math.abs(s.x - v[0]) < 1 && Math.abs(s.y - v[1]) < 1.2 });
+    const out = L.keys.map((k, n) => ({ ...k, ok: s => s.keys & 1 << n })); if (o.via) for (const v of o.via) out.push({ x: v[0], y: v[1], ok: L.T[v[1] * L.w + v[0]] === 112 ? s => s.gate > s.t + 36 : s => Math.abs(s.x - v[0]) < 1 && Math.abs(s.y - v[1]) < 1.2 });
     if (o.gem && L.gems.length) out.push({ ...L.gems[0], ok: s => s.gem & 1 }); L.plugs.forEach((p, n) => out.push({ ...p, ok: s => s.boss > n }));
     if (o.first === 'gem' && L.gems.length) out.unshift({ ...L.gems[0], ok: s => s.gem & 1 });
     out.push({ ...L.exit, ok: s => s.won }); return out;
@@ -32,7 +32,7 @@
     const pop = () => { const top = heap[0], q = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= q.f) break; heap[i] = heap[c]; i = c; } heap[i] = q; } return top; };
     const dist = (s, k) => { const f = F[k] || (F[k] = field(L, G[k])), x = Math.max(0, Math.min(L.w - 1, Math.floor(s.x + R.W / 2))), y = Math.max(0, Math.min(L.h - 1, Math.floor(s.y + R.H / 2))); return f[y * L.w + x] >= 1e9 ? 60 : f[y * L.w + x] - Math.min(.9, 0); };
     const key = (s, k) => { let q = Math.floor(s.x * 3) + 600 * Math.floor(s.y * 3 + 12); q = q * 8 + Math.round(s.vx / 4) + 4; q = q * 8 + Math.max(0, Math.min(7, Math.round(s.vy / 4) + 4)); q = q * 128 + (s.g > 0 ? 1 : 0) + (s.ground ? 2 : 0) + (s.dashes ? 4 : 0) + s.pj * 8 + s.jp * 16 + (s.dash ? 32 : 0) + (s.buf ? 64 : 0); q = q * 16 + k; return L.timed || L.echo || L.chase || L.rise ? q * 40 + Math.floor(s.t / 16) % 40 : q; };
-    const add = (s, p, a, k) => { while (k < G.length - 1 && G[k].ok(s)) k++; const id = key(s, k); if (seen.has(id)) return; seen.add(id); push({ s, p, a, k, f: s.t / R.HZ + greed * dist(s, k) / 7.6 + (G.length - k) * 40 }); };
+    const add = (s, p, a, k) => { while (k < G.length - 1 && G[k].ok(s)) k++; const id = key(s, k); if (seen.has(id)) return; seen.add(id); push({ s, p, a, k, f: s.t / R.HZ + greed * dist(s, k) / 7.6 + (G.length - k) * 1000 }); };
     add(o.from ? { ...o.from } : R.fresh(L), null, null, 0);
     const job = { done: false, path: null, n: 0, end: null, deep: 1e9, run(ms) {
       const stop = Date.now() + ms;

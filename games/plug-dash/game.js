@@ -105,10 +105,10 @@
     Art.setup(L, THEMES[level.theme] || THEMES.garden); size(); snap(); hud(true); Sound.theme(level.theme || 'garden'); GS.say(level.name);
   }
   function play(level, how) { demo = null; load(level, how); hideCard(); letGo(); GS.played(KEY); if (mode === 'story') { save.last = level.id; keep(); } if (level.wayOn) showWay(); }
-  function showWay() { const str = lev.way || WAYS[lev.id]; if (!str) return; way = wayOf(str, L); way.t0 = -((way.at[s.cp] || 0) - 10); way.from = run.ticks; }
+  function showWay() { const str = lev.way || WAYS[lev.id]; if (!str) return; way = wayOf(str, L); way.t0 = lev.wayOn ? 0 : -((way.at[s.cp] || 0) - 10); way.from = run.ticks; }
   const again = () => { if (state === 'play') { R.step(L, s, { x: 0 }, {}); fall('again'); } else if (state === 'dead') since = 9; };
   function fall(why) { state = 'dead'; since = 0; run.falls += why === 'again' ? 0 : 1; if (why !== 'again') { Sound.play('die'); GS.buzz(40); V.shake = .5; stop = .05; } Art.fx('die', s.x + R.W / 2, s.y + R.H / 2); hud(true); }
-  function respawn() { s = R.fresh(L, s); px = s.x; py = s.y; state = 'play'; acc = 0; Art.fx('spawn', s.x + R.W / 2, s.y + R.H / 2); Sound.play('spawn'); if (way) { way.t0 = -((way.at[s.cp] || 0) - 10); way.from = run.ticks; } if (run.falls === 8 && !way && mode === 'story' && WAYS[lev.id]) GS.toast('💡 Stuck? Press pause, then "Show me the way"'); }
+  function respawn() { s = R.fresh(L, s); px = s.x; py = s.y; state = 'play'; acc = 0; Art.fx('spawn', s.x + R.W / 2, s.y + R.H / 2); Sound.play('spawn'); if (way && !lev.wayOn) { way.t0 = -((way.at[s.cp] || 0) - 10); way.from = run.ticks; } if (run.falls === 8 && !way && mode === 'story' && WAYS[lev.id]) GS.toast('💡 Stuck? Press pause, then "Show me the way"'); }
 
   function tick() {
     if (demo) { const c = demo.str[Math.floor(demo.n / Robot.TICK)]; if (!c || s.dead || s.won) { demo.wait = (demo.wait || 0) + 1; if (demo.wait > 200) attract(); return; } Object.assign(inp, Robot.unletter(c)); demo.n++; }
@@ -144,7 +144,7 @@
     const jump = Math.abs(s.x - px) + Math.abs(s.y - py) > 1.2, a = state === 'ready' || jump || s.dead || s.won ? 1 : Math.min(1, acc), x = px + (s.x - px) * a, y = py + (s.y - py) * a;
     if (state !== 'pause') camera(dt, x, y); V.shake = GS.calm() ? 0 : Math.max(0, V.shake - dt * 1.8);
     const t = Math.max(0, s.t - 1 + a); let help1 = null; if (way && state !== 'pause') { const w = run.ticks - way.from - way.t0; help1 = spot(way.pos, w); }
-    Art.draw(ctx, V, { L, s, x, y, t, state, since, inp, got: run.got, ghost: demo ? null : spot(old.ghost, run.ticks + a), way: help1, look: save.look | 0, device, demo: !!demo, still: state === 'pause' }, state === 'pause' ? 0 : dt);
+    Art.draw(ctx, V, { L, s, x, y, t, state, since, inp, got: run.got, ghost: demo ? null : spot(old.ghost, run.ticks + a), way: help1, wayName: lev.wayOn ? 'Robot' : 'Follow me', look: save.look | 0, device, demo: !!demo, still: state === 'pause' }, state === 'pause' ? 0 : dt);
     hud(); if (state !== 'pause' && !demo) Sound.music(dt, L); ms = ms * .95 + (performance.now() - t0) * .05;
   }
 
