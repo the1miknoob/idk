@@ -37,7 +37,7 @@ const Solo = (() => {
     colEnd = g === 'golf' && !side ? low - gap * 2 : H - pad;
   }
   function fan(c) {   // how far the cards of a column lie apart: long columns move closer together
-    const s = S.s, q = s.p[c], dn = s.d[c], open = Math.max(0, q.length - dn - 1), avail = colEnd - spot[c][1] - F.ch; let fo = F.ch * (F.look.big ? .43 : F.how === 'classic' ? .3 : .37), fd = F.ch * .15;
+    const s = S.s, q = s.p[c], dn = s.d[c], open = Math.max(0, q.length - dn - 1), avail = colEnd - spot[c][1] - F.ch; let fo = Math.max(F.ch * (F.look.big ? .43 : F.how === 'classic' ? .3 : .36), Math.min(F.ch * .56, avail * .085)), fd = Math.max(F.ch * .15, Math.min(F.ch * .24, avail * .034));
     if (dn * fd + open * fo > avail) { fd = Math.max(3.5, Math.min(fd, avail * .22 / Math.max(1, dn))); if (open) fo = Math.min(fo, (avail - dn * fd) / open); }
     return [fd, fo];
   }
@@ -81,7 +81,7 @@ const Solo = (() => {
   // ---- moves --------------------------------------------------------------------------------
   function play(m, quiet) {
     const s = S.s, C = G(); if (!Rules.can(s, ...m)) return false;
-    const [a, b] = m, id = last(s.p[a]), before = s.g === 'spider' ? s.p[18 - s.p.slice(11).filter(q => !q.length).length + 0] : 0, done = s.g === 'spider' ? s.p.slice(11).filter(q => q.length).length : 0;
+    const [a, b] = m, id = last(s.p[a]), done = s.g === 'spider' ? s.p.slice(11).filter(q => q.length).length : 0;
     Rules.go(s, ...m); S.list.push(m); S.undone = []; unglow(); carry = null;
     const deals = a === C.stock && s.g === 'spider'; layout(deals ? (x, p, i) => p < 10 && i === s.p[p].length - 1 ? p * 45 : 0 : null);
     if (!quiet) { if (b >= C.found && b < C.found + 4 && C.found) F.snd.up(Rules.RANK.indexOf(Rules.RANK[s.f[id] % 13])); else if (a === C.stock || b === C.stock) F.snd.draw(); else if (C.onWaste) F.snd.up(Math.min(12, streak())); else F.snd.place(); }

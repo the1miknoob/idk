@@ -41,6 +41,22 @@ const Felt = (() => {
   const SCALE = [262, 294, 330, 349, 392, 440, 494, 523, 587, 659, 698, 784, 880];
   F.snd = { place: () => { GS.tone(240, .05, 'triangle', .13); GS.tone(120, .06, 'sine', .12, .01); }, draw: () => GS.tone(520, .045, 'triangle', .07, 0, 330), up: r => { GS.tone(SCALE[r], .16, 'sine', .13); GS.tone(SCALE[r] * 2, .1, 'triangle', .04, .02); }, no: () => GS.tone(150, .09, 'triangle', .1) };
 
+  // the little party after a win: all cards fly up and dance in a shape
+  const SHAPES = [
+    (u, t, w, h) => { const a = 6.283 * u + t * .8; return [w * Math.cos(a), h * Math.sin(a), a * 57.3 + 90]; },
+    (u, t, w, h) => { const a = 6.283 * u + t * .45, k = 1 + .05 * Math.sin(t * 5); return [w * .95 * k * Math.sin(a) ** 3, -h * k * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 15, 12 * Math.sin(t * 3 + u * 20)]; },
+    (u, t, w, h) => [w * 1.15 * (2 * u - 1), h * .75 * Math.sin(u * 9 + t * 2.6), 28 * Math.cos(u * 9 + t * 2.6)],
+    (u, t, w, h) => { const a = 6.283 * u + t * .5, r = .62 + .38 * Math.cos(5 * (a - t * .5)); return [w * r * Math.cos(a), h * r * Math.sin(a), a * 57.3 + 90]; }];
+  F.party = done => {
+    const list = F.els.slice(0, 104), n = list.length, shape = SHAPES[Math.floor(Math.random() * SHAPES.length)], w = (F.W - F.cw) / 2.4, h = (F.H - F.ch) / 2.4, r = Math.min(w, h * 1.5), t0 = performance.now(); let told = false, raf = 0;
+    const from = list.map(e => [e.x, e.y]); list.forEach((e, i) => { e.style.transition = 'none'; e.classList.remove('deep', 'down'); e.style.zIndex = 500 + i; });
+    const tell = () => { if (!told) { told = true; F.party.on = false; done(); } };
+    const frame = now => { const t = (now - t0) / 1000; if (!list[0].isConnected || t > 14) { cancelAnimationFrame(raf); return; }
+      for (let i = 0; i < n; i++) { const k = Math.max(0, Math.min(1, (t - i * .008) / .75)), p = 1 - (1 - k) ** 3, [x, y, a] = shape(i / n, t, r, Math.min(h, r)); list[i].style.transform = `translate3d(${from[i][0] + (F.W / 2 - F.cw / 2 + x - from[i][0]) * p}px,${from[i][1] + (F.H / 2 - F.ch / 2 + y - from[i][1]) * p}px,0) rotate(${a * p}deg) scale(${1 - .25 * p})`; }
+      if (t > 2.6) tell(); raf = requestAnimationFrame(frame); };
+    F.party.on = true; F.party.skip = tell; raf = requestAnimationFrame(frame);
+  };
+
   // the table is as big as fits under the top bar
   F.fit = () => {
     const wide = matchMedia('(orientation: landscape) and (max-height: 520px)').matches, top = stage.getBoundingClientRect().top + scrollY;

@@ -43,7 +43,7 @@
     .bar { display: flex; align-items: center; gap: 8px; min-height: 40px; } .bar h2 { font-size: 18px; margin: 0; line-height: 1.15; } .bar h2 small { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
     .bar .hud { margin-left: auto; flex-wrap: nowrap; } .bar .chip { min-width: 58px; padding: 3px 9px 4px; } .bar .chip b { font-size: 17px; } .bar .chip small { font-size: 11.5px; }
     .stage { width: 100%; border-radius: 16px; background: var(--felt); box-shadow: 0 5px 0 var(--felt-2); overflow: hidden; }
-    #table { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-family: Rubik, sans-serif; }
+    #table { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .slot { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * .13); background: var(--felt-2); display: grid; place-items: center; color: #ffffffa8; font-weight: 700; font-size: calc(var(--cw) * .42); border: 0; padding: 0; }
     .slot svg { width: 62%; opacity: .5; } .slot.aim { box-shadow: 0 0 0 3px var(--gold); }
     .pc { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); transition: transform var(--t, .2s) cubic-bezier(.22, .8, .3, 1), visibility 0s; cursor: pointer; border-radius: calc(var(--cw) * .13); contain: layout style; }
@@ -59,8 +59,13 @@
     .line.show { opacity: 1; transform: translate(-50%, 0); }
     .auto { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3400; } .auto[hidden] { display: none; }
     .tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; width: 100%; max-width: 620px; margin: 5px auto 0; }
-    .tools button { border: 0; border-radius: 12px; background: var(--key); color: var(--text); box-shadow: 0 4px 0 var(--edge), inset 0 0 0 1px var(--border); font: 600 12.5px/1.2 Rubik, sans-serif; padding: 6px 2px 7px; min-height: 48px; cursor: pointer; }
+    .tools button { border: 0; border-radius: 12px; background: var(--key); color: var(--text); box-shadow: 0 4px 0 var(--edge), inset 0 0 0 1px var(--border); font-family: inherit; font-weight: 600; font-size: 12.5px; line-height: 1.2; padding: 6px 2px 7px; min-height: 48px; cursor: pointer; }
     .tools button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); } .tools button:disabled { opacity: .5; } .tools i { display: block; font-style: normal; font-size: 20px; line-height: 1.15; }
+    .more { display: grid; gap: 9px; } .rules { margin: 0; padding-left: 20px; } .rules li { margin: 6px 0; line-height: 1.45; }
+    .backs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .backs button { border: 0; background: none; padding: 4px; border-radius: 10px; cursor: pointer; color: var(--text); font: inherit; } .backs svg { display: block; width: 100%; } .backs small { display: block; font-size: 12px; line-height: 1.25; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: clip; } .backs .on { box-shadow: inset 0 0 0 3px var(--accent); } .backs button:disabled svg { opacity: .35; }
+    .felts { display: flex; gap: 9px; margin: 12px 0; } .felts button { width: 44px; height: 40px; border: 0; border-radius: 11px; cursor: pointer; } .felts .on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--accent); }
+    .toggle.look { display: flex; gap: 12px; align-items: center; margin: 9px 0; } .toggle.look b { font-weight: 500; display: block; } .toggle.look small { color: var(--muted); display: block; }
+    .scroll { overflow-x: auto; } .nums { border-collapse: collapse; width: 100%; font-size: 15px; } .nums td, .nums th { padding: 6px 7px; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; } .nums th { text-align: left; font-weight: 600; } .nums th small { display: block; font-weight: 400; color: var(--muted); } .nums tr:first-child td { color: var(--muted); font-size: 13px; }
     .calm .pc { --t: 0s; } .calm .pc.turn svg, .calm .pc.no svg { animation: none; }
     @media (max-width: 560px) { main.wrap { padding-left: 8px; padding-right: 8px; } .strip { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
     @media (orientation: landscape) and (max-height: 520px) {
@@ -116,6 +121,7 @@
   <script src="art.js"></script>
   <script src="table.js"></script>
   <script src="solo.js"></script>
+  <script src="deals.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
