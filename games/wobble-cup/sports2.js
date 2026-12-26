@@ -35,11 +35,11 @@
     },
     tick(w, dt) {
       const s = w.s, m = w.men[0], e = w.men[1], b = w.balls[0], f = m.f; s.a += dt * 2.9; s.up = .06 + (.5 + .5 * Math.sin(s.a)) * .72; m.want = mine(w, m.team, 150); e.want = mine(w, e.team, 92); e.x += (e.want - e.x) * dt * 3;
-      if (!s.shot) { b.vx = b.vy = 0; b.x = mine(w, s.sh, 205); b.y = GY - b.r - .5; if (m.key && w.t > .15 || w.t > 7) { s.shot = w.t; const v = 960 * Math.min(1.15, w.kick); b.vx = f * Math.cos(s.up) * v; b.vy = -Math.sin(s.up) * v; b.cool = .4; b.who = 0; b.last = w.touch = m.team; say(w, 'kick', b.x, b.y, 800, m.team); } }
+      if (!s.shot) { b.vx = b.vy = 0; b.x = mine(w, s.sh, 205); b.y = GY - b.r - .5; if (m.key && w.t > .15 || w.t > 7) { s.shot = w.t; const v = 960 * Math.min(1.15, w.kick) * (.72 + .28 * (m.slow || 1)); b.vx = f * Math.cos(s.up) * v; b.vy = -Math.sin(s.up) * v; b.cool = .4; b.who = 0; b.last = w.touch = m.team; say(w, 'kick', b.x, b.y, 800, m.team); } }
       if (e.vy < -210 && !e.key) e.vy += dt * 2600;                        // let go early: a small jump
       if (s.shot) { if (b.y > GY - s.gh + 2 && mine(w, e.team, b.x) < s.gd - 6) won(w, s.sh, 'goal', b.x, b.y); else if (w.t - s.shot > 1.9 || w.t - s.shot > .4 && b.vx * f < -40) won(w, 1 - s.sh, 'save', b.x, b.y); }
     },
-    value: (w, side) => w.win >= 0 ? (w.win === side ? 900 : -900) : 0, opts: [0, .1, .3, .5],
+    value(w, side) { if (w.win < 0) return side === w.s.sh && !w.s.shot && w.t < 4 ? 780 : 0; if (w.win !== side) return -900; return side === w.s.sh ? 640 + (GY - w.balls[0].y) : 900; }, opts: [0, .1, .3, .5],      // (a good shooter waits for the corner)
     human: (w, side, r) => side === w.s.sh ? r() < .06 : w.s.shot && r() < .3,
   };
 
@@ -66,7 +66,7 @@
     name: 'Golf', how: 'Tap to stop the arrow, hold for power, let go to hit. First ball in the hole wins.', time: 45, arena: 'hills', free: true, twists: 'moon wind rubber iron night fast slow high huge', cam: 0,
     make(w, o) {
       w.ghost = true; const n = 39, h = [], a = rnd(w) * 70, b = (rnd(w) - .35) * 90, c = (rnd(w) - .5) * 44; for (let i = 0; i < n * 2 - 1; i++) { const u = Math.abs(i - n + 1) / (n - 1), e = Math.min(1, (1 - u) * 5); h.push(GY - 8 - e * (18 + a * (.5 - .5 * Math.cos(Math.PI * 2 * u)) + Math.max(-10, b) * (.5 + .5 * Math.cos(Math.PI * Math.min(1, u * 1.6))) + c * Math.sin(Math.PI * 3 * u) * u)); }
-      w.land = { d: 10, h }; w.s.hole = 14 * (o.goal || 1); w.s.g = []; for (const t of [0, 1]) { const m = man(w, t, mine(w, t, 48), { limb: 'stick', lean: .1, size: .8, ph: 0 }), q = ball(w, mine(w, t, 74), 0, { r: 8 * Math.min(1.6, o.ball || 1), m: .05, e: o.iron ? .2 : .5, mu: .5, roll: 1.9, drag: .05, look: 'golf' }); q.y = floorY(w, q.x) - q.r - .5; q.calm = 1; m.i = 0; q.last = t; w.s.g.push({ st: 0, a: 1.2, p: 0, rest: 0, n: 0 }); }
+      w.land = { d: 10, h }; w.s.hole = 14 * (o.goal || 1); w.s.g = []; for (const t of [0, 1]) { const m = man(w, t, mine(w, t, 66), { limb: 'stick', lean: .1, size: .8, ph: 0 }), q = ball(w, mine(w, t, 92), 0, { r: 8 * Math.min(1.6, o.ball || 1), m: .05, e: o.iron ? .2 : .5, mu: .5, roll: 1.9, drag: .05, look: 'golf' }); q.y = floorY(w, q.x) - q.r - .5; q.calm = 1; m.i = 0; q.last = t; w.s.g.push({ st: 0, a: 1.2, p: 0, rest: 0, n: 0 }); }
     },
     tick(w, dt) {
       const s = w.s; if (w.t > 28 && !w.quiet && s.hole < 70) { if (!s.grow) { s.grow = 1; say(w, 'grow', 380, 100); } s.hole += dt * 2.6; }
@@ -93,7 +93,7 @@
 
   // ---------- 12 the wobbly race: two tracks, the same bumps on both ----------
   S.race = {
-    name: 'Wobble race', how: 'Tap when you lean forward: that makes the longest hops. Run!', time: 30, arena: 'hills', W: 2500, twists: 'moon ice heads giants minis rubber fast slow dizzy springs', cam: 0, split: true,
+    name: 'Wobble race', late: true, how: 'Tap when you lean forward: that makes the longest hops. Run!', time: 30, arena: 'hills', W: 2500, twists: 'moon ice heads giants minis rubber fast slow dizzy springs', cam: 0, split: true,
     make(w, o) {
       w.ghost = true; w.s.goal = 2330; w.s.mud = []; const h = []; const a = rnd(w) * 6; for (let i = 0; i <= 250; i++) { const x = i * 10, e = clamp((x - 260) / 200, 0, 1) * clamp((2250 - x) / 200, 0, 1); h.push(GY - e * (20 + Math.sin(x * .0085 + a) * 20 + Math.sin(x * .021 + a * 2) * 9)); } w.land = { d: 10, h };
       let x = 520; while (x < 2150) { const k = rnd(w); if (k < .45) { const y = floorY(w, x); bar(w, x, y + 4, x, y - 24 - rnd(w) * 14, 5, { k: 'hurdle', e: .3 }); } else if (k < .72) { const y = floorY(w, x); bar(w, x - 26, y - 9, x + 26, y - 9, 7, { k: 'spring', e: 1.32, spring: 1 }); } else w.s.mud.push([x - 60, x + 60]); x += 210 + rnd(w) * 130; }
@@ -105,7 +105,7 @@
 
   // ---------- 13 hat thief (our own): who wears the crown the longest ----------
   S.crown = {
-    name: 'Crown thief', how: 'Grab the crown and keep it for 8 seconds. Bump the other one to steal it.', time: 30, arena: 'roof', twists: 'moon ice night heads giants minis rubber fast slow dizzy springs fog', shove: .7,
+    name: 'Crown thief', late: true, how: 'Grab the crown and keep it for 8 seconds. Bump the other one to steal it.', time: 30, arena: 'roof', twists: 'moon ice night heads giants minis rubber fast slow dizzy springs fog', shove: .7,
     make(w, o) { for (const [a, b, y] of [[170, 290, 276], [470, 590, 276], [325, 435, 186]]) bar(w, a, y, b, y, 7, { k: 'deck', up: 1, e: .4 }); teams(w, o, { n: 1, 1: [110] }, { limb: 'arms', jump: 530, run: 1.75, lean: .38, per: 1.2, walk: 60 }); w.s.own = -1; w.s.time = [0, 0]; w.s.safe = 0; w.s.need = 8; ball(w, 380, 60, { r: 14, m: .05, e: .6, g: .5, look: 'crown' }); w.balls[0].vx = (rnd(w) - .5) * 160; },
     touch(w, b, m) { if (w.s.own < 0 && !b.dead) { w.s.own = m.team; b.dead = 1; w.s.safe = .7; say(w, 'crown', m.x, m.y - 60, 0, m.team); } },
     meet(w, a, b) { const s = w.s; if (s.own < 0 || s.safe > 0 || a.team === b.team || w.win >= 0) return; s.own = 1 - s.own; s.safe = 1; const o = a.team === s.own ? a : b, q = o === a ? b : a, d = Math.sign(o.x - q.x) || 1; o.vx += d * 170; q.vx -= d * 230; q.vy -= 180; say(w, 'crown', o.x, o.y - 60, 1, o.team); },
@@ -129,7 +129,7 @@
 
   // ---------- 15 pillow fight on a raft ----------
   S.pillow = Object.assign({}, S.sumo, {
-    name: 'Pillow fight', how: 'Swing your pillow. Knock the other one into the lake!', arena: 'lake', shove: .6, twists: 'moon ice heads giants minis wind rubber fog night long fast slow dizzy springs',
+    name: 'Pillow fight', late: true, how: 'Swing your pillow. Knock the other one into the lake!', arena: 'lake', shove: .6, twists: 'moon ice heads giants minis wind rubber fog night long fast slow dizzy springs',
     make(w, o) { w.floor = 440; w.s.edge = 170; w.s.top = 322; bar(w, 170, 336, 590, 336, 14, { k: 'ring', e: .2, mu: w.mu, ring: 1 }); teams(w, o, { n: 1, 1: [270] }, { limb: 'pillow', jump: 330, run: 1.6, lean: .34, per: 1.1, big: 1.15, walk: 45 }); for (const m of w.men) m.y = 322 - 50 * m.size - 1; },
   });
   if (node) module.exports = SP;

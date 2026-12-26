@@ -29,7 +29,7 @@
 
   const land = (g, w, x0, x1, c, c2, bottom) => { g.fillStyle = c2; g.beginPath(); g.moveTo(x0, bottom); for (let x = x0; x <= x1; x += 10) g.lineTo(x, PHYS.floorY(w, x)); g.lineTo(x1, bottom); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(x0, bottom); for (let x = x0; x <= x1; x += 10) g.lineTo(x, PHYS.floorY(w, x) + 9); g.lineTo(x1, bottom); g.fill(); };
   S.golf.back = (g, w, fx) => {
-    land(g, w, 0, 760, fx.night ? '#239a53' : '#4cc873', fx.night ? '#33b567' : '#8be8a5', 440); const s = w.s, y = PHYS.floorY(w, 380); for (const t of [0, 1]) { const x = t ? 686 : 74; box(g, x - 15, PHYS.floorY(w, x) - 1, 30, 6, 3, fx.cols[t]); }
+    land(g, w, 0, 760, fx.night ? '#239a53' : '#4cc873', fx.night ? '#33b567' : '#8be8a5', 440); const s = w.s, y = PHYS.floorY(w, 380); for (const t of [0, 1]) { const x = t ? 668 : 92; box(g, x - 15, PHYS.floorY(w, x) - 1, 30, 6, 3, fx.cols[t]); }
     box(g, 380 - s.hole - 3, y - 2, s.hole * 2 + 6, 9, 4, '#fff'); box(g, 380 - s.hole, y - 1, s.hole * 2, 34, [2, 2, 9, 9], '#10142e'); line(g, 5, '#fff', 380, y + 20, 380, y - 96); const k = Math.sin(fx.t * 5) * 4 + w.wind * .02; poly(g, '#e5383b', 380, y - 98, 380 + 42 * (w.wind < 0 ? -1 : 1), y - 84 + k, 380, y - 68);
   };
   S.golf.front = (g, w, fx) => { for (const t of [0, 1]) { const q = w.s.g[t], b = w.balls[t]; if (b.dead === 1 || w.win >= 0) continue; if (q.st < 2) arrow(g, b.x, b.y, q.up || .3, q.dir || (t ? -1 : 1), 88, fx.cols[t], q.st ? q.p : 1); g.strokeStyle = fx.cols[t]; g.lineWidth = 3.5; g.beginPath(); g.arc(b.x, b.y, b.r + 4, 0, TAU); g.stroke(); } };

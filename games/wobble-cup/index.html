@@ -12,8 +12,8 @@
   <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
-    .wrap.wide { max-width: 1120px; } .g-title { margin: 0 0 10px; }
-    .stage { --s: calc(100dvh - 158px); width: min(100%, calc(var(--s) * 1.767)); min-width: min(100%, 300px); aspect-ratio: 760 / 430; margin: 0 auto; border-radius: 16px; }
+    .wrap.wide { max-width: 1120px; padding-bottom: 12px; } .g-title { margin: 0 0 10px; }
+    .stage { --s: calc(100dvh - 186px); width: min(100%, calc(var(--s) * 1.767)); min-width: min(100%, 300px); aspect-ratio: 760 / 430; margin: 0 auto; border-radius: 16px; }
     .view { position: relative; width: 100%; height: 100%; }
     canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); -webkit-user-select: none; user-select: none; }
     canvas:focus:not(:focus-visible) { outline: 0; }
@@ -21,7 +21,7 @@
     .pads { display: none; gap: 10px; }
     .pad { flex: 1; border: 0; border-radius: 18px; color: #fff; font: 800 22px Rubik, sans-serif; background: var(--c); box-shadow: 0 8px 0 var(--d); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; display: grid; place-content: center; gap: 4px; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
     .pad small { font: 500 14px Rubik, sans-serif; } .pad.on { transform: translateY(6px); box-shadow: 0 2px 0 var(--d); }
-    .help { text-align: center; margin-top: 16px; }
+    .help { text-align: center; margin: 14px 0 0; }
     /* menus: they live on the card over the field */
     .overlay { padding: 10px; } .card { max-height: 100%; overflow: auto; overscroll-behavior: contain; } .card.menu { max-width: 660px; padding: 18px 20px 22px; } .card.wide { max-width: 860px; }
     .card .top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; } .card .top h2 { flex: 1; text-align: left; }
@@ -53,7 +53,7 @@
       .view { flex: 0 1 86vw; min-height: 0; } .pads { display: flex; flex: 1 1 130px; min-height: 130px; padding: 0 6px 10px; } canvas { border-radius: 14px; } .help { display: none; }
     }
     @media (orientation: landscape) and (max-height: 520px) {
-      .g-title { display: none; } main > .game { display: block; touch-action: none; } .stage { --s: calc(100dvh - 60px); } .help { display: none; } .card.menu { padding: 10px 14px 14px; }
+      .g-title { display: none; } main > .game { display: block; touch-action: none; } .stage { --s: calc(100dvh - 70px); } .help { display: none; } .card.menu { padding: 10px 14px 14px; }
     }
   </style>
   <meta name="theme-color" content="#f3f5fb">

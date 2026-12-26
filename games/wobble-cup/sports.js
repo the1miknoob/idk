@@ -139,7 +139,7 @@
 
   // ---------- 6 sumo: push the other one off, the ring gets smaller ----------
   S.sumo = {
-    name: 'Sumo', how: 'Lean forward, then push off. Get the other one out of the ring.', time: 12, arena: 'ring', shove: .55, twists: 'moon ice heads giants minis wind rubber fog night crowd fast slow dizzy springs',
+    name: 'Sumo', late: true, how: 'Lean forward, then push off. Get the other one out of the ring.', time: 12, arena: 'ring', shove: .55, twists: 'moon ice heads giants minis wind rubber fog night crowd fast slow dizzy springs',
     make(w, o) { w.floor = 440; w.s.edge = 112; w.s.top = 322; bar(w, 112, 336, 648, 336, 14, { k: 'ring', e: .2, mu: w.mu, ring: 1 }); teams(w, o, { n: 1, 1: [255], 2: [215, 300], 3: [200, 260, 320] }, { limb: 'arms', hop: 'dash', wide: 1.55, size: 1.12, jump: 420, lean: .32, per: 1.25, heavy: 1.5 }); for (const m of w.men) m.y = 322 - 50 * m.size - 1; },
     tick(w, dt) {
       const s = w.s; if (w.t > 10 && !w.quiet && s.edge < 330) { if (!s.grow) { s.grow = 1; say(w, 'shrink', 380, 100); } s.edge += dt * 7; const r = w.bars[0]; r.x1 = s.edge; r.x2 = w.W - s.edge; }

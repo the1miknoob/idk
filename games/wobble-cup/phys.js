@@ -85,7 +85,7 @@
 
   // a ball right at the feet when you press: a real kick. Leaning forward makes it flat and hard, leaning back makes it high.
   function boot(w, m, b, o) {
-    const a = clamp(m.a * m.f, -.5, .5), up = o.up - a * o.tilt, v = o.v * w.kick * clamp(Math.sqrt(b.im * o.m), .55, 1.15) * Math.sqrt(w.g / 900) ** .5 * (1 + a * .35) * (.94 + rnd(w) * .12); b.vx = m.f * Math.cos(up) * v + m.vx * .3; b.vy = -Math.sin(up) * v; b.w = m.f * 12; b.cool = .16; b.who = w.men.indexOf(m); b.last = w.touch = m.team; m.low = 0; say(w, 'kick', b.x, b.y, v, m.team);
+    const a = clamp(m.a * m.f, -.5, .5), up = o.up - a * o.tilt, v = o.v * w.kick * clamp(Math.sqrt(b.im * o.m), .55, 1.15) * Math.sqrt(w.g / 900) ** .5 * (1 + a * .35) * (.94 + rnd(w) * .12); b.vx = m.f * Math.cos(up) * v + m.vx * .3; b.vy = -Math.sin(up) * v; b.w = m.f * 12; b.cool = .16; b.who = w.men.indexOf(m); b.last = w.touch = w.s.kicked = m.team; m.low = 0; say(w, 'kick', b.x, b.y, v, m.team);
   }
   function ballStep(w, b, dt) {
     b.t += dt; if (b.cool > 0) b.cool -= dt;
