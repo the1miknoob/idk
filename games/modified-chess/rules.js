@@ -364,6 +364,9 @@
     return out;
   }
   const armyOf = st => ARMIES[(st && st.army) || 'tanks'] || ARMIES.tanks;
+  // The newer battles (battles2.js) bend the rules with hooks on their army: { start, moves, act, after, strikes, danger,
+  // score, order, over }. The first 19 battles have none, so nothing changes for them.
+  const NONE = {}, hooksOf = st => armyOf(st).hooks || NONE;
   // ✏️ EDIT: how hard each chess piece hits a tank, and the chess army's back row (top to bottom)
   const HIT = { p: 1, n: 2, b: 2, r: 3, q: 4, k: 2 };
   const BACK = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
@@ -390,6 +393,7 @@
     } else ARMIES[army].rows.forEach((k, y) => { cells[at(7, y)] = { s: 't', k, hp: TANKS[k].hp, cd: 0, id: id++ }; if (TANKS[k].special && TANKS[k].special.cargo) cells[at(7, y)].cargo = TANKS[k].special.cargo; });
     const st = { cells, turn: 'c', ply: 0, quiet: 0, over: null, army };
     if (ARMIES[army].terrain) { st.terrain = new Array(N * N).fill(''); for (const [x, y, g] of ARMIES[army].terrain) st.terrain[at(x, y)] = g; }
+    if (hooksOf(st).start) hooksOf(st).start(st);
     return st;
   }
 
@@ -678,7 +682,8 @@
     const u = st.cells[from];
     if (!u || u.s !== st.turn || st.over) return [];
     if (u.big) from = u.at;
-    return u.s === 'c' ? chessActions(st, from) : tankActions(st, from);
+    const list = u.s === 'c' ? chessActions(st, from) : tankActions(st, from), H = hooksOf(st);
+    return H.moves ? H.moves(st, from, u, list) : list;
   }
   function actions(st) {
     if (st.over) return [];
@@ -686,6 +691,8 @@
     for (const [i] of unitsOf(st.cells, st.turn)) out.push(...actionsFrom(st, i));
     // every piece that could move is jammed (or choking in gas): the chess army has to skip its turn
     if (!out.length && st.turn === 'c' && st.cells.some((u, i) => u && u.s === 'c' && (u.jam || isGas(ground(st, i))))) out.push({ side: 'c', kind: 'pass', from: -1, to: -1 });
+    // (newer battles) a unit that can't move and has nothing to shoot at just waits
+    if (!out.length && st.turn === 't' && hooksOf(st).act) { const i = st.cells.findIndex(u => u && u.s === 't'); if (i >= 0) out.push({ side: 't', kind: 'wait', from: i, to: i }); }
     return out;
   }
 
@@ -696,7 +703,8 @@
     const mover = a.from >= 0 ? { ...cells[a.from] } : null;
     let terrain = st.terrain;
     const dig = (i, g) => { if (terrain === st.terrain) terrain = terrain ? terrain.slice() : new Array(N * N).fill(''); terrain[i] = g; };   // (the ground changes)
-    if (a.side === 'c') {
+    const H = hooksOf(st), X = H.act || H.after ? { st, a, cells, ev, mover, dig, get terrain() { return terrain; }, x: st.x } : null;
+    if (X && H.act && H.act(X)) { /* a newer battle's own move: battles2.js did it all */ } else if (a.side === 'c') {
       if (mover && (a.kind === 'move' || a.kind === 'castle' || a.kind === 'enpassant')) mover.moved = true;   // (for castling)
       if (a.kind === 'pass') { /* every piece is jammed */ } else
       if (a.kind === 'castle') {   // the king moves 2 squares toward the rook, and the rook jumps over to the king's other side
@@ -825,6 +833,7 @@
       if (fy === ty && fx - tx >= 2 && tx + 1 < N) ep = { sq: at(tx + 1, ty), target: a.to };
     }
     const next = { cells, turn, bonus, rest: rest || undefined, again: ev.again || undefined, ep, terrain, ply: st.ply + 1, quiet: hit ? 0 : (st.quiet || 0) + 1, over: null, army: st.army || 'tanks' };
+    if (X) { next.x = X.x; if (H.after) { H.after(X, next); next.terrain = terrain; } }   // (what happens by itself: the train rolls, the black hole pulls…)
     next.over = result(next);
     return { st: next, ev };
   }
@@ -835,11 +844,13 @@
     const PTS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
     const A = armyOf(st), cargoHp = k => TANKS[k].special && TANKS[k].special.cargo ? TANKS[k].special.cargo * TANKS[TANKS[k].special.unit].hp : 0;
     for (const [k] of A.place || A.rows.map(k => [k])) tMax += TANKS[k].hp + cargoHp(k);
-    for (const [, u] of unitsOf(st.cells)) { if (u.s === 'c') c += PTS[u.t]; else t += u.hp + (u.cargo ? u.cargo * TANKS[TANKS[u.k].special.unit].hp : 0); }
+    for (const [, u] of unitsOf(st.cells)) { if (u.s === 'c') c += PTS[u.t] || 0; else t += u.hp + (u.cargo ? u.cargo * TANKS[TANKS[u.k].special.unit].hp : 0); }
     return { c: Math.min(100, Math.round(c / START_C * 100)), t: Math.min(100, Math.round(t / tMax * 100)) };
   }
   function result(st) {
     let king = false, tanks = 0, army = 0;
+    const own = hooksOf(st).over && hooksOf(st).over(st);   // (a newer battle's own way to win)
+    if (own) return own;
     for (const [, u] of unitsOf(st.cells)) { if (u.s === 't') tanks++; else if (u.t === 'k') king = true; else army++; }
     if (!tanks) return { winner: 'c', why: armyOf(st).allGone };
     if (armyOf(st).core && !unitsOf(st.cells, 't').some(([, u]) => u.k === armyOf(st).core)) return { winner: 'c', why: 'The AI Core is destroyed: every robot shuts down!' };
@@ -899,6 +910,7 @@
         for (let d = 1; d <= reach; d++) { const tx = x + dx * d, ty = y + dy * d; if (inside(tx, ty)) out.add(at(tx, ty)); }
       }
     });
+    if (hooksOf(st).danger) hooksOf(st).danger(st, out);
     return out;
   }
 
@@ -909,7 +921,7 @@
       if (u.jam || isGas(ground(st, i))) continue;
       const [x, y] = xy(i);
       if (u.t === 'p') { for (const dy of [-1, 1]) if (inside(x + 1, y + dy)) out.add(at(x + 1, y + dy)); }
-      else for (const a of chessActions(s, i)) out.add(a.to);
+      else for (const a of hooksOf(st).moves ? hooksOf(st).moves(s, i, u, chessActions(s, i)) : chessActions(s, i)) out.add(a.to);
     }
     return out;
   }
@@ -922,7 +934,7 @@
   function evaluate(st) {
     if (st.over) return st.over.winner === 'c' ? 1e6 - st.ply : st.over.winner === 't' ? -1e6 + st.ply : 0;
     let s = 0, kingSq = -1, army = 0;
-    const c = st.cells, tanks = [];
+    const c = st.cells, tanks = [], H = hooksOf(st);
     for (const [i, u] of unitsOf(c)) {
       if (u.s === 'c') {
         s += VALUE[u.t];
@@ -950,7 +962,7 @@
     let kingShot = false;
     for (const [i, u] of unitsOf(c, 't')) {
       if (u.cd && !u.big) continue;
-      for (const sk of strikes(c, i, u, st.terrain)) {
+      for (const sk of H.strikes ? H.strikes(st, i, u, strikes(c, i, u, st.terrain)) : strikes(c, i, u, st.terrain)) {
         if (!sk.hits) continue;
         let v = 0;
         for (const h of sk.hits) { if (c[h].t === 'k') kingShot = true; v += VALUE[c[h].t]; }
@@ -967,23 +979,26 @@
       for (let i = 0; i < N * N; i++) {
         const u = c[i];
         if (!u || u.s !== 'c') continue;
-        for (const a of chessActions(st, i)) {
-          if (a.kind !== 'attack') continue;
-          const t = c[a.to], dmg = HIT[u.t], v = 170 * Math.min(dmg, t.hp) + (t.hp <= dmg ? 160 : 0);
+        for (const a of H.moves ? H.moves(st, i, u, chessActions(st, i)) : chessActions(st, i)) {
+          if (a.kind !== 'attack' && !a.dmg) continue;
+          const t = c[a.to], dmg = a.dmg || HIT[u.t], v = 170 * Math.min(dmg, t.hp) + (t.hp <= dmg ? 160 : 0);
           if (v > gain) gain = v;
         }
       }
       // the chess army can save one piece (or hit back), but not everything that's in danger
+      if (H.push) s -= (threats[0] || 0) * H.push;   // (newer battles: a threat always counts for something, so the computer goes for it)
       if (kingShot) s -= 700;
       s -= (kingShot ? (threats[0] || 0) : (threats[1] || 0)) * 0.45;
       s += gain * 0.5;
     }
-    return s;
+    return H.score ? s + H.score(st) : s;
   }
   // a quick guess at which actions are good, so the search looks at them first
   function order(st, list) {
     const c = st.cells;
+    const H = hooksOf(st);
     const score = a => {
+      if (H.order) { const v = H.order(st, a); if (v !== undefined) return v; }
       if (a.side === 't') { if (a.kind === 'repair') return 20; if (a.kind === 'turn') return 200 + VALUE[c[a.to].t]; if (a.kind === 'lay' || a.kind === 'jam' || a.kind === 'gas') return 5; if (a.kind === 'drop') return 40; if (a.hits) return a.hits.reduce((s, h) => s + (c[h].t === 'k' ? 1e5 : VALUE[c[h].t]), 0); return 0; }
       if (a.kind === 'attack') return 1000 + HIT[c[a.from].t] * 100 - VALUE[c[a.from].t] / 10;
       if (a.kind === 'enpassant') return 1000 + HIT.p * 100;
@@ -1027,7 +1042,7 @@
     return best;
   }
 
-  const API = { ground, isMine, isGas, spotted, strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, chessDanger, apply, result, evaluate, bestAction, LEVELS };
+  const API = { ground, isMine, isGas, spotted, strength, foot, footOf, unitsOf, N, at, xy, TANKS, TANK_ROWS, ARMIES, armyOf, HIT, PIECE, MAX_PLIES, start, actions, actionsFrom, gunTargets, strikes, danger, chessDanger, apply, result, evaluate, bestAction, LEVELS, VALUE, DIRS };
   root.CVT = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
