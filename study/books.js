@@ -239,7 +239,7 @@
     const text = o.text ? ' ' + toks(o.text).join(' ') + ' ' : '', has = t => text.includes(' ' + t.join(' ') + ' ');
     const fields = o.field ? (FIELDS[o.field] || '').split(' ') : [], hits = [];
     for (const s of list) {
-      let sc = 0, whole = false;
+      let sc = 0, whole = false, sure = false;   // (sure: the list above names exactly this section for this topic)
       names.forEach((T, ni) => {
         if (!T.length) return;
         const cut = ni ? 3 : 0, p = within(T, s.tt), all = T.every(w => s.tt.includes(w)); let v = 0, w = false;
@@ -250,11 +250,11 @@
         if (c >= 0 && v < 80) { const cv = 58 + 18 * T.length / s.ct.length - s.at * 2; if (cv > v) { v = cv; w = T.length / s.ct.length >= 0.5; } }
         s.kt.forEach((t, i) => { const e = t.length === T.length && within(T, t) === 0 ? 74 - i * 3 : T.length > 1 && within(T, t) >= 0 ? 58 - i * 2 : T.length === 1 && t[t.length - 1] === T[0] ? 50 - i * 2 : 0; if (e > v) { v = e; w = false; } });
         if (!v && T.length > 1) { const bag = new Set([...s.tt, ...s.ct, ...s.kt.flat()]); if (T.every(x => bag.has(x))) v = 48; }
-        if (v - cut > sc) { sc = v - cut; whole = w && !T.part; }
+        if (v - cut > sc) { sc = v - cut; whole = w && !T.part; sure = ni > 0 && v === 100 && !T.part && !/\(/.test(topic); }
       });
       // the article about the topic uses this section's key words: that's what it's about
       let near = 0;
-      if (text) { const ks = s.kt.concat(s.tt.filter(w => w.length > 3).map(w => [w])); near = ks.length ? ks.filter(has).length / ks.length : 0; if (sc) sc += near >= 0.5 ? 14 * near : near < 0.2 ? -34 : -8; }
+      if (text) { const ks = s.kt.concat(s.tt.filter(w => w.length > 3).map(w => [w])); near = ks.length ? ks.filter(has).length / ks.length : 0; if (sc) sc += near >= 0.5 ? 14 * near : near < 0.2 ? (sure ? 0 : -34) : sure ? 0 : -8; }
       if (!sc) continue;
       if (/^(?:recovering|careers?|confronting|collapse|assault|problems|threats|python careers)\b/i.test(s.title) || /\bcareers\b/i.test(s.title)) sc -= 16;   // (what came after it, or jobs with it: not the thing itself)
       if (fields[0]) sc += fields.includes(s.book.field) ? 8 : -26;
