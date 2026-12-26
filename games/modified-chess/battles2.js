@@ -22,7 +22,7 @@
     through: 2,          // …how many chess pieces in a row the beam burns through
     home: 60,            // …how much the computer likes having guards next to its cannon
     scratch: 1,          // …and how much a chess piece takes from the laser cannon, however strong it is
-    seal: 2,             // the fortress: how many parts have to be broken before the reactor lies open
+    seal: 3,             // the fortress: how many parts have to be broken before the reactor lies open
     climb: 3,            // the mechs: the armor of an empty mech when an enemy pilot climbs in
     need: 2,             // the ambush: how many trucks have to get through
     help: 9,             // …and after how many of their turns one more raider shows up (0: never)
@@ -499,11 +499,11 @@
 
   // ---------- Chess vs Walking Fortress: a giant made of nine parts, and you can climb aboard ----------
   add({
-    fleg1: { name: 'Leg 1', what: 'Part of the fortress', part: true, leg: true, hp: 2, mark: '1', about: 'One of the four legs. The fortress needs at least 3 of them to walk. Destroy it and its square is open: your pieces can climb aboard there.' },
-    fgate: { name: 'Flame gate', what: 'Part of the fortress', part: true, hp: 3, gun: { dirs: 'arc', range: 2 }, reload: 1, fx: 'flame', verb: 'burned', about: 'The mouth of the fortress: breathes fire 2 squares ahead and diagonally ahead. Refuels for 1 turn.' },
-    fcan1: { name: 'Side cannon 1', what: 'Part of the fortress', part: true, hp: 2, gun: { dirs: 'all', range: 4 }, reload: 2, mark: '1', fx: 'shell', verb: 'shelled', about: 'Shoots 4 squares in any straight line, but not through its own fortress. Reloads for 2 turns.' },
-    frock: { name: 'Rocket deck', what: 'Part of the fortress', part: true, hp: 2, gun: { dirs: 'all', min: 2, range: 4, indirect: true }, reload: 2, fx: 'missile', verb: 'rocketed', about: 'Rockets fly over everything, 2 to 4 squares away in a straight line. Reloads for 2 turns.' },
-    fcore: { name: 'Reactor', what: 'The heart of the fortress', part: true, core: true, hp: 6, reload: 1, about: `Destroy it and the whole fortress falls apart! It's sealed until ${C.seal} other parts are broken. Then climb aboard, or jump right onto it with a knight. Tap it to make the fortress walk: one step, then it rests for 1 turn.` },
+    fleg1: { name: 'Leg 1', what: 'Part of the fortress', part: true, leg: true, hp: 4, mark: '1', about: 'One of the four legs. The fortress needs at least 3 of them to walk. Destroy it and its square is open: your pieces can climb aboard there.' },
+    fgate: { name: 'Flame gate', what: 'Part of the fortress', part: true, hp: 5, gun: { dirs: 'arc', range: 2 }, reload: 1, fx: 'flame', verb: 'burned', about: 'The mouth of the fortress: breathes fire 2 squares ahead and diagonally ahead. Refuels for 1 turn.' },
+    fcan1: { name: 'Side cannon 1', what: 'Part of the fortress', part: true, hp: 4, gun: { dirs: 'all', range: 3 }, reload: 2, mark: '1', fx: 'shell', verb: 'shelled', about: 'Shoots 3 squares in any straight line, but not through its own fortress. Reloads for 2 turns.' },
+    frock: { name: 'Rocket deck', what: 'Part of the fortress', part: true, hp: 4, gun: { dirs: 'all', min: 2, range: 3, indirect: true }, reload: 3, fx: 'missile', verb: 'rocketed', about: 'Rockets fly over everything, 2 or 3 squares away in a straight line. Reloads for 3 turns.' },
+    fcore: { name: 'Reactor', what: 'The heart of the fortress', part: true, core: true, hp: 8, reload: 2, about: `Destroy it and the whole fortress falls apart! It's sealed until ${C.seal} other parts are broken. Then climb aboard, or jump right onto it with a knight. Tap it to make the fortress walk: one step, then it rests for 2 turns.` },
   });
   add({ fleg2: { ...TANKS.fleg1, name: 'Leg 2', mark: '2' }, fleg3: { ...TANKS.fleg1, name: 'Leg 3', mark: '3' }, fleg4: { ...TANKS.fleg1, name: 'Leg 4', mark: '4' }, fcan2: { ...TANKS.fcan1, name: 'Side cannon 2', mark: '2' } });
   const fortress = {
@@ -537,7 +537,7 @@
     over(st) { return R.unitsOf(st.cells, 't').some(([, u]) => u.k === 'fcore') ? null : { winner: 'c', why: 'The reactor is destroyed: the walking fortress falls apart!' }; },
   };
   ARMIES.fortress = { rows: ['fleg1', 'fcan1', 'fgate', 'fcore', 'frock', 'fcan2', 'fleg2', 'fleg3', 'fleg4'], name: 'the fortress', one: 'part', army: 'The walking fortress', allGone: 'The walking fortress is a heap of scrap',
-    place: [['fleg1', 5, 3], ['fgate', 5, 4], ['fleg2', 5, 5], ['fcan1', 6, 3], ['fcore', 6, 4], ['fcan2', 6, 5], ['fleg3', 7, 3], ['frock', 7, 4], ['fleg4', 7, 5]], hooks: fortress };
+    place: [['fleg1', 5, 2], ['fgate', 5, 3], ['fleg2', 5, 4], ['fcan1', 6, 2], ['fcore', 6, 3], ['fcan2', 6, 4], ['fleg3', 7, 2], ['frock', 7, 3], ['fleg4', 7, 4]], hooks: fortress };
 
   // ---------- Chess vs Ambush: bring your trucks through ----------
   // ✏️ EDIT: in which columns the trucks start

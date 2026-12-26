@@ -37,7 +37,7 @@
 .rock path { fill: #a39a8a; stroke: #2e2a22; stroke-width: 3; stroke-linejoin: round; } .rock path.sh { fill: #7d7566; stroke: none; } .rock circle { fill: #746c5d; stroke: #575042; stroke-width: 1.6; }
 .fx .astr svg { width: 100%; height: 100%; overflow: visible; }
 .hole path, .gpic svg.under path { fill: none; stroke-linecap: round; }
-.spin { transform-origin: 400px 300px; animation: spin 7s linear infinite; }
+.hole .spin { transform-origin: 400px 300px; animation: spin 7s linear infinite; }
 .fx .suck { border-radius: 50%; border: 5px solid #b58bff; box-shadow: 0 0 18px #8a5cff, inset 0 0 18px #8a5cff; }
 .fx .beam.tractor { border-radius: 10px; background: repeating-linear-gradient(90deg, rgba(130, 255, 235, .85) 0 7px, rgba(130, 255, 235, .3) 7px 15px); box-shadow: 0 0 12px 3px rgba(90, 240, 220, .6); }
 
@@ -77,6 +77,9 @@
 .board.wrecked .unit.plate:nth-child(odd) svg.tk { transform: rotate(-7deg) scale(.94); } .board.wrecked .unit.plate:nth-child(even) svg.tk { transform: translate(3%, 5%) rotate(9deg) scale(.9); }
 .unit.plate { z-index: 0; } .board[data-army="fortress"] .unit.chess { z-index: 1; }
 
+/* the row of pictures above the board: nine parts have to fit into one line */
+.bar .army[data-army="fortress"] svg.tk { width: 20px; height: 20px; margin: 0 -1px; }
+
 /* the ambush */
 .under .road { fill: #4b4f59; stroke: #2c2f36; stroke-width: 4; } .under .line { stroke: #f4e7b8; stroke-width: 4; stroke-dasharray: 22 20; opacity: .7; }
 .smoking { position: absolute; left: 34%; top: -14%; width: 44%; height: 44%; border-radius: 50%; background: radial-gradient(circle, rgba(40, 40, 44, .85) 0, rgba(70, 70, 76, .5) 45%, rgba(90, 90, 96, 0) 70%); animation: smoking 1.4s ease-out infinite; }
@@ -93,4 +96,4 @@
 .modes-h { margin: 16px 0 0; font-size: 16px; font-weight: 700; text-align: left; } .modes-h + .modes { margin-top: 9px; }
 .info .pic .gpic svg { width: 100%; height: 100%; } .info .pic .gpic svg.under { display: block; position: static; }
 .info .pic:has(.gpic svg) .gpic { background: none; display: grid; place-items: center; }
-@media (prefers-reduced-motion: reduce) { .spin, .under .free, .under .crystal .m, .smoking { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hole .spin, .under .free, .under .crystal .m, .smoking { animation: none; } }

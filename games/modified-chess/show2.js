@@ -77,7 +77,7 @@
     function paint(st) {
       const on = isNew(st);
       board.classList.toggle('new', on);
-      board.dataset.theme = on ? NEWS.TEXT[st.army].board || '' : ''; board.dataset.army = on ? st.army : '';
+      board.dataset.theme = on ? NEWS.TEXT[st.army].board || '' : ''; board.dataset.army = document.getElementById('tank-army').dataset.army = on ? st.army : '';
       const html = on ? PAINT[st.army](st) : '';
       if (html !== was) {
         under.innerHTML = was = html;
@@ -301,6 +301,7 @@
       const S = api.S, out = [], my = side => S.side === side ? 'your ' : 'the ', cap = t => t[0].toUpperCase() + t.slice(1), say = (text, side) => out.push([cap(text), side || a.side]);
       const nm = v => v.s === 'c' ? my('c') + R.PIECE[v.t].toLowerCase() : (/\d$/.test(T(v).name) ? '' : my('t')) + T(v).name, names = l => l.map(nm).join(', ').replace(/, ([^,]*)$/, ' and $1'), who = nm(u), big = t => t.replace(/^(\S+ )(.)/, (_, e, c) => e + c.toUpperCase());
       const extra = by => (ev.extra || []).filter(e => e.by === by), dead = ev.destroyed.map(d => d.unit);
+      if (a.kind === 'wait') { const the = NEWS.TEXT[before.army].the; say(`⏳ ${cap(the)} wait${/s$/.test(the) ? '' : 's'}…`); }
       if (a.kind === 'steam') { say(`🚂 Full steam!${dead.length ? ` The train ran over ${names(dead)}!` : ''}`); }
       if (extra('train').length) say(`🚂 The train ran over ${names(extra('train').map(e => e.unit))}!`, 't');
       if (ev.lever !== undefined) say(big(`🔧 ${who} threw the switch: the train takes ${next.x.sw ? 'the short cut' : 'the long way around'} now.`));
