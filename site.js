@@ -40,6 +40,7 @@
     ['🏭', 'Beltyard', 'games/beltyard/', 'factory builder conveyor belt belts machines automation mine drill smelter gears robots drones rocket tank logistics puzzle engineer build', 'game', '#4a6fd0', 'Build belts and machines and grow a huge factory'],
     ['🚩', 'Flaglands', 'games/flaglands/', 'strategy war turn based hexagon hex tanks planes ships conquer map general campaign map maker two players', 'game', '#23a06f', 'Take the map, city by city'],
     ['✈', 'Blockwing', 'games/blockwing/', 'flight simulator plane planes jet fighter air battle dogfight aircraft helicopter drone spitfire f-16 landing carrier fly 3d two players split screen', 'game', '#3a8ee6', 'Fly 18 real aircraft in 3D: missions, races, landings'],
+    ['🚀', 'Rocket Yard', 'rocket-yard/', 'rocket space orbit moon planet launch build simulator physics satellite station rover docking landing science spaceship', 'game', '#2f62d9', 'Build a rocket, fly it to the moon and beyond'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -74,6 +75,7 @@
     { id: 'beltyard', page: 'games/beltyard/', tags: ['Building', 'Strategy', 'Puzzle'] },
     { id: 'flaglands', page: 'games/flaglands/', tags: ['Strategy', '2 players'] },
     { id: 'blockwing', page: 'games/blockwing/', tags: ['Action', '2 players'] },
+    { id: 'rocket-yard', page: 'rocket-yard/', tags: ['Building', 'Brain'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -88,6 +90,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'rocket-yard/',
     'games/blockwing/',
     'games/flaglands/',
     'games/beltyard/',
