@@ -52,8 +52,9 @@ const B = (() => {
     if (on) { const [x, y] = V.ringAt ? V.ringAt(G.sel, G) : at(G.sel); ring.setAttribute('x', x); ring.setAttribute('y', y); }
   }
   // extra colors of a cell: what the hint talks about, and mistakes
+  let plain = false;   // (true while drawing for paper)
   const cls = i => {
-    const h = G.hint; let c = '';
+    if (plain || !G) return ''; const h = G.hint; let c = '';
     if (h) c = h.at.includes(i) ? ' at' : h.mid && h.mid.includes(i) ? ' mid' : h.see && h.see.includes(i) ? ' see' : ' dim';
     return G.bad && G.bad.includes(i) ? c + ' bad' : c;
   };
@@ -131,6 +132,6 @@ const B = (() => {
   }
   const where = i => `Row ${(i / geo.X.length | 0) + 1}, column ${i % geo.X.length + 1}: `;
   return { open, fit, units, draw, cls, wave, tag, zoomTo, show, arrow, where, at, el,
-    get zoom() { return z; }, get canZoom() { return top() > 1.25; }, get maxZoom() { return top(); }, get cell() { return 40 * s0 * z; }, get geo() { return geo; }, set keys(on) { byKeys = on; }, get keys() { return byKeys; },
+    get zoom() { return z; }, get canZoom() { return top() > 1.25; }, get maxZoom() { return top(); }, get cell() { return 40 * s0 * z; }, get geo() { return geo; }, set plain(on) { plain = on; }, set keys(on) { byKeys = on; }, get keys() { return byKeys; },
     point(i) { const r = svg.getBoundingClientRect(), s = s0 * z, [x, y] = at(i); return { x: r.left + LS + tx + (PAD + x + 20) * s, y: r.top + TS + ty + (PAD + y + 20) * s }; } };
 })();

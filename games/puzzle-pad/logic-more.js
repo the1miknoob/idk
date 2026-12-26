@@ -98,7 +98,7 @@
         }
         if (isl.length < n) continue; const order = range(n).sort((a, b) => isl[a][1] - isl[b][1] || isl[a][0] - isl[b][0]), to = zero(n); order.forEach((o, i) => { to[o] = i; }); const I = order.map(o => isl[o].slice()), P = { k: 'bridges', w, h, isl: I, ed: [], sol: [] };
         for (let a = 0; a < n; a++) for (const [dx, dy] of [[1, 0], [0, 1]]) for (let x = I[a][0] + dx, y = I[a][1] + dy; x < w && y < h; x += dx, y += dy) { const b = I.findIndex(i => i[0] === x && i[1] === y); if (b < 0) continue; const o = order[a], q = order[b], k = own[Math.min(o, q) + '.' + Math.max(o, q)] || 0; P.ed.push([a, b]); P.sol.push(k); I[a][2] += k; I[b][2] += k; break; }
-        const r = PP.think(P, max); if (r.ok && (t > 150 || l < 3 || r.top >= l && r.hard >= l - 1)) return P;
+        const r = PP.think(P, max); if (r.ok && (t > [0, 0, 0, 90, 60, 40][l] || l < 3 || r.top >= 3 && r.hard >= [0, 0, 0, 1, 2, 2][l])) return P;
       }
     }
   };

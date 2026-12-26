@@ -15,7 +15,7 @@
     /* ---- the book: one card for every kind of puzzle ---- */
     .top { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; margin: 0 0 16px; }
     .top p { color: var(--muted); flex: 1 1 300px; }
-    .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 16px 12px; }
+    .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 16px 12px; } @media (min-width: 900px) { .shelf { grid-template-columns: repeat(5, 1fr); } } .playing .wrap { padding-bottom: 8px; }
     .kind { display: flex; flex-direction: column; border-radius: 16px; background: var(--surface); box-shadow: 0 4px 0 var(--edge), inset 0 0 0 1px var(--border); }
     .kind .go { flex: 1; display: block; width: 100%; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 16px 16px 0 0; padding: 0 0 8px; }
     .kind .art { display: block; border-radius: 16px 16px 0 0; background: var(--k); box-shadow: inset 0 -4px 0 var(--ke); overflow: hidden; }
@@ -102,7 +102,22 @@
     .levels { display: grid; gap: 9px; margin-top: 12px; } .levels .btn { justify-content: space-between; } .levels small { font-weight: 500; color: var(--muted); font-size: 14px; } .levels .btn.gold small { color: inherit; } .levels .btn.primary small { color: inherit; }
     .opt { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border); } .opt span small { display: block; color: var(--muted); font-size: 13.5px; }
     dialog .x { position: absolute; right: 14px; top: 14px; } dialog { position: relative; } dialog:modal { position: fixed; }
+    .kh { margin: 14px 0 0 !important; font-size: 14px; } .gold { color: var(--text); }
+    .kic { display: inline-block; flex: none; width: 46px; border-radius: 7px; background: var(--k); overflow: hidden; } .kic svg { display: block; width: 100%; }
+    .calhead { display: flex; align-items: center; justify-content: space-between; } .calhead .icon-btn { width: 42px; height: 42px; } .calhead .icon-btn:disabled { opacity: .35; }
+    .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 8px 0 14px; text-align: center; } .cal small { color: var(--muted); font-size: 13px; }
+    .cal button { border: 0; border-radius: 9px; background: var(--surface-2); min-height: 42px; font-weight: 600; font-size: 15px; cursor: pointer; padding: 3px 0 7px; position: relative; overflow: hidden; } .cal button:disabled { background: none; color: var(--muted); cursor: default; font-weight: 400; } .cal button.on { box-shadow: inset 0 0 0 3px var(--accent); } .cal i { position: absolute; left: 0; bottom: 0; height: 6px; width: calc(var(--p) * 100%); background: var(--good); } .cal .all { background: var(--gold); color: var(--on-gold); } .cal .all i { display: none; }
+    dialog h3 { font-size: 17px; margin-bottom: 8px; } dialog h3 small { color: var(--muted); font-weight: 500; }
+    .daylist { display: grid; gap: 8px; } .daylist .btn { justify-content: flex-start; padding: 5px 12px 6px 6px; } .daylist span { flex: 1; text-align: left; } .daylist .btn.did { background: var(--surface-2); box-shadow: none; opacity: 1; color: var(--good); }
+    .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; } .nums .chip { background: var(--surface-2); padding: 6px 4px; min-width: 0; } .nrow { display: flex; align-items: center; gap: 11px; padding: 9px 0; border-bottom: 1px solid var(--border); line-height: 1.3; } .nrow span { flex: 1; } .nrow small { display: block; color: var(--muted); font-size: 13.5px; } .nrow > b { font-size: 20px; }
+    .album { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 9px; margin-bottom: 12px; } .album figure { text-align: center; font-size: 12.5px; line-height: 1.2; color: var(--muted); } .album canvas, .album i { display: grid; place-content: center; width: 100%; aspect-ratio: 1; border-radius: 9px; background: var(--surface-2); image-rendering: pixelated; font-style: normal; font-size: 24px; margin-bottom: 3px; }
     #paper { display: none; }
+    @media print {
+      body { background: #fff !important; } body > :not(#paper) { display: none !important; } @page { margin: 14mm; }
+      #paper { display: block; --surface: #fff; --text: #000; --muted: #333; --accent: #555; --link: #000; --bg: #fff; color: #000; --tray: #444; --cell: #fff; } #paper h1 { font-size: 24px; } #paper p { margin: 4px 0 14px; }
+      #paper svg { display: block; width: 100%; max-height: 105mm; } #paper .one svg { max-height: 215mm; } #paper .four { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; } #paper .answers { break-before: page; } #paper .six { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin-top: 10px; }
+      #paper .lit, #paper .c.fix { fill: #fff !important; } #paper .sea { fill: #fff; stroke: #999; }
+    }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Puzzle Pad · Mishmash">
@@ -168,5 +183,6 @@
   <script src="views-grid.js"></script>
   <script src="views-more.js"></script>
   <script src="game.js"></script>
+  <script src="extras.js"></script>
 </body>
 </html>
