@@ -29,14 +29,15 @@
   S.penalty = {
     name: 'Penalties', soft: 4, how: 'Shooter: tap when the arrow is right. Keeper: tap to jump, hold to jump higher.', time: 8, arena: 'grass', twists: 'moon huge tiny low high fog night heads giants minis wind iron air egg fast slow power', cam: 0,
     make(w, o) {
-      const s = w.s, A = s.sh = o.round ? 1 - (o.round & 1) : w.seed & 1, D = 1 - A; s.gh = clamp(216 * Math.sqrt(o.goal || 1), 150, 270); s.gd = 54; s.one = D; s.shot = 0; s.a = rnd(w) * 6; bar(w, mine(w, D, -8), GY - s.gh - 20, mine(w, D, s.gd), GY - s.gh, 5, { k: 'post', goal: D });
-      const q = { size: o.size, head: o.head }; const m = man(w, A, mine(w, A, 150), Object.assign({ limb: 'leg', long: o.long }, q)), e = man(w, D, mine(w, D, 92), Object.assign({ limb: 'arms', jump: 565, run: .25, lean: .16 }, q)); m.i = e.i = 0;
+      const s = w.s, A = s.sh = o.round ? 1 - (o.round & 1) : w.seed & 1, D = 1 - A; s.gh = clamp(228 * Math.sqrt(o.goal || 1), 155, 275); s.gd = 54; s.one = D; s.shot = 0; s.a = rnd(w) * 6; bar(w, mine(w, D, -8), GY - s.gh - 20, mine(w, D, s.gd), GY - s.gh, 5, { k: 'post', goal: D });
+      const q = { size: o.size, head: o.head }; const m = man(w, A, mine(w, A, 150), Object.assign({ limb: 'leg', long: o.long }, q)), e = man(w, D, mine(w, D, 92), Object.assign({ limb: 'arms', jump: 535, run: .25, lean: .16 }, q)); m.i = e.i = 0;
       balls(w, o, { r: 15, m: .16, g: .62, e: .6, x: mine(w, A, 205), look: 'soccer', max: 28 }, GY - 16); w.balls[0].vx = 0; w.balls[0].y = GY - w.balls[0].r - .5; w.balls[0].calm = 1;
     },
     tick(w, dt) {
       const s = w.s, m = w.men[0], e = w.men[1], b = w.balls[0], f = m.f; s.a += dt * 2.9; s.up = .06 + (.5 + .5 * Math.sin(s.a)) * .72; m.want = mine(w, m.team, 150); e.want = mine(w, e.team, 92); e.x += (e.want - e.x) * dt * 3;
-      if (!s.shot) { b.vx = b.vy = 0; b.x = mine(w, s.sh, 205); b.y = GY - b.r - .5; if (m.key && w.t > .15 || w.t > 7) { s.shot = w.t; const v = 960 * Math.min(1.15, w.kick) * (.72 + .28 * (m.slow || 1)); b.vx = f * Math.cos(s.up) * v; b.vy = -Math.sin(s.up) * v; b.cool = .4; b.who = 0; b.last = w.touch = m.team; say(w, 'kick', b.x, b.y, 800, m.team); } }
-      if (e.vy < -210 && !e.key) e.vy += dt * 2600;                        // let go early: a small jump
+      if (!s.shot) { b.vx = b.vy = 0; b.x = mine(w, s.sh, 205); b.y = GY - b.r - .5; if (m.key && w.t > .15 || w.t > 7) { s.shot = w.t; const v = 1080 * Math.min(1.15, w.kick) * (.72 + .28 * (m.slow || 1)); b.vx = f * Math.cos(s.up) * v; b.vy = -Math.sin(s.up) * v; b.cool = .4; b.who = 0; b.last = w.touch = m.team; say(w, 'kick', b.x, b.y, 800, m.team); } }
+      if (e.air < .05 && !s.shot && (e.nerve = (e.nerve === undefined ? .5 + rnd(w) * .8 : e.nerve) - dt) < 0) { e.nerve = .55 + rnd(w) * .8; e.vy = -265; e.air = 1; }      // a nervous keeper hops all the time: shoot low when he is up
+      if (e.vy < -270 && !e.key) e.vy += dt * 2600;                        // let go early: a small jump
       if (s.shot) { if (b.y > GY - s.gh + 2 && mine(w, e.team, b.x) < s.gd - 6) won(w, s.sh, 'goal', b.x, b.y); else if (w.t - s.shot > 1.9 || w.t - s.shot > .4 && b.vx * f < -40) won(w, 1 - s.sh, 'save', b.x, b.y); }
     },
     value(w, side) { if (w.win < 0) return side === w.s.sh && !w.s.shot && w.t < 4 ? 780 : 0; if (w.win !== side) return -900; return side === w.s.sh ? 640 + (GY - w.balls[0].y) : 900; }, opts: [0, .1, .3, .5],      // (a good shooter waits for the corner)
@@ -115,12 +116,12 @@
 
   // ---------- 14 balloon party (our own) ----------
   S.pop = {
-    name: 'Balloon party', how: 'Jump and pop balloons in your color. Gold ones count 3.', time: 30, arena: 'fair', twists: 'moon ice night heads giants minis rubber crowd alone fast slow dizzy springs wind fog', shove: .5,
+    name: 'Balloon party', soft: 2, how: 'Jump and pop balloons in your color. Gold ones count 3.', time: 30, arena: 'fair', twists: 'moon ice night heads giants minis rubber crowd alone fast slow dizzy springs wind fog', shove: .5,
     make(w, o) { teams(w, o, { 1: [200], 2: [130, 270], 3: [80, 180, 290] }, { limb: 'arms', jump: 500, run: 1.7, walk: 60 }); w.s.bl = []; w.s.pts = [0, 0]; w.s.next = 0; w.s.need = 12; w.s.k = 0; },
     tick(w, dt) {
       const s = w.s; s.next -= dt; if (s.next <= 0 && s.bl.length < 14) { s.next = .85; s.k++; if (s.k % 6 === 0) s.bl.push({ x: 380 + (rnd(w) - .5) * 120, y: 400, c: 2, v: 74, p: rnd(w) * 6 }); else { const x = 40 + rnd(w) * 680, v = 52 + rnd(w) * 34, p = rnd(w) * 6; s.bl.push({ x, y: 400, c: 0, v, p }, { x: 760 - x, y: 400, c: 1, v, p: -p }); } }
       for (let i = s.bl.length - 1; i >= 0; i--) { const q = s.bl[i]; q.p += dt * 2; q.y -= q.v * dt; q.x = clamp(q.x + (Math.sin(q.p) * 14 + w.wind * .25) * dt, 24, 736); let hit = null; if (q.y < 352) for (const m of w.men) { if (m.out) continue; for (const c of m.c) if (c.k !== 'foot' && c.k !== 'body') { const dx = m.x + c.ox - q.x, dy = m.y + c.oy - q.y, R = c.r + 19; if (dx * dx + dy * dy < R * R) { hit = m; break; } } if (hit) break; }
-        if (hit) { const t = q.c === 2 ? hit.team : q.c; s.pts[t] = Math.min(s.need, s.pts[t] + (q.c === 2 ? 3 : 1)); say(w, 'pop', q.x, q.y, q.c === 2 ? 3 : 1, t); s.bl.splice(i, 1); if (s.pts[t] >= s.need) won(w, t, 'pop', q.x, q.y); } else if (q.y < -40) s.bl.splice(i, 1); }
+        if (hit) { const t = hit.team; if (q.c === 2 || q.c === t) s.pts[t] = Math.min(s.need, s.pts[t] + (q.c === 2 ? 3 : 1)); say(w, 'pop', q.x, q.y, q.c === 2 ? 3 : 1, q.c === 2 ? t : q.c); s.bl.splice(i, 1); if (s.pts[t] >= s.need) won(w, t, 'pop', q.x, q.y); } else if (q.y < -40) s.bl.splice(i, 1); }
       for (const m of w.men) { let t = null, d = 1e9; for (const q of s.bl) if (q.c !== 1 - m.team && q.y < 360 && q.y > 90) { const e = Math.abs(q.x - m.x) + Math.abs(q.y - 230) * .5 - (q.c === 2 ? 90 : 0) + (w.men.length > 2 && (m.i === 0) !== (mine(w, m.team, q.x) < 380) ? 120 : 0); if (e < d) { d = e; t = q; } } m.want = t ? t.x : m.home; }
     },
     value(w, side) { if (w.win >= 0) return w.win === side ? 900 : -900; const s = w.s; let v = (s.pts[side] - s.pts[1 - side]) * 110; for (const m of w.men) if (m.team === side) { let d = 300; for (const q of s.bl) if (q.c !== 1 - side && q.y < 350 && q.y > 100) d = Math.min(d, Math.hypot(q.x - m.x, (q.y - m.y + 60) * .6)); v -= d * .3; } return v; },
