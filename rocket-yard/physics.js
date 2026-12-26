@@ -86,7 +86,7 @@ var RY = globalThis.RY || (globalThis.RY = {});
       // air: sideways wind turns the rocket; fins at the bottom keep it straight
       const q2 = .5 * rho * sp, va = this.vx * nx + this.vy * ny, vs = this.vx * ny - this.vy * nx; let ax = 0;
       if (rho) { const side = -q2 * vs * this.cs; if (!ck) tq += -(this.ys - this.cy) * side; let fl = 0; for (const f of this.fins) fl += f.d.w * f.d.h * Math.abs(f.y + 1 - this.cy); gim += Math.min(q2 * sp * fl * .05, I * 1.2); this.w /= 1 + h * Math.min(6, q2 * this.cs * this.big * this.big * .12 / I + .1); }
-      if (ck) { const up = Math.atan2(-this.vy, -this.vx), e = wrap((sp > 1 ? up : Math.atan2(uy, ux)) - this.a); this.w += (e * 6 - this.w * 3.2) * h; this.a = wrap(this.a + this.w * h); } else this.spin(h, tq / I, gim);
+      if (ck) { const up = Math.atan2(-this.vy, -this.vx), e = wrap((sp > 1 ? up : Math.atan2(uy, ux)) - this.a); this.w += (e * 6 - this.w * 3.2) * h; this.a = wrap(this.a + this.w * h); } else if (this.touch && !this.steer && !F) { this.keep = null; this.a = wrap(this.a + this.w * h); } else this.spin(h, tq / I, gim);
       // speed: push and weight first, then the air slows it down (never past zero)
       const g = b.mu / (r * r), f = F / m; let vx = this.vx + (nx * f - ux * g) * h, vy = this.vy + (ny * f - uy * g) * h; const ox = vx, oy = vy; if (this.jet) { vx += (ny * this.jet[0] + nx * this.jet[1]) * h; vy += (-nx * this.jet[0] + ny * this.jet[1]) * h; }
       if (rho) { const a2 = (vx * nx + vy * ny) / (1 + q2 * (va > 0 ? this.ca : this.cb) * h / m), s2 = (vx * ny - vy * nx) / (1 + q2 * this.cs * h / m), c = 1 / (1 + q2 * ck * h / m); vx = (nx * a2 + ny * s2) * c; vy = (ny * a2 - nx * s2) * c; }

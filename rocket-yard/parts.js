@@ -19,7 +19,7 @@ var RY = globalThis.RY || (globalThis.RY = {});
 
     spark: { n: 'Spark', cat: 'engines', k: 'engine', w: 2, h: 1, m: .3, F: 42, ve: [1250, 1950], gim: .08, tough: 7, hot: 1, price: 40, line: 'Small. Good for the upper part of a rocket.' },
     thump: { n: 'Thumper', cat: 'engines', k: 'engine', w: 2, h: 2, m: .95, F: 215, ve: [1450, 1620], gim: .1, tough: 7, hot: 1.2, price: 70, line: 'Strong at the ground. Your first launch engine.' },
-    bell: { n: 'Longbell', cat: 'engines', k: 'engine', w: 2, h: 2, m: .6, F: 75, ve: [650, 2400], gim: .06, tough: 7, hot: 1, price: 110, line: 'Its long bell saves fuel, but only works well in space.' },
+    bell: { n: 'Longbell', cat: 'engines', k: 'engine', w: 2, h: 2, m: .6, F: 105, ve: [650, 2400], gim: .06, tough: 7, hot: 1, price: 110, line: 'Its long bell saves fuel, but only works well in space.' },
     whale: { n: 'Whale', cat: 'engines', k: 'engine', w: 4, h: 3, m: 4, F: 950, ve: [1500, 1700], gim: .09, tough: 8, hot: 1.3, price: 240, line: 'Lifts giants. Very loud.' },
     atom: { n: 'Kettle', cat: 'engines', k: 'engine', w: 2, h: 3, m: 1.7, F: 75, ve: [500, 3800], gim: .05, tough: 6, hot: 1, price: 300, line: 'An atomic kettle: goes far on little fuel. Space only.' },
     ion: { n: 'Whisper', cat: 'engines', k: 'ion', w: 2, h: 1, m: .25, F: 7, ve: [0, 14000], gim: .05, tough: 6, hot: .8, price: 260, line: 'Pushes like a sheet of paper, but almost forever. Each one needs two sun panels.' },
