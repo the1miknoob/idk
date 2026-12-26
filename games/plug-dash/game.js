@@ -111,6 +111,7 @@
   function respawn() { s = R.fresh(L, s); px = s.x; py = s.y; state = 'play'; acc = 0; Art.fx('spawn', s.x + R.W / 2, s.y + R.H / 2); Sound.play('spawn'); if (way && !lev.wayOn) { way.t0 = -((way.at[s.cp] || 0) - 10); way.from = run.ticks; } if (run.falls === 8 && !way && mode === 'story' && WAYS[lev.id]) GS.toast('💡 Stuck? Press pause, then "Show me the way"'); }
 
   function tick() {
+    if (state === 'won') return;
     if (demo) { const c = demo.str[Math.floor(demo.n / Robot.TICK)]; if (!c || s.dead || s.won) { demo.wait = (demo.wait || 0) + 1; if (demo.wait > 200) attract(); return; } Object.assign(inp, Robot.unletter(c)); demo.n++; }
     else { readInput(); if (state === 'ready') { if (!inp.x && !inp.j && !inp.d) return; state = 'play'; Sound.go(); } }
     px = s.x; py = s.y; R.step(L, s, inp, demo ? undefined : help); run.ticks++; if (run.ticks % 4 === 0) run.pos.push(s.x, s.y);

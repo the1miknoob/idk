@@ -17,6 +17,7 @@ const WAYS = {"1-1":"ffcfffcccfeffcfccccffffcffcccffffffcfcecccffefffcbfdcfccfff
 "3-3":"fcicccbdficfccfccicfcccbdfficcfcciccccccccbbcicccficcccffcbfafficcccfcciceeccficcccccccccficccccccifcfffcccciccciccccicffffccfffciccccccbaaaecccciccccicccicc",
 "3-4":"fficffcfcfficcccffficcccffficffcccffciccedfcfcicceeccciffccfccccfficfficccicccedccfbbccicceefcfcicccffifccccccficcciffcfffccccccfffffcffcicccccicc",
 "3-5":"iccciccccifccffccccicccccccficffcicffcccceccfficffcccfficccccfficffcciccccccccbciccccccccccfeccccciccccifccbbficcfcicffccccicffcciccc",
+"3-6":"fficffcfcfficbeedcccccaccefffedddaaehccfffffccfffcccccideeeddaaaaaafdfcgcffgccccefgcfdfffgffcfccccifffffcccffecicffcffffcfccccidddaddaaaafdffgccffdfgccdfdaffedddeaaahcc",
 "4-1":"icccicccifccffcccciccciccciccccicccicccciccciaccicccifcacedffedfffdfdffccicccicccciccciddccccidccdfccccicccccciccciccciccciccccidceaedafdcdfffccdceddacifcceffcccicc",
 "4-2":"icccifcccccfbiccccicccicccicccicccifcccccccifccccccccifccccccciccccccicccifccccccccifcccccccicffciccciccccifccbcficccaccficccebicc",
 "4-3":"fficcfffffffcceeedadfffcficccicccciccciccbbbacccefficcccbbffffcfficffeadfccfcbccfficccicccifcccccccicc",
@@ -25,7 +26,8 @@ const WAYS = {"1-1":"ffcfffcccfeffcfccccffffcffcccffffffcfcecccffefffcbfdcfccfff
 "4-6":"fficfefcefficccccfficfeccffeabafefffccicccfccfefecfhcaabccbbbaaafffgccadaffgccadafdhcfdcaafdfdfahcffffedfbddeahfcccccccccicccccciccccccicccicccccci",
 "5-1":"fcicccedicfcicccccfcbcicccccciccccciffffccicccicffedcccicccicccicccciffffccicccfacccccicffcefcbcccifccccccccccciccciffccccifcccccccicffcciccccc",
 "5-2":"feddahcfaidddebeehcccgcccicccicccccciccciccciccccicccciccccccccccifcfffafgccddcfegcfcgccahcaah",
+"5-3":"icccicfciccefdcfcicacefddidcdffcacdcafaccebffdccficccfcicffbaeddehffcfccfcfffcciccciccccccicffecbccffcficcaaciacaccbabcbabcbiccciccccccciffcbbccffficccccciccaciacacccacacccacccacaccicccicccicccc",
 "5-4":"fcicccedifffefdffcccccfcicccfeicfcciccffeiccccicffcccfffcfccicccciccccccccccaifcccccccicbbifcfficccccciccccifbfffcicffccbiccccicccccci",
 "5-5":"fficfefcefficccccfficfeccfficcccffcfficfdaaffccccifcccccfcicccccccefficccicccicccciccciccccicffcccfficccecefcicccffeceeficcccbffficccccficcedifffcccicffccdfcffcffeicffccccfficffcbcfficccbficccicccfefcficcbebciccccicccfccbbbbifffffabbiccccicccicccccci",
-"5-6":"eeddaffffccbgffeadffffcfffcccccffeficffedifffffcfcfcffiffcccadffgcccdcdeddddbahcfdacccccccccicccccccicccc"}, PARS = {"1-1":14,"1-2":17,"1-3":18,"1-4":18,"1-5":22,"1-6":31,"2-1":15,"2-2":13,"2-3":12,"2-4":18,"2-5":20,"2-6":12,"3-1":17,"3-2":20,"3-3":16,"3-4":15,"3-5":14,"4-1":17,"4-2":14,"4-3":11,"4-4":11,"4-5":24,"4-6":15,"5-1":15,"5-2":10,"5-4":14,"5-5":25,"5-6":11};
+"5-6":"eeddaffffccbgffeadffffcfffcccccffeficffedifffffcfcfcffiffcccadffgcccdcdeddddbahcfdacccccccccicccccccicccc"}, PARS = {"1-1":14,"1-2":17,"1-3":18,"1-4":18,"1-5":22,"1-6":31,"2-1":15,"2-2":13,"2-3":12,"2-4":18,"2-5":20,"2-6":12,"3-1":17,"3-2":20,"3-3":16,"3-4":15,"3-5":14,"3-6":17,"4-1":17,"4-2":14,"4-3":11,"4-4":11,"4-5":24,"4-6":15,"5-1":15,"5-2":10,"5-3":19,"5-4":14,"5-5":25,"5-6":11};
 if (typeof LEVELS !== 'undefined') for (const l of LEVELS) l.par = PARS[l.id];

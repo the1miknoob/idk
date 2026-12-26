@@ -16,7 +16,7 @@
   }
   // Keys first (nearest one next), then the plugs of a boss, then the socket. o.gem: the gem too, on the way
   function goals(L, o) {
-    const out = L.keys.map((k, n) => ({ ...k, ok: s => s.keys & 1 << n })); if (o.via) for (const v of o.via) out.push({ x: v[0], y: v[1], ok: L.T[v[1] * L.w + v[0]] === 112 ? s => s.gate > s.t + 36 : s => Math.abs(s.x - v[0]) < 1 && Math.abs(s.y - v[1]) < 1.2 });
+    const out = L.keys.map((k, n) => ({ ...k, ok: s => s.keys & 1 << n })); if (o.via) for (const v of o.via) out.push({ x: v[0], y: v[1], ok: L.T[v[1] * L.w + v[0]] === 112 ? s => s.gate > s.t + 36 && Math.abs(s.x - v[0]) < 1.2 : s => Math.abs(s.x - v[0]) < 1 && Math.abs(s.y - v[1]) < 1.2 });
     if (o.gem && L.gems.length) out.push({ ...L.gems[0], ok: s => s.gem & 1 }); L.plugs.forEach((p, n) => out.push({ ...p, ok: s => s.boss > n }));
     if (o.first === 'gem' && L.gems.length) out.unshift({ ...L.gems[0], ok: s => s.gem & 1 });
     out.push({ ...L.exit, ok: s => s.won }); return out;
