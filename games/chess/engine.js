@@ -3,8 +3,10 @@
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else if (typeof window === 'undefined') root.onmessage = e => { const { id, pos, level } = e.data; root.postMessage({ id, move: api.bestMove(pos, level) }); };
-  else root.ChessEngine = api;
+  else {
+    root.ChessEngine = api;   // (brain.js, the strong thinker, loads this file in its worker too)
+    if (typeof window === 'undefined') root.onmessage = e => { const { id, pos, level } = e.data; root.postMessage({ id, move: api.bestMove(pos, level) }); };
+  }
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   // ======================================================================
@@ -46,7 +48,7 @@
     return false;
   }
   const kingSq = (b, color) => b.indexOf(color === 'w' ? 'K' : 'k');
-  const inCheck = (pos, color = pos.turn) => attacked(pos.b, kingSq(pos.b, color), other(color));
+  const inCheck = (pos, color = pos.turn) => { const k = kingSq(pos.b, color); return k >= 0 && attacked(pos.b, k, other(color)); };   // (some lessons have no kings)
 
   function pseudoMoves(pos) {
     const { b, turn } = pos, moves = [];

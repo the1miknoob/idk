@@ -19,7 +19,7 @@
     @media (min-width: 861px) { .layout .board-wrap { position: sticky; top: 10px; } }
 
     /* Board */
-    .board-wrap { position: relative; width: min(100%, 620px, max(270px, 100dvh - 206px)); margin: 0 auto; }
+    .board-wrap { position: relative; width: min(100%, 620px, max(270px, 100dvh - 240px)); margin: 0 auto; }
     .player-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 2px; height: 42px; }
     .player-bar .who { font-weight: 700; display: flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
     .player-bar .turn { font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 7px; background: var(--accent); color: var(--on-accent); }
@@ -201,11 +201,6 @@
     dialog p { color: var(--muted); font-size: 15px; }
     dialog textarea { width: 100%; min-height: 150px; margin: 12px 0 6px; padding: 10px 12px; border: 0; box-shadow: inset 0 0 0 1.5px var(--rim); border-radius: 12px; background: var(--bg); color: var(--text); font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
     .err { color: var(--bad); min-height: 1.5em; font-weight: 500; }
-    .puzzle-now { display: none; margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); font-size: 15px; }
-    body[data-puzzle] .puzzle-now { display: block; }
-    .puzzle-now b { display: block; font-size: 16px; }
-    .puzzle-now .btn { margin: 10px 8px 0 0; }
-    body[data-puzzle] .not-puzzle { display: none; }
     details[open] summary { margin-bottom: 6px; }
     /* (iPhones zoom the page in when you tap a text box with small letters, so on a touch screen they get 16px) */
     @media (pointer: coarse) { dialog textarea { font-size: 16px; } }
@@ -220,6 +215,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="stylesheet" href="play.css">
   <script src="../../site.js" defer></script>
 </head>
 <body>
@@ -234,11 +230,12 @@
         <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
       </div>
     </nav>
-    <div class="g-title"><h1><img class="h-ico" src="../../icons/chess.svg" width="36" height="36" alt="">Chess</h1></div>
+    <div class="g-title"><h1><img class="h-ico" src="../../icons/chess.svg" width="36" height="36" alt="">Chess</h1><div class="seg" id="tabs"><button data-tab="play" class="on">Play</button><button data-tab="learn">Learn</button><button data-tab="train">Puzzles</button></div></div>
 
     <div class="layout">
       <div class="board-wrap" id="board-wrap">
-        <div class="player-bar"><div class="who" id="top-who"></div><div class="caps" id="top-caps"></div></div>
+        <div class="task"><span class="face" id="task-face"></span><div class="txt" id="task-text" role="status"></div></div>
+        <div class="player-bar top"><div class="who" id="top-who"></div><div class="caps" id="top-caps"></div><div class="say" id="say"></div></div>
         <div class="board-row">
           <div class="evalbar" id="evalbar" hidden title="Who's winning"><div class="fill" id="eval-fill"></div><span class="ev" id="eval-txt"></span></div>
           <div class="board-box">
@@ -247,24 +244,27 @@
             <div class="fx" id="fx" aria-hidden="true"></div>
           </div>
         </div>
-        <div class="player-bar"><div class="who" id="bottom-who"></div><div class="caps" id="bottom-caps"></div></div>
+        <div class="task-row" id="task-row"></div>
+        <div class="player-bar bottom"><div class="who" id="bottom-who"></div><div class="caps" id="bottom-caps"></div></div>
+        <div class="coach" id="coach" role="status"></div>
         <div class="overlay" id="overlay"><div class="box" id="overlay-box"></div></div>
       </div>
 
       <aside>
-        <div class="panel">
+        <div class="panel only-learn" id="learn-side"></div>
+        <div class="panel only-train" id="train-side"></div>
+        <div class="panel only-play">
           <div class="status"><span class="thinking" id="thinking"></span><span id="status">White to move</span></div>
           <div class="btns">
             <button class="btn primary" id="new-game">＋ New game</button>
-            <button class="btn" id="undo">↶ Undo</button>
+            <button class="btn" id="undo">↶ Take back</button>
             <button class="btn" id="hint">💡 Hint</button>
             <button class="btn" id="flip">⇅ Flip board</button>
           </div>
-          <button class="btn not-puzzle" id="puzzles" style="width:100%;margin-top:8px">🧩 Puzzles: find the checkmate</button>
-          <div class="puzzle-now" id="puzzle-now" role="status"></div>
+          <div id="coach-slot"></div>
         </div>
 
-        <div class="panel">
+        <div class="panel only-play">
           <div class="label" style="margin-top:0">Moves <span style="font-weight:400">(click one to look back)</span></div>
           <div class="moves" id="moves"></div>
           <div class="nav-row">
@@ -277,7 +277,7 @@
           <div class="explain" id="explain"></div>
         </div>
 
-        <div class="panel">
+        <div class="panel only-play">
           <div class="label" style="margin-top:0">📈 Game analysis</div>
           <div id="an-start">
             <p class="moves-empty" style="margin-bottom:10px">The computer checks every move and shows your best moves, mistakes and blunders.</p>
@@ -298,19 +298,18 @@
           </div>
         </div>
 
-        <div class="panel">
+        <div class="panel only-play">
           <div class="label" style="margin-top:0">Play against</div>
           <div class="seg" data-seg="mode"><button data-v="ai">🤖 Computer</button><button data-v="friend">👥 A friend</button></div>
           <div id="ai-opts">
-            <div class="label">Computer level</div>
-            <div class="seg" data-seg="level"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button><button data-v="expert">Expert</button></div>
+            <div id="foe-card"></div>
             <div class="label">I play as</div>
             <div class="seg" data-seg="side"><button data-v="w"><i class="side"></i>White</button><button data-v="b"><i class="side b"></i>Black</button><button data-v="random">🎲 Random</button></div>
           </div>
-          <p class="label" style="margin-bottom:0">Level and side start with your next new game.</p>
+          <p class="label" style="margin-bottom:0">A new color starts with your next new game.</p>
         </div>
 
-        <div class="panel not-puzzle">
+        <div class="panel only-play">
           <div class="label" style="margin-top:0">💾 Save or load a game</div>
           <div class="btns" style="margin-top:0">
             <button class="btn" id="copy-game">📋 Copy moves</button>
@@ -319,9 +318,9 @@
           <p class="moves-empty" style="margin-top:8px">Works with the PGN and FEN text that other chess sites use.</p>
         </div>
 
-        <div class="panel">
-          <div class="label" style="margin-top:0">My record vs the computer (<span id="stats-level">easy</span>)</div>
-          <div class="stats"><div><b id="st-w">0</b><small>Wins</small></div><div><b id="st-d">0</b><small>Draws</small></div><div><b id="st-l">0</b><small>Losses</small></div></div>
+        <div class="panel only-play">
+          <div class="label" style="margin-top:0">My games against the computer</div>
+          <div class="stats four"><div><b id="st-r">0</b><small>Rating</small></div><div><b id="st-w">0</b><small>Wins</small></div><div><b id="st-d">0</b><small>Draws</small></div><div><b id="st-l">0</b><small>Losses</small></div></div>
         </div>
 
         <div class="panel">
@@ -334,6 +333,7 @@
             <div class="label">Tanks as pieces (still normal chess)</div>
             <div class="seg" data-seg="tanks"><button data-v="off">Off</button><button data-v="b">Black</button><button data-v="w">White</button><button data-v="both">Both</button></div>
             <div class="label">Options</div>
+            <label class="toggle">Tell me about big mistakes <input type="checkbox" data-opt="tips"></label>
             <label class="toggle">Show possible moves <input type="checkbox" data-opt="showMoves"></label>
             <label class="toggle">Show who's winning bar while playing <input type="checkbox" data-opt="evalBar"></label>
             <label class="toggle">Show best-move arrows when looking back <input type="checkbox" data-opt="arrows"></label>
@@ -345,6 +345,8 @@
       </aside>
     </div>
   </main>
+
+  <dialog id="ladder"><div class="dlg-top"><h2>Who do you want to play?</h2><button class="icon-btn" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div><p id="ladder-sum"></p><ol id="ladder-list"></ol></dialog>
 
   <dialog id="load">
     <h2>Load a game or position</h2>
@@ -359,6 +361,13 @@
   <script src="../pieces.js"></script>
   <script src="engine.js"></script>
   <script src="puzzles.js"></script>
+  <script src="people.js"></script>
+  <script src="book.js"></script>
+  <script src="brain.js"></script>
+  <script src="coach.js"></script>
+  <script src="play.js"></script>
+  <script src="learn.js"></script>
+  <script src="train.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const root = document.documentElement;
@@ -380,10 +389,11 @@
       classic: ['#f0d9b5', '#b58863'], green: ['#eeeed2', '#769656'], blue: ['#dee3e6', '#8ca2ad'], purple: ['#e8e0f5', '#8e6fc1'],
       coffee: ['#e3d0b0', '#7a5a3a'], pink: ['#ffe4ef', '#e58fb4'], ice: ['#e8f7ff', '#6fb3d9'], night: ['#4a4a5e', '#2a2a38'],
     };
-    const DEF = { mode: 'ai', level: 'easy', side: 'w', theme: 'green', pieces: 'classic', tanks: 'off', showMoves: true, coords: true, sound: true, autoFlip: false, evalBar: false, arrows: true };
+    const DEF = { mode: 'ai', level: 'easy', side: 'w', theme: 'green', pieces: 'classic', tanks: 'off', showMoves: true, coords: true, sound: true, autoFlip: false, evalBar: false, arrows: true, tips: true };
     let S = { ...DEF, ...store.get('chess-settings', {}) };
     const saveS = () => store.set('chess-settings', S);
     if (S.sound === false) { GS.setMuted(true); S.sound = true; saveS(); }   // (chess used to have its own sound switch; now it's the 🔊 at the top, like in every game)
+    S.level = ChessPeople.idOf(S.level);   // (there used to be four levels; now there are opponents)
     let stats = store.get('chess-stats', {});
 
     let puzzle = null; // the puzzle on the board, if there is one: { k, n, left, side, tries, done, daily }
@@ -468,10 +478,10 @@
     function newGame(fromSave) {
       const human = S.side === 'random' ? (Math.random() < .5 ? 'w' : 'b') : S.side;
       const start = fromSave && fromSave.fen ? fromFEN(fromSave.fen) : null;
-      game = { positions: [start || startPosition()], fen: start ? fromSave.fen : '', moves: [], mode: S.mode, level: S.level, human, over: false, result: null, counted: !!(fromSave && fromSave.counted) };
+      game = { positions: [start || startPosition()], fen: start ? fromSave.fen : '', moves: [], mode: S.mode, level: S.level, human, over: false, result: null, counted: !!(fromSave && fromSave.counted), helped: !!(fromSave && fromSave.helped) };
       if (fromSave) {
         if (['ai', 'friend'].includes(fromSave.mode)) game.mode = fromSave.mode;
-        if (LEVELS[fromSave.level]) game.level = fromSave.level;
+        if (typeof fromSave.level === 'string') game.level = ChessPeople.idOf(fromSave.level);
         if (/^[wb]$/.test(fromSave.human)) game.human = fromSave.human;
         for (const sm of fromSave.moves) {
           if (!sm) break;
@@ -492,6 +502,7 @@
       checkEnd(true);
       render();
       save();
+      Play.started();
       maybeComputer();
     }
     const cur = () => game.positions[game.positions.length - 1];
@@ -501,7 +512,7 @@
     function save() {
       if (puzzle) return;   // (your game waits while you do puzzles)
       store.set('chess-game', {
-        mode: game.mode, level: game.level, human: game.human, over: game.over, result: game.result, fen: game.fen, counted: game.counted,
+        mode: game.mode, level: game.level, human: game.human, over: game.over, result: game.result, fen: game.fen, counted: game.counted, helped: game.helped,
         moves: game.moves.map(({ m }) => ({ from: m.from, to: m.to, promo: m.promo || null })),
         status: $('status').textContent, at: Date.now(),
       });
@@ -536,6 +547,7 @@
       render();
       save();
       afterFx(m, fired);
+      Play.moved(m, san);
       maybeComputer();
     }
 
@@ -545,27 +557,15 @@
       if (game.over || game.mode !== 'ai' || cur().turn === game.human) return;
       thinking = true; render();
       const g = game, pos = cur();
-      setTimeout(() => think(pos, game.level).then(found => {
+      setTimeout(() => Play.think().then(found => {
         if (game !== g || cur() !== pos) return;   // (you started something else meanwhile)
         thinking = false;
         const m = found && legalMoves(pos).find(x => x.from === found.from && x.to === found.to && (x.promo || null) === (found.promo || null));
         if (m) play(m);
-      }), 250);
+      }), 120);
     }
-    // The computer player runs in a background worker (engine.js), so the page stays smooth. Without workers it thinks right here.
-    let worker = null, asks = 0; const waiting = new Map();
-    try {
-      worker = new Worker('engine.js');
-      worker.onmessage = e => { const done = waiting.get(e.data.id); waiting.delete(e.data.id); if (done) done(e.data.move); };
-      worker.onerror = () => { worker = null; waiting.forEach((done, id) => done(null, id)); waiting.clear(); };
-    } catch (e) { worker = null; }
-    const think = (now, level) => new Promise(done => {
-      const seen = game.positions.map(posKey), pos = { ...now, draws: [...new Set(seen.filter((k, i) => seen.indexOf(k) !== i))] };   // (positions that were on the board twice: a third time is a draw)
-      if (!worker) return done(bestMove(pos, level));
-      waiting.set(++asks, m => done(m || bestMove(pos, level))); worker.postMessage({ id: asks, pos, level });
-    });
-
     function checkEnd(silent) {
+      if (puzzle && puzzle.task) { game.over = false; game.result = null; return; }   // (lessons and puzzles decide for themselves)
       const pos = cur(), legal = legalMoves(pos);
       let result = null, why = '';
       if (!legal.length) {
@@ -582,11 +582,11 @@
       if (!silent && !wasOver) {
         if (game.mode === 'ai' && !game.counted && !game.fen && !puzzle) {   // (undoing the last move and mating again isn't another win)
           game.counted = true;
-          const st = stats[game.level] || { w: 0, l: 0, d: 0 };
+          const old = (Play.foe() || {}).old || 'easy', st = stats[old] || { w: 0, l: 0, d: 0 };
           if (result === 'draw') st.d++; else if (result === game.human) st.w++; else st.l++;
-          stats[game.level] = st; store.set('chess-stats', stats);
+          stats[old] = st; store.set('chess-stats', stats); Play.over(result, true);
           GS.played('chess'); if (result === game.human) GS.result('chess-won', 1);
-        }
+        } else if (!puzzle) Play.over(result, false);
         if (!puzzle) setTimeout(showGameOver, 450);
         sound('end');
         if (game.mode === 'ai' && result === game.human && !puzzle) GS.confetti(100);
@@ -599,7 +599,7 @@
       if (r.winner === 'draw') { title = '🤝 Draw'; text = r.why; }
       else if (game.mode === 'ai') { title = r.winner === game.human ? '🎉 You win!' : '😵 The computer wins'; text = r.why; }
       else { title = `🏆 ${r.winner === 'w' ? 'White' : 'Black'} wins!`; text = r.why; }
-$('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><button class="btn primary" id="again">Play again</button><button class="btn" id="go-an">🔍 Analyze</button><button class="btn" id="look">Look at the board</button></div>`;
+      if (game.mode === 'ai') Play.overCard(r); else $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><button class="btn primary" id="again">Play again</button><button class="btn" id="go-an">🔍 Analyze</button><button class="btn" id="look">Look at the board</button></div>`;
       $('overlay').classList.add('show');
       $('again').onclick = () => newGame();
       $('look').onclick = () => $('overlay').classList.remove('show');
@@ -666,6 +666,7 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
         if (drag && drag.on && drag.from === i) cls.push('lifted');
         const t = targets.find(m => m.to === i);
         let inner = pos.b[i] ? pieceHTML(pos.b[i]) : '';
+        inner += Task.extra(i); if (Task.tapped(i)) cls.push('tapped');
         if (t && S.showMoves) inner += `<span class="target ${pos.b[i] || t.flag === 'ep' ? 'cap' : ''}"></span>`;
         const vr = v >> 3, vc = v & 7;
         if (vr === 7) inner += `<span class="coord file">${'abcdefgh'[c]}</span>`;
@@ -678,9 +679,8 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
 
       // Players & captured pieces
       const topColor = flipped ? 'w' : 'b', bottomColor = other(topColor);
-      const nameFor = col => game.mode === 'ai' ? (col === game.human ? 'You' : `Computer (${game.level})`) : (col === 'w' ? 'White' : 'Black');
       for (const [id, col] of [['top', topColor], ['bottom', bottomColor]]) {
-        $(id + '-who').innerHTML = `<span class="dot" style="background:${col === 'w' ? '#fbfbfb' : '#1c1c22'}"></span>${nameFor(col)}${pos.turn === col && !game.over ? '<small class="turn">to move</small>' : ''}`;
+        const who = `${Play.bar(col)}${pos.turn === col && !game.over ? '<small class="turn">to move</small>' : ''}`, el = $(id + '-who'); if (el.shows !== who) { el.innerHTML = who; el.shows = who; }
         $(id + '-caps').innerHTML = capturedHTML(col, pos);
       }
 
@@ -690,7 +690,7 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
       else if (game.over) {
         const r = game.result;
         status = r.winner === 'draw' ? `Draw · ${r.why}` : `${r.winner === 'w' ? 'White' : 'Black'} wins · ${r.why}`;
-      } else if (thinking) status = 'Computer is thinking…';
+      } else if (thinking) status = `${(Play.foe() || { name: 'The computer' }).name} is thinking…`;
       else {
         const who = game.mode === 'ai' ? (pos.turn === game.human ? 'Your move' : "Computer's move") : `${pos.turn === 'w' ? 'White' : 'Black'} to move`;
         status = who + (inCheck(pos) ? ' · Check!' : '');
@@ -731,9 +731,7 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
       document.querySelectorAll('[data-seg]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[seg.dataset.seg]) === b.dataset.v)));
       document.querySelectorAll('[data-opt]').forEach(el => el.checked = !!S[el.dataset.opt]);
       document.querySelectorAll('.theme').forEach(el => el.classList.toggle('on', el.dataset.t === S.theme));
-      const lvl = game.mode === 'ai' ? game.level : S.level;
-      const st = stats[lvl] || { w: 0, l: 0, d: 0 };
-      $('stats-level').textContent = lvl; $('st-w').textContent = st.w; $('st-d').textContent = st.d; $('st-l').textContent = st.l;
+      Play.drawCard();
     }
     const TANK_NAME = { k: 'command tank', q: 'five-turret tank', r: 'heavy tank', b: 'rocket launcher', n: 'infantry vehicle', p: 'light tank' };
     const pieceName = p => (colorOf(p) === 'w' ? 'white ' : 'black ') + ({ k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' })[p.toLowerCase()] + (isTank(p) ? ', ' + TANK_NAME[p.toLowerCase()] : '');
@@ -824,9 +822,10 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
     function choose(i, dropped) {   // a square was clicked, dropped on, or picked with the keyboard
       if (reviewing()) { goTo(null); return; }
       if (!humanTurn()) return;
+      if (puzzle && puzzle.tap) return puzzle.tap(i);
       const pos = cur(), chosen = targets.filter(m => m.to === i);
       if (selected !== -1 && chosen.length) {
-        if (puzzle) return puzzleMove(chosen);
+        if (puzzle) return puzzle.move(chosen);
         if (chosen.length > 1) return askPromotion(chosen);
         return play(chosen[0]);
       }
@@ -896,8 +895,7 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
     });
 
     $('new-game').addEventListener('click', () => {
-      if (puzzle) return leavePuzzles(true);
-      if (game.moves.length && !game.over && !confirm('Start a new game? This one will be lost.')) return;
+            if (game.moves.length && !game.over && !confirm(Play.leaveText())) return; Play.gaveUp();
       newGame();
     });
     $('undo').addEventListener('click', () => {
@@ -912,17 +910,13 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
       game.over = false; game.result = null; viewIndex = null;
       selected = -1; targets = []; hintMove = null;
       $('overlay').classList.remove('show');
-      checkEnd(true);
-      render(); save();
+      checkEnd(true); Play.setNote(null);
+      render(); save(); Play.tookBack();
       maybeComputer();
     });
     $('hint').addEventListener('click', () => {
       if (!humanTurn()) return;
-      if (puzzle) return puzzleHint();
-      $('thinking').classList.add('on');
-      const pos = cur();
-      think(pos, game.mode === 'ai' && game.level === 'expert' ? 'expert' : 'hard').then(m => { if (cur() !== pos) return; hintMove = m; selected = -1; targets = []; render(); if (m) GS.say(`Hint: ${NAME[m.piece.toLowerCase()]} ${sqName(m.from)} to ${sqName(m.to)}`); });
-      // (the hint square highlight and arrow both clear on your next move)
+      Play.hint();
     });
     $('flip').addEventListener('click', () => { flipped = !flipped; render(); });
 
@@ -930,7 +924,7 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
       const b = e.target.closest('button'); if (!b) return;
       const k = seg.dataset.seg, was = S[k];
       S[k] = b.dataset.v; saveS();
-      if (was !== S[k] && ['mode', 'level', 'side'].includes(k) && !puzzle && !game.over) {
+      if (was !== S[k] && ['mode', 'side'].includes(k) && !puzzle && !game.over) {
         if (!game.fen && game.moves.length < (game.mode === 'ai' && game.human === 'b' ? 2 : 1)) return newGame();   // (nothing played yet: start over with it right away)
         if (k === 'mode') {   // switch who you play against in the middle of a game (then it doesn't count as a win)
           game = { ...game, mode: S.mode, level: S.level, human: S.mode === 'ai' ? cur().turn : game.human, counted: true }; thinking = false; save();
@@ -1104,6 +1098,7 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
       };
       let out = '';
       if (hintMove && hintMove.from !== hintMove.to) out += arrow(hintMove, '#1f9d63');
+      for (const [m, color] of Play.arrows(ply)) out += arrow(m, color);
       if (S.arrows && reviewing()) {
         const prev = ply > 0 ? reviewFor(ply - 1) : null;
         if (prev && ['inaccuracy', 'mistake', 'blunder'].includes(prev.cls)) {
@@ -1240,58 +1235,16 @@ $('overlay-box').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><b
       if (!game.over) GS.toast(`${got.moves.length ? `Loaded ${got.moves.length} moves` : 'Position loaded'}${loadMode === 'ai' ? `: you play ${turn === 'w' ? 'White' : 'Black'}` : ''}`, 2600);
     });
 
-    // ---------- Puzzles: find the checkmate (puzzles.js, every one checked by the engine) ----------
-    function setPuzzle(p) { puzzle = p; if (p) document.body.dataset.puzzle = ''; else delete document.body.dataset.puzzle; if (p) drawPuzzle(); }
-    const solved = () => store.get('chess-puzzles', []);
-    const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-    function openPuzzle(k) {
-      const [n, fen] = PUZZLES[k], pos = fromFEN(fen);
-      game = { positions: [pos], fen, moves: [], mode: 'friend', level: S.level, human: pos.turn, over: false, result: null, counted: true };
-      selected = -1; targets = []; hintMove = null; viewIndex = null; review = null; thinking = false;
-      flipped = pos.turn === 'b'; cursor = flipped ? 12 : 52; $('overlay').classList.remove('show');
-      setPuzzle({ k, n, left: n, side: pos.turn, tries: 0, done: false, daily: k === today() % PUZZLES.length });
-      render(); GS.say($('puzzle-now').textContent);
-    }
-    function drawPuzzle(msg) {
-      const p = puzzle, all = solved().length;
-      $('puzzle-now').innerHTML = `<b>${msg || `${p.daily ? '📅 Puzzle of the day' : '🧩 Puzzle'}: ${p.side === 'w' ? 'White' : 'Black'} to move, checkmate in ${p.n}`}</b>${p.done ? `${all} of ${PUZZLES.length} puzzles solved.` : p.left < p.n ? 'Good move! Now finish it.' : 'Find the move that wins by force.'}<br>
-        <button class="btn ${p.done ? 'primary' : ''}" data-pz="next">${p.done ? 'Next puzzle →' : 'Another one'}</button><button class="btn" data-pz="exit">Back to my game</button>`;
-    }
-    function nextPuzzle() {
-      const done = new Set(solved()), day = today() % PUZZLES.length, open = PUZZLES.map((_, k) => k).filter(k => !done.has(k) && !(puzzle && puzzle.k === k));
-      if (!puzzle && !done.has(day)) return openPuzzle(day);
-      const list = open.length ? open : PUZZLES.map((_, k) => k), easy = done.size < 6 ? list.filter(k => PUZZLES[k][0] === 1) : [];   // (a few easy ones first)
-      const from = easy.length ? easy : list; openPuzzle(from[Math.floor(Math.random() * from.length)]);
-    }
-    async function puzzleMove(chosen) {
-      const pos = cur();
-      const good = chosen.find(m => forcesMate(pos, m, puzzle.left));
-      if (!good) {
-        puzzle.tries++; selected = -1; targets = []; render(); GS.sfx('error');
-        $('board').animate(calm() ? [] : [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 220 });
-        drawPuzzle('🤔 Not that one. Try again!'); return;
-      }
-      const p = puzzle; p.left--; playNow(good, false);
-      if (game.over) {
-        p.done = true; const list = solved(); if (!list.includes(p.k)) { list.push(p.k); store.set('chess-puzzles', list); }
-        GS.result('puzzle', (store.get('games-today', {}).best || {}).puzzle + 1 || 1); GS.confetti(90);
-        drawPuzzle(p.tries ? '✅ Solved!' : '🌟 Solved at the first try!'); render(); $('puzzle-now').querySelector('.primary').focus({ preventScroll: true }); return;
-      }
-      drawPuzzle(); thinking = true; render();
-      await new Promise(done => setTimeout(done, 500));
-      if (puzzle !== p) return;
-      thinking = false; const q = cur(), all = legalMoves(q);
-      playNow(all.find(m => m.captured) || all[Math.floor(Math.random() * all.length)], false);
-    }
-    function puzzleHint() { const m = legalMoves(cur()).find(x => forcesMate(cur(), x, puzzle.left)); if (!m) return; puzzle.tries++; selected = -1; targets = []; hintMove = { from: m.from, to: m.from, piece: m.piece }; render(); $('arrows').innerHTML = ''; drawPuzzle(`💡 Try the ${NAME[m.piece.toLowerCase()]} on ${sqName(m.from)}`); }
+    // ---------- Lessons and puzzles (learn.js, train.js): your game waits meanwhile ----------
+    function setPuzzle(p) { puzzle = p; if (!p) Task.close(); }
+    const solved = () => store.get('chess-puzzles', []), today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
     function leavePuzzles(fresh) { setPuzzle(null); const g = fresh ? null : store.get('chess-game', null); newGame(g && Array.isArray(g.moves) && !g.over ? g : null); }
-    $('puzzles').addEventListener('click', nextPuzzle);
-    $('puzzle-now').addEventListener('click', e => { const b = e.target.closest('[data-pz]'); if (b) b.dataset.pz === 'next' ? nextPuzzle() : leavePuzzles(false); });
 
     // ---------- Start (resume a saved game if there is one) ----------
+    document.body.dataset.tab = 'play'; Play.start(); Tabs.start();
     const saved = store.get('chess-game', null);
     newGame(saved && Array.isArray(saved.moves) && !saved.over ? saved : null);
-    if (/^#puzzles?$/.test(location.hash)) nextPuzzle();
+    if (/^#puzzles?$/.test(location.hash)) Tabs.go('train', 'daily'); else if (location.hash === '#learn') Tabs.go('learn'); else if (location.hash === '#rush') Tabs.go('train', 'rush');
   </script>
 </body>
 </html>
