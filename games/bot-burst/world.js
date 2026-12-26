@@ -17,7 +17,7 @@ const PATH = {
 
 BB.World = class {
   constructor(def) {
-    Object.assign(this, { def, boxes: [], deco: [], movers: [], pads: [], spawns: [], perch: [], rings: [], start: [0, 0, 10, 0], low: -14, g: 24, slip: 1, turn: 0, t: 0, half: [26, 26], top: 20, hit: { t: 0, nx: 0, ny: 0, nz: 0, b: null } });
+    Object.assign(this, { def, boxes: [], deco: [], movers: [], pads: [], spawns: [], perch: [], rings: [], lamps: [], start: [0, 0, 10, 0], low: -14, g: 24, slip: 1, turn: 0, t: 0, half: [26, 26], top: 20, hit: { t: 0, nx: 0, ny: 0, nz: 0, b: null } });
     def.build(this); this.turn = 0;
     this.boxes.sort((a, b) => !!a.mv - !!b.mv); this.fixed = this.boxes.filter(b => !b.mv).length;
     this.b = new Float32Array((this.boxes.length + 48) * 6); this.boxes.forEach((b, i) => { b.i = i; this.put(b); });
@@ -33,6 +33,7 @@ BB.World = class {
   stairs(x, y, z, dx, dz, wide, n, c, h = .5, deep = .8) { for (let i = 0; i < n; i++) { const s = (n - i) * h, a = deep * (i + .5); this.box(x + dx * a, y, z + dz * a, dx ? deep : wide, s, dz ? deep : wide, c); } } // the high end is at x, z
   pad(x, y, z, tx, ty, tz, T = 1.3) { const [X, Z] = this.at(x, z), [A, D] = this.at(tx, tz); this.pads.push({ x: X, y, z: Z, r: 1.35, vx: (A - X) / T, vy: (ty - y) / T + this.g * T / 2, vz: (D - Z) / T, T }); }
   spawn(...l) { for (const [x, y, z] of l) { const [X, Z] = this.at(x, z); this.spawns.push([X, y, Z]); } }
+  lamp(x, y, z) { const [X, Z] = this.at(x, z); this.lamps.push({ x: X, y, z: Z }); } // the hook can catch these
   high(...l) { for (const [x, y, z] of l) { const [X, Z] = this.at(x, z); this.perch.push([X, y, Z]); } }
   // blocks that come and go during a game (the wall maker)
   add(b) { if ((this.boxes.length + 1) * 6 > this.b.length) return null; b.i = this.boxes.length; this.boxes.push(b); this.n++; this.put(b); return b; }
@@ -80,9 +81,9 @@ BB.World = class {
   sees(x, y, z, X, Y, Z) { const dx = X - x, dy = Y - y, dz = Z - z, l = Math.hypot(dx, dy, dz) || 1; return this.ray(x, y, z, dx / l, dy / l, dz / l, l) >= l - .01; }
 
   // ---- Finding the way: spots to stand on, joined by walking, hopping up (robots have little jets) and dropping down ----
-  nav() {
+  nav() { if (this.def.course) { this.X = []; this.Y = []; this.Z = []; this.cols = []; this.nw = this.nh = 0; this.cell = 1.25; this.dist = []; this.go = []; return; }
     const S = this.cell = 1.25, [hx, hz] = this.half, W = this.nw = Math.ceil(hx * 2 / S), H = this.nh = Math.ceil(hz * 2 / S), cols = this.cols = [], X = this.X = [], Y = this.Y = [], Z = this.Z = [], E = [];
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + .5) * S - hx, z = (j + .5) * S - hz, l = [], tops = new Set(); for (let q = 0; q < this.fixed; q++) { const b = this.boxes[q]; if (!b.hot && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) tops.add(b.y1); } for (const y of tops) if (this.free(x, y + .03, z, .42, 1.75)) { l.push(X.length); X.push(x); Y.push(y); Z.push(z); } cols.push(l); }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + .5) * S - hx, z = (j + .5) * S - hz, l = [], tops = new Set(); for (let q = 0; q < this.fixed; q++) { const b = this.boxes[q]; if (!b.hot && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) tops.add(b.y1); } for (const y of tops) if (this.free(x, y + .64, z, .42, 1.15)) { l.push(X.length); X.push(x); Y.push(y); Z.push(z); } cols.push(l); }
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (const [a, c] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) { const I = i + a, J = j + c; if (I < 0 || I >= W || J >= H) continue; for (const u of cols[j * W + i]) for (const v of cols[J * W + I]) { const dh = Y[v] - Y[u], ad = Math.abs(dh), diag = a && c; if (ad > (diag ? .65 : 11)) continue; const y = Math.max(Y[u], Y[v]);
       if (!this.free((X[u] + X[v]) / 2, y + .7, (Z[u] + Z[v]) / 2, .45, .9)) continue; const cost = d => Math.abs(d) <= .65 ? diag ? 7 : 5 : d > 0 ? d > 3.4 ? 0 : 12 + Math.round(d * 4) : 7 + Math.round(-d * .5), p = cost(dh), q = cost(-dh); if (p) E.push([v, u, p]); if (q) E.push([u, v, q]); } }
     const n = X.length, st = this.es = new Int32Array(n + 1); for (const e of E) st[e[0] + 1]++; for (let i = 0; i < n; i++) st[i + 1] += st[i]; const at = st.slice(); this.ef = new Int32Array(E.length); this.ec = new Int32Array(E.length); for (const [to, from, c] of E) { this.ef[at[to]] = from; this.ec[at[to]++] = c; }

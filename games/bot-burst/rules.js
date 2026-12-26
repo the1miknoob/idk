@@ -91,12 +91,13 @@ function you(S, I, dt) {
 function hook(S, I, dt) { // pulls you to a wall, or a small robot to you
   const p = S.p, m = S.mod, w = S.w; p.hookT -= dt; const ey = p.y + p.eye;
   if (I.hook && !p.wasH && p.hookT <= 0 && !p.hook) { const d = fwd(p.yaw, p.pitch), far = w.ray(p.x, ey, p.z, d[0], d[1], d[2], m.hookFar), box = w.hit.b, e = first(S, p.x, ey, p.z, d, far, .5); p.wasH = 1;
-    if (e) { p.hook = { e, t: 0 }; e.hooked = 1; ev(S, 'hook', { ok: 1 }); S.did.hook = 1; } else if (box) { p.hook = { x: p.x + d[0] * far, y: ey + d[1] * far, z: p.z + d[2] * far, t: 0, box }; ev(S, 'hook', { ok: 1 }); S.did.hook = 1; } else { p.hookT = .3; ev(S, 'hook', { ok: 0 }); } }
+    let lamp = null, lt = far; for (const q of w.lamps) { const X = q.x - p.x, Y = q.y - ey, Z = q.z - p.z, t = X * d[0] + Y * d[1] + Z * d[2]; if (t > 3 && t < lt && hyp(X - d[0] * t, Y - d[1] * t, Z - d[2] * t) < 1.5 + t * .05) { lt = t; lamp = q; } }
+    if (lamp && !e) { p.hook = { x: lamp.x, y: lamp.y, z: lamp.z, t: 0, lamp }; ev(S, 'hook', { ok: 1 }); S.did.hook = 1; } else if (e) { p.hook = { e, t: 0 }; e.hooked = 1; ev(S, 'hook', { ok: 1 }); S.did.hook = 1; } else if (box) { p.hook = { x: p.x + d[0] * far, y: ey + d[1] * far, z: p.z + d[2] * far, t: 0, box }; ev(S, 'hook', { ok: 1 }); S.did.hook = 1; } else { p.hookT = .3; ev(S, 'hook', { ok: 0 }); } }
   if (!I.hook) p.wasH = 0; const h = p.hook; if (!h) return; h.t += dt; const end = up => { p.hook = null; p.hookT = m.hookCd; if (up && p.vy < 7) p.vy = 7; if (h.e) h.e.hooked = 0; };
   if (h.e) { h.x = h.e.x; h.y = h.e.y + h.e.h * .6; h.z = h.e.z; if (h.e.dead) return end(); } if (h.box && h.box.mv) { h.x += h.box.mv.dx; h.y += h.box.mv.dy; h.z += h.box.mv.dz; }
   const x = h.x - p.x, y = h.y - ey, z = h.z - p.z, l = hyp(x, y, z) || 1; if (!I.hook || h.t > 2.4) return end(!h.e && l < 5);
   if (h.e && h.e.k.w <= 1) { const e = h.e; e.vx = -x / l * 24; e.vy = -y / l * 24 + 2; e.vz = -z / l * 24; e.stun = Math.max(e.stun, .7); if (l < 2.6) { hurt(S, e, 18, { x: e.x, y: e.y + 1, z: e.z, by: 'hook' }); e.vx = e.vz = 0; end(); } return; }
-  if (l < 1.7 + (h.e ? h.e.r : 0)) { if (h.e) hurt(S, h.e, 24, { x: h.x, y: h.y, z: h.z, by: 'hook' }); return end(1); }
+  if (h.lamp && l < 3) { end(); if (p.vy < 8) p.vy = 8; p.air = 0; return; } if (l < 1.7 + (h.e ? h.e.r : 0)) { if (h.e) hurt(S, h.e, 24, { x: h.x, y: h.y, z: h.z, by: 'hook' }); return end(1); }
   p.vx += x / l * 95 * dt; p.vy += y / l * 95 * dt; p.vz += z / l * 95 * dt; const s = hyp(p.vx, p.vy, p.vz), k = s > MOVE.hook ? MOVE.hook / s : 1; p.vx *= k; p.vy *= k; p.vz *= k; p.ground = false; p.on = null;
 }
 // the first robot along a line (pad: how far next to it still counts)
