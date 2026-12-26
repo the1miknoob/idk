@@ -60,14 +60,19 @@ function build() {
 }
 // The key you clicked last must not hear the space bar while you play
 const letGo = () => setTimeout(() => { const a = document.activeElement; if (state === 'playing' && a && a.closest('.side, .overlay')) a.blur(); }, 60);
+// The snake waits for your first turn (hold = 1). A paused game that goes on counts down: 3, 2, 1 (hold = the moment it ends)
+let hold = 0;
+function setHold(v, step = 500) { hold = v > 1 ? performance.now() + v * step : v; setHold.step = step; const w = $('wait'); w.hidden = !v; w.classList.toggle('count', v > 1); w.textContent = v > 1 ? v : matchMedia('(pointer: coarse)').matches ? 'Swipe to go' : 'Press an arrow key to go'; }
+function countDown() { const n = Math.ceil((hold - performance.now()) / setHold.step); if (n < 1) setHold(0); else if ($('wait').textContent !== String(n)) $('wait').textContent = n; }
 function start(d) {
   if (mode === 'puzzles') return window.Puzzles && Puzzles.start(); build();
   state = 'playing'; still = false; W.snakes.forEach(s => { s.next = W.beat + 2; s.moved = W.beat; s.dur = 2; }); $('overlay').classList.remove('show'); look(); letGo(); GS.played('snake');
-  if (typeof d === 'number') Rules.turn(W.snakes[0], d); if (cv.getBoundingClientRect().top < 0) scrollTo(0, 0);
+  acc = 0; setHold(mode === 'duo' || typeof d === 'number' ? 0 : 1);
+  if (typeof d === 'number') { Rules.about(W, W.snakes[0], d); Rules.turn(W.snakes[0], d); } if (cv.getBoundingClientRect().top < 0) scrollTo(0, 0);
 }
 function pause() {
-  if (state === 'playing') { state = 'paused'; card(`<h2>Paused</h2><p>Take your time.</p><div class="row"><button class="btn primary" id="go">Resume</button>${mode === 'classic' ? '' : '<button class="btn" id="quit">Stop</button>'}</div>`); $('go').onclick = pause; if ($('quit')) $('quit').onclick = () => { keep(); state = 'ready'; ready(); }; }
-  else if (state === 'paused') { state = 'playing'; lastT = performance.now(); $('overlay').classList.remove('show'); look(); }
+  if (state === 'playing') { state = 'paused'; $('wait').hidden = true; card(`<h2>Paused</h2><p>Take your time.</p><div class="row"><button class="btn primary" id="go">Resume</button>${mode === 'classic' ? '' : '<button class="btn" id="quit">Stop</button>'}</div>`); $('go').onclick = pause; if ($('quit')) $('quit').onclick = () => { keep(); setHold(0); state = 'ready'; ready(); }; }
+  else if (state === 'paused') { state = 'playing'; if (!special) setHold(hold === 1 ? 1 : 3); lastT = performance.now(); $('overlay').classList.remove('show'); look(); }
 }
 const WHY = { wall: 'You hit the wall', tail: 'You hit your tail', stone: 'You hit a stone', hole: 'You fell into a hole', squeeze: 'The walls caught you', snake: 'You hit another snake' };
 function die() {   // the game is over: work out what it was worth, then show the card
@@ -83,7 +88,7 @@ function die() {   // the game is over: work out what it was worth, then show th
   else if (mode === 'own') { title = won ? 'Level done!' : title; extra = '<button class="btn" id="build">🔨 Build</button>'; }
   stats.games++; stats.apples += run.apples; stats.gold += run.gold; stats.powers += run.powers; stats.time += run.time; stats.kills += run.kills; stats.snips += run.snips; stats.longest = Math.max(stats.longest, run.len); stats.plays[run.mode] = (stats.plays[run.mode] || 0) + 1; if (!won && s.why) stats.why[s.why] = (stats.why[s.why] || 0) + 1; if (won || (mode === 'arena' && opts.goal === 'points' && W.snakes.every(o => o.score <= score))) stats.wins[mode === 'arena' ? 'arena-' + opts.rivals : mode] = (stats.wins[mode === 'arena' ? 'arena-' + opts.rivals : mode] || 0) + 1;
   GS.store.set('snake-stats', stats); GS.shareText = () => state === 'over' && share ? share : null;
-  if ((res && res.isNew) || won) { GS.confetti(); GS.sfx('win'); } else GS.sfx('hit'); GS.say(`${title}. ${big}`);
+  if ((res && res.isNew) || (won && !(mode === 'duo' && W.winner < 0))) { GS.confetti(); GS.sfx('win'); } else GS.sfx('hit'); GS.say(`${title}. ${big}`);
   if (mode === 'arena' && opts.goal === 'points') { const list = [...W.snakes].sort((a, b) => b.score - a.score), at = list.indexOf(s) + 1; title = at === 1 ? 'You win!' : `Number ${at} of ${list.length}`; text = list.slice(0, 3).map(o => `${o.id ? o.name : 'You'} ${o.score}`).join(' · '); if (at === 1) GS.result('snk-win', 1); }
   const over = W.id; setTimeout(() => {
     if (state !== 'over' || W.id !== over) return;
@@ -145,7 +150,8 @@ function hud(c, S, dpr, { box, label, SKINS, POWER }) {   // small things on top
 let calmV = false, darkV = false, frames = 0;
 function loop(t) {
   requestAnimationFrame(loop); const dt = Math.min(120, t - lastT); lastT = t; if (special) return special(t, dt);
-  if (state === 'playing') { acc += dt; let b = W.ms / 2; while (acc >= b && state === 'playing') { acc -= b; Rules.step(W); run.at += b; react(); showScore(); b = W.ms / 2; if (W.over) die(); } }
+  if (state === 'playing' && hold > 1) countDown();
+  if (state === 'playing' && !hold) { acc += dt; let b = W.ms / 2; while (acc >= b && state === 'playing') { acc -= b; Rules.step(W); run.at += b; react(); showScore(); b = W.ms / 2; if (W.over) die(); } }
   if (frames++ % 30 === 0) { calmV = calm(); darkV = Look.isDark(); }
   if (state !== 'playing' && t - overAt > 1500 && frames % 2) return;   // (a waiting board doesn't need 60 pictures a second)
   Draw.frame(W, state === 'playing' ? Math.min(1, acc / (W.ms / 2)) : still ? 0 : .99, t, { still, dark: darkV, calm: calmV, board: opts.board, camera: W.W > 26, bright: state === 'ready', hud });
@@ -167,7 +173,7 @@ $('opts').addEventListener('click', e => {
 $('modes').innerHTML = Object.entries(WAYS).map(([k, v]) => `<button type="button" class="mode" data-m="${k}"><span aria-hidden="true">${v[0]}</span>${v[1]}</button>`).join('');
 $('modes').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) go(b.dataset.m, true); });
 async function go(m, tap) {   // choose a way to play
-  if (tap) keep(); if (window.Puzzles) Puzzles.stop(); if (window.Editor) Editor.stop(); state = 'ready';
+  if (tap) keep(); if (window.Puzzles) Puzzles.stop(); if (window.Editor) Editor.stop(); state = 'ready'; setHold(0);
   try { await needAll(WAYS[m].slice(3)); } catch (e) { GS.toast('That needs the internet once. Try again in a moment.', 2600); return; }
   mode = m; rounds = [0, 0]; document.querySelectorAll('.mode').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); options(); ready(); if (tap && cv.getBoundingClientRect().top < 0) scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
 }
@@ -183,6 +189,7 @@ const NAMES = { up: 0, right: 1, down: 2, left: 3 };
 function turn(d, who = 0) {
   if (mode === 'own' && state === 'ready') return;   // (you're building: a stroke on the board paints)
   if (special) return Puzzles.turn(d); if (state === 'ready') return start(d); if (state === 'over') { if (performance.now() - overAt > 650) start(); return; }
+  if (hold === 1 && state === 'playing') { Rules.about(W, W.snakes[0], d); setHold(0); }
   if (state === 'playing' && W.snakes[who]) Rules.turn(W.snakes[who], d);
 }
 addEventListener('keydown', e => {

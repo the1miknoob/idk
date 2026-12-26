@@ -99,6 +99,8 @@ const Rules = (() => {
   }
 
   const pace = (w, s) => has(w, s, 'slow') ? s.base * 2 : has(w, s, 'boost') ? Math.max(1, s.base >> 1) : s.base;
+  // Before the first step: you want to go the other way, so the snake turns around
+  function about(w, s, d) { const t = s.body[s.body.length - 1]; if ((d + 2) % 4 === s.d && !solid(at(w, t.x + DX[d], t.y + DY[d]))) lay(s, t.x, t.y, d, s.body.length); }
   function turn(s, d) { const last = s.q.length ? s.q[s.q.length - 1] : s.d; if (d !== last && (d + 2) % 4 !== last && s.q.length < 3) { s.q.push(d); return true; } return false; }
 
   function step(w) {
@@ -156,6 +158,6 @@ const Rules = (() => {
     for (let d = 0; d < 4; d++) { const x = f.x + DX[d], y = f.y + DY[d]; if (!inside(w, x, y) || at(w, x, y) || w.occ[y * w.W + x] || foodAt(w, x, y)) continue; const v = (near <= 6 ? Math.abs(h.x - x) + Math.abs(h.y - y) : 0) + w.rnd() * 1.5; if (v > most) { most = v; best = [x, y]; } }
     if (best) slide(w, f, ...best);
   }
-  return { DX, DY, T, KINDS, MODES, random, make, step, turn, addSnake, lay, mark, reach, spawn, eat, cut, crash, revive, finish, freeCell, foodAt, at, inside, solid, has, sec, ev };
+  return { DX, DY, T, KINDS, MODES, random, make, step, turn, about, addSnake, lay, mark, reach, spawn, eat, cut, crash, revive, finish, freeCell, foodAt, at, inside, solid, has, sec, ev };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;

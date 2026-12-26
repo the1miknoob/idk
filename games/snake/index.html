@@ -44,7 +44,8 @@
       main > .game { display: contents; } main > .game > .stage { grid-column: 1; grid-row: 2 / span 3; } main > .game > :not(.stage) { grid-column: 2; }
       main.wrap { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 20px; } main > .game > :is(.side, .dpad) { grid-row: 4; } main:has(.dare) > .game > .stage { grid-row: 2 / span 4; } .dare { grid-column: 2; grid-row: 2; margin: 0 0 6px; } main:has(.dare) > .game > :is(.side, .dpad) { grid-row: 5; } .pz { margin-bottom: 0; justify-content: flex-start; } .g-nav { grid-column: 1 / -1; } .stage { --s: min(100dvh - 62px, 60vw); margin-bottom: 8px; } .g-title, .side, .dpad, .help { grid-column: 2; } .g-title { flex-wrap: wrap; } .dpad { align-self: end; margin-bottom: 14px; justify-content: end; } main:is([data-state="playing"], [data-state="paused"]) .play-next { display: none; }
     }
-  </style>
+    .wait { position: absolute; left: 50%; bottom: 14%; translate: -50%; z-index: 5; padding: 9px 17px; border-radius: 12px; background: rgba(16, 22, 44, .86); color: #fff; font-weight: 600; font-size: 16px; white-space: nowrap; pointer-events: none; } .wait[hidden] { display: none; } .wait.count { bottom: auto; top: 50%; translate: -50% -50%; font-size: 44px; padding: 4px 26px; }
+    </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Snake · Mishmash">
   <meta property="og:description" content="Snake with 18 ways to play: classic, arenas, bosses, puzzles, two players">
@@ -80,6 +81,7 @@
     <div class="game">
       <div class="stage">
         <canvas id="c" width="720" height="720" role="img" aria-label="Snake game"></canvas>
+        <div class="wait" id="wait" role="status" hidden></div>
         <button class="pause" id="pause" type="button" aria-label="Pause" title="Pause" hidden>⏸</button>
         <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
       </div>
