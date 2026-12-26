@@ -47,7 +47,7 @@
       if (!x.t) { if (x.trim()) s += x.replace(/\s+/g, ' ').trim(); continue; }
       let p = mathOf(x); if (!p) continue;
       if (x.t === 'mo') {
-        const o = p.trim();
+        const o = p.trim(); if (/^[=<>≤≥≠≈→←⟶↔⇌∈≡~×·÷∙⋅•*∝+\-−–±∓,;:]$/.test(o)) frac = -1;   // (a sign after a fraction: it's done, no brackets needed)
         if (/^[=<>≤≥≠≈→←⟶↔⇌∈≡~×·÷∙⋅•*∝]$/.test(o)) { s = s.trimEnd() + ` ${o === '⋅' || o === '∙' || o === '•' ? '·' : o} `; continue; }
         if (/^[+\-−–±∓]$/.test(o)) { const k = o === '-' || o === '–' ? '−' : o; s = /[\w)\]²³⁴⁵⁶⁷⁸⁹⁰¹ⁿ₀-₉′°%|!πθαβγλμσωΔ]\s*$/.test(s) ? s.trimEnd() + ` ${k} ` : s + k; continue; }
         if (o === ',' || o === ';' || o === ':') { s = s.trimEnd() + o + ' '; continue; }
@@ -232,6 +232,7 @@
   const urls = s => ({ raw: `https://raw.githubusercontent.com/openstax/osbooks-${s.book.repo}/${s.book.sha}/modules/${s.id}/index.cnxml`, page: `https://openstax.org/books/${s.book.key}/pages/${s.no}-${slug(s.title)}`, book: `https://openstax.org/details/books/${s.book.key}` });
 
   // topic: what it's called · text: the article about it (when there is one), to check it's really the same thing · field: kind of topic
+  const NOT = { 'pythagorean theorem': /cosines/i };   // (sections that only mention it on the way to something harder)
   function find(list, topic, o = {}) {
     const name = String(topic).replace(/\s*\(.*\)$/, ''), key = flat(topic), names = [toks(name)];
     for (const k of new Set([key, flat(name), key.replace(/^the /, ''), toks(name).join(' ')])) for (const a of ALSO[k] || ALSO[String(topic).toLowerCase()] || []) names.push(Object.assign(toks(a), { part: a[0] === '~' }));
@@ -239,6 +240,7 @@
     const text = o.text ? ' ' + toks(o.text).join(' ') + ' ' : '', has = t => text.includes(' ' + t.join(' ') + ' ');
     const fields = o.field ? (FIELDS[o.field] || '').split(' ') : [], hits = [];
     for (const s of list) {
+      if (NOT[key] && NOT[key].test(s.title)) continue;
       let sc = 0, whole = false, sure = false;   // (sure: the list above names exactly this section for this topic)
       names.forEach((T, ni) => {
         if (!T.length) return;

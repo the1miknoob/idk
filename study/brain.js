@@ -171,7 +171,7 @@
     for (const L of linkTitles) {
       if (JUNK.test(L) || DATEISH.test(L)) continue;
       const name = L.replace(/\s*\([^)]*\)$/, '').trim(), key = name.toLowerCase();
-      if (STOP.has(key) || /^(?:examples?|things?|ideas?|people|persons?|travel|years?|days?|names?)$/.test(key)) continue;   // (nobody needs a card for "after" or "example")
+      if (STOP.has(key) || /^(?:examples?|things?|ideas?|people|persons?|travel|years?|days?|names?|hundreds?|thousands?|millions?|billions?|dozens?)$/.test(key)) continue;   // (nobody needs a card for "after" or "example")
       if (!name || seen.has(key) || key === self || name.length < 3 || name.length > 48) continue;
       seen.add(key);
       const re = new RegExp(`(^|[^a-z0-9])${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(e?s)?(?=$|[^a-z0-9])`, 'g');
