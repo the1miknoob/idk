@@ -493,6 +493,7 @@
   const ground = i => R.ground(st, i);
   const showHidden = () => tut ? !!TUT[tut.i].showMines : S.side === 't';
   let REPLAY = null, MEDALS = null;   // hints and looking back (replay.js), medals (medals.js)
+  const calmClass = () => document.documentElement.classList.toggle('calm', calm()); calmClass();   // (extras.css: no hopping and blinking)
   function render() {
     if (REPLAY) REPLAY.fresh();
     const NEW2 = SHOW && SHOW.isNew(st);   // (one of the newer battles)
@@ -1311,6 +1312,7 @@
   }
   const OWN_ON = () => st.army === 'own';
   function newGame() {
+    calmClass();
     endTutorial(); actPly = null; if (REPLAY) REPLAY.leave();
     if (OWN && S.army === 'own' && !MODE) OWN.begin();
     run++; busy = false; sel = -1; acts = []; lastMove = null; hist = []; log = []; groundSq = -1;

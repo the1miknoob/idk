@@ -24,7 +24,7 @@
       if (st.army !== 'own' && !G.mode) { s.by = obj(s.by); s.by[st.army] = (s.by[st.army] || 0) + 1; } store.set('cvt-stats', s);
       if (!won || st.army === 'own' || G.mode) return 0;
       const old = medal(st.army), b = best(), m = b[st.army] = obj(b[st.army]), l = LV.indexOf(G.S.level); m[me] = Array.isArray(m[me]) ? m[me] : [0, 0, 0]; if (!m[me][l] || turns < m[me][l]) m[me][l] = turns; store.set('cvt-medals', b);
-      const now2 = medal(st.army); if (now2 > old) GS.result('medals', all.filter(medal).length); return now2 > old ? now2 : 0;
+      const now2 = medal(st.army); if (now2 > old) GS.result('mc-medals', all.filter(medal).length); return now2 > old ? now2 : 0;
     }
     // what the next medal needs
     function wish(k, s) { const m = medal(k); return m >= 3 ? '' : m === 2 ? `For gold: win on Hard, or on Medium in ${par(k, s)} turns or less.` : m === 1 ? `For silver: win on Medium, or on Easy in ${par(k, s)} turns or less.` : 'Win it on any level for a bronze medal.'; }

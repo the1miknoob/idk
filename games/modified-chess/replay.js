@@ -41,7 +41,7 @@
         const a = R.bestAction(st, G.S.level === 'easy' ? 'medium' : 'hard'); if (!a) return;
         hint = { st, a }; const text = why(st, a), to = a.hits && a.kind !== 'move' ? a.hits[0] : a.to; const A = square(a.from), B = square(to); if (A) A.classList.add('hint-a'); if (B) B.classList.add('hint-b');
         box = make('div', 'hint-box' + (G.toScreen(to >= 0 ? to : 0).row > 3 ? ' up' : '')); box.setAttribute('role', 'status'); box.append(make('p', '', '💡 ' + text));
-        const row = make('div', 'row'); row.append(button('▶ Do it', () => { clear(); G.stop(); G.perform(a); }, 'primary'), button('✕ I\'ll try myself', clear)); box.append(row); $('board').append(box); GS.sfx('point'); GS.result('hint', 1);
+        const row = make('div', 'row'); row.append(button('▶ Do it', () => { clear(); G.stop(); G.perform(a); }, 'primary'), button('✕ I\'ll try myself', clear)); box.append(row); $('board').append(box); GS.sfx('point'); GS.result('mc-hint', 1);
       }, 40);
     }
     btn.onclick = show;
@@ -63,7 +63,7 @@
       const v0 = R.evaluate({ ...all[0], over: null }), vals = all.map(s => 1 / (1 + Math.exp(-mine * (R.evaluate({ ...s, over: null }) - v0) / 700))); if (end.over && end.over.winner !== 'draw') vals[vals.length - 1] = (end.over.winner === 'c') === (mine === 1) ? 1 : 0;
       // the turning point: the turn that changed the most, for the side that won in the end
       const up = vals[vals.length - 1] >= .5 ? 1 : -1; let turn = 1, top = -9; for (let k = 2; k < vals.length - 1; k++) { const d = (vals[k] - vals[k - 2]) * up; if (d > top + .005) { top = d; turn = k; } }
-      view = { all, logs, moves, texts, vals, up, turn: Math.min(turn, all.length - 1), k: 0, end, log: G.log, last: G.lastMove }; slider.max = all.length - 1; $('overlay').classList.remove('show'); document.body.classList.add('looking'); $('clicks').inert = true; bar.hidden = false; paint(); go(view.turn); $('stage').scrollIntoView({ block: 'nearest' }); slider.focus({ preventScroll: true }); GS.result('looked-back', 1);
+      view = { all, logs, moves, texts, vals, up, turn: Math.min(turn, all.length - 1), k: 0, end, log: G.log, last: G.lastMove }; slider.max = all.length - 1; $('overlay').classList.remove('show'); document.body.classList.add('looking'); $('clicks').inert = true; bar.hidden = false; paint(); go(view.turn); $('stage').scrollIntoView({ block: 'nearest' }); slider.focus({ preventScroll: true }); GS.result('mc-look', 1);
     }
     function go(k) {
       if (!view) return; view.k = k = Math.max(0, Math.min(view.all.length - 1, k)); G.stop(); G.st = view.all[k]; G.lastMove = view.moves[k] || null; G.render(); slider.value = k;
@@ -80,7 +80,7 @@
     function close() { if (!view) return; const v = view; G.st = v.end; G.lastMove = v.last; leave(); G.render(); if (v.end.over) { $('overlay').classList.add('show'); const b = $('card').querySelector('button'); if (b) b.focus({ preventScroll: true }); } }
     function retry() {   // carry on playing from the state on the board
       let k = view.k; while (k > 0 && (view.all[k].over || !G.human(view.all[k].turn))) k--;
-      const v = view, h = G.hist; leave(); G.stop(); G.st = v.all[k]; G.hist = h.slice(0, k); G.setLog(v.logs[k].slice()); G.lastMove = v.moves[k] || null; if (G.mode && G.mode.undo) G.mode.undo(); $('overlay').classList.remove('show'); G.addLog('↻ Another try from here', G.st.turn); G.render(); G.save(); G.next(); GS.result('retry', 1);
+      const v = view, h = G.hist; leave(); G.stop(); G.st = v.all[k]; G.hist = h.slice(0, k); G.setLog(v.logs[k].slice()); G.lastMove = v.moves[k] || null; if (G.mode && G.mode.undo) G.mode.undo(); $('overlay').classList.remove('show'); G.addLog('↻ Another try from here', G.st.turn); G.render(); G.save(); G.next(); GS.result('mc-retry', 1);
     }
     return { show, clear, start, close, why, fresh() { if (hint && hint.st !== G.st) clear(); btn.disabled = !!(G.busy || G.tut || !G.st || G.st.over || !G.human(G.st.turn) || view); }, leave() { if (view) leave(); }, button: () => button('🎥 Look back', start), get view() { return view; }, get hint() { return hint; } };
   };

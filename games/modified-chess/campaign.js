@@ -106,7 +106,7 @@
       G.S.army = M.load(m, ups); G.S.side = m.side; G.S.seen = true; G.saveS(); G.enter(mode); G.newGame(); scrollTo(0, 0);
       GS.say(`${m.n}. ${goalOf(m)}`); return true;
     }
-    const play = m => { if (start(m, bought(), API)) GS.result('mission-played', 1); };
+    const play = m => { if (start(m, bought(), API)) GS.result('mc-played', 1); };
     // the once-per-battle helpers, under the usual buttons
     const box = make('div', 'helpers'); box.hidden = true; $('undo').closest('div').after(box);
     const goalEl = make('p', 'mode-goal'); goalEl.hidden = true; $('status-sub').before(goalEl);
@@ -156,7 +156,7 @@
       if (won && !nx) c.querySelector('.say').after(make('p', '', `The end! You have ${total()} of ${HUGE} stars.`));
       if (!won && G.S.level !== 'easy') row.append(button('🙂 Try it on easy', () => { G.S.level = 'easy'; G.saveS(); play(m); }));
       row.append(button('🗺 Map', () => open(m))); if (G.look) G.look(row); c.append(row); c.scrollTop = 0; $('overlay').classList.add('show'); (won && nx ? row.firstChild : again).focus({ preventScroll: true });
-      if (won) { G.sound('win'); if (got === 7 || m.boss) GS.confetti(140); GS.result('mission-won', 1); GS.result('missions', wins()); if (fresh) GS.result('camp-stars', total()); } else G.sound('lose');
+      if (won) { G.sound('win'); if (got === 7 || m.boss) GS.confetti(140); GS.result('mc-mission', 1); GS.result('mc-missions', wins()); if (fresh) GS.result('mc-stars', total()); } else G.sound('lose');
     }
     function leave() { if (!now) return; now = null; armed = false; document.body.classList.remove('aiming'); box.hidden = goalEl.hidden = true; if (G.S.army === 'own' || back) G.S.army = back || 'tanks'; back = null; }
     const API = {

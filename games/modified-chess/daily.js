@@ -76,11 +76,11 @@
       const go = make('div', 'camp-go'), w = G.waiting(), mine = w && w.mode && w.mode[0] === 'day' && w.mode[1].n === pick; go.append(C.levels());
       go.append(mine ? button('▶ Carry on', () => { hide(); G.resume(); }, 'gold') : button(q.s & 1 ? '▶ Play again' : '▶ Play', () => play(m), 'gold')); if (q.s & 1) go.append(button('📤 Share', () => shareIt(pick))); side.append(go);
     }
-    function play(m) { undos = 0; if (C.start(m, {}, API2)) { if (D.open) hide(); GS.result('day-played', 1); } }
+    function play(m) { undos = 0; if (C.start(m, {}, API2)) { if (D.open) hide(); GS.result('mc-day-played', 1); } }
     function over(o, won) {
       const m = C.now(), st = G.st, f = M.facts(m, st), c = $('card'), n = today(), sq = story(G.hist.map(h => h.st).concat(st)), queen = st.cells.some(u => u && u.s === 'c' && u.t === 'q');
       const got = won ? m.goals.reduce((a, [k, x], i) => a | ((k === 'win' || (k === 'queen' ? queen : k === 'undo' ? !undos : k === 'keep' ? f.lost <= x : f.turns <= x)) ? 1 << i : 0), 0) : 0, had = of(m.day);
-      if (won) { P.days[keyOf(m.day)] = { s: had.s | got, ...(bits(got) >= bits(had.s) || !had.q ? { t: f.turns, q: sq.slice(0, 80), lv: G.S.level } : { t: had.t, q: had.q, lv: had.lv }) }; P.best = Math.max(P.best | 0, streak(P.days, n)); for (const k of Object.keys(P.days).sort().slice(0, -400)) delete P.days[k]; save(); GS.result('day-won', 1); GS.result('day-stars', bits(P.days[keyOf(m.day)].s)); }
+      if (won) { P.days[keyOf(m.day)] = { s: had.s | got, ...(bits(got) >= bits(had.s) || !had.q ? { t: f.turns, q: sq.slice(0, 80), lv: G.S.level } : { t: had.t, q: had.q, lv: had.lv }) }; P.best = Math.max(P.best | 0, streak(P.days, n)); for (const k of Object.keys(P.days).sort().slice(0, -400)) delete P.days[k]; save(); GS.result('mc-day', 1); GS.result('mc-day-stars', bits(P.days[keyOf(m.day)].s)); }
       const s = streak(P.days, n), row = make('div', 'row'); c.textContent = ''; c.append(make('h2', '', won ? '🎉 You won the day!' : o.winner === 'draw' ? '🤝 Nobody won' : '💥 Not this time'));
       if (won) c.append(C.starRow(got)); else c.append(make('p', '', o.why + '.')); c.append(goalList(m, got), squares(sq), make('p', 'muted small', `${O.turns(f.turns)}, ${f.lost} ${f.lost === 1 ? 'piece' : 'pieces'} lost. Green: you hit something. Red: you lost a piece.`));
       if (won && s > 1) c.append(make('p', '', `🔥 ${days(s)} in a row!`));
