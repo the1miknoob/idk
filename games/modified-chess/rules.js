@@ -850,7 +850,7 @@
   function result(st) {
     let king = false, tanks = 0, army = 0;
     const own = hooksOf(st).over && hooksOf(st).over(st);   // (a newer battle's own way to win)
-    if (own) return own;
+    if (own) return own.on ? null : own;   // ({ on: true }: go on, and leave out the usual ways to win below)
     for (const [, u] of unitsOf(st.cells)) { if (u.s === 't') tanks++; else if (u.t === 'k') king = true; else army++; }
     if (!tanks) return { winner: 'c', why: armyOf(st).allGone };
     if (armyOf(st).core && !unitsOf(st.cells, 't').some(([, u]) => u.k === armyOf(st).core)) return { winner: 'c', why: 'The AI Core is destroyed: every robot shuts down!' };
