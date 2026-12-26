@@ -172,7 +172,7 @@ self.addEventListener('fetch', e => {
   if (url.origin === location.origin) {
     if (!url.pathname.startsWith(new URL(BASE).pathname) || HEAVY.test(url.pathname) || url.pathname.endsWith('/sw.js')) return;   // (browser/go/: pages opened in the Browser, its own proxy worker handles those)
     const key = url.origin + url.pathname.replace(/\/index\.html$/, '/');   // (saved without the ?… part, so a link with a challenge in it is still the same page)
-    e.respondWith((req.mode === 'navigate' ? openPage(e, key) : openFile(e, key)).catch(() => fetch(req)));
+    e.respondWith((req.mode === 'navigate' ? openPage(e, key) : openFile(e, key).then(r => STEADY.test(key) ? r : askAgain(r))).catch(() => fetch(req)));
   } else if (CDN.test(req.url)) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(BOX).then(c => c.put(req, copy)).catch(() => {}); }
@@ -182,6 +182,12 @@ self.addEventListener('fetch', e => {
   // anything else (news, weather, map tiles…) goes straight to the internet
 });
 
+// The website says a file is good for ten minutes, and the browser remembers that and doesn't even ask here again. Right after an update a new page
+// would then get an old script. So scripts and styles go out with "ask again each time" (that's quick, the answer comes from the saved copies)
+function askAgain(res) {
+  if (res.status !== 200 || !/max-age=[1-9]/.test(res.headers.get('cache-control') || '')) return res;
+  const headers = new Headers(res.headers); headers.set('cache-control', 'no-cache'); return new Response(res.body, { status: 200, statusText: res.statusText, headers });
+}
 let slowUntil = 0;   // (after one page had to wait too long, the next ones come from the saved copies straight away)
 // Where an open page came from: 'net' (the internet), 'new' (the internet, and it's not the page that's saved) or the name of a box. Its files come from the same place.
 // Boxes are written down too, for when the browser puts this script to sleep in between.
