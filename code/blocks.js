@@ -5,9 +5,9 @@ const Blocks = (() => {
   const L = typeof Lang === 'undefined' ? require('./lang.js') : Lang;
   // ✏️ EDIT: the commands. name: [group, words (0 and 1 are the fields), kinds of fields, what's in them at first]
   const CALLS = {
-    move: ['go', '⬆ move'], turnLeft: ['go', '↺ turn left'], turnRight: ['go', '↻ turn right'],
+    move: ['go', '↑ move'], turnLeft: ['go', '↺ turn left'], turnRight: ['go', '↻ turn right'],
     take: ['do', '💎 take gem'], place: ['do', '🧱 place plank'], paint: ['do', '🎨 paint {0}', ['tile'], ["'red'"]], say: ['do', '💬 say {0}', ['value'], ["'Hi!'"]],
-    forward: ['pen', '⬆ forward {0}', ['num'], ['50']], right: ['pen', '↻ right {0} degrees', ['num'], ['90']], left: ['pen', '↺ left {0} degrees', ['num'], ['90']], pen: ['pen', '🖌 pen {0}, {1} wide', ['color', 'num'], ["'blue'", '4']],
+    forward: ['pen', '↑ forward {0}', ['num'], ['50']], right: ['pen', '↻ right {0} degrees', ['num'], ['90']], left: ['pen', '↺ left {0} degrees', ['num'], ['90']], pen: ['pen', '🖌 pen {0}, {1} wide', ['color', 'num'], ["'blue'", '4']],
     penUp: ['pen', '🖌 pen up'], penDown: ['pen', '🖌 pen down'], goTo: ['pen', '📍 go to {0}, {1}', ['num', 'num'], ['160', '100']],
     background: ['draw', '🖼 background {0}', ['color'], ["'navy'"]], circle: ['draw', '🎨 circle at {0}, {1}, size {2}, {3}', ['num', 'num', 'num', 'color'], ['160', '100', '30', "'gold'"]],
     rect: ['draw', '🎨 box at {0}, {1}, {2} by {3}, {4}', ['num', 'num', 'num', 'num', 'color'], ['100', '100', '60', '40', "'tomato'"]], line: ['draw', '📐 line {0}, {1} to {2}, {3}, {4}', ['num', 'num', 'num', 'num', 'color'], ['20', '20', '300', '180', "'white'"]],

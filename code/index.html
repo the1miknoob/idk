@@ -41,7 +41,7 @@
     <section class="play" id="play" aria-label="Your program">
       <div class="left">
         <div class="talk" id="talk"><canvas id="face" width="88" height="96" aria-hidden="true"></canvas><div role="status" id="say"></div><button class="icon-btn" id="hint" aria-label="Give me a hint">💡</button></div>
-        <div class="stage" id="stage"><canvas id="c" role="img" aria-label="The world of Bix"></canvas><canvas id="p" role="img" aria-label="Your picture" hidden></canvas><div class="vars" id="vars" aria-hidden="true"></div><div class="worlds" id="worlds"></div><div class="overlay" id="overlay"><div class="card" id="card"></div></div></div>
+        <div class="stage" id="stage"><canvas id="c" role="img" aria-label="The world of Bix"></canvas><canvas id="p" role="img" aria-label="Your picture" hidden></canvas><div class="vars" id="vars" aria-hidden="true"></div><div class="log" id="log"></div><button type="button" class="goal" id="goal" aria-label="The goal picture. Tap to make it bigger" hidden><canvas id="goalc"></canvas><span>Goal</span></button><div class="worlds" id="worlds"></div><div class="pads" id="pads"></div><div class="overlay" id="overlay"><div class="card" id="card"></div></div></div>
         <div class="ctl"><button class="btn gold go" id="run">▶ Run</button><button class="btn" id="step" aria-label="One step" title="One step (S)">⏭</button><input type="range" id="time" min="0" max="0" value="0" aria-label="Go back and forth in time" disabled><button class="btn" id="speed" aria-label="Speed">1×</button><button class="btn" id="reset" aria-label="Back to the start" title="Back to the start (R)">↺</button></div>
       </div>
       <div class="right">
@@ -64,8 +64,11 @@
   <script src="words.js"></script>
   <script src="levels.js"></script>
   <script src="art.js"></script>
+  <script src="pic.js"></script>
   <script src="editor.js"></script>
   <script src="code.js"></script>
+  <script src="examples.js"></script>
+  <script src="shop.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
