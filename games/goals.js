@@ -36,6 +36,7 @@
       ['code/', '💻', 'Finish 3 levels in Code with Bix', 'code-day', 3],
       ['games/blockford/', '🏙', 'Grow a town to 150 people in Blockford', 'blockford', 150],
       ['games/bot-burst/', '🤖', 'Finish wave 3 in Bot Burst', 'bot-burst-wave', 3],
+      ['games/beltyard/', '🏭', 'Solve 3 puzzles in Beltyard', 'beltyard-solved', 3],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/chess/', '♟️', 'Win a game of chess against the computer', 'chess-won', 1],
@@ -57,6 +58,7 @@
       ['games/plug-dash/', '🔨', 'Build a level in Plug Dash and finish it', 'plug-dash-built', 1],
       ['code/', '🧰', 'Change an example in the workshop of Code with Bix and run it', 'code-own', 1],
       ['games/blockford/', '⭐', 'Win a star in Blockford', 'blockford-star', 1],
+      ['games/beltyard/', '🏭', 'Reach the goal Gears in Beltyard', 'beltyard', 4],
     ],
   ];
 
@@ -173,6 +175,8 @@
     ['chess1', '♟️', 'Checkmate', 'Beat the computer at chess', () => [['easy', 'medium', 'hard', 'expert'].reduce((s, l) => s + wins(l), 0), 1], 'games/chess/'],
     ['chess3', '👑', 'Grandmaster', 'Beat the hard computer at chess', () => [wins('hard') + wins('expert'), 1], 'games/chess/'],
     ['ladder7', '🏆', 'Up the ladder', 'Beat 7 different chess opponents', () => [Object.values(read('chess-me', {}).rec || {}).filter(r => r && r.w > 0).length, 7], 'games/chess/'],
+    ['beltyard9', '🏭', 'Big builder', 'Finish the wagon in Beltyard', () => [num('game-best-beltyard'), 9], 'games/beltyard/'],
+    ['beltyard60', '🧩', 'Few parts', 'Collect 60 stars in the Beltyard puzzles', () => [num('game-best-beltyard-stars'), 60], 'games/beltyard/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
