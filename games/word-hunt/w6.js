@@ -153,7 +153,7 @@ eleven players in a soccer team
 beyond on the far side of
 gentle soft and careful
 empire many lands under one ruler
-carpet Aladdin flies on one
+carpet it lies on the floor and is soft under your feet
 volume you turn it up to make music louder
 shadow it follows you on a sunny day
 bottle water or juice is sold in it

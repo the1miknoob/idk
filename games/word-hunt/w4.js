@@ -300,7 +300,7 @@ late not on time
 salt white stuff that makes chips tasty
 flip turn over in the air
 past the time before now
-deer Bambi is one
+deer a shy animal with antlers in the woods
 soup hot food you eat with a spoon
 bead a small ball on a necklace
 wake stop sleeping

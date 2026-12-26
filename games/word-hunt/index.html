@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Word Hunt · Mishmash</title>
-  <meta name="description" content="Guess the hidden 5-letter word in 6 tries. A new puzzle every day.">
+  <meta name="description" content="Guess the hidden 5-letter word in 6 tries. Then play five more word games: two words at once, a letter pot, a word ladder, a mini crossword and a word search. New every day.">
   <link rel="icon" href="../../icons/word-hunt.svg" type="image/svg+xml">
   <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
@@ -78,7 +78,7 @@
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Word Hunt · Mishmash">
-  <meta property="og:description" content="Guess the hidden 5-letter word in 6 tries. A new puzzle every day.">
+  <meta property="og:description" content="Guess the hidden 5-letter word in 6 tries. Then play five more word games: two words at once, a letter pot, a word ladder, a mini crossword and a word search. New every day.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://the1miknoob.github.io/idk/share/word-hunt.jpg">
   <meta property="og:image:width" content="1200">
@@ -133,6 +133,7 @@
     <div class="ex"><div class="tile">V</div><div class="tile">O</div><div class="tile">C</div><div class="tile miss">A</div><div class="tile">L</div></div>
     <p><b>A</b> is not in the word at all.</p>
     <p>There's a new <b>Daily</b> word every day (the same one for everyone). <b>Practice</b> gives you as many words as you want.</p>
+    <p>The keys on top open five more word games, new every day too. Play all six and share your stars! A 💡 hint costs one star.</p>
     <div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" onclick="this.closest('dialog').close()">Let's play!</button></div>
   </dialog>
 
@@ -197,17 +198,18 @@
     $('keyboard').innerHTML = ROWS.map((row, i) => `<div class="krow">${i === 1 ? '<span class="spacer"></span>' : ''}${[...row].map(k =>
       k === '+' ? '<button class="key wide" data-k="Enter">Enter</button>' : k === '-' ? '<button class="key wide" data-k="Backspace" aria-label="Delete">⌫</button>' : `<button class="key" data-k="${k}">${k}</button>`).join('')}${i === 1 ? '<span class="spacer"></span>' : ''}</div>`).join('');
 
+    const fine = g => Array.isArray(g) ? g.filter(w => typeof w === 'string' && /^[a-z]{5}$/.test(w)).slice(0, 6) : [];   // (saved guesses that got broken are left out)
     function start(newMode, keepProgress = true) {
       mode = newMode; GS.store.set('wordhunt-mode', mode);
       const day = dayNumber();
       if (mode === 'daily') {
         answer = dailyWord(day);
         const saved = GS.store.get('wordhunt-daily', null);
-        guesses = keepProgress && saved && saved.day === day ? saved.guesses : [];
+        guesses = keepProgress && saved && saved.day === day ? fine(saved.guesses) : [];
         $('puzzle-no').textContent = `Puzzle #${day + 1}`;
       } else {
         const saved = GS.store.get('wordhunt-practice', null);
-        if (keepProgress && saved && saved.answer && !saved.done) { answer = saved.answer; guesses = saved.guesses; }
+        if (keepProgress && saved && ANSWERS.includes(saved.answer) && !saved.done) { answer = saved.answer; guesses = fine(saved.guesses); }
         else { answer = ANSWERS[Math.floor(Math.random() * ANSWERS.length)]; guesses = []; }
         $('puzzle-no').textContent = '';
       }
@@ -435,7 +437,7 @@
     });
     function showHint() {
       const h = GS.store.get('wordhunt-hints', null); hinted = '';
-      if (h && !done && h.key === (mode === 'daily' ? dayNumber() : answer)) hinted = h.n === 2 && WH.mean ? 'It means: ' + WH.mean[answer] : h.letter ? `There is ${'aefhilmnorsx'.includes(h.letter) ? 'an' : 'a'} ${h.letter.toUpperCase()} in it. Tap 💡 again for what it means.` : '';
+      if (h && !done && h.key === (mode === 'daily' ? dayNumber() : answer)) hinted = h.n === 2 && WH.mean ? 'It means: ' + WH.mean[answer] : /^[a-z]$/.test(h.letter) ? `There is ${'aefhilmnorsx'.includes(h.letter) ? 'an' : 'a'} ${h.letter.toUpperCase()} in it. Tap 💡 again for what it means.` : '';
       tip();
     }
 
