@@ -29,6 +29,7 @@ const Go = {
 function begin(g) {
   if (!E) return; const c = FW.CRAFTS[S.craft], t = FW.TRAILS[S.trail]; G = g; calm = GS.calm(); g.tries = g.tries || 0; g.banked = 0; g.fromFlag = false;
   g.ps = g.mode === 'duel' ? [player(g.T, pal(0), FW.TRAILS[4], { ...g.o, x: -1 }), player(g.T, pal(1), FW.TRAILS[3], { ...g.o, x: 1 })] : [player(g.T, c, t, g.o)];
+  const goal = g.friend ? (g.mode === 'level' ? 0 : g.friend.r) : g.mode === 'endless' ? S.best : g.mode === 'day' ? S.day.best : 0; g.gate = 0; if (goal > 80 && goal < 20000) { g.gate = FW.rowAt(g.T, goal); g.T.rows[g.gate].arch = 3; for (const P of g.ps) P.v.reset(g.T, P.q); } // a golden gate where the best run ended
   const old = g.friend ? g.friend.g : g.old || (S.ghost && g.key && Ghosts[g.key]); g.ghost = old ? FW.readGhost(old) : null; g.rec = FW.recorder(); g.stats = false;
   phase = 'ready'; hideCard(); playing(true); Sound.reset(); hud(true); Menu.hint(g); GS.played('flipway'); GS.say(Menu.title(g) + '. Steer or jump to start.'); }
 function again(flag = false) { // straight back into the run
@@ -92,7 +93,7 @@ function tick(now) { requestAnimationFrame(tick); if (!E || document.hidden) { l
   const g = G; if (!g) return;
   if (phase === 'run') { acc += dt; g.time = (g.time || 0) + dt;
     while (acc >= DT && phase === 'run') { acc -= DT; for (const P of g.ps) { const q = P.q, inp = g.robot ? g.robot(P.q) : P.inp; if (P.hold && q.on) inp.jump = true; if (calm && q.side && inp.to == null && !g.robot) { inp.steer *= -1; step(g.T, q, inp); inp.steer *= -1; } else step(g.T, q, inp); inp.jump = false; if (g.ps.length === 1) g.rec.add(q); if (q.ev.length) { const ev = q.ev.splice(0); for (const e of ev) react(P, e); } if (phase !== 'run') break; } }
-    if (phase === 'run') { const q = g.ps[0].q; Sound.row(g.T, q); Sound.wind(calm ? 0 : (q.boost > 0 ? 1 : 0.45) * clamp((g.T.rows[Math.floor(q.p)].len / g.T.rows[Math.floor(q.p)].beat - 8) / 16, 0.1, 1)); Menu.live(g, dt); } }
+    if (phase === 'run') { const q = g.ps[0].q; if (g.gate && q.p > g.gate) { g.gate = 0; Menu.flash(g.friend ? 'Past your friend!' : 'New best!'); GS.sfx('level'); } Sound.row(g.T, q); Sound.wind(calm ? 0 : (q.boost > 0 ? 1 : 0.45) * clamp((g.T.rows[Math.floor(q.p)].len / g.T.rows[Math.floor(q.p)].beat - 8) / 16, 0.1, 1)); Menu.live(g, dt); } }
   if (phase === 'dead' || phase === 'won') { const was = g.t; g.t += dt; const at = phase === 'dead' ? 0.7 : 1; if (phase === 'won') for (const P of g.ps) { P.q.p += dt / g.T.rows[Math.floor(P.q.p)].beat * Math.max(0, 1 - g.t * 0.5); P.q.h *= 0.9; } if (was < at && g.t >= at && g.mode !== 'duel') Menu.end(g, phase === 'won'); }
   E.clear(); const n = g.ps.length, wide = W >= H; g.ps.forEach((P, i) => { const q = P.q, k = phase === 'run' ? acc : 0, r = g.T.rows[Math.floor(q.p)], p = q.p, x = q.x; q.p = Math.min(Math.floor(p) + 0.999, p + k / r.beat); q.x += q.vx * k; if (phase !== 'pause') P.v.update(q, phase === 'ready' ? dt * 0.6 : dt, P.inp, calm);
     let gh = null; if (g.ghost && phase === 'run' && !g.fromFlag) { gh = FW.ghostAt(g.ghost, q.t); if (gh) gh.craft = g.friend ? FW.CRAFTS[g.friend.c] || FW.CRAFTS[0] : FW.CRAFTS[S.craft]; } if (n > 1) { const o = g.ps[1 - i].q; gh = { ...o, craft: g.ps[1 - i].v.craft }; }

@@ -56,7 +56,7 @@ function buildRow(T, r, mesh, gone, marks) {
       else if ((t === C.tall || t === C.low) && !was) { const H = t === C.tall, h = H ? 2.4 : 0.9, a = mesh.n; mesh.add(M, 0, h / 2 - 0.1, 0, LANE * 0.9, h - 0.2, L * 0.86, (H ? m.H : m.J)[0], r, sd, 0); mesh.add(M, 0, h - 0.12, 0, LANE * 0.96, 0.26, L * 0.92, (H ? m.H : m.J)[1], r, sd, 0.12); marks.set(key, [r, a, 2]); }
       else if (t === C.bar && !was) { const a = mesh.n; mesh.add(M, 0, 2, 0, LANE * 1.001, 0.9, L * 0.3, (k & 1) ? X.bad : X.white, r, sd, 0.1); marks.set(key, [r, a, 1]); if (k === lane3 || k === lane13) mesh.add(M, (k === lane3 ? 1 : -1) * 0.9, 1.2, 0, 0.24, 2.5, 0.3, X.dark, r, sd, 0); }
       else if (t === C.slide || t === C.arm || t === C.up || t === C.down) moves.push({ t: t === C.slide ? 'slide' : t === C.arm ? 'arm' : t === C.up ? 'up' : 'down', k: x, side, id: key, w: R.w, sd }); } }
-  if (R.arch || R.flag) { place(T, r + 0.5, 0, 0, 0, M); const c = R.arch === 2 ? [X.dark, X.white] : R.flag ? [X.gold, X.gold] : [m.H[0], m.H[1]]; for (const s of [-1, 1]) mesh.add(M, s * 6.4, 2.3, 0, 0.7, 6, 0.7, R.arch === 2 ? X.gold : c[0], r, 0.5, 0.1);
+  if (R.arch || R.flag) { place(T, r + 0.5, 0, 0, 0, M); const c = R.arch === 3 ? [X.gold, X.white] : R.arch === 2 ? [X.dark, X.white] : R.flag ? [X.gold, X.gold] : [m.H[0], m.H[1]]; for (const s of [-1, 1]) mesh.add(M, s * 6.4, 2.3, 0, 0.7, 6, 0.7, R.arch > 1 ? X.gold : c[0], r, 0.5, 0.1);
     for (let i = 0; i < 18; i++) for (let j = 0; j < (R.arch === 2 ? 2 : 1); j++) mesh.add(M, -6.4 + i * 0.753, 5.6 + j * 0.76, 0, 0.74, 0.74, 0.74, c[(i + j) & 1], r, 0.5, 0.15); }
   if (rnd() < 0.42) deco(mesh, m, T, r, rnd);
   return moves; }
