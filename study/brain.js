@@ -95,7 +95,7 @@
     return s.replace(/[{}]/g, '').replace(/\\[,;:! ]/g, ' ').replace(/\s+/g, ' ').replace(/([±√]) /g, '$1').trim();
   }
   function clean(text) {
-    return latex(text)
+    return latex(text).replace(/\[\/?[bi]\]/g, '')
       .replace(/\(\s*(?:[^()]*[ˈˌəɪʊæɒʌɛɔː][^()]*|listen|[;,\s]*)\)/g, '')   // pronunciations and empty brackets
       .replace(/\(\s*[;,]\s*/g, '(').replace(/\s*[;,]\s*\)/g, ')')
       .replace(/[ \t]{2,}/g, ' ').replace(/ ([,.;:])/g, '$1');
@@ -245,6 +245,7 @@
       const pick = s.i % 3 === 2 && alt ? alt : opts[0];   // (now and then a year or a name instead, for variety)
       const at = t.indexOf(pick.answer, Math.max(0, pick.at - 1));
       if (at < 0) continue;
+      if (pick.type === 'year' && /[A-Z][\w’'-]+(?:,? (?:and|&) [A-Z][\w’'-]+| et al\.)? \($/.test(t.slice(0, at)) && /^\)(?: \w+ly)? \w+(?:ed|nd|ote|ew|aid|ade|ught|ok|s)\b/.test(t.slice(at + pick.answer.length))) continue;   // ("Baddeley and Hitch (1974) proposed": nobody has to learn that year)
       if (new RegExp(`\\b${pick.answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/e?s$/, '')}`, 'i').test(t.slice(0, at) + ' ' + t.slice(at + pick.answer.length))) continue;   // (the answer is still somewhere else in the sentence)
       facts.push({ id: 'f' + s.i, text: t, answer: pick.answer, type: pick.type, before: t.slice(0, at), after: t.slice(at + pick.answer.length), sec: s.sec, score: s.score, i: s.i });
       perSec.set(s.si, (perSec.get(s.si) || 0) + 1);
@@ -324,6 +325,11 @@
       .sort((a, b) => b.s - a.s).slice(0, n).map(o => o.x);
   }
   const placeish = (text, p) => new RegExp(`\\b(in|at|to|from|across|near|into|of)\\s(the\\s)?${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text);
+  // A question is only fair when one answer is right. "gist" are the words that count in a sentence, "alike" says how much of the shorter one is in the other.
+  const SMALL = new Set('the and for with from that which who whose this these those its their his her into than such used use also called one two some any all very most more many made make are was were has have had can may not but when where while about over under between'.split(' '));
+  const gist = s => new Set(String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length > 2 && !SMALL.has(w)).map(w => w.replace(/(?:ies|es|s|ing|ed)$/, '')));
+  const alike = (a, b) => { const A = gist(a), B = gist(b); return [...A].filter(w => B.has(w)).length / (Math.min(A.size, B.size) || 1); };
+  const tells = t => t.def.toLowerCase().includes(t.term.toLowerCase().replace(/e?s$/, ''));   // (a meaning that says its own word gives the answer away)
   function distractors(f, set, r, n = 3) {   // wrong answers of the same kind
     if (f.wrong) return shuffle(f.wrong, r).slice(0, n);   // (some facts bring their own, like another element's symbol)
     const ans = f.answer.toLowerCase(), uniq = new Set([ans]), out = [];
@@ -338,7 +344,10 @@
       const small = f.answer[0] !== f.answer[0].toUpperCase(), first = !f.before.trim();
       // a wrong answer has to look like it belongs: a small letter where the right one has one, and "an" only before a vowel
       const fitsIn = w => !(/\ba $/i.test(f.before) && /^[aeiou]/i.test(w)) && !(/\ban $/i.test(f.before) && !/^[aeiou]/i.test(w));
-      for (const t of similar(me, set.terms.filter(x => !x.main), r, 16)) {
+      // "demand curves" needs wrong answers with an s too, and only words that really come with an s in these texts
+      const many = ans !== me.term.toLowerCase() && /s$/.test(ans), said = many ? ` ${set.facts.map(x => x.text).join(' ')} ${(set.notes.keyFacts || []).map(k => k.t || k).join(' ')} `.toLowerCase() : '';
+      for (const t of similar(me, set.terms.filter(x => !x.main && alike(f.text, x.def) < .5), r, 24)) {
+        if (many && !/s$/.test(t.term)) { const s = t.term + 's'; if (out.length < n && said.includes(s.toLowerCase()) && (small ? t.lc : first || !t.lc) && fitsIn(s)) add(small ? s.charAt(0).toLowerCase() + s.slice(1) : s); continue; }
         if (out.length >= n || (!first && small && !t.lc) || (!first && !small && t.lc)) continue;
         const w = small && t.lc ? t.term.charAt(0).toLowerCase() + t.term.slice(1) : t.term; if (fitsIn(w)) add(w);
       }
@@ -364,35 +373,38 @@
     const qs = [], used = new Set();
     const T = set.terms.filter(t => !t.main), F = set.facts;
     const pool = [];
-    for (const t of T) pool.push({ src: 't', t });
+    // ("Chemical element" or "In education" says too little to ask about, unless a textbook or you wrote it)
+    for (const t of T) if (t.own || set.lang === 'own' || /^b/.test(t.s || '') || (gist(t.def).size > 2 && !/^(?:in|of|used to|see)\b/i.test(t.def))) pool.push({ src: 't', t });
     for (const f of F) pool.push({ src: 'f', f });
     // questions teachers wrote for a real textbook: the best ones there are, so up to half of the quiz
     const asks = shuffle((set.asks || []).filter(q => kinds.includes(q.o.length === 2 ? 'tf' : 'mc')), r), gaps = kinds.includes('type') ? shuffle((set.open || []).filter(q => q.blank && q.a.split(' ').length <= 3), r) : [];
-    const share = Math.max(Math.ceil(n / 2), n - Math.floor(pool.length * .6));
+    const share = Math.max(Math.ceil(n / 2) - Math.min(4, T.filter(t => t.own).length), Math.ceil(n * .3), n - Math.floor(pool.length * .6));
     for (const q of asks.concat(gaps)) {
       if (qs.length >= share) break;
       if (q.blank) qs.push({ kind: 'type', prompt: 'Fill in the blank', quote: q.q, answer: q.a, explain: q.q.replace('_____', q.a), s: q.s });
       else if (q.o.length === 2) qs.push({ kind: 'tf', prompt: 'True or false?', quote: q.q, answer: q.o[q.a], options: q.o, explain: q.why || '', s: q.s });
       else qs.push({ kind: 'mc', prompt: q.q, answer: q.o[q.a], keep: q.o.some(o => /\b(?:above|both|neither|all of|none of|[a-d] and [a-d])\b/i.test(o)), options: q.o.some(o => /\b(?:above|both|neither|all of|none of|[a-d] and [a-d])\b/i.test(o)) ? q.o : shuffle(q.o, r), explain: q.why || '', s: q.s });   // ("all of the above" has to stay at the bottom)
     }
-    for (const item of shuffle(pool, r)) {
+    // cards you made yourself are what you want to learn: they always get a place (up to a third of the quiz)
+    const mine = shuffle(pool.filter(p => p.t && p.t.own), r).slice(0, Math.ceil(n / 3)), rest = shuffle(pool.filter(p => !mine.includes(p)), r);
+    for (const item of mine.concat(rest)) {
       if (qs.length >= n) break;
-      const kind = kinds[Math.floor(r() * kinds.length)];
+      let kind = kinds[Math.floor(r() * kinds.length)];
       if (item.src === 't') {
-        const t = item.t, others = similar(t, T, r, 3);
+        const t = item.t, others = similar(t, T.filter(x => x === t || alike(x.def, t.def) < .8), r, 3);
         if (others.length < 3 || used.has('t' + t.term)) continue;
         used.add('t' + t.term);
         if (kind === 'type' && t.term.split(' ').length <= 4) qs.push({ kind: 'type', prompt: 'Which word or name matches this?', quote: t.masked, answer: t.term, explain: `${t.term}: ${t.def}` });
         else if (kind === 'tf') {
-          const lie = r() < 0.5, other = others[0];
+          const other = others.find(o => !tells(o)), lie = !!other && r() < 0.5;
           qs.push({ kind: 'tf', prompt: 'True or false?', quote: `${t.term}: ${lie ? other.def : t.def}`, answer: lie ? 'False' : 'True', options: ['True', 'False'], explain: `${t.term}: ${t.def}` });
-        } else if (r() < 0.5) qs.push({ kind: 'mc', prompt: 'Which one matches this?', quote: t.masked, answer: t.term, options: shuffle([t.term, ...others.map(o => o.term)], r), explain: `${t.term}: ${t.def}` });
+        } else if (r() < 0.5 || (tells(t) && !t.own)) qs.push({ kind: 'mc', prompt: 'Which one matches this?', quote: t.masked, answer: t.term, options: shuffle([t.term, ...others.map(o => o.term)], r), explain: `${t.term}: ${t.def}` });
         else qs.push({ kind: 'mc', prompt: `Which of these describes ${t.term}?`, answer: t.def, options: shuffle([t.def, ...others.map(o => o.def)], r), explain: `${t.term}: ${t.def}` });
       } else {
         const f = item.f;
         if (used.has(f.id)) continue;
         const wrong = distractors(f, set, r);
-        if (wrong.length < (kind === 'mc' ? 3 : 1) && kind !== 'type') continue;
+        if (wrong.length < (kind === 'mc' ? 3 : 1) && kind !== 'type') { if (kinds.includes('type') && f.answer.split(' ').length <= 4) kind = 'type'; else continue; }
         used.add(f.id);
         const blankText = `${f.before}_____${f.after}`;
         if (kind === 'type' && f.answer.split(' ').length <= 4) qs.push({ kind: 'type', prompt: 'Fill in the blank', quote: blankText, answer: f.answer, explain: f.text });
@@ -403,7 +415,7 @@
       }
       if (qs.length && !qs[qs.length - 1].s) qs[qs.length - 1].s = (item.t || item.f).s;
     }
-    return (set.asks || []).length || gaps.length ? shuffle(qs, r) : qs;
+    return (set.asks || []).length || gaps.length || mine.length ? shuffle(qs, r) : qs;
   }
 
   // ---------- checking a typed answer (forgiving about capitals, accents, "the" and small typos) ----------

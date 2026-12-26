@@ -122,8 +122,8 @@
 
   // any plain text with "== headings ==" into terms, facts and points, the way brain.js reads an article
   // sentences that only make sense after the one before them (fine to read, no good alone)
-  const LEADIN = /^(?:However|Therefore|Thus|Hence|Moreover|Furthermore|In addition|Indeed|In fact|Of course|Similarly|Finally|Consequently|As a result|Also|Still|Likewise|In general|Generally|Nevertheless|Nonetheless|Instead|Additionally|Overall|Clearly|Today), (\w)/;
-  const WEAK = /^(?:So|Thus|Then|Therefore|Hence|This|These|That|Those|It|Its|They|Their|He|She|His|Her|Such|Here|There|Now|First|Second|Third|Next|Finally|Once|But|And|Or|Yet|Each of these|Both|Neither|Either|In (?:this|these|that|those|other words|contrast|turn|particular)|By (?:this|doing)|At (?:this|that)|During this|After this|From this|For (?:this|these|example|instance|that)|The (?:result|former|latter|above|answer|rest|same|other)|On the other|Another|Other|Others|One of these|Some of (?:these|them)|Many of (?:these|them)|All of (?:these|this)|Most of (?:these|them)|As (?:shown|described|noted|mentioned|seen|discussed|you)|Notice|Note|Remember|Consider|Suppose|Imagine|Listed|Let|Because of this|Not only|Unlike)\b|[:;]$|\b(?:will be (?:shown|discussed|covered|explored)|as follows|the following|(?:described|shown|listed|discussed|mentioned|given) (?:above|below|earlier)|earlier|below)\b(?=[^.]{0,25}[.:]?$)/;
+  const LEADIN = /^(?:Interestingly|Surprisingly|Not surprisingly|Unfortunately|Fortunately|Importantly|More importantly|Notably|Remarkably|Specifically|Essentially|Basically|Naturally|Obviously|However|Therefore|Thus|Hence|Moreover|Furthermore|In addition|Indeed|In fact|Of course|Similarly|Finally|Consequently|As a result|Also|Still|Likewise|In general|Generally|Nevertheless|Nonetheless|Instead|Additionally|Overall|Clearly|Today), (\w)/;
+  const WEAK = /^(?:So|Thus|Then|Therefore|Hence|This|These|That|Those|It|Its|They|Their|He|She|His|Her|Such|Here|There|Now|First|Second|Third|Next|Finally|Once|But|And|Or|Yet|Each of these|Both|Neither|Either|In (?:this|these|that|those|other words|contrast|turn|particular)|By (?:this|doing)|At (?:this|that)|During this|After this|From this|For (?:this|these|example|instance|that)|The (?:organization|group|party|committee|study|researchers|scientists|authors?|team|two|three|pair|couple|incident|attack|speech|treaty|agreement|document|law|bill|act|plan|following)(?:[’']s)?\b(?! of\b)|The (?:result|former|latter|above|answer|rest|same|other)|On the other|Another|Other|Others|One of these|Some of (?:these|them)|Many of (?:these|them)|All of (?:these|this)|Most of (?:these|them)|As (?:shown|described|noted|mentioned|seen|discussed|you)|Notice|Note|Remember|Consider|Suppose|Imagine|Listed|Let|Because of this|Not only|Unlike)\b|[:;]$|\b(?:will be (?:shown|discussed|covered|explored)|as follows|the following|(?:described|shown|listed|discussed|mentioned|given) (?:above|below|earlier)|earlier|below)\b(?=[^.]{0,25}[.:]?$)|, (?:however|though|therefore)[.,]/;
   function digest(text, title, s, o = {}) {
     const art = { title, text, description: '' }, R = B.read(art), plain = x => ({ ...x, lead: false, t: x.t.replace(LEADIN, (m, a) => a.toUpperCase()) });
     const all = R.all.map(plain).filter(x => !CHAT.test(x.t) && !WEAK.test(x.t) && x.t.length < 270), near = o.keys ? all.filter(x => o.keys.some(T => mentions(x.t, T))) : all;
@@ -134,14 +134,21 @@
   }
   const titleCase = s => (s && s === s.toUpperCase() && /[A-Z]{4}/.test(s) ? s.toLowerCase().replace(/(^|[\s:–—-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (Of|And|The|In|To|For|A|An|On|By|With|From|At|Or) /g, x => x.toLowerCase()).replace(/ (Of|And|The|In|To|For|A|An|On|By|With|From|At|Or) /g, x => x.toLowerCase()) : s);
 
+  // Words everybody knows already, and countries that are only mentioned: they go to the end of the list, and out when there are enough others
+  const EVERYDAY = /^(?:american|british|english|french|german|russian|chinese|japanese|european|examples?|television|radio|newspaper|hour|minute|second|day|week|month|year|century|quarter|half|people|person|human|man|woman|child|family|friend|house|home|money|name|word|language|number|book|film|movie|music|song|school|website|internet|colou?r|north|south|east|west|world|thing|union|state|city|country|town|village|road|car|train|ship|boat|airplane|summer|winter|spring|autumn)s?$/i;
+  const MENTIONED = /^(?:the |an? )?(?:\w+ )?(?:country|sovereign state|island country|nation|city|capital|continent|demonym|nationality|language|unit of time|natural number)\b|^(?:used to mean|people (?:of|from)) /i;
+
   // --- Wikipedia: the article, its links and their one-line meanings
   async function askWiki(ctx, art) {
+    // (now and then a bit of the box at the side comes along: "orbit: 57,910,000 km from Sun Mercury is the…")
+    const name = bare(art.title).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); art.text = art.text.replace(new RegExp('^\\s*[A-Za-z ]{2,24}: [^\\n]{3,160}? (?=(?:The |An? )?' + name + ' (?:is|was|are|were) )'), '');
     const f = ctx.net.like({ ms: 8000, must: true }), R = B.read(art);
     let linked = [];
     try { const j = await ctx.net.get(api(B.HOST[art.lang], { action: 'parse', page: art.title, prop: 'links', redirects: 1 }), { ms: 5000 }); linked = ((j.parse && j.parse.links) || []).filter(l => l.ns === 0 && l.exists !== false).map(l => l.title || l['*']).filter(Boolean); } catch (e) {}
     if (!linked.length) linked = await B.links(art.title, art.lang, f).catch(() => []);
     const cands = B.candidates(art, R, linked), defs = cands.length ? await B.definitions(cands.map(c => c.link), art.lang, f).catch(() => ({})) : {};
-    const T = B.terms(cands, defs, art), F = B.blanks(R, T, art), N = B.notes(art, R, T, F), s = 'wiki', tag = x => ({ ...x, s });
+    const dull = t => !t.main && !/country|place/.test(ctx.kind || '') && (EVERYDAY.test(t.term) || MENTIONED.test(t.def)), all = B.terms(cands, defs, art), good1 = all.filter(t => !dull(t)), T = good1.concat(all.filter(dull).slice(0, Math.max(0, 12 - good1.length)));
+    const F = B.blanks(R, T, art), N = B.notes(art, R, T, F), s = 'wiki', tag = x => ({ ...x, s });
     return { place: 'wiki', srcs: [src('wiki', art.title, art.url, art.lang === 'simple' ? { name: 'Simple English Wikipedia' } : null)], summary: N.summary, keyFacts: N.keyFacts.map(t => ({ t, s })), outline: N.outline.map(tag), timeline: N.timeline.map(tag),
       terms: T.map(tag), facts: F.map(tag), sections: R.secs.map(x => ({ title: x.title, level: x.level, text: x.text })), words: R.all.reduce((a, x) => a + x.n, 0), note: art.title };
   }
@@ -431,8 +438,10 @@
       if (set.terms.some(x => x.def.toLowerCase() === t.def.toLowerCase())) continue;
       if (t.main && !live) set.terms.unshift(t); else if (set.terms.length < MOST.terms + room) set.terms.push(t);
     }
+    // ("The ___ war was a…": the blank sits in the topic's own name, so the title gives it away)
+    const self = bare(set.title).toLowerCase(), inside = f => { const at = f.before.length, i = f.text.toLowerCase().indexOf(self, Math.max(0, at - self.length)); return i >= 0 && i <= at && f.answer.length < self.length && at + f.answer.length <= i + self.length; };
     const bags = set.facts.map(say), left = (room ? 30 : live ? 6 : p.place === 'wiki' ? 30 : 24); let put = 0; const added = [];
-    for (const f of (p.facts || []).slice().sort((a, b) => b.score - a.score)) { if (put >= left || set.facts.length >= MOST.facts + room) break; const b = say(f); if (set.facts.some(x => x.id === f.id) || bags.some(x => same(x, b))) continue; bags.push(b); set.facts.push(f); added.push(f); put++; }
+    for (const f of (p.facts || []).slice().sort((a, b) => b.score - a.score)) { if (put >= left || set.facts.length >= MOST.facts + room) break; const b = say(f); if (inside(f) || set.facts.some(x => x.id === f.id) || bags.some(x => same(x, b))) continue; bags.push(b); set.facts.push(f); added.push(f); put++; }
     // which facts become cards: the best of each place take turns (and a card that's there stays)
     set.cardAt = set.cardAt || 0;
     if (live) for (const f of added) { if (set.facts.filter(x => x.c).length < MOST.cards + room) f.c = ++set.cardAt; }
@@ -454,7 +463,7 @@
   const modern = old => { const wiki = src('wiki', old.title, old.url, old.lang === 'simple' ? { name: 'Simple English Wikipedia' } : null), tag = x => ({ ...x, s: 'wiki' }), n = old.notes; return { ...fresh(old), ...old, v: 2, sources: old.url ? [wiki] : [], terms: old.terms.map(tag), facts: old.facts.map(tag), notes: { ...n, keyFacts: n.keyFacts.map(t => (typeof t === 'string' ? { t, s: 'wiki' } : t)) } }; };
   function compose(head, pieces) {
     const set = fresh(head);
-    const list = pieces.slice().sort((a, b) => ORDER.indexOf(a.place) - ORDER.indexOf(b.place));
+    const rank = p => (p.place === 'own' && set.lang !== 'own' ? 99 : ORDER.indexOf(p.place)), list = pieces.slice().sort((a, b) => rank(a) - rank(b));   // (your own text leads your own set, but only adds to a topic)
     for (const p of list) grow(set, { ...p, keyFacts: [], terms: p.place === 'wiki' && set.terms.length > 13 ? (p.terms || []).slice(0, 15) : p.terms });
     // key facts: the encyclopedia (simple and broad) and the others take turns
     const turn = list.filter(p => p.keyFacts && p.keyFacts.length).sort((a, b) => (b.place === 'own') - (a.place === 'own') || (b.place === 'wiki') - (a.place === 'wiki'));

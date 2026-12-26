@@ -119,7 +119,7 @@
     .texts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; margin-bottom: 14px; } .texts button { display: flex; gap: 10px; align-items: baseline; text-align: left; border: 0; border-radius: 12px; padding: 10px 13px; background: var(--surface); box-shadow: 0 3px 0 var(--edge); cursor: pointer; font-weight: 500; line-height: 1.35; } .texts small { display: block; color: var(--muted); font-weight: 400; font-size: 14.5px; } .texts [aria-pressed="true"] { box-shadow: 0 3px 0 var(--edge), inset 0 0 0 2.5px var(--accent); }
     .hero-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 22px; margin-top: 18px; } .hero .hero-more .toggle { margin-top: 0; } .hero .asks { font-size: 15.5px; margin-top: 12px; } .asks .linkbtn { padding: 8px 6px; font-size: 15.5px; }
     #where-list { display: grid; margin: 10px 0 16px; } #where-list label { display: flex; align-items: center; gap: 12px; padding: 7px 0; min-height: 48px; cursor: pointer; } #where-list small { display: block; color: var(--muted); font-size: 14.5px; line-height: 1.35; font-weight: 400; } #where-list b { font-weight: 600; }
-    #text-box .row { gap: 10px; } #text-in { min-height: 150px; line-height: 1.5; } #text-n { min-height: 24px; margin-bottom: 12px; } #text-n.oops { color: var(--bad); font-weight: 500; } #text-net { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 16px; } #text-net[hidden] { display: none; } #text-net input { flex: none; }
+    #text-box .open { display: flex; align-items: center; gap: 12px; margin: 12px 0; line-height: 1.35; } #text-box .open .btn { flex: none; } #text-box .row { gap: 10px; } #text-in { min-height: 150px; line-height: 1.5; } #text-n { min-height: 24px; margin-bottom: 12px; } #text-n.oops { color: var(--bad); font-weight: 500; } #text-net { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 16px; } #text-net[hidden] { display: none; } #text-net input { flex: none; }
 
     /* flashcards */
     .rv-card, .face { border-radius: 20px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); }
@@ -212,6 +212,7 @@
       .cardnav { flex-wrap: nowrap; gap: 8px; } .cardnav .btn { padding-inline: 12px; font-size: 15.5px; white-space: nowrap; }
       .tabs button { padding: 9px 11px; }
     }
+    @media (max-width: 380px) { .deckbar .row .btn { padding-inline: 9px; font-size: 14.5px; } }
     @media (max-height: 500px) and (orientation: landscape) {   /* a phone on its side: less title, more card */
       .s-head { margin: 0 0 4px; } .s-head img, .s-head #s-desc, .others { display: none; } .s-head h1 { font-size: 20px; }
       .s-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; } .s-meta { margin: 0; }
@@ -287,7 +288,7 @@
 
     <!-- researching… -->
     <section id="loading" hidden>
-      <ol class="steps" id="steps"></ol>
+      <h2 id="load-t"></h2><ol class="steps" id="steps"></ol>
     </section>
 
     <!-- couldn't find it, or which one did you mean -->
@@ -338,7 +339,7 @@
   <dialog id="text-box" aria-labelledby="text-h">
     <h2 id="text-h">Use your own text</h2>
     <p class="muted">Class notes, a page from a book, a list of words: paste it or open a file, and get notes, cards and a quiz from it. It stays on your device.</p>
-    <p style="margin:12px 0"><button class="btn" id="text-open">📂 Open a file</button> <span class="muted small">Word, PowerPoint, PDF or text</span><input type="file" id="text-file" accept=".txt,.md,.docx,.pptx,.odt,.odp,.pdf,text/plain,application/pdf" multiple hidden></p>
+    <p class="open"><button class="btn" id="text-open">📂 Open a file</button><span class="muted small">Word, PowerPoint, PDF or text</span><input type="file" id="text-file" accept=".txt,.md,.docx,.pptx,.odt,.odp,.pdf,text/plain,application/pdf" multiple hidden></p>
     <label class="fld">Your text<textarea id="text-in" rows="7" placeholder="Paste it here"></textarea></label>
     <p class="muted" id="text-n" aria-live="polite"></p>
     <label class="fld" id="text-name">Name of your set<input id="text-title" maxlength="60" placeholder="e.g. Biology, chapter 3" autocomplete="off"></label>

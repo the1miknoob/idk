@@ -135,7 +135,7 @@
       <div class="bar" style="margin-bottom:16px"><i style="width:${100 * RV.i / RV.list.length}%"></i></div>
       <div class="rv-card" aria-live="polite"${RV.open ? '' : ' data-rv="open"'}><span class="tag">${esc(it.title)}</span><div class="${big(c.front)}">${esc(c.front)}</div>${RV.open ? `<hr><div class="${big(c.back)}">${esc(c.back)}</div>${c.more ? `<small>${esc(c.more)}</small>` : ''}` : ''}</div>
       <div class="cardnav">${RV.open ? '<button class="btn bad" data-rv="no">✗ Forgot it</button><button class="btn good" data-rv="yes">✓ Knew it</button>' : '<button class="btn primary" data-rv="open">Show the answer</button>'}</div></div>`;
-    if (!first || matchMedia('(hover: hover)').matches) el.querySelector(RV.open ? '[data-rv="yes"]' : 'button[data-rv="open"]').focus();
+    el.querySelector(RV.open ? '[data-rv="yes"]' : 'button[data-rv="open"]').focus({ preventScroll: true });
   }
   $('#review').addEventListener('click', e => {
     const b = e.target.closest('[data-rv]'); if (!b || !RV) return;
@@ -244,7 +244,7 @@
     const hit = !o.fresh && !o.text && index().find(x => x.lang === lang && (x.title.toLowerCase() === want || (x.qs || []).includes(query.toLowerCase())));
     if (hit && cached(hit.key)) return openKey(hit.key, { push: o.push !== false, tab: o.tab });
     const my = ++busy, mine = o.text || (o.fresh && o.title ? ownPieces(cached(keyOf(lang, o.title))) : []); let up = false;
-    ST = new Map(); show('loading'); drawSteps(); GS.say(`Looking up ${query}`);
+    ST = new Map(); $('#load-t').textContent = o.as ? o.as.title : query; show('loading'); drawSteps(); GS.say(`Looking up ${query}`);
     const first = set => { if (my !== busy || up) return; up = true; remember(set, query); open(set, { push: o.push !== false, tab: o.tab }); };
     try {
       const res = await S.research(query, { lang, title: o.title, off: prefs.off, extra: mine.length ? mine : undefined, as: o.as, fetch: fetch.bind(window),
