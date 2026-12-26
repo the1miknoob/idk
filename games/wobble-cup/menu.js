@@ -58,7 +58,9 @@ const MENU = (() => {
     if (r.cfg.sports.length === 1) { const q = st.by[r.cfg.sports[0]] = st.by[r.cfg.sports[0]] || { n: 0, w: 0 }; q.n++; if (won) q.w++; } const before = Object.keys(NEED).filter(has); st.stars += got; save('stats', st); if (won && !two) GS.result('wobble-win', 1); GS.result('wobble-games', 1); stars(); return { got, hat: Object.keys(NEED).find(k => has(k) && !before.includes(k)) };
   }
   const kmh = v => Math.round(v * .115);
-  function over(r, o) {
+  // people still press like mad when a match ends: the card doesn't listen for a moment
+  let deaf = 0; for (const k of ['click', 'keydown', 'keyup']) addEventListener(k, e => { if (performance.now() < deaf && card.contains(e.target) && (k === 'click' || e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); if (k !== 'click') deaf = performance.now() + 600; } }, true);
+  function over(r, o) { deaf = performance.now() + 800;
     const n = count(r, o.two), a = r.cfg.sides, w = r.win, t = w < 0 ? 'A draw' : a[w].name === 'You' ? 'You win!' : a[w].name + (o.two || o.names ? ' wins!' : ' wins'), s = r.st; if (o.two || w === 0) { GS.sfx('win'); if (!GS.calm()) GS.confetti(); } else GS.sfx('lose'); GS.say(t + ' ' + r.score.join(' to '));
     const facts = [kmh(s.fast) > 20 && ['Fastest hit', kmh(s.fast) + ' km/h'], s.long > 1 && ['Longest round', Math.round(s.long) + ' s'], [`Hops`, a[0].name + ' ' + s.hops[0] + ', ' + a[1].name + ' ' + s.hops[1]], s.own[0] + s.own[1] > 0 && ['Own goals', s.own[0] + s.own[1]], s.rally > 4 && ['Longest rally', s.rally + ' hits'], s.ko > 0 && ['Bonked heads', s.ko]].filter(Boolean).slice(0, 4);
     show('menu', h('h2', {}, t), h('div', { class: 'final' }, face(a[0].looks[0], 76), h('b', { style: `background:${r.cfg.sides[0].looks[0].c}` }, r.score[0]), h('b', { style: `background:${r.cfg.sides[1].looks[0].c}` }, r.score[1]), face(a[1].looks[0], 76)), o.line && h('p', {}, o.line), h('dl', { class: 'facts' }, facts.map(f => h('div', {}, h('dt', {}, f[0]), h('dd', {}, f[1])))), starLine(n), row(o.next ? btn(o.next[0], o.next[1], 'gold') : btn('↻ Again', o.again, 'gold'), o.next && o.again && btn('↻ Again', o.again), btn(o.back ? '← Back' : '🎮 Other sport', o.back || (() => sports(o.two))), btn('🏠 Menu', home)));
@@ -71,7 +73,7 @@ const MENU = (() => {
     go({ sports: IDS, twists: true, to: 1e9, replay: 'off', sides: [person(0, 0), side], label: () => `${pts} points · ${'♥'.repeat(lives)}${'♡'.repeat(3 - lives)}`, end: () => lives <= 0,
       point(G, s) { rounds.n++; if (s === 0) { const quickB = Math.max(0, 50 - Math.round(G.w.t * 2)), add = 100 + quickB + Math.round(side.lvl * 40); pts += add; G.plus = '+' + add; } else { lives--; G.plus = lives ? (lives === 1 ? 'Last life!' : lives + ' lives left') : 'The end'; } side.lvl = Math.min(3, rounds.n * .13); side.looks = team(CAREER[rounds.n % 20].look, rounds.n); },
       done(r) {
-        const b = GS.best('wobble-cup', pts), n = count(Object.assign({}, r, { win: -1 }), false); st.runs++; save('stats', st); GS.shareText = () => `I got ${pts} points with three lives in Wobble Cup`; GS.sfx(b.isNew ? 'win' : 'lose'); if (b.isNew && pts && !GS.calm()) GS.confetti();
+        deaf = performance.now() + 800; const b = GS.best('wobble-cup', pts), n = count(Object.assign({}, r, { win: -1 }), false); st.runs++; save('stats', st); GS.shareText = () => `I got ${pts} points with three lives in Wobble Cup`; GS.sfx(b.isNew ? 'win' : 'lose'); if (b.isNew && pts && !GS.calm()) GS.confetti();
         show('menu', h('h2', {}, (b.isNew || b.first) && pts ? 'New best!' : 'Good run!'), h('div', { class: 'big' }, pts), h('p', {}, `${r.score[0]} ${r.score[0] === 1 ? 'round' : 'rounds'} won. Your best: ${Math.max(b.best || 0, pts)}.`), starLine(n), row(btn('↻ Again', run, 'gold'), btn('🏠 Menu', home)));
       } });
   }

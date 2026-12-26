@@ -30,17 +30,17 @@
     name: 'Penalties', soft: 4, how: 'Shooter: tap when the arrow is right. Keeper: tap to jump, hold to jump higher.', time: 8, arena: 'grass', twists: 'moon huge tiny low high fog night heads giants minis wind iron air egg fast slow power', cam: 0,
     make(w, o) {
       const s = w.s, A = s.sh = o.round ? 1 - (o.round & 1) : w.seed & 1, D = 1 - A; s.gh = clamp(228 * Math.sqrt(o.goal || 1), 155, 275); s.gd = 54; s.one = D; s.shot = 0; s.a = rnd(w) * 6; bar(w, mine(w, D, -8), GY - s.gh - 20, mine(w, D, s.gd), GY - s.gh, 5, { k: 'post', goal: D });
-      const q = { size: o.size, head: o.head }; const m = man(w, A, mine(w, A, 150), Object.assign({ limb: 'leg', long: o.long }, q)), e = man(w, D, mine(w, D, 92), Object.assign({ limb: 'arms', jump: 535, run: .25, lean: .16 }, q)); m.i = e.i = 0;
+      const q = { size: o.size, head: o.head }; const m = man(w, A, mine(w, A, 150), Object.assign({ limb: 'leg', long: o.long }, q)), e = man(w, D, mine(w, D, 92), Object.assign({}, q, { limb: 'arms', jump: 520, run: .25, lean: .16, size: .9 * (o.size || 1) })); m.i = e.i = 0;
       balls(w, o, { r: 15, m: .16, g: .62, e: .6, x: mine(w, A, 205), look: 'soccer', max: 28 }, GY - 16); w.balls[0].vx = 0; w.balls[0].y = GY - w.balls[0].r - .5; w.balls[0].calm = 1;
     },
     tick(w, dt) {
-      const s = w.s, m = w.men[0], e = w.men[1], b = w.balls[0], f = m.f; s.a += dt * 2.9; s.up = .06 + (.5 + .5 * Math.sin(s.a)) * .72; m.want = mine(w, m.team, 150); e.want = mine(w, e.team, 92); e.x += (e.want - e.x) * dt * 3;
+      const s = w.s, m = w.men[0], e = w.men[1], b = w.balls[0], f = m.f; s.a += dt * 2.9; s.up = .05 + (.5 + .5 * Math.sin(s.a)) * .6; m.want = mine(w, m.team, 150); e.want = mine(w, e.team, 92); e.x += (e.want - e.x) * dt * 3;
       if (!s.shot) { b.vx = b.vy = 0; b.x = mine(w, s.sh, 205); b.y = GY - b.r - .5; if (m.key && w.t > .15 || w.t > 7) { s.shot = w.t; const v = 1080 * Math.min(1.15, w.kick) * (.72 + .28 * (m.slow || 1)); b.vx = f * Math.cos(s.up) * v; b.vy = -Math.sin(s.up) * v; b.cool = .4; b.who = 0; b.last = w.touch = m.team; say(w, 'kick', b.x, b.y, 800, m.team); } }
       if (e.air < .05 && !s.shot && (e.nerve = (e.nerve === undefined ? .5 + rnd(w) * .8 : e.nerve) - dt) < 0) { e.nerve = .55 + rnd(w) * .8; e.vy = -265; e.air = 1; }      // a nervous keeper hops all the time: shoot low when he is up
       if (e.vy < -270 && !e.key) e.vy += dt * 2600;                        // let go early: a small jump
       if (s.shot) { if (b.y > GY - s.gh + 2 && mine(w, e.team, b.x) < s.gd - 6) won(w, s.sh, 'goal', b.x, b.y); else if (w.t - s.shot > 1.9 || w.t - s.shot > .4 && b.vx * f < -40) won(w, 1 - s.sh, 'save', b.x, b.y); }
     },
-    value(w, side) { if (w.win < 0) return side === w.s.sh && !w.s.shot && w.t < 4 ? 780 : 0; if (w.win !== side) return -900; return side === w.s.sh ? 640 + (GY - w.balls[0].y) : 900; }, opts: [0, .1, .3, .5],      // (a good shooter waits for the corner)
+    value(w, side) { if (w.win < 0) return side === w.s.sh && !w.s.shot && w.t < 2.5 ? 770 : 0; if (w.win !== side) return -900; return side === w.s.sh ? 640 + (GY - w.balls[0].y) : 900; }, opts: [0, .1, .3, .5],      // (a good shooter waits for the corner)
     human: (w, side, r) => side === w.s.sh ? r() < .06 : w.s.shot && r() < .3,
   };
 

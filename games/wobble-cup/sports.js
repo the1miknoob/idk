@@ -37,7 +37,7 @@
     w.s.gh = h; w.s.gd = deep; for (const t of [0, 1]) bar(w, mine(w, t, -8), GY - h - 20, mine(w, t, deep), GY - h, 5, { k: 'post', goal: t });
   }
   function goalTick(w, dt, time) {
-    const s = w.s; if (w.t > time && !w.quiet && s.gh < 285) { if (!s.grow) { s.grow = 1; say(w, 'grow', w.W / 2, 100); } s.gh += dt * 9; for (const b of w.bars) if (b.goal !== undefined) { b.y1 = GY - s.gh - 20; b.y2 = GY - s.gh; } }   // nobody scores? then the goals start growing
+    const s = w.s; if (w.t > time && !w.quiet && s.gh < 330) { if (!s.grow) { s.grow = 1; say(w, 'grow', w.W / 2, 100); } s.gh += dt * 13; for (const b of w.bars) if (b.goal !== undefined) { b.y1 = GY - s.gh - 20; b.y2 = GY - s.gh; } }   // nobody scores? then the goals start growing
     for (const b of w.balls) if (b.y > GY - s.gh + 2) { if (b.x < s.gd - 6) won(w, 1, 'goal', b.x, b.y); else if (b.x > w.W - s.gd + 6) won(w, 0, 'goal', b.x, b.y); }
   }
   const feet = (w, m, b, o) => { const d = (b.x + b.vx * .03 - m.x) * m.f; m.low = d > -20 * m.size && d < (o || 62) * m.size + (b.r - 15) * .8 && b.y > m.y - 4 * m.size ? w.balls.indexOf(b) + 1 : 0; };
