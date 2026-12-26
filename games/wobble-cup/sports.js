@@ -81,6 +81,7 @@
     },
     tick(w, dt) {
       const s = w.s; if (w.t > 30 && !w.quiet && s.rw < 62) { if (!s.grow) { s.grow = 1; say(w, 'grow', 380, 100); } s.rw += dt * 3; for (const b of w.bars) if (b.rim !== undefined) b.x1 = b.x2 = mine(w, b.rim, s.rx + s.rw); }
+      if (w.t > 42) for (const b of w.balls) if (b.by < 0 && b.hot >= 0 && b.y < 260) { const d = mine(w, b.hot, w.W - s.rx) - b.x; if (Math.abs(d) < 260) b.vx += (d * 3 - b.vx) * 3 * dt; }      // a very long round: the hoops start pulling the ball, so it ends
       for (const b of w.balls) {
         const R = b.x > w.W / 2 ? 1 : 0, x = mine(w, R, b.x); if (b.by < 0 && b.vy > 0 && (b.py || 0) < RY && b.y >= RY && x > s.rx - s.rw && x < s.rx + s.rw) won(w, R ? 0 : 1, 'basket', b.x, b.y); b.py = b.y;
         if (b.by >= 0) { const m = w.men[b.by]; b.hold = (b.hold || 0) + dt; if (m.had && !m.key) toss(w, b, m, mine(w, m.team, w.W - s.rx), RY - 6); else if (b.hold > 5) { P.drop(w, b, .8); b.vy = -200; } m.had = b.by >= 0 ? m.key : 0; } else b.hold = 0;
