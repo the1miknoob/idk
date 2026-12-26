@@ -1,6 +1,6 @@
 'use strict';
 /* The puzzle page: choosing a level, playing it step by step, undo, hints and stars. The rules are in puzzle.js, the levels in levels.js. */
-const Puzzles = (() => {
+window.Puzzles = (() => {
   /* ✏️ EDIT: the chapters: name and the one line you see when it starts */
   const CH = [['First bites', 'Eat every apple, then go to the flag.'], ['Buttons', 'A gate is open while something lies on every button. Your tail counts!'], ['Ice', 'On ice you slide on until something stops you.'], ['Portals', 'Go in at one ring and come out at the other one.'], ['Keys', 'One key opens one door. Cracked floor breaks behind you.'], ['Crates', 'Push the crates out of your way, or onto a button.']];
   const done = (() => { const s = obj(GS.store.get('snake-puzzles', {})); return Object.fromEntries(Object.entries(s).filter(([k, v]) => /^\d-\d$/.test(k) && Number.isFinite(v) && v > 0)); })();
@@ -22,9 +22,9 @@ const Puzzles = (() => {
     apples(); W = V; special = tick; return true;
   }
   const apples = () => { V.food = L.apples.filter((_, i) => !(st.e >> i & 1)).map(i => ({ k: 'apple', x: i % L.w, y: i / L.w | 0, born: -9 })); };
-  function start() { const [c, i] = at; if (own ? !load(own.text) : !load(LEVELS[c][i][0])) return GS.toast('This level is broken, sorry'); state = 'playing'; $('overlay').classList.remove('show'); if (!own) { chap = c; menu(); } look(); $('pause').hidden = true; bar(true); chips(); GS.played('snake'); const line = own ? own.name : i ? `${CH[c][0]} ${i + 1}` : CH[c][1]; GS.toast(line, i || own ? 1300 : 4200); GS.say(line); if (cv.getBoundingClientRect().top < 0) scrollTo(0, 0); }
+  function start() { const [c, i] = at; if (own ? !load(own.text) : !load(LEVELS[c][i][0])) return GS.toast('This level is broken, sorry'); state = 'playing'; $('overlay').classList.remove('show'); if (!own) { chap = c; menu(); } look(); letGo(); $('pause').hidden = true; bar(true); chips(); GS.played('snake'); const line = own ? own.name : i ? `${CH[c][0]} ${i + 1}` : CH[c][1]; GS.toast(line, i || own ? 1300 : 4200); GS.say(line); if (cv.getBoundingClientRect().top < 0) scrollTo(0, 0); }
   const bar = on => { $('pz').hidden = !on; };
-  function chips() { $('score').previousElementSibling.textContent = 'Steps'; $('score').textContent = past.length; const b = own ? own.best : done[id(...at)]; $('bestbox').hidden = !b; $('best').textContent = b || ''; $('extrabox').hidden = false; $('exlabel').textContent = 'Apples'; $('extra').textContent = Puzzle.left(L, st); }
+  function chips() { $('sclabel').textContent = 'Steps'; $('score').textContent = past.length; const b = own ? own.best : done[id(...at)]; $('bestbox').hidden = !b; $('best').textContent = b || ''; $('extrabox').hidden = false; $('exlabel').textContent = 'Apples'; $('extra').textContent = Puzzle.left(L, st); }
   function turn(d) {
     if (state === 'ready') return start(); if (state !== 'playing') return; const trace = [], n = Puzzle.move(L, st, d, trace);
     if (!n) { note(140, .05, 'square', .04); GS.buzz(10); if (!calm()) Draw.shake(.07); if (![0, 1, 2, 3].some(q => Puzzle.move(L, st, q))) GS.toast('Stuck! Undo a few steps.', 1800); return; }
@@ -46,7 +46,7 @@ const Puzzles = (() => {
   }
   function win() {
     const n = past.length, par = own ? own.par || n : LEVELS[at[0]][at[1]][1], z = stars(n, par), my = at.slice(), fresh = !own && !done[id(...at)]; state = 'over'; overAt = performance.now() + 700; bar(false);
-    if (own) { own.best = Math.min(own.best || 999, n); if (own.won) own.won(n); } else { done[id(...at)] = Math.min(done[id(...at)] || 999, n); GS.store.set('snake-puzzles', done); stats.wins.puzzles = solved(); GS.store.set('snake-stats', stats); if (fresh) GS.result('snk-puzzle', solved()); }
+    if (own) { own.best = Math.min(own.best || 999, n); if (own.won) own.won(n); } else { done[id(...at)] = Math.min(done[id(...at)] || 999, n); GS.store.set('snake-puzzles', done); stats.wins.puzzles = solved(); GS.store.set('snake-stats', stats); GS.result('snk-solve', 1); }
     setTimeout(() => {
       if (state !== 'over') return; flush(); if (z === 3) GS.confetti(); GS.sfx('win'); const last = own || (my[0] === 5 && my[1] === 7);
       card(`<h2>Solved!</h2><p style="font-size:26px;margin:4px 0 6px" aria-label="${z} of 3 stars">${'⭐'.repeat(z)}</p><p>${n} steps${z < 3 ? `. It's possible in ${par}!` : '. Nobody can do it faster!'}</p><div class="news" id="news"></div><div class="row" style="margin-top:12px">${last ? '' : '<button class="btn primary" id="go">Next level</button>'}<button class="btn${last ? ' primary' : ''}" id="re">${z < 3 ? 'Try again' : 'Play again'}</button></div>`);
@@ -73,5 +73,5 @@ const Puzzles = (() => {
   const key = e => { const c = e.key.toLowerCase(); if (c === 'z' || c === 'u' || e.key === 'Backspace') { e.preventDefault(); back(); } else if (c === 'r') again(); else if (c === 'h') hint(); else if (e.key === 'Escape' && state === 'playing') leave(); else if (e.code === 'Space' && state === 'ready' && !e.target.closest('button, a')) { e.preventDefault(); start(); } };
   function leave() { if (own) return own.back(); state = 'ready'; look(); open(); }
   $('pz').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ({ undo: back, redo: again, hint, list: leave })[b.id](); });
-  return { open, start, turn, key, menu, solved, play(o) { own = o; start(); }, stop() { special = null; own = null; bar(false); $('score').previousElementSibling.textContent = 'Score'; shown = ''; } };
+  return { open, start, turn, key, menu, solved, play(o) { own = o; start(); }, stop() { special = null; own = null; bar(false); $('sclabel').textContent = 'Score'; shown = ''; } };
 })();

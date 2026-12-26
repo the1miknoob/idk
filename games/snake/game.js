@@ -28,7 +28,7 @@ const WAYS = {
 const pick = (v, list, d) => list.includes(v) ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 const saved = obj(GS.store.get('snake-opts', {}));
 const opts = { speed: pick(saved.speed, ['chill', 'normal', 'fast'], 'normal'), walls: pick(saved.walls, ['walls', 'wrap'], 'walls'), rivals: pick(saved.rivals, ['easy', 'normal', 'hard'], 'easy'), many: pick(saved.many, ['2', '4', '6'], '4'), goal: pick(saved.goal, ['last', 'points'], 'last'),
-  tails: pick(saved.tails, ['apples', 'endless'], 'apples'), gifts: pick(saved.gifts, ['on', 'off'], 'on'), stage: pick(saved.stage, ['0', '1', '2', '3', '4'], '0'), pad: saved.pad !== false, skin: typeof saved.skin === 'string' && Draw.SKINS[saved.skin] ? saved.skin : 'blue', board: typeof saved.board === 'string' && Draw.BOARDS[saved.board] ? saved.board : 'meadow', hat: pick(saved.hat, ['crown', 'cap', 'party', 'flower', 'top', 'phones', 'wizard'], '') };
+  tails: pick(saved.tails, ['apples', 'endless'], 'apples'), gifts: pick(saved.gifts, ['on', 'off'], 'on'), stage: pick(saved.stage, ['0', '1', '2', '3', '4'], '0'), pad: saved.pad !== false, skin: pick(saved.skin, Object.keys(Draw.SKINS), 'blue'), board: pick(saved.board, Object.keys(Draw.BOARDS), 'meadow'), hat: pick(saved.hat, ['crown', 'cap', 'party', 'flower', 'top', 'phones', 'wizard'], '') };
 const keepOpts = () => GS.store.set('snake-opts', opts);
 let mode = 'classic', state = 'ready', score = 0, W = null, acc = 0, lastT = 0, overAt = 0, run = {}, rounds = [0, 0], today = null, still = true, special = null, worldId = 0;
 const dared = GS.dare && /^snake-(chill|normal|fast)-(walls|wrap)$/.exec(GS.dare.id); if (dared) [, opts.speed, opts.walls] = dared;   // (a friend's challenge opens in the mode they played)
@@ -58,9 +58,11 @@ function build() {
   else w = Rules.make(mode, {});
   w.id = ++worldId; Object.assign(w.snakes[0], me); W = w; acc = 0; score = 0; still = true; Draw.clear(); run = { mode: today ? today.m : mode, daily: !!today, apples: 0, gold: 0, powers: 0, snips: 0, kills: 0, big: 0, at: 0, crashes: 0 }; showScore();
 }
+// The key you clicked last must not hear the space bar while you play
+const letGo = () => setTimeout(() => { const a = document.activeElement; if (state === 'playing' && a && a.closest('.side, .overlay')) a.blur(); }, 60);
 function start(d) {
   if (mode === 'puzzles') return window.Puzzles && Puzzles.start(); build();
-  state = 'playing'; still = false; W.snakes.forEach(s => { s.next = W.beat + 2; s.moved = W.beat; s.dur = 2; }); $('overlay').classList.remove('show'); look(); GS.played('snake');
+  state = 'playing'; still = false; W.snakes.forEach(s => { s.next = W.beat + 2; s.moved = W.beat; s.dur = 2; }); $('overlay').classList.remove('show'); look(); letGo(); GS.played('snake');
   if (typeof d === 'number') Rules.turn(W.snakes[0], d); if (cv.getBoundingClientRect().top < 0) scrollTo(0, 0);
 }
 function pause() {
@@ -77,7 +79,7 @@ function die() {   // the game is over: work out what it was worth, then show th
   else if (mode === 'daily') { const d = obj(GS.store.get('snake-daily', {})), same = d.key === today.key, old = same && Number.isFinite(d.best) ? d.best : 0; res = { best: Math.max(old, score), isNew: same && score > old, first: !same }; if (!same) stats.days++; GS.store.set('snake-daily', { key: today.key, best: res.best, tries: (same ? d.tries | 0 : 0) + 1 }); GS.result('snk-daily', score); text = `${WAYS[today.m][1]}, try ${same ? (d.tries | 0) + 1 : 1} today`; share = `📅 I got ${score} on today's Snake board (${WAYS[today.m][1]}). It's the same for everybody!`; }
   else if (mode === 'arena') { title = won ? 'You win!' : title; big = won ? '1st' : ['', '1st', '2nd', '3rd', '4th', '5th', '6th'][W.place] || W.place; text = won ? `The last of ${opts.many} snakes` : `of ${opts.many} snakes`; if (won) GS.result('snk-win', 1); }
   else if (mode === 'boss') { const n = +opts.stage; title = won ? `${W.B.name} is beaten!` : title; big = `${s.score} ⚡`; text = won ? (n < 4 ? 'The next one is waiting.' : 'You beat them all!') : 'So close! Try again.'; if (won) { stats.boss = Math.max(stats.boss, n + 1); GS.best('snk-boss', stats.boss); if (n < 4) extra = '<button class="btn gold" id="next">▶ Next boss</button>'; } }
-  else if (mode === 'duo') { const r = W.winner; if (r >= 0) rounds[r]++; const top = Math.max(...rounds) >= 3; title = r < 0 ? 'Both crashed!' : `${r ? 'Red' : 'Blue'} wins ${top ? 'the match!' : 'the round'}`; big = `${rounds[0]} : ${rounds[1]}`; text = top ? 'What a match!' : 'First to 3 wins the match'; if (top) rounds = [0, 0]; }
+  else if (mode === 'duo') { const r = W.winner; if (r >= 0) rounds[r]++; const top = Math.max(...rounds) >= 3; showScore(); title = r < 0 ? 'Both crashed!' : `${r ? 'Red' : 'Blue'} wins ${top ? 'the match!' : 'the round'}`; big = `${rounds[0]} : ${rounds[1]}`; text = top ? 'What a match!' : 'First to 3 wins the match'; if (top) rounds = [0, 0]; }
   else if (mode === 'own') { title = won ? 'Level done!' : title; extra = '<button class="btn" id="build">🔨 Build</button>'; }
   stats.games++; stats.apples += run.apples; stats.gold += run.gold; stats.powers += run.powers; stats.time += run.time; stats.kills += run.kills; stats.snips += run.snips; stats.longest = Math.max(stats.longest, run.len); stats.plays[run.mode] = (stats.plays[run.mode] || 0) + 1; if (!won && s.why) stats.why[s.why] = (stats.why[s.why] || 0) + 1; if (won || (mode === 'arena' && opts.goal === 'points' && W.snakes.every(o => o.score <= score))) stats.wins[mode === 'arena' ? 'arena-' + opts.rivals : mode] = (stats.wins[mode === 'arena' ? 'arena-' + opts.rivals : mode] || 0) + 1;
   GS.store.set('snake-stats', stats); GS.shareText = () => state === 'over' && share ? share : null;
@@ -123,8 +125,9 @@ let shown = '';
 function showScore() {   // the chips above the board
   const s = W.snakes[0]; score = state === 'over' ? score : s.score; let ex = '', lab = '', b = counts() ? Math.max(score, GS.best(bestKey()) || 0) : null;
   if (W.R.time) { lab = 'Time'; ex = Math.ceil(W.left * W.ms / 2000); } else if (mode === 'boss') { lab = 'Hearts'; ex = '❤'.repeat(Math.max(0, s.alive || s.back ? s.lives : 0)) || '0'; } else if (mode === 'arena') { lab = 'Left'; ex = W.snakes.filter(o => o.alive).length; } else if (W.level) { lab = 'Maze'; ex = W.level; }
+  if (mode === 'duo') { lab = 'Red'; ex = rounds[1]; }
   if (mode === 'daily') { const d = obj(GS.store.get('snake-daily', {})); b = today && d.key === today.key && Number.isFinite(d.best) ? Math.max(d.best, score) : score; }
-  const t = [score, b, ex, lab].join('|'); if (t === shown) return; shown = t; $('score').textContent = score; $('bestbox').hidden = b === null; $('best').textContent = b === null ? '' : b; $('extrabox').hidden = lab === ''; $('exlabel').textContent = lab; $('extra').textContent = ex;
+  const t = [mode, mode === 'duo' ? rounds[0] : score, b, ex, lab].join('|'); if (t === shown) return; shown = t; $('sclabel').textContent = mode === 'duo' ? 'Blue' : 'Score'; $('score').textContent = mode === 'duo' ? rounds[0] : score; $('bestbox').hidden = b === null; $('best').textContent = b === null ? '' : b; $('extrabox').hidden = lab === ''; $('exlabel').textContent = lab; $('extra').textContent = ex;
 }
 function hud(c, S, dpr, { box, label, SKINS, POWER }) {   // small things on top of the board: who's leading, which power-ups work, a map
   const u = dpr, me = W.snakes[0]; if (state !== 'playing' && state !== 'over') return; let x = 10 * u;
@@ -178,19 +181,21 @@ function ready() {
 // ---------- Keys, swipes, arrows on the screen ----------
 const NAMES = { up: 0, right: 1, down: 2, left: 3 };
 function turn(d, who = 0) {
-  if (special) return window.Puzzles && Puzzles.turn(d); if (state === 'ready') return start(d); if (state === 'over') { if (performance.now() - overAt > 650) start(); return; }
+  if (mode === 'own' && state === 'ready') return;   // (you're building: a stroke on the board paints)
+  if (special) return Puzzles.turn(d); if (state === 'ready') return start(d); if (state === 'over') { if (performance.now() - overAt > 650) start(); return; }
   if (state === 'playing' && W.snakes[who]) Rules.turn(W.snakes[who], d);
 }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const arrows = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }, letters = { KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3 }, d = e.key in arrows ? arrows[e.key] : letters[e.code];
   if (d !== undefined) { if (mode === 'own' && state === 'ready') return; e.preventDefault(); if (!e.repeat || special) turn(d, mode === 'duo' && e.key in arrows ? 1 : 0); }
-  else if (special) { if (window.Puzzles) Puzzles.key(e); }
-  else if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (e.code === 'Space' && e.target.closest('button:not(#go):not(#pause), a')) return; e.preventDefault(); if (state === 'ready' || state === 'over') { if (mode !== 'own') start(); } else pause(); } else if (e.key === 'Escape' && state === 'playing') pause();
+  else if (special) { if (mode !== 'own' || state === 'playing') Puzzles.key(e); }
+  else if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (e.code === 'Space' && state !== 'playing' && e.target.closest('button:not(#go), a')) return; e.preventDefault(); if (state === 'ready' || state === 'over') { if (mode !== 'own') start(); } else pause(); } else if (e.key === 'Escape' && state === 'playing') pause();
 });
 // A swipe counts as soon as your finger has moved a little, and you can turn again and again without letting go
-const fingers = new Map(), stage = document.querySelector('.stage');
-stage.addEventListener('pointerdown', e => { if (e.target !== cv) return; const b = cv.getBoundingClientRect(), wide = innerWidth > innerHeight; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, who: mode === 'duo' && e.pointerType === 'touch' ? +(wide ? e.clientX - b.left > b.width / 2 : e.clientY - b.top < b.height / 2) : 0 }); });
+// (it may start next to the board, too)
+const fingers = new Map();
+document.querySelector('main').addEventListener('pointerdown', e => { if (e.target !== cv && (state !== 'playing' || e.pointerType !== 'touch' || e.target.closest('button, a'))) return; const b = cv.getBoundingClientRect(), wide = innerWidth > innerHeight; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, who: mode === 'duo' && e.pointerType === 'touch' ? +(wide ? e.clientX - b.left > b.width / 2 : e.clientY - b.top < b.height / 2) : 0 }); });
 addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (!f) return; const dx = e.clientX - f.x, dy = e.clientY - f.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 15) return; turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0), f.who); f.x = e.clientX; f.y = e.clientY; });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => fingers.delete(e.pointerId));
 $('dpad').addEventListener('pointerdown', e => { const b = e.target.closest('[data-d]'); if (b) { e.preventDefault(); turn(NAMES[b.dataset.d]); GS.buzz(5); } });

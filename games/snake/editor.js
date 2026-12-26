@@ -1,6 +1,6 @@
 'use strict';
 /* The builder: paint a board, try it, save it, send it as a link. Two kinds: a board to play live, and a puzzle where nothing moves by itself. */
-const Editor = (() => {
+window.Editor = (() => {
   /* ✏️ EDIT: what you can paint: letter, picture, name. (The letters are explained in puzzle.js) */
   const TILES = { l: [['.', '✕', 'Empty'], ['#', '🧱', 'Wall'], ['~', '❄', 'Ice'], ['x', '🕳', 'Cracked'], ['^', '↑', 'Arrow'], ['a', '🌀', 'Portal'], ['S', '🐍', 'Start']], p: [['.', '✕', 'Empty'], ['#', '🧱', 'Wall'], ['o', '', 'Apple'], ['F', '🚩', 'Way out'], ['S', '🐍', 'Start'], ['B', '📦', 'Crate'], ['u', '⬇', 'Button'], ['=', '⛓', 'Gate'], ['k', '🔑', 'Key'], ['D', '🔒', 'Door'], ['~', '❄', 'Ice'], ['x', '🕳', 'Cracked'], ['a', '🌀', 'Portal'], ['^', '↑', 'Arrow'], ['-', '🌿', 'Leaf']] };
   const COLOR = { F: '#d99a00', S: '#4d74f2', B: '#a5672f', u: '#e06f0a', '=': '#b35a08', k: '#b88300', D: '#8a5a00', '-': '#1d9a63' }, MAX = 30;
