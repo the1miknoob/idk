@@ -1,7 +1,8 @@
 // Playing against the opponents: faces, words, your rating, the ladder, hints with a reason, "why was that bad?"
 'use strict';
 const Play = (() => {
-  const Pe = ChessPeople, me = () => ({ r: 0, n: 0, rec: {}, ...store.get('chess-me', {}) }), rec = (m, id) => ({ w: 0, d: 0, l: 0, row: 0, ...(m.rec || {})[id] });
+  const Pe = ChessPeople, num = n => Number.isFinite(n) ? n : 0, obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  const me = () => { const m = obj(store.get('chess-me', {})); return { r: num(m.r), n: num(m.n), top: num(m.top), rec: obj(m.rec) }; }, rec = (m, id) => { const r = obj(m.rec[id]); return { w: num(r.w), d: num(r.d), l: num(r.l), row: num(r.row), own: r.own ? 1 : 0 }; };
   let talkTimer = 0, quiet = 0, mood = 'ok', last = null, note = null, hintStep = null;
   const foe = () => game.mode === 'ai' ? Pe.byId(game.level) : null, any = l => Array.isArray(l) ? l[Math.floor(Math.random() * l.length)] : l;
 

@@ -37,7 +37,7 @@
     if (loose(b, m.from) && safe) add('save', { p: me });
     if (chk && !found.some(f => f.t === 'mate')) add('check');
     if (m.flag && /^castle/.test(m.flag)) add('castle');
-    const threat = hits(a, m.to).filter(i => a[i] && colorOf(a[i]) === them && loose(a, i) && !loose(b, i)); if (safe && threat.length && aims.length < 2) add('attack', { on: threat });
+    const threat = hits(a, m.to).filter(i => a[i] && kind(a[i]) !== 'p' && colorOf(a[i]) === them && loose(a, i) && !loose(b, i)); if (safe && threat.length && aims.length < 2) add('attack', { on: threat });
     for (let i = 0; i < 64; i++) if (i !== m.from && b[i] && a[i] === b[i] && colorOf(b[i]) === us && kind(b[i]) !== 'p' && loose(b, i) && !loose(a, i)) { add('guard', { p: a[i] }); break; }
     return found;
   }

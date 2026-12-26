@@ -266,6 +266,7 @@
 
         <div class="panel only-play">
           <div class="label" style="margin-top:0">Moves <span style="font-weight:400">(click one to look back)</span></div>
+          <div class="opening" id="opening"></div>
           <div class="moves" id="moves"></div>
           <div class="nav-row">
             <button class="btn" id="nav-first" title="Start" aria-label="Go to start">⏮</button>
@@ -367,7 +368,6 @@
   <script src="coach.js"></script>
   <script src="play.js"></script>
   <script src="learn.js"></script>
-  <script src="train.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const root = document.documentElement;
@@ -717,6 +717,7 @@
         if (target) { const top = target.offsetTop - mv.offsetTop; if (top < mv.scrollTop || top > mv.scrollTop + mv.clientHeight - 24) mv.scrollTop = top - mv.clientHeight / 2; }
       }
 
+      $('opening').textContent = game.fen || !game.moves.length ? '' : ChessBook.nameOf(game.moves.slice(0, 24).map(x => x.san));
       $('undo').disabled = !game.moves.length || thinking || !!puzzle;
       $('hint').disabled = !humanTurn() || reviewing();
       $('nav-first').disabled = $('nav-prev').disabled = ply === 0;
@@ -1240,6 +1241,9 @@
     const solved = () => store.get('chess-puzzles', []), today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
     function leavePuzzles(fresh) { setPuzzle(null); const g = fresh ? null : store.get('chess-game', null); newGame(g && Array.isArray(g.moves) && !g.over ? g : null); }
 
+  </script>
+  <script src="train.js"></script>
+  <script>
     // ---------- Start (resume a saved game if there is one) ----------
     document.body.dataset.tab = 'play'; Play.start(); Tabs.start();
     const saved = store.get('chess-game', null);
