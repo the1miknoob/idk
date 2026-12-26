@@ -21,7 +21,7 @@
     const make = {
       bumps() { while (x < END) { to(x, y); x += 0.35 + r() * 0.4; y = r() * Math.min(0.24, 0.06 + x * 0.006); } },
       hills() { while (x < END) { to(x, Math.min(0.85, 0.25 + x * 0.015) * (1 + wave((x - 1.6) / 7 - 0.25))); x += 0.25; } },
-      stairs() { while (x < END) { to(x, y); y += Math.min(0.24, 0.13 + k * 0.004); to(x + 0.02, y); x += 0.75; k++; } },
+      stairs() { while (x < END) { to(x, y); y += Math.min(0.24, 0.06 + k * 0.012); to(x + 0.02, y); x += 0.75; k++; } },
       ice() { to(0.4, 0); to(END, 0, 0.06); },
       gaps() { x = 2.6; while (x < END) { const g = Math.min(1.3, 0.3 + k * 0.07); to(x, 0); to(x + 0.02, -2.5); to(x + g - 0.02, -2.5); to(x + g, 0); x += g + 2.4; k++; } },
       climb() { while (x < END) { to(x, y); x += 0.5; y += 0.5 * Math.min(1.3, 0.08 + k * 0.035); k++; } },
@@ -197,11 +197,11 @@
       this.mx = mx / this.M; this.my = my / this.M; const goal = env.goal;
       if (goal === 'jump') {
         if (t > 30) { let low = 9; for (let k = 0; k < this.K; k++) { const b = this.ci[k], x = px[b] + this.c[b] * this.cx[k] - this.s[b] * this.cy[k]; low = Math.min(low, py[b] + this.s[b] * this.cx[k] + this.c[b] * this.cy[k] - this.cr[k] - heightAt(this.gr, x)); } if (low > this.score) this.score = low; }
-        this.fit = this.score + 0.02 * Math.max(0, this.my - this.y0); 
+        if (this.my - this.y0 > this.far) this.far = this.my - this.y0; this.fit = this.score + 0.25 * this.far;
       } else if (goal === 'throw') {
         if (this.kind[this.ball] === 3) { this.score = Math.max(0, px[this.ball]); this.fit = px[this.ball]; if (this.landed || t >= this.end) this.done = true; } else this.fit = 0;
       } else {
-        const v = goal === 'climb' ? this.my - this.y0 : this.mx; this.score = Math.max(0, v); this.fit = v + 0.06 * sec;
+        const v = this.mx, up = goal === 'climb' ? heightAt(this.gr, v) : 0; this.score = Math.max(0, goal === 'climb' ? up : v); this.fit = v + 4 * up + 0.06 * sec;
         if (v > this.far + 0.12) { this.far = v; this.farT = t; } if (t - this.farT > 210) this.done = true;      // stuck for 3.5 seconds: that's it
       }
       if (hit && this.fall && t > 12) { this.done = true; this.fell = true; if (goal === 'throw' && this.kind[this.ball] !== 3) this.score = 0; }

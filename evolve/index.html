@@ -41,16 +41,22 @@
     .bodies { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 11px 9px; } .bodies button { padding: 6px 4px 7px; border: 0; border-radius: 12px; background: var(--key); color: var(--text); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; font-size: 14px; font-weight: 500; }
     .bodies button.on { background: var(--accent-soft); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 45%, var(--edge)), inset 0 0 0 2.5px var(--accent); } .bodies canvas { width: 100%; height: 56px; display: block; }
     .toggle { display: flex; align-items: center; gap: 12px; justify-content: space-between; } .toggle small { display: block; color: var(--muted); font-size: 13.5px; }
+    .drawer { width: min(560px, 100vw - 12px); max-width: none; max-height: calc(100dvh - 12px); padding: 14px; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); } .drawer[open] { display: grid; gap: 10px; } .drawer::backdrop { background: rgba(10, 14, 30, .55); } .drawer p { margin: 0; min-height: 2.7em; line-height: 1.35; }
+    .drawer .head, .drawer .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .drawer h2 { margin: 0; font-size: 20px; } .drawer .btn { min-height: 42px; padding-left: 12px; padding-right: 12px; } .drawer select { min-height: 42px; }
+    .pad { width: 100%; height: clamp(170px, 46dvh, 400px); border-radius: 12px; touch-action: none; display: block; }
+    .item { background: var(--surface); border-radius: 13px; padding: 10px 12px 13px; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 11px; align-items: center; } .item canvas { width: 76px; height: 58px; } .item b { display: block; font-weight: 600; overflow-wrap: anywhere; } .item small { color: var(--muted); font-size: 13.5px; display: block; line-height: 1.35; } .item .keysrow { grid-column: 1 / -1; } .item.now-on { box-shadow: inset 0 0 0 2.5px var(--accent); }
+    .stars { color: var(--gold-edge); letter-spacing: 1px; white-space: nowrap; } .stars i { font-style: normal; color: var(--rim); } #panel .btn.gold { width: 100%; }
     .legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin: 0 6px 0 0; } .legend i + i, .legend { white-space: pre-wrap; } .words { display: grid; gap: 9px; }
     @media (min-width: 980px) {
       .game { grid-template-columns: minmax(0, 1fr) 376px; grid-template-rows: auto auto 1fr; } .side { grid-column: 2; grid-row: 1 / span 3; }
       .stage { height: calc(100dvh - 214px); min-height: 300px; max-height: 690px; }
       #panel { max-height: calc(100dvh - 222px); min-height: 290px; overflow: auto; padding-right: 8px; }
     }
-    @media (max-width: 480px) { .g-title .h-ico { display: none; } .now span { font-size: 13.5px; } }
+    @media (max-width: 979px) and (min-height: 600px) { .stage { position: sticky; top: 6px; z-index: 5; } }
+    @media (max-width: 480px) { .tools { gap: 7px; } .tools .seg button { padding: 7px 11px; } .tools .btn { padding-left: 13px; padding-right: 13px; } .g-title .h-ico { display: none; } .now span { font-size: 13.5px; } }
     @media (orientation: landscape) and (max-height: 520px) {
       main > .game { grid-template-columns: minmax(0, 1fr) 330px; justify-content: stretch; justify-items: stretch; gap: 10px 16px; }
-      .stage { height: calc(100dvh - 118px); min-height: 230px; } main > .game > .tools { grid-row: 1; } main > .game > .side { grid-row: 2; } #panel { max-height: none; }
+      .stage { height: calc(100dvh - 118px); min-height: 230px; position: sticky; top: 6px; } main > .game > .tools { grid-row: 1; } main > .game > .side { grid-row: 2; } #panel { max-height: none; }
     }
   </style>
   <meta name="theme-color" content="#f3f5fb">
@@ -104,6 +110,7 @@
   <script src="art.js"></script>
   <script src="app.js"></script>
   <script src="panels.js"></script>
+  <script src="draw.js"></script>
   <script src="saved.js"></script>
 </body>
 </html>

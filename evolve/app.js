@@ -47,7 +47,7 @@ function canStand(body) { let low = 9; for (const p of body.slice(1)) low = Math
 const next = () => { const s = App.set.pace, n = App.run.hist.length; if (App.until <= n) return 0; if (s === 'fast') return App.until; if (s === 'slow') return App.seen + 1; const p = PLAN.find(g => g > App.seen); return Math.min(App.until, p || App.seen + 20); };
 let busy = false;
 async function pump() {
-  const run = App.run; if (busy || App.paused || document.hidden || App.mode !== 'walk' || !run || run.hist.length >= next()) return; busy = true;
+  const run = App.run; if (busy || App.paused || document.hidden || App.mode !== 'walk' || !run || (App.show && App.show.race) || run.hist.length >= next()) return; busy = true;
   const j = await Pool.test(run); if (run !== App.run) return; busy = false;
   const d = Evo.breed(run, j.fit, j.score); d.fell = j.fell; if (d.best > App.best * 1.02 + 0.01) { App.best = d.best; App.bestAt = d.gen; } else App.best = Math.max(App.best, d.best);
   if (run.hist.length >= App.until && App.set.pace === 'fast') { App.set.pace = 'normal'; ui(); }
@@ -103,19 +103,20 @@ function tick() {
   for (const c of s.list) if (!c.w.done || c.limp < 80) { c.w.step(); if (c.w.done) c.limp++; }
   if (!s.judge) {
     const all = s.list.every(c => c.w.done), hist = App.run.hist, newer = App.set.pace === 'fast' && s.t > 210 && hist[hist.length - 1].best > s.d.best * 1.04;
+    if (s.race) { if (all) { s.judge = 1; App.raceEnd(s); } return; }
     if (all || s.list[0].w.done || newer) { s.judge = 1; if (!newer) tell(s.d.gen < 3 ? 'The best 10 of 48 have children. The others don\'t.' : `Best of generation ${s.d.gen}: ${App.fmt(s.d.best)}.`); App.tell('judge'); }
-  } else if (++s.judge > (App.set.pace === 'fast' ? 40 : 110)) { const h = App.run.hist, d = h[h.length - 1]; if (d.pop && (d !== s.d || h.length >= App.until)) newShow(d); else if (!Pool.busy) pump(); }
+  } else if (s.race) s.judge++; else if (++s.judge > (App.set.pace === 'fast' ? 40 : 110)) { const h = App.run.hist, d = h[h.length - 1]; if (d.pop && (d !== s.d || h.length >= App.until)) newShow(d); else if (!Pool.busy) pump(); }
 }
 function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = Math.round(r.width * dpr); Hh = Math.round(r.height * dpr); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; freshCam = true; } }
 function view() {                                              // the camera follows the one in front
-  const s = App.show, opt = App.run.opt, tall = opt.goal === 'jump' ? 3.1 : opt.goal === 'throw' ? 4.2 : 3.2; let f = s.list[0];
+  const s = App.show, opt = s.opt || App.run.opt, tall = opt.goal === 'jump' ? 3.1 : opt.goal === 'throw' ? 4.2 : 3.2; let f = s.list[0];
   if (!s.judge) for (const c of s.list) if (!c.w.done && c.w.mx > f.w.mx + 0.4) f = c; const w = f.w, ball = w.ball && w.kind[w.ball] === 3, x = ball ? Math.max(w.px[w.ball], 0) : w.mx, S = Math.max(Hh / tall, Math.min(W / 3.6, Hh / 2.3)) * (ball ? 0.8 : 1);
   const y = w.gr.water ? w.my - Hh / S / 2 : opt.goal === 'jump' ? -0.62 : Math.max(-0.9, Phys.heightAt(w.gr, x)) - Hh / S * (opt.goal === 'climb' ? 0.34 : 0.22) + (ball ? Math.max(0, w.py[w.ball] - 2) * 0.8 : 0), tx = x - W / S * 0.42, k = freshCam ? 1 : 0.09;
   cam.S += (S - cam.S) * (freshCam ? 1 : 0.06); cam.x += (tx - cam.x) * k; cam.y += (y - cam.y) * k; freshCam = false; return { S: cam.S, x: cam.x, y: cam.y, W, H: Hh };
 }
 function draw() {
-  const s = App.show; if (!s || !W) return; const v = view(), opt = App.run.opt, gr = s.list[0].w.gr; Art.scene(ctx, v, gr, time / 60);
-  if (App.best > 0.5 && (opt.goal === 'walk' || opt.goal === 'throw')) Art.flag(ctx, v, App.best, Phys.heightAt(gr, App.best), App.fmt(App.best)); else if (App.best > 0.1 && opt.goal === 'jump') { const y = Hh - (App.best - v.y) * v.S; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#ffc933'; ctx.fillRect(0, y, W, 0.03 * v.S); ctx.font = `700 ${0.17 * v.S}px Rubik, sans-serif`; ctx.textAlign = 'right'; ctx.fillStyle = Art.dark ? '#ffd85e' : '#7a5300'; ctx.fillText('Best ' + App.fmt(App.best), W - 0.12 * v.S, y - 0.14 * v.S); }
+  const s = App.show; if (!s || !W) return; const v = view(), opt = s.opt || App.run.opt, gr = s.list[0].w.gr; Art.scene(ctx, v, gr, time / 60);
+  if (s.race) { App.raceDraw(s, v); return; } if (App.best > 0.5 && (opt.goal === 'walk' || opt.goal === 'throw')) Art.flag(ctx, v, App.best, Phys.heightAt(gr, App.best), App.fmt(App.best)); else if (App.best > 0.1 && opt.goal === 'jump') { const y = Hh - (App.best - v.y) * v.S; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#ffc933'; ctx.fillRect(0, y, W, 0.03 * v.S); ctx.font = `700 ${0.17 * v.S}px Rubik, sans-serif`; ctx.textAlign = 'right'; ctx.fillStyle = Art.dark ? '#ffd85e' : '#7a5300'; ctx.fillText('Best ' + App.fmt(App.best), W - 0.12 * v.S, y - 0.14 * v.S); }
   let lead = s.list[0]; if (!s.judge) { for (const c of s.list) if (!c.w.done && (lead.w.done || c.w.mx > lead.w.mx + 0.25)) lead = c; if (App.lead && App.lead !== lead && !App.lead.w.done && App.lead.w.mx > lead.w.mx - 0.25 && s.list.includes(App.lead)) lead = App.lead; App.lead = lead; }
   for (let i = s.list.length - 1; i >= 0; i--) { const c = s.list[i]; if (c === lead) continue; if (s.judge && c.rank >= 10) { const a = 1 - s.judge / 45; if (a <= 0) continue; ctx.globalAlpha = a; } Art.walker(ctx, c.w, v, { fam: c.fam, down: c.w.done && c.w.fell, blink: (time + c.wink) % 200 < 7, bright: s.judge && c.rank < 10, tiny: many > 14 }); ctx.globalAlpha = 1; }
   Art.walker(ctx, lead.w, v, { fam: lead.fam, lead: true, down: lead.w.done && lead.w.fell, blink: (time + lead.wink) % 200 < 7, crown: s.judge }); App.tell('draw');

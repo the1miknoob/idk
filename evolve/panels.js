@@ -18,7 +18,7 @@ App.on(what => { if (live && App.mode === 'walk') live(what); });
 
 /* Change one rule. The creatures stay: they have to get used to the new world. Only another goal or body starts from zero. */
 App.change = (key, v) => {
-  App.set[key] = v; App.task = null; const s = App.set, r = App.run; GS.played('evolve');
+  App.set[key] = v; const s = App.set, r = App.run, t = App.task; GS.played('evolve'); if (key === 'body' && t) { App.play(t.id); return; } if (key !== 'size') App.task = null;
   if (key === 'goal' || key === 'body' || key === 'shape') { App.start(); return; }
   Pool.stop(); busy = false; r.opt = Object.assign({}, r.opt, { ground: s.ground, grav: s.grav, load: s.load, size: s.size, fall: s.fall && canStand(r.opt.body), from: undefined });
   if (key !== 'size') { App.best = 0; App.bestAt = r.hist.length; r.marks = (r.marks || []).concat({ gen: r.hist.length, text: key === 'ground' ? GROUNDS[v] : key === 'grav' ? (v < 0.3 ? 'Moon' : v < 0.7 ? 'Mars' : v > 1.2 ? 'Heavy' : 'Earth') : key === 'load' ? (v ? 'Load' : 'No load') : 'Falling' }); GS.toast('The same creatures, a new world. Can they get used to it?'); App.show = null; }
