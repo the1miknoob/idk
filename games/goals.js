@@ -39,6 +39,7 @@
       ['games/bot-burst/', '🤖', 'Finish wave 3 in Bot Burst', 'bot-burst-wave', 3],
       ['games/beltyard/', '🏭', 'Solve 3 puzzles in Beltyard', 'beltyard-solved', 3],
       ['games/flaglands/', '🚩', 'Win a battle in Flaglands', 'flaglands-won', 1],
+      ['games/blockwing/', '✈', 'Win a mission in Blockwing', 'blockwing-won', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/chess/', '♟️', 'Win a game of chess against the computer', 'chess-won', 1],
@@ -61,6 +62,7 @@
       ['code/', '🧰', 'Change an example in the workshop of Code with Bix and run it', 'code-own', 1],
       ['games/blockford/', '⭐', 'Win a star in Blockford', 'blockford-star', 1],
       ['games/beltyard/', '🏭', 'Reach the goal Gears in Beltyard', 'beltyard', 4],
+      ['games/blockwing/', '⏱', 'Finish a ring race in Blockwing', 'blockwing-race', 1],
     ],
   ];
 
@@ -181,6 +183,8 @@
     ['beltyard60', '🧩', 'Few parts', 'Collect 60 stars in the Beltyard puzzles', () => [num('game-best-beltyard-stars'), 60], 'games/beltyard/'],
     ['flaglands8', '🚩', 'Flag carrier', 'Win 8 missions in Flaglands', () => [num('game-best-flaglands'), 8], 'games/flaglands/'],
     ['flaglands-kills', '🎖', 'Field marshal', 'Destroy 300 enemies in Flaglands', () => [read('flaglands-stats', {}).kills || 0, 300], 'games/flaglands/'],
+    ['blockwing6', '✈', 'Sky captain', 'Win 6 missions in Blockwing', () => [+read('blockwing', {}).won || 0, 6], 'games/blockwing/'],
+    ['blockwing40', '🎖', 'Full hangar', 'Collect 40 stars in Blockwing', () => [+read('blockwing', {}).stars || 0, 40], 'games/blockwing/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

@@ -57,6 +57,7 @@ BW.plane = function (id, pos, h, o = {}) { const t = BW.type(id), v0 = o.speed !
 const axes = BW.axes = p => { p.F = rot(p.q, [0, 0, -1]); p.U = rot(p.q, [0, 1, 0]); p.R = cross(p.F, p.U); return p; };
 
 // ---- one small step of flying. S is the world: { L: land, decks: [ships to land on], wind }. p.real: can stall and spin
+BW.TOP = 2600;   // ✏️ EDIT: how high you can fly, in meters
 BW.fly = function (p, dt, S) {
   const t = p.t; axes(p); p.touch = null; if (t.heli || p.hov) return hover(p, dt, S);
   const { F, U, R } = p, c = p.c, vel = Math.max(.5, len(p.v)), vh = mul(p.v, 1 / vel), vf = Math.max(dot(p.v, F), 1), a = Math.atan2(-dot(p.v, U), vf), b = Math.atan2(dot(p.v, R), vf), wing = Math.max(p.hurt[1], p.hurt[2]);
@@ -72,7 +73,7 @@ BW.fly = function (p, dt, S) {
   // push, air and weight
   const pw = p.thr * (1 - p.hurt[0] * .6) * (p.dead ? 0 : 1), sp = Math.min(1.2, vel / t.vd), bo = p.boost && p.thr > .5 && !p.dead ? 1 : 0; let T = t.push * pw * (t.jet ? 1 - .15 * sp : 1 - .5 * sp) + bo * t.more * (1 - p.hurt[0]);
   const Dg = t.cd * vel * vel * (1 + (p.gear ? .5 : 0) + (p.flap ? .4 : 0)) + t.ind * G0 * n * n / Math.max(.6, qs) + (p.brake ? 2.5 + vel * .05 : 0) + (p.stall ? 3 : 0);
-  const Ld = norm(cross(R, vh)); let ac = add(add(mul(F, T), Ld, n * G0), vh, -Dg); ac[1] -= G0; ac = add(ac, R, -b * Math.min(qs, 14) * G0 * .9); if (S.gust && !p.ground) { const g = S.gust * G0 * .5, k = p.uid * 11; ac[1] += Math.sin(S.t * 2.3 + k) * Math.sin(S.t * 5.1 + k) * g; ac[0] += Math.sin(S.t * 1.9 + k * 2) * g; p.w[2] += Math.sin(S.t * 3.7 + k) * S.gust * dt * 2.4; }
+  const Ld = norm(cross(R, vh)); let ac = add(add(mul(F, T), Ld, n * G0), vh, -Dg); ac[1] -= G0; ac = add(ac, R, -b * Math.min(qs, 14) * G0 * .9); const thin = cl((p.pos[1] - BW.TOP - 150) / 500, 0, 4); if (thin) { ac[1] -= thin * (G0 * 1.2 + Math.max(0, p.v[1]) * 1.5); ac = add(ac, F, -T * Math.min(.7, thin)); }   /* thin air: nobody gets so high that the ground is out of sight */ if (S.gust && !p.ground) { const g = S.gust * G0 * .5, k = p.uid * 11; ac[1] += Math.sin(S.t * 2.3 + k) * Math.sin(S.t * 5.1 + k) * g; ac[0] += Math.sin(S.t * 1.9 + k * 2) * g; p.w[2] += Math.sin(S.t * 3.7 + k) * S.gust * dt * 2.4; }
   p.v = add(p.v, ac, dt); p.pos = add(p.pos, p.v, dt); p.a = a; p.g = n; p.speed = vel; p.spin(dt); land(p, dt, S);
 };
 // the wheels: soft and level is a landing, everything else is a crash
@@ -112,7 +113,7 @@ BW.nearField = function (p, S) { const h = V.head(p.v); for (const f of [...S.L.
 BW.easy = function (p, x, y, S, free) {
   const h0 = p.t.heli || p.hov ? p.h : V.head(p.speed > 3 ? norm(p.v) : p.F); if (p.t.heli || p.hov) { p.c.x = x; p.c.y = y; if (!p.ground && !free && p.agl < 9 && y > -.1 && p.spd > 12) p.c.y = Math.max(y, .5); return; }
   if (p.ground) { p.c.n = null; p.c.pitch = p.speed > p.t.vs * .95 ? Math.max(y, .55) : 0; p.c.roll = x; p.c.yaw = 0; return; }
-  let climb = y * 1.0; if (!free && p.gear && BW.nearField(p, S)) { free = 1; x *= cl((p.agl || 0) / 16, .12, 1); climb = Math.max(climb, -(.045 + Math.max(0, p.agl) * .007)); if (p.out > 0 && p.pos[1] < p.low) { climb = Math.max(climb, .03 + (p.low - p.pos[1]) * .03); p.thr = Math.max(p.thr, p.speed < p.t.vs * 1.5 && !p.dry ? .6 : 0); } } const slow = p.speed < p.t.vs * 1.35; if (slow) climb = Math.min(climb, (p.speed / p.t.vs - 1.12) * .8); if (!free) { const need = BW.guard(p, S, h0 + x * .3, 16 + p.t.span * .5, 3.4); if (need > climb) { climb = Math.min(1.1, need + .06); if (need > .05) p.thr = Math.max(p.thr, .85); } }
+  let climb = Math.min(y * 1.0, (BW.TOP - p.pos[1]) / 600); if (!free && p.gear && BW.nearField(p, S)) { free = 1; x *= cl((p.agl || 0) / 16, .12, 1); climb = Math.max(climb, -(.045 + Math.max(0, p.agl) * .007)); if (p.out > 0 && p.pos[1] < p.low) { climb = Math.max(climb, .03 + (p.low - p.pos[1]) * .03); p.thr = Math.max(p.thr, p.speed < p.t.vs * 1.5 && !p.dry ? .6 : 0); } } const slow = p.speed < p.t.vs * 1.35; if (slow) climb = Math.min(climb, (p.speed / p.t.vs - 1.12) * .8); if (!free) { const need = BW.guard(p, S, h0 + x * .3, 16 + p.t.span * .5, 3.4); if (need > climb) { climb = Math.min(1.1, need + .06); if (need > .05) p.thr = Math.max(p.thr, .85); } }
   const up = !free && !slow && BW.safe(p, S, V.dir(h0 + x * 1.05, climb), 12 + p.t.span * .5, 2.6); if (up) return BW.steer(p, up, { soft: 1, g: 1, k: 3.2 });
   BW.steer(p, V.dir(h0 + x * 1.05, climb), { soft: 1, k: 2.1 + Math.abs(x) * 1.2, g: .45 + .5 * Math.max(Math.abs(x), Math.abs(y)) });
 };
