@@ -5,8 +5,9 @@ const CodeBox = (() => {
   // ✏️ EDIT: what the buttons above the box write. | is where the cursor goes
   const SNIP = {
     read: 'read()', for: 'for (let i = 0; i < 4; i++) {\n  |\n}', while: 'while (|) {\n  \n}', if: 'if (|) {\n  \n}', else: 'else {\n  |\n}', function: 'function hop() {\n  |\n}', let: 'let n = 0;|', return: 'return |;',
-    push: 'list.push(|);', includes: 'list.includes(|)', sort: 'list.sort((a, b) => a - b);', walk: 'walk(|);', paint: "paint('red');", say: 'say(|);', key: "if (key('left')) {\n  |\n}", tick: 'function tick() {\n  clear();\n  |\n}', distance: 'distance(x1, y1, x2, y2)', random: 'random(1, 6)', text: "text('Hi', 160, 40, 24, 'white');", clear: 'clear();', print: 'print(|);', change: 'x += 1;',
+    push: 'list.push(|);', includes: 'list.includes(|)', sort: 'list.sort((a, b) => a - b);', walk: 'walk(|);', paint: "paint('red');", say: 'say(|);', key: "if (key('left')) {\n  |\n}", tick: 'function tick() {\n  clear();\n  |\n}', distance: 'distance(x1, y1, x2, y2)', random: 'random(1, 6)', text: "text('Hi', 160, 40, 24, 'white');", clear: 'clear();', repeat: 'for (let i = 0; i < 4; i++) {\n  |\n}', count: 'for (let i = 0; i < 4; i++) {\n  |\n}', ifelse: 'if (|) {\n  \n} else {\n  \n}', def: 'function hop() {\n  |\n}', set: 'n = |;', add: 'n += 1;', print: 'print(|);', change: 'x += 1;',
   };
+  const LABEL = { repeat: 'for', count: 'for', ifelse: 'if … else', def: 'function', set: 'n = …', add: 'n += 1', change: 'x += 1', key: 'if key' };
   const SIGNS = ['(', ')', '{', '}', ';', '=', "'", '<', '>', '+', '-', '!', '[', ']', ','];
   const RE = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:\\.|[^'\\\n])*'?|"(?:\\.|[^"\\\n])*"?|`(?:\\.|[^`\\])*`?)|(\b\d+(?:\.\d+)?\b)|([\p{L}_$][\p{L}\p{N}_$]*)/gu;
   /** Colors a program. Only text nodes are made, so nothing in it can turn into a part of the page. */
@@ -35,7 +36,7 @@ const CodeBox = (() => {
     function complete(k) { const p = t.selectionStart, w = word(); write(k, p - w.length, p); }
     function suggest() {
       const m = document.activeElement === t ? matches() : []; const btn = (label, f, cls) => { const b = h('button', cls, label); b.onpointerdown = e => e.preventDefault(); b.onclick = f; return b; };
-      bar.replaceChildren(...m.map(k => btn(k, () => complete(k), 'sug')), ...(m.length ? [] : chips.map(k => btn(k, () => insert(SNIP[k] || (Blocks.CALLS[k] ? `${k}(${(Blocks.CALLS[k][3] || []).join(', ')});` : k + '();')), 'snip'))), ...SIGNS.map(s => btn(s, () => write(s), 'sig')));
+      bar.replaceChildren(...m.map(k => btn(k, () => complete(k), 'sug')), ...(m.length ? [] : chips.map(k => btn(LABEL[k] || k, () => k.includes('(') ? write(k) : insert(SNIP[k] || (Blocks.CALLS[k] ? `${k}(${(Blocks.CALLS[k][3] || []).join(', ')});` : k + '();')), 'snip'))), ...SIGNS.map(s => btn(s, () => write(s), 'sig')));
     }
     t.addEventListener('beforeinput', e => {
       if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return; e.preventDefault(); const p = t.selectionStart, cur = lineAt(p), ind = /^ */.exec(cur)[0], v = t.value;
