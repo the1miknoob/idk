@@ -38,25 +38,25 @@ const B = FL.B = {
 FL.CLASS = ['soldiers', 'trucks and guns', 'tanks', 'helicopters', 'jets', 'ships', 'submarines', 'landing boats'];
 const U = FL.U = {
   inf: { n: 'Infantry', cost: 100, in: 'land', mc: 0, cl: 0, mv: 3, r: [1, 1], see: 2, a: [50, 25, 8, 12, 0, 0, 0, 40], take: 1, d: 'Takes cities. Hides well in forests.' },
-  rpg: { n: 'Rocket team', cost: 200, in: 'land', mc: 0, cl: 0, mv: 2, r: [1, 1], see: 2, a: [28, 65, 58, 42, 0, 20, 0, 60], take: 1, d: 'Soldiers who stop tanks. Can take cities.' },
+  rpg: { n: 'Rocket team', cost: 200, in: 'land', mc: 0, cl: 0, mv: 3, r: [1, 1], see: 2, a: [30, 70, 68, 45, 0, 20, 0, 60], take: 1, d: 'Soldiers who stop tanks. Can take cities.' },
   eng: { n: 'Engineer', cost: 150, in: 'land', mc: 0, cl: 0, mv: 3, r: [1, 1], see: 2, a: [28, 20, 5, 0, 0, 0, 0, 30], take: 1, fix: 1, d: 'Builds bridges, digs trenches and repairs friends.' },
-  scout: { n: 'Scout car', cost: 250, in: 'land', mc: 1, cl: 1, mv: 7, r: [1, 1], see: 5, a: [65, 42, 8, 15, 0, 5, 0, 55], d: 'Fast and sees far. Good against soldiers.' },
+  scout: { n: 'Scout car', cost: 200, in: 'land', mc: 1, cl: 1, mv: 7, r: [1, 1], see: 5, a: [65, 42, 8, 15, 0, 5, 0, 55], d: 'Fast and sees far. Good against soldiers.' },
   tank: { n: 'Tank', cost: 500, in: 'land', mc: 2, cl: 2, mv: 5, r: [1, 1], see: 2, a: [60, 78, 50, 10, 0, 25, 0, 80], d: 'Strong all-rounder on land.' },
   heavy: { n: 'Heavy tank', cost: 900, in: 'land', mc: 2, cl: 2, mv: 4, r: [1, 1], see: 2, arm: .7, a: [72, 95, 75, 12, 0, 40, 0, 95], d: 'Slow, with very thick steel.' },
   arty: { n: 'Artillery', cost: 450, in: 'land', mc: 2, cl: 1, mv: 4, r: [2, 3], see: 1, still: 1, a: [72, 75, 60, 0, 0, 50, 0, 80], d: 'Shoots over 2 or 3 fields. Moves or shoots, not both.' },
-  flak: { n: 'Anti-air', cost: 400, in: 'land', mc: 2, cl: 1, mv: 5, r: [1, 2], see: 3, a: [52, 40, 10, 95, 85, 10, 0, 45], d: 'Brings down anything that flies.' },
+  flak: { n: 'Anti-air', cost: 450, in: 'land', mc: 2, cl: 1, mv: 5, r: [1, 2], see: 3, a: [48, 38, 10, 88, 72, 10, 0, 45], d: 'Brings down anything that flies.' },
   rocket: { n: 'Rocket truck', cost: 900, in: 'land', mc: 1, cl: 1, mv: 4, r: [3, 5], see: 1, still: 1, a: [75, 80, 70, 0, 0, 65, 0, 90], d: 'Shoots over 3 to 5 fields. Keep it safe.' },
-  heli: { n: 'Helicopter', cost: 700, in: 'air', mc: 5, cl: 3, mv: 6, r: [1, 1], see: 3, a: [58, 66, 60, 45, 0, 42, 0, 85], d: 'Flies over everything. Hunts tanks.' },
+  heli: { n: 'Helicopter', cost: 600, in: 'air', mc: 5, cl: 3, mv: 6, r: [1, 1], see: 3, a: [58, 72, 68, 45, 0, 42, 0, 85], d: 'Flies over everything. Hunts tanks.' },
   jet: { n: 'Fighter jet', cost: 800, in: 'air', mc: 5, cl: 4, mv: 9, r: [1, 1], see: 4, a: [15, 20, 8, 95, 55, 12, 0, 25], d: 'Rules the sky. Weak against the ground.' },
   bomber: { n: 'Bomber', cost: 1100, in: 'air', mc: 5, cl: 4, mv: 7, r: [1, 1], see: 2, a: [90, 98, 85, 0, 0, 75, 0, 98], d: 'Hits very hard, but can not fight other planes.' },
   ship: { n: 'Destroyer', cost: 600, in: 'sea', mc: 6, cl: 5, mv: 6, r: [1, 2], see: 3, a: [35, 40, 25, 60, 38, 45, 88, 98], sonar: 3, d: 'Fast ship. Finds and sinks submarines.' },
   battle: { n: 'Battleship', cost: 1300, in: 'sea', mc: 6, cl: 5, mv: 4, r: [2, 4], see: 2, arm: .65, a: [72, 78, 72, 0, 0, 82, 0, 98], d: 'Huge guns that reach far onto land.' },
   sub: { n: 'Submarine', cost: 750, in: 'sea', mc: 6, cl: 6, mv: 5, r: [1, 1], see: 3, a: [0, 0, 0, 0, 0, 92, 55, 98], sub: 1, d: 'Nobody sees it until it is next to them.' },
   drone: { n: 'Drone swarm', cost: 250, in: 'air', mc: 5, cl: 3, mv: 7, r: [1, 1], see: 3, tech: 'drone', a: [42, 48, 32, 40, 12, 15, 0, 55], d: 'Cheap, fast and a little annoying.' },
-  hover: { n: 'Hover tank', cost: 700, in: 'land', mc: 3, cl: 2, mv: 7, r: [1, 1], see: 3, tech: 'hover', a: [55, 70, 45, 15, 0, 48, 0, 90], d: 'Glides over land, rivers and the sea.' },
+  hover: { n: 'Hover tank', cost: 600, in: 'land', mc: 3, cl: 2, mv: 7, r: [1, 1], see: 3, tech: 'hover', a: [58, 72, 52, 15, 0, 50, 0, 90], d: 'Glides over land, rivers and the sea.' },
   laser: { n: 'Laser truck', cost: 1000, in: 'land', mc: 1, cl: 1, mv: 5, r: [1, 3], see: 3, tech: 'beam', a: [60, 62, 62, 85, 75, 55, 0, 80], d: 'Its beam reaches 3 fields, on the ground and in the sky.' },
   shield: { n: 'Shield truck', cost: 500, in: 'land', mc: 2, cl: 1, mv: 5, r: [0, 0], see: 2, tech: 'field', a: [0, 0, 0, 0, 0, 0, 0, 0], d: 'Protects every friend next to it.' },
-  walker: { n: 'Walker', cost: 1300, in: 'land', mc: 4, cl: 2, mv: 5, r: [1, 1], see: 3, arm: .7, tech: 'walk', a: [80, 90, 72, 30, 0, 45, 0, 90], d: 'A giant robot that steps over mountains and rivers.' },
+  walker: { n: 'Walker', cost: 1100, in: 'land', mc: 4, cl: 2, mv: 5, r: [1, 1], see: 3, arm: .62, tech: 'walk', a: [80, 90, 72, 30, 0, 45, 0, 90], d: 'A giant robot that steps over mountains and rivers.' },
   titan: { n: 'Titan', cost: 2600, in: '', mc: 4, cl: 2, mv: 3, r: [1, 2], see: 4, arm: .4, a: [90, 98, 85, 70, 45, 80, 0, 98], d: 'A walking fortress. Attack it from all sides.' },
   truck: { n: 'Supply truck', cost: 200, in: '', mc: 1, cl: 1, mv: 5, r: [0, 0], see: 2, a: [0, 0, 0, 0, 0, 0, 0, 0], d: 'Has no weapon. Bring it home safely.' }
 };
@@ -80,11 +80,11 @@ const TECH = FL.TECH = {
 /* ✏️ EDIT: generals: p = what they always give, pw = their big move */
 const GEN = FL.GEN = {
   rosa: { n: 'Rosa Brick', p: 'Your units have more cover on buildings and get well faster there.', pw: 'Big repair', pd: 'All your units get 3 health back.' },
-  otto: { n: 'Otto Rumble', p: 'Tanks hit 10% harder.', pw: 'Full throttle', pd: 'Vehicles drive 2 fields further and hit 15% harder this turn.' },
-  ada: { n: 'Ada Volt', p: 'Technologies cost 30% less.', pw: 'Blackout', pd: 'All your enemies only move half as far next turn.' },
-  kit: { n: 'Kit Falcon', p: 'Aircraft cost 10% less and hit 10% harder.', pw: 'Air strike', pd: 'The 3 most expensive enemies you see lose 3 health.' },
+  otto: { n: 'Otto Rumble', p: 'Tanks hit 15% harder and cost 10% less.', pw: 'Full throttle', pd: 'Vehicles drive 2 fields further and hit 15% harder this turn.' },
+  ada: { n: 'Ada Volt', p: 'Technologies cost 30% less. Every city pays 15 more coins.', pw: 'Blackout', pd: 'All your enemies only move half as far next turn.' },
+  kit: { n: 'Kit Falcon', p: 'Aircraft cost 10% less and hit 10% harder.', pw: 'Air strike', pd: 'The 3 most expensive enemies you see lose 2 health.' },
   marlow: { n: 'Marlow Tide', p: 'Ships hit 10% harder, landing boats are faster.', pw: 'Coast guns', pd: 'Every enemy within 2 fields of water loses 2 health.' },
-  nia: { n: 'Nia Moss', p: 'Soldiers hit 10% harder and walk 1 field further.', pw: 'Second wind', pd: 'Your soldiers may move and fight again this turn.' }
+  nia: { n: 'Nia Moss', p: 'Soldiers hit 10% harder and have 10% more cover.', pw: 'Second wind', pd: 'Your soldiers may move and fight again this turn.' }
 };
 FL.WX = {
   sun: { n: 'Sunny', d: 'Nothing special.' },
@@ -123,7 +123,7 @@ FL.isSea = (s, i) => !!T[s.t[i]].sea;
 const level = u => u.xp >= 32 ? 3 : u.xp >= 18 ? 2 : u.xp >= 8 ? 1 : 0; FL.level = level;
 FL.army = (s, t) => s.units.reduce((n, u) => u.team === t ? n + U[u.t].cost * u.hp / 10 : n, 0);
 FL.cities = (s, t) => s.b.reduce((n, b) => n + (b.o === t ? 1 : 0), 0);
-FL.income = (s, t) => { const te = s.teams[t]; return s.b.reduce((n, b) => n + (b.o === t ? B[b.k].pay + (b.k === 'city' && te.tech.trade ? 25 : 0) : 0), 0); };
+FL.income = (s, t) => { const te = s.teams[t]; return s.b.reduce((n, b) => n + (b.o === t ? B[b.k].pay + (b.k === 'city' ? (te.tech.trade ? 25 : 0) + (te.gen === 'ada' ? 15 : 0) : 0) : 0), 0) * (te.ai === 4 ? 1.2 : 1) | 0; }; // ✏️ EDIT: the Expert computer gets 20% more coins
 
 /* what doesn't get saved but is needed all the time: neighbours, costs, regions, who stands where */
 function costs(s) {
@@ -190,7 +190,7 @@ FL.sees = (s, team, v) => {
 /* ---------- moving ---------- */
 FL.moves = (s, u) => {
   const K = U[u.t], t = s.teams[u.team], car = K.mc === 1 || K.mc === 2; let m = u.boat ? 5 + (t.gen === 'marlow' ? 2 : 0) + (t.tech.keel ? 2 : 0) : K.mv;
-  if (!u.boat) { if (car && t.tech.engine) m++; if (car && t.rush) m += 2; if (K.mc === 5 && t.tech.wings) m += 2; if (K.mc === 6 && t.tech.keel) m += 2; if (K.mc === 0 && t.gen === 'nia') m++; }
+  if (!u.boat) { if (car && t.tech.engine) m++; if (car && t.rush) m += 2; if (K.mc === 5 && t.tech.wings) m += 2; if (K.mc === 6 && t.tech.keel) m += 2; }
   if (s.wx.now === 'storm' && (K.mc >= 5 || u.boat)) m = Math.ceil(m * .6); if (t.slow) m = Math.ceil(m / 2); return m * 3;
 };
 /* fields next to enemies on the ground are slow to walk through */
@@ -222,12 +222,12 @@ FL.targets = (s, u, from = u.i) => u.dn || (U[u.t].still && (u.mv || from !== u.
 FL.percent = (s, a, d, from, back, L) => {
   let p = 100; const A = U[a.t], D = U[d.t], ta = s.teams[a.team], td = s.teams[d.team], put = (w, n) => { if (n) { p += n; if (L) L.push([w, n]); } };
   put('Medals', level(a) * 10); if (a.cut) put('Cut off from home', -30);
-  if (ta.gen === 'otto' && A.mc === 2 || ta.gen === 'kit' && A.mc === 5 || ta.gen === 'marlow' && A.mc === 6 || ta.gen === 'nia' && A.mc === 0) put('General', 10);
+  if (ta.gen === 'otto' && A.mc === 2) put('General', 15); if (ta.gen === 'kit' && A.mc === 5 || ta.gen === 'marlow' && A.mc === 6 || ta.gen === 'nia' && A.mc === 0) put('General', 10);
   if (ta.rush && (A.mc === 1 || A.mc === 2)) put('Full throttle', 15); if (s.wx.now === 'storm' && A.mc >= 5) put('Storm', -20);
   let n = 0, sh = 0; for (let k = 0; k < 6; k++) { const j = s.g.nb[d.i * 6 + k], o = j < 0 ? null : s.g.at[j]; if (!o) continue; if (o !== a && FL.friends(s, o.team, a.team) && j !== from) n++; if (o !== d && o.t === 'shield' && FL.friends(s, o.team, d.team)) sh = 1; }
   put('Friends next to the target', Math.min(3, n) * 10); if (back) put('Hits back', -20);
   if (D.mc < 5 && !d.boat || D.mc === 6) { const b = FL.bAt(s, d.i), f = T[s.t[d.i]]; put(b ? B[b.k].n : f.n, -(b ? B[b.k].d + (td.gen === 'rosa' ? 10 : 0) : f.d)); if (s.f[d.i] && D.mc < 5) put('Trench', -25); }
-  put('Their medals', -5 * level(d)); if (td.tech.steel && (D.mc === 1 || D.mc === 2)) put('Thick steel', -10); if (sh) put('Force field', -35);
+  put('Their medals', -5 * level(d)); if (td.tech.steel && (D.mc === 1 || D.mc === 2)) put('Thick steel', -10); if (sh) put('Force field', -35); if (td.gen === 'nia' && D.mc === 0) put('Their general', -10);
   return Math.max(20, p);
 };
 FL.damage = (s, a, d, from, hpA, hpD, back, L) => { const b = U[a.t].a[FL.cls(d)]; if (!b) return 0; return Math.min(hpD, Math.max(1, Math.round(b * (hpA + 2) / 12 * FL.percent(s, a, d, from, back, L) / 100 * (U[d.t].arm || 1) / 10))); };
@@ -251,9 +251,9 @@ FL.supply = (s, team) => {
 };
 
 /* ---------- building and research ---------- */
-FL.price = (s, team, k) => Math.round(U[k].cost * (s.teams[team].gen === 'kit' && U[k].mc === 5 ? .9 : 1) / 10) * 10;
+FL.price = (s, team, k) => Math.round(U[k].cost * (s.teams[team].gen === 'kit' && U[k].mc === 5 || s.teams[team].gen === 'otto' && U[k].mc === 2 ? .9 : 1) / 10) * 10;
 FL.techPrice = (s, team, k) => { const t = s.teams[team], labs = s.b.filter(b => b.o === team && b.k === 'lab').length; return Math.round(TECH[k].c * (t.gen === 'ada' ? .7 : 1) * (1 - Math.min(2, labs) * .2) / 10) * 10; };
-FL.shop = (s, team, b) => { const m = B[b.k].make; if (!m) return []; return Object.keys(U).filter(k => (m === 'foot' ? U[k].mc === 0 : U[k].in === m) && U[k].in && (!U[k].tech || s.teams[team].tech[U[k].tech]) && (!s.opt.allow || s.opt.allow.includes(k))); };
+FL.shop = (s, team, b) => { const m = B[b.k].make; if (!m) return []; return Object.keys(U).filter(k => (m === 'foot' ? U[k].mc === 0 : U[k].in === m) && U[k].in && (!U[k].tech || s.teams[team].tech[U[k].tech]) && (!s.opt.allow || s.opt.allow.includes(k)) && s.teams[team].ban !== k); };
 FL.power = u => 24 + 8 * Math.min(4, u.used); // ✏️ EDIT: how much fighting a general needs before the big move
 
 /* ---------- doing something: returns what happened (for the pictures), or null if that's not allowed ---------- */
@@ -295,13 +295,14 @@ FL.act = (s, a) => {
     if (!te.gen || te.charge < FL.power(te)) return null; te.charge = 0; te.used++; ev.push({ e: 'power', team: me, gen: te.gen }); const foes = s.units.filter(v => FL.war(s, v.team, me) && FL.sees(s, me, v));
     if (te.gen === 'rosa') for (const v of s.units) { if (v.team === me && v.hp < 10) { const n = Math.min(3, 10 - v.hp); v.hp += n; ev.push({ e: 'heal', u: v.id, i: v.i, n }); } }
     if (te.gen === 'otto') te.rush = 1; if (te.gen === 'ada') s.teams.forEach((t, i) => { if (!t.out && FL.war(s, i, me)) t.slow = 1; });
-    if (te.gen === 'kit') foes.sort((x, y) => U[y.t].cost * y.hp - U[x.t].cost * x.hp).slice(0, 3).forEach(v => hurt(s, v, 3, ev));
+    if (te.gen === 'kit') foes.sort((x, y) => U[y.t].cost * y.hp - U[x.t].cost * x.hp).slice(0, 3).forEach(v => hurt(s, v, 2, ev));
     if (te.gen === 'marlow') for (const v of foes) { let wet = 0; FL.around(s, v.i, 2, j => { if (T[s.t[j]].sea || s.t[j] === 'r') wet = 1; }); if (wet) hurt(s, v, 2, ev); }
     if (te.gen === 'nia') for (const v of s.units) if (v.team === me && U[v.t].mc === 0 && v.id !== undefined) v.mv = v.dn = 0;
   } else if (a.k === 'truce' || a.k === 'war') {
     const n = s.teams.length, o = s.teams[a.to]; if (!o || o.out || a.to === me || FL.friends(s, a.to, me)) return null; const v = a.k === 'truce' ? 1 : 0; if (s.rel[me * n + a.to] === v) return null; s.rel[me * n + a.to] = s.rel[a.to * n + me] = v;
     if (!v) { s.mood[a.to * n + me] = -60; for (let i = 0; i < n; i++) if (i !== me && i !== a.to) s.mood[i * n + me] -= 20; } ev.push({ e: a.k, team: me, to: a.to });
   } else if (a.k === 'gift') { const n = s.teams.length; if (te.money < a.n || !(a.n > 0) || !s.teams[a.to] || s.teams[a.to].out || a.to === me) return null; te.money -= a.n; s.teams[a.to].money += a.n; s.mood[a.to * n + me] = Math.min(100, s.mood[a.to * n + me] + a.n / 10); ev.push({ e: 'gift', team: me, to: a.to, n: a.n }); }
+  else if (a.k === 'ask') { const o = s.teams[a.to]; if (!o || o.out || FL.war(s, me, a.to) || !s.teams[a.on] || s.teams[a.on].out) return null; o.hunt = a.on; o.hunts = s.round + 5; ev.push({ e: 'ask', team: me, to: a.to, on: a.on }); } // a friend goes for the same enemy for 5 rounds
   else if (a.k === 'end') { te.rush = te.slow = 0; next(s, ev); }
   else return null;
   check(s, ev); return ev;

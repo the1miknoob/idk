@@ -79,7 +79,7 @@ FA.sign = (c, k, x, y, r, col) => {
   else for (let i = 0; i < 10; i++) { const q = i % 2 ? r * .48 : r * 1.1, a = i * Math.PI / 5 - Math.PI / 2; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill();
 };
 /* a waving flag, drawn new for every picture */
-FA.flag = (c, x, y, k, t, h = 26) => { line(c, '#4a5371', 2.6, x, y, x, y - h); c.fillStyle = k.c; c.beginPath(); c.moveTo(x + 1, y - h); for (let i = 1; i <= 4; i++) c.lineTo(x + 1 + i * 4.6, y - h + Math.sin(t * 5 + i * 1.1) * 1.5 * i / 3); for (let i = 4; i >= 0; i--) c.lineTo(x + 1 + i * 4.6, y - h + 12 + Math.sin(t * 5 + i * 1.1) * 1.5 * i / 3); c.fill(); };
+FA.flag = (c, x, y, k, t, h = 26, small) => { if (small) { c.fillStyle = '#4a5371'; c.fillRect(x - 1.5, y - h, 3, h); c.fillStyle = k.c; c.fillRect(x + 1, y - h, 20, 13); return; } line(c, '#4a5371', 2.6, x, y, x, y - h); c.fillStyle = k.c; c.beginPath(); c.moveTo(x + 1, y - h); for (let i = 1; i <= 4; i++) c.lineTo(x + 1 + i * 4.6, y - h + Math.sin(t * 5 + i * 1.1) * 1.5 * i / 3); for (let i = 4; i >= 0; i--) c.lineTo(x + 1 + i * 4.6, y - h + 12 + Math.sin(t * 5 + i * 1.1) * 1.5 * i / 3); c.fill(); };
 
 /* ---------- the whole ground: called only when the picture moved or something changed ----------
    v = { S, ox, oy, W, H, dpr }, vis = what the army sees (or null) */
@@ -88,14 +88,18 @@ FA.ground = (c, s, v, vis) => {
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); const L = [];
   for (let y = 0; y < s.h; y++) for (const odd of [0, 1]) for (let x = odd; x < w; x += 2) { const i = y * w + x, [px, py] = FA.pos(w, i, S); if (px + ox < -S * 1.2 || px + ox > W + S * 1.2 || py + oy < -S * 1.6 || py + oy > H + S * 1.8) continue; L.push([i, px + ox, py + oy]); }
   const at = (x, y) => c.setTransform(dpr * k, 0, 0, dpr * k, x * dpr, y * dpr);
-  for (const [i, x, y] of L) { // tops and sides
-    const isSea = sea(i), low = isSea ? 5 : 0, ow = isSea ? -1 : own(i), nb = d => g.nb[i * 6 + d], q = g.q[i], r = g.r[i]; at(x, y);
-    let col; if (isSea) { let near = 0; for (let d = 0; d < 6; d++) if (nb(d) >= 0 && !sea(nb(d))) near = 1; col = near ? t.shore : t.sea[((q - r) % 3 + 3) % 3 === 0 ? 1 : 0]; } else { col = t.land[((q - r) % 3 + 3) % 3]; if (s.t[i] === 's') col = FA.mix(col, t.mud, .6); if (ow >= 0) col = FA.mix(col, FA.TEAM[ow].c, .3); }
-    for (const [d, a, b] of [[4, 2, 3], [5, 1, 2], [0, 0, 1]]) { const j = nb(d); if (j >= 0 && (isSea || !sea(j))) continue; const p = CO[a], q2 = CO[b], dep = j < 0 ? 16 : 13, s1 = isSea ? t.deep : t.side; poly(c, FA.shade(s1, d === 5 ? 0 : -.14), p[0], p[1] + low - 1, q2[0], q2[1] + low - 1, q2[0], q2[1] + low + dep, p[0], p[1] + low + dep); if (!isSea) poly(c, t.rim, p[0], p[1] - 1, q2[0], q2[1] - 1, q2[0], q2[1] + 4, p[0], p[1] + 4); }
-    c.fillStyle = col; FA.hex(c, 1.012, low); c.fill();
-    if (isSea) { const a = rnd(i, 1); if (a < .5) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); const wx = -18 + a * 40, wy = low - 8 + rnd(i, 2) * 18; c.moveTo(wx - 9, wy); c.quadraticCurveTo(wx - 4.5, wy - 5, wx, wy); c.quadraticCurveTo(wx + 4.5, wy + 5, wx + 9, wy); c.stroke(); } }
-    else { c.strokeStyle = 'rgba(255,255,255,.38)'; c.lineWidth = 2; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-46, -1); c.lineTo(-23.5, -hh + 2.5); c.lineTo(23.5, -hh + 2.5); c.lineTo(46, -1); c.stroke(); c.strokeStyle = 'rgba(40,50,60,.1)'; c.beginPath(); c.moveTo(-49, 0); c.lineTo(-25, hh); c.lineTo(25, hh); c.lineTo(49, 0); c.stroke(); }
+  // tops and sides: all fields of one color in one go, that is much faster than one by one
+  const tops = new Map(), sides = new Map(), add = (m, col, ...p) => { let a = m.get(col); if (!a) m.set(col, a = []); a.push(p); }, dark = d => d === 5 ? 0 : -.14, fine = S > 21, light = [], shade = [], foam = [];
+  for (const [i, x, y] of L) {
+    const isSea = sea(i), low = isSea ? 5 * k : 0, ow = isSea ? -1 : own(i), nb = d => g.nb[i * 6 + d], m3 = ((g.q[i] - g.r[i]) % 3 + 3) % 3; let col;
+    if (isSea) { let near = 0; for (let d = 0; d < 6; d++) if (nb(d) >= 0 && !sea(nb(d))) near = 1; col = near ? t.shore : t.sea[m3 === 0 ? 1 : 0]; } else { col = t.land[m3]; if (s.t[i] === 's') col = FA.mix(col, t.mud, .6); if (ow >= 0) col = FA.mix(col, FA.TEAM[ow].c, .3); }
+    for (const [d, a, b] of [[4, 2, 3], [5, 1, 2], [0, 0, 1]]) { const n = nb(d); if (n >= 0 && (isSea || !sea(n))) continue; const p = CO[a], q = CO[b], dep = (n < 0 ? 16 : 13) * k, ax = x + p[0] * k, ay = y + p[1] * k + low, bx = x + q[0] * k, by = y + q[1] * k + low; add(sides, FA.shade(isSea ? t.deep : t.side, dark(d)), ax, ay - 1, bx, by - 1, bx, by + dep, ax, ay + dep); if (!isSea) add(sides, t.rim + ' ', ax, ay - 1, bx, by - 1, bx, by + 4 * k, ax, ay + 4 * k); }
+    add(tops, col, ...CO.flatMap(p => [x + p[0] * k * 1.012, y + p[1] * k * 1.012 + low])); if (isSea) { if (fine && rnd(i, 1) < .5) foam.push([x + (-18 + rnd(i, 1) * 40) * k, y + (-3 + rnd(i, 2) * 18) * k]); } else if (fine) { light.push([x, y]); shade.push([x, y]); }
   }
+  const fill = m => { for (const [col, P] of m) { c.fillStyle = col.trim(); c.beginPath(); for (const p of P) { c.moveTo(p[0], p[1]); for (let a = 2; a < p.length; a += 2) c.lineTo(p[a], p[a + 1]); c.closePath(); } c.fill(); } }; fill(sides); fill(tops);
+  c.lineJoin = c.lineCap = 'round'; const strokes = (col, w, P, f) => { c.strokeStyle = col; c.lineWidth = w * k; c.beginPath(); for (const [x, y] of P) f(x, y); c.stroke(); };
+  strokes('rgba(255,255,255,.38)', 2, light, (x, y) => { c.moveTo(x - 46 * k, y - k); c.lineTo(x - 23.5 * k, y + (2.5 - hh) * k); c.lineTo(x + 23.5 * k, y + (2.5 - hh) * k); c.lineTo(x + 46 * k, y - k); }); strokes('rgba(40,50,60,.1)', 2, shade, (x, y) => { c.moveTo(x - 49 * k, y); c.lineTo(x - 25 * k, y + hh * k); c.lineTo(x + 25 * k, y + hh * k); c.lineTo(x + 49 * k, y); });
+  strokes('rgba(255,255,255,.35)', 2.4, foam, (x, y) => { c.moveTo(x - 9 * k, y); c.quadraticCurveTo(x - 4.5 * k, y - 5 * k, x, y); c.quadraticCurveTo(x + 4.5 * k, y + 5 * k, x + 9 * k, y); });
   for (const [i, x, y] of L) { // rivers, roads, bridges
     const f = s.t[i], nb = d => g.nb[i * 6 + d]; at(x, y); if (f === 'r' || f === '=') { const D = [0, 1, 2, 3, 4, 5].filter(d => wet(nb(d))); for (const [col, lw] of [[FA.shade(t.side, -.05), 30], [t.sea[0], 23], [t.shore, 8]]) { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'butt'; c.lineJoin = 'round'; for (const d of D) { const m = mid(d); c.beginPath(); c.moveTo(0, 0); c.lineTo(m[0] * 1.03, m[1] * 1.03); c.stroke(); } dot(c, col, 0, 0, lw / 2, lw / 2); } }
     if (f === '-' || g.bi[i] >= 0 && s.b[g.bi[i]].k !== 'bunker') { for (const [col, lw] of [[FA.shade(t.road, -.2), 15], [t.road, 11]]) for (let d = 0; d < 6; d++) if (way(nb(d))) { const m = mid(d); line(c, col, lw, 0, 0, m[0], m[1]); } }

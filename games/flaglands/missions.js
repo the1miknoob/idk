@@ -2,7 +2,7 @@
 /* missions.js: the campaign. ✏️ EDIT: maps, units, texts and goals are all here.
    map letters: . grass  - road  f forest  h hills  m mountain  s swamp  r river  = bridge  ~ sea  o reef
    H B F A W T = your capital, city, factory, airport, harbor, bunker · K R G P X U V = the same (and radar) in red
-   C E Q Y M L D = free city, factory, airport, harbor, gold mine, lab, radar · J i j = green capital, city, factory · O q z = purple ones
+   C E Q Y M L D = free city, factory, airport, harbor, gold mine, lab, radar · J i j = green capital, city, factory · O q z = yellow ones
    units: 'x,y name health' with * = the special one, ! = guards its place, !! = never moves */
 (function (root) {
 const FL = root.FL || require('./rules.js');
@@ -86,7 +86,7 @@ FL.MISSIONS = [
 ~...f..f...f~
 ~~~.....~~~~~`, u: ['4,4 inf; 7,4 rpg; 5,3 inf; 6,6 tank; 5,5 arty', '1,2 inf; 11,3 inf'], win: ['hold 8'], waves: '2 0,4 scout; 2 12,4 inf; 3 6,9 inf; 3 5,0 inf; 4 12,5 tank; 4 0,5 inf; 5 5,0 scout; 5 11,2 inf; 5 1,7 inf; 6 12,5 tank; 6 0,4 tank; 7 6,9 inf; 7 5,0 rpg; 7 12,4 scout',
     radio: [['start', 'rosa', 'They want this hill. Hills and cities protect our units, so stay on them.'], ['r4', 'rosa', 'Trucks and tanks are coming. Buy what you need!'], ['r7', 'rosa', 'Nearly there. Hold on!']] },
-  { n: 'Island hop', d: 'Soldiers and tanks go by boat.', goal: 'Take the red capital.', par: 10, lose: 5, money: [900, 400], allow: 'inf rpg eng tank arty ship sub', map: `
+  { n: 'Island hop', d: 'Soldiers and tanks go by boat.', goal: 'Take the red capital.', par: 10, lose: 5, money: [900, 300], allow: 'inf rpg eng tank arty ship sub', map: `
 ~~~~~~~~~~~~~~~~~
 ~...~~~~C.~~~...~
 ~.B.~~~~..~~~.R..
@@ -96,7 +96,7 @@ FL.MISSIONS = [
 ~..~~~~~~~~~~f..~
 ~~~~~M.~~~~C.~~~~
 ~~~~~..~~~~..~~~~
-~~~~~~~~~~~~~~~~~`, u: ['3,2 inf; 3,4 inf; 3,5 inf; 1,5 rpg; 2,3 tank; 5,3 ship', '13,2 inf; 13,5 inf !; 14,3 tank !!; 11,3 ship'],
+~~~~~~~~~~~~~~~~~`, u: ['3,2 inf; 3,4 inf; 3,5 inf; 1,5 rpg; 2,3 tank; 5,3 ship', '13,5 inf !; 14,3 tank !!; 11,3 ship 6'],
     radio: [['start', 'marlow', 'Marlow Tide, at your service. Just walk into the water, your units take a boat by themselves.'], ['r2', 'marlow', 'Boats can not fight. Let the destroyer sail with them.']] },
   { n: 'Special delivery', d: 'Bring the truck through safely.', goal: 'Bring the supply truck to the white city on the right.', par: 8, lose: 3, late: 16, th: 'desert', fog: 1, money: [300, 0], allow: 'inf rpg eng scout tank arty', map: `
 ~~..f....ff...~~~
@@ -132,7 +132,7 @@ FL.MISSIONS = [
 ~~~~~~~~~~~~~~~~~
 ~..~~~~o~~~~~~..~
 ~C..~~~~~~o~~.C.~
-~~~~~~~~~~~~~~~~~`, u: ['4,3 sub; 4,5 sub; 3,2 ship; 1,3 inf', '13,5 battle *; 11,5 ship; 12,6 ship; 12,3 ship; 13,8 sub; 14,3 inf !!'], win: ['kill *'],
+~~~~~~~~~~~~~~~~~`, u: ['4,3 sub; 4,5 sub; 3,2 ship; 1,3 inf', '13,5 battle *; 11,5 ship; 12,6 ship; 12,3 ship; 13,8 sub; 14,3 inf !!'], win: ['kill *'], soft: 1,
     radio: [['start', 'marlow', 'A battleship! Its guns reach 4 fields. But it can not see submarines, only destroyers can.'], ['r2', 'marlow', 'Hit it from two sides at once. That is worth a lot.']] },
   { n: 'Uneasy friends', d: 'Two enemies are one too many.', goal: 'Take the red capital. Green does not have to be your enemy.', par: 12, lose: 7, dip: 1, money: [700, 700, 700], gen: ['rosa', 'zinc', 'nia'], allow: 'inf rpg eng scout tank arty flak', map: `
 ~~~....f...~~~~~~
@@ -157,7 +157,7 @@ FL.MISSIONS = [
 ..-..f..h..-...
 .B..h...f..-R..
 ~..f..m....f..~
-~~~...mm..~~~~~`, u: ['3,4 walker; 4,3 laser; 4,6 shield; 3,6 hover; 3,3 inf; 1,6 rpg', '10,5 titan * ; 10,4 tank; 10,6 tank; 9,3 inf; 9,7 inf'], win: ['kill *'],
+~~~...mm..~~~~~`, u: ['3,4 walker; 4,3 laser; 4,6 shield; 3,6 hover; 3,3 inf; 1,6 rpg; 2,4 arty', '13,5 titan * ; 11,4 tank; 11,6 tank; 10,3 inf'], win: ['kill *'],
     radio: [['start', 'ada', 'That is the Titan. Normal shots just tickle it. Stand next to it from many sides, every friend adds 10 percent.'], ['r2', 'ada', 'The factory can build the new machines. Lasers reach 3 fields.']] },
   { n: 'The last flag', d: 'Everything you have learned.', goal: 'Take both enemy capitals.', par: 17, lose: 12, th: 'snow', fog: 1, weather: 1, tech1: 1, money: [1200, 900, 800, 900], side: [0, 1, 0, 1], gen: ['pick', 'zinc', 'nia', 'otto'], map: `
 ~~~~~~~...f...~~~~~~~
@@ -175,7 +175,7 @@ FL.MISSIONS = [
 .j--J-..hh..--..-G.f.
 ~.f.-.i...f....RP...~
 ~~~...f..~~~~...f~~~~`, u: ['3,3 inf; 3,5 inf; 4,4 tank; 2,2 scout', '17,11 inf; 16,12 inf; 17,10 tank; 15,11 scout', '4,11 inf; 3,13 inf; 5,12 tank', '16,3 inf; 16,5 inf; 15,4 tank'],
-    radio: [['start', 'rosa', 'This is it. Green fights with us. Red and Purple stand together.'], ['r3', 'nia', 'We come from the south. Meet you in the middle.'], ['r5', 'zinc', 'You... came... far. This... ends... here.']] }
+    radio: [['start', 'rosa', 'This is it. Green fights with us. Red and Yellow stand together.'], ['r3', 'nia', 'We come from the south. Meet you in the middle.'], ['r5', 'zinc', 'You... came... far. This... ends... here.']] }
 ];
 /* turn a mission into a map and a game. hard = 1 easy, 2 normal, 3 hard */
 FL.mission = (k, hard = 1, gen = 'rosa') => {
@@ -185,7 +185,7 @@ FL.mission = (k, hard = 1, gen = 'rosa') => {
   m.u.forEach((q, i) => put(q, i)); const waves = []; if (m.waves) put(m.waves, 1, waves);
   const teams = m.u.map((_, i) => { const g = (m.gen || [])[i]; return { ai: i ? hard : 0, side: m.side ? m.side[i] : i, gen: g === 'pick' ? gen : g === 'zinc' ? '' : g || '', face: g === 'zinc' || (i === 1 && !g) ? 'zinc' : '', money: Math.round((m.money || [0, 0])[i] * (i === 0 ? [0, 1.4, 1, 1][hard] : [0, .5, 1, 1.15][hard]) / 50) * 50 }; });
   const goals = { win: (m.win || []).map(q => { const [k, v] = q.split(' '); return k === 'hold' ? { k, n: +v } : k === 'kill' ? { k, tag: 'star' } : k === 'out' ? { k, team: +v } : { k, at: find(v), tag: 'star' }; }), lose: [] }; if (m.lost) goals.lose.push({ k: 'lost', tag: 'star' }); if (m.late) goals.lose.push({ k: 'late', n: m.late });
-  const s = FL.start({ w, h, t, b, u, th: m.th, name: m.n }, { teams, fog: m.fog, weather: m.weather, seed: 7 + k, goals, waves, opt: { tech: m.tech1 || 0, dip: m.dip || 0, dom: 0, quit: 0, cap: 22, allow: m.allow ? m.allow.split(' ') : null } }); if (m.trench) for (const q of m.trench.split(' ')) { const [x, y] = q.split(',').map(Number); s.f[y * w + x] = 1; } if (m.tech) m.tech.split(' ').forEach(q => { s.teams[0].tech[q] = 1; }); return s;
+  const s = FL.start({ w, h, t, b, u, th: m.th, name: m.n }, { teams, fog: m.fog, weather: m.weather, seed: 7 + k, goals, waves, opt: { tech: m.tech1 || 0, dip: m.dip || 0, dom: 0, quit: 0, cap: 22, allow: m.allow ? m.allow.split(' ') : null } }); if (m.trench) for (const q of m.trench.split(' ')) { const [x, y] = q.split(',').map(Number); s.f[y * w + x] = 1; } if (hard < 2 && m.soft) for (const u of s.units) if (u.tag && u.team) u.hp = 7; if (m.tech) m.tech.split(' ').forEach(q => { s.teams[0].tech[q] = 1; }); return s;
 };
 if (typeof module !== 'undefined') module.exports = FL;
 })(typeof self !== 'undefined' ? self : globalThis);

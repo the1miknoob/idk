@@ -8,9 +8,9 @@ const FL = root.FL || require('./rules.js'), U = FL.U, T = FL.T, B = FL.B, AI = 
 /* ✏️ EDIT: the 4 levels. noise = mistakes, fear = how careful, act = part of the army that moves, save = plans purchases, looks = how many whole turns it tries out */
 AI.LEVEL = [null,
   { n: 'Easy', noise: 90, fear: .1, act: .6, buy: .55, save: 0, tech: 0, looks: 1, power: .2 },
-  { n: 'Normal', noise: 35, fear: .25, act: .92, buy: .9, save: 0, tech: .5, looks: 1, power: .7 },
-  { n: 'Hard', noise: 4, fear: .42, act: 1, buy: 1, save: 1, tech: 1, looks: 1, power: 1 },
-  { n: 'Expert', noise: 0, fear: .42, act: 1, buy: 1, save: 1, tech: 1, looks: 5, power: 1 }];
+  { n: 'Normal', noise: 45, fear: .25, act: .9, buy: .85, save: 0, tech: .25, looks: 1, power: .7 },
+  { n: 'Hard', noise: 4, fear: .42, act: 1, buy: 1, save: 1, tech: .3, thrift: .5, looks: 1, power: 1 },
+  { n: 'Expert', noise: 0, fear: .42, act: 1, buy: 1, save: 1, tech: .3, thrift: .5, looks: 5, power: 1 }];
 /* ✏️ EDIT: characters: truce = likes peace, sly = breaks a promise when it pays, gift = loves presents */
 AI.CHAR = {
   rosa: { truce: 25, sly: 0, gift: 1, c: 'Calm. Keeps every promise.' }, otto: { truce: -25, sly: .1, gift: .6, c: 'Loves a fight. Says what he thinks.' },
@@ -42,8 +42,8 @@ function Think(s, me, P) {
     if (K.take) { for (const b of s.b) if (open(b)) { const o = s.g.at[b.i]; put(b.i, 330 + (star.has(b.i) ? 60 : 0) + (b.k === 'hq' ? 25 : b.k === 'mine' ? 12 : b.k === 'radar' || b.k === 'bunker' ? -25 : 0) - (claimed[b.i] || 0) - (o && o.team !== me ? 12 : 0)); } if (!L.length) for (const e of foes) put(e.i, 250); }
     else if (!K.r[1] && aim.some(c => c.k === 'reach')) { for (const i of star) put(i, 400); }
     else if (!K.r[1]) for (const u of s.units) { if (u.team === me && U[u.t].cost >= 400 && u.t !== k) put(u.i, 250 + U[u.t].cost / 50); }
-    else { for (const e of foes) { if (!s.units.includes(e)) continue; const m = K.a[FL.cls(e)]; if (m > 5) put(e.i, 220 + (e.tag ? 40 : 0) + m * .7 + U[e.t].cost / 60 + (myHq && FL.dist(s, e.i, myHq.i) < 5 ? 45 : 0)); }
-      for (const b of s.b) if (open(b) && b.o >= 0 && K.a[0] > 20) put(b.i, b.k === 'hq' ? 265 : 240); if (!L.length || (L.length < 3 && s.round > 12)) for (const b of s.b) if (open(b)) put(b.i, 200); if (!L.length) for (const u of mine) if (U[u.t].cost >= 400 && u.t !== k) put(u.i, 200); if (!L.length) for (const b of s.b) if (b.o < 0) put(b.i, 200); }
+    else { for (const e of foes) { if (!s.units.includes(e)) continue; const m = K.a[FL.cls(e)]; if (m > 5) put(e.i, 220 + (e.tag ? 40 : 0) + (te.hunts >= s.round && te.hunt === e.team ? 45 : 0) + m * .7 + U[e.t].cost / 60 + (myHq && FL.dist(s, e.i, myHq.i) < 5 ? 45 : 0)); }
+      for (const b of s.b) if (open(b) && b.o >= 0 && K.a[0] > 20) put(b.i, (b.k === 'hq' ? 265 : 240) + (te.hunts >= s.round && te.hunt === b.o ? 45 : 0)); if (!L.length || (L.length < 3 && s.round > 12)) for (const b of s.b) if (open(b)) put(b.i, 200); if (!L.length) for (const u of mine) if (U[u.t].cost >= 400 && u.t !== k) put(u.i, 200); if (!L.length) for (const b of s.b) if (b.o < 0) put(b.i, 200); }
     if (P.side && L.length) { const cx = s.w / 2; for (const x of L) x[1] += ((x[0] % s.w) > cx ? 1 : -1) * P.side; }
     return L;
   };
@@ -97,11 +97,11 @@ function spend(s, me, P, go, foes) {
   if (s.opt.tech && P.tech && rnd() < P.tech * .5 && te.money > 700 && s.round > 4) { const L = Object.keys(FL.TECH).filter(k => !te.tech[k] && (!FL.TECH[k].need || te.tech[FL.TECH[k].need]) && FL.techPrice(s, me, k) < te.money * .75 && !(k === 'keel' && !own.ship && !own.battle && !own.sub) && !(k === 'wings' && !own.heli && !own.jet && !own.bomber)); if (L.length) go({ k: 'tech', t: L[Math.floor(rnd() * L.length)] }); }
   const known = foes.filter(e => s.units.includes(e)), sum = known.reduce((a, e) => a + U[e.t].cost * e.hp, 0) || 1, sea = [...s.t].filter(c => T[c].sea).length / s.t.length;
   const rate = k => { const K = U[k]; let off = 0, vul = 0; for (const e of known) { const w = U[e.t].cost * e.hp / sum; off += K.a[FL.cls(e)] / 100 * w; vul += U[e.t].a[K.cl] / 100 * (K.arm || 1) * w; }
-    if (sum < 4000) { off = off * .5 + (K.a[0] + K.a[1] + K.a[2]) / 600; vul = vul * .5 + .2; } let v = (.12 + off) / (.45 + vul) * (K.still ? 1.15 : K.r[1] > 1 ? 1.1 : 1) / (1 + .3 * (own[k] || 0) * K.cost / 500); if (k === 'shield') v = (own.tank || 0) + (own.heavy || 0) + (own.walker || 0) > 2 && !own.shield ? .9 : 0; if (K.mc === 6) v *= sea > .25 ? 1 : .15; if (k === 'eng') v *= own.eng ? .1 : .5; if (K.take) v *= .8; return v * (1 + (rnd() - .5) * P.noise / 90); };
+    if (sum < 4000) { off = off * .5 + (K.a[0] + K.a[1] + K.a[2]) / 600; vul = vul * .5 + .2; } let v = (.12 + off) / (.45 + vul) * (K.still ? 1.15 : K.r[1] > 1 ? 1.1 : 1) / (1 + .3 * (own[k] || 0) * K.cost / 500); if (k === 'shield') v = (own.tank || 0) + (own.heavy || 0) + (own.walker || 0) > 2 && !own.shield ? .9 : 0; if (K.mc === 6) v *= sea > .25 ? 1 : .15; if (k === 'eng') v *= own.eng ? .1 : .5; if (K.take) v *= .8; if (te.money < 1600) v *= Math.pow(500 / K.cost, P.thrift || .3); return v * (1 + (rnd() - .5) * P.noise / 90); };
   for (const b of shops) {
     if (rnd() > P.buy) continue; const L = FL.shop(s, me, b), want = Math.min(free.length, 3 + s.b.length / s.teams.length * .5); if (!L.length) continue;
     if (L.includes('inf') && foot() < want && te.money >= 100 && (foot() < 2 || rnd() < .75)) { if (go({ k: 'buy', at: b.i, t: 'inf' })) { own.inf = (own.inf || 0) + 1; continue; } }
-    if (B[b.k].make === 'foot' && shops.some(q => q !== b && B[q.k].make === 'land') && te.money < 900) continue;
+    if (B[b.k].make === 'foot' && (foot() >= want || shops.some(q => q !== b && B[q.k].make === 'land')) && te.money < 1500) continue;
     let top = null, tv = -1; for (const k of L) { const c = FL.price(s, me, k); if (c > te.money + (P.save ? pay : 0)) continue; const v = rate(k); if (v > tv) { tv = v; top = k; } }
     if (!top) continue; if (FL.price(s, me, top) > te.money) { if (B[b.k].make === 'land') break; continue; } if (go({ k: 'buy', at: b.i, t: top })) own[top] = (own[top] || 0) + 1;
   }
