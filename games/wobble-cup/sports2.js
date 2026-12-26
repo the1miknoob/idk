@@ -6,7 +6,7 @@
   // ---------- 8 dodgeball ----------
   S.dodge = {
     name: 'Dodgeball', how: 'Grab a ball. Press, then let go to throw. Hit everybody over there!', time: 45, arena: 'gym', carry: true, twists: 'moon ice fog night heads giants minis rubber crowd alone fast slow springs dizzy',
-    make(w, o) { teams(w, o, { 1: [180], 2: [95, 240], 3: [70, 165, 270] }, { limb: 'hand', fence: 28, jump: 460 }); const d = rnd(w) < .5 ? 1 : -1; for (let i = 0; i < 3; i++) ball(w, 380 + (i - 1) * 70, 150 + (i === 1 ? -40 : 0), { r: 13, m: .09, e: .5, g: .85, look: 'dodge', vx: i === 1 ? d * 60 : (i - 1) * 90 }); w.s.more = 24; },
+    make(w, o) { teams(w, o, { 1: [180], 2: [95, 240], 3: [70, 165, 270] }, { limb: 'hand', fence: 28, jump: 460, walk: 85 }); const d = rnd(w) < .5 ? 1 : -1; for (let i = 0; i < 3; i++) ball(w, 380 + (i - 1) * 70, 150 + (i === 1 ? -40 : 0), { r: 13, m: .09, e: .5, g: .85, look: 'dodge', vx: i === 1 ? d * 60 : (i - 1) * 90 }); w.s.more = 24; },
     touch(w, b, m, part, v) {
       if (b.hot < 0 || b.hot === m.team || b.by >= 0) return; if (part === 'limb' && m.key) { say(w, 'catch', b.x, b.y, v, m.team); b.hot = -1; return; }
       if (v > 130) { m.out = 1; m.ko = 0; m.w += (b.vx > 0 ? 1 : -1) * 9; m.vx += clamp(b.vx, -500, 500) * .7; m.vy = -330; if (m.have >= 0) P.drop(w, w.balls[m.have], 9); b.hot = -1; say(w, 'out', m.x, m.y, v, m.team); }
@@ -20,7 +20,7 @@
       }
       if (w.t > w.s.more && !w.quiet && w.balls.length < 7) { w.s.more += 5; const b = ball(w, 380, -20, { r: 13, m: .09, e: .5, g: .85, look: 'dodge' }); b.vx = (w.balls.length & 1 ? 1 : -1) * 130; P.turn(b); say(w, 'more', 380, 60); }
       for (const m of w.men) { let t = null, d = 1e9; if (m.have < 0) for (const b of w.balls) if (b.by < 0 && b.hot < 0 && mine(w, m.team, b.x) < 366 && Math.abs(b.x - m.x) < d) { d = Math.abs(b.x - m.x); t = b; } m.want = m.have >= 0 ? mine(w, m.team, 270) : t ? t.x - m.f * 14 : m.home; }
-      if (!left[0] || !left[1]) won(w, left[0] ? 0 : 1, 'out', 380, 250); else if (w.t > 60) won(w, left[0] > left[1] ? 0 : left[1] > left[0] ? 1 : rnd(w) < .5 ? 0 : 1, 'out', 380, 250);
+      if (!left[0] || !left[1]) won(w, left[0] ? 0 : left[1] ? 1 : rnd(w) < .5 ? 0 : 1, 'out', 380, 250); else if (w.t > 60) won(w, left[0] > left[1] ? 0 : left[1] > left[0] ? 1 : rnd(w) < .5 ? 0 : 1, 'out', 380, 250);
     },
     value(w, side) { if (w.win >= 0) return w.win === side ? 900 : -900; let v = 0; for (const m of w.men) { const us = m.team === side ? 1 : -1; if (m.out) v -= us * 320; else if (m.have >= 0) v += us * 70; else if (us > 0) v -= Math.min(200, Math.abs(m.x - m.want)) * .25; } for (const b of w.balls) if (b.hot === side && b.by < 0) { let d = 200; for (const m of w.men) if (m.team !== side && !m.out) d = Math.min(d, Math.hypot(m.x - b.x, m.y - b.y)); v += (200 - d) * .5; } return v; },
   };
@@ -51,7 +51,7 @@
     tick(w, dt) {
       const s = w.s; for (const t of [0, 1]) {
         const n = s.n[t], d = t ? 1 : -1; n.a += dt * n.sp; n.x = Math.sin(n.a); n.str = Math.max(0, n.str - dt * 2.4); n.lock = Math.max(0, n.lock - dt); const key = w.keys[t] && w.win < 0;
-        if (key && !s.k[t] && !n.lock) { const q = Math.abs(n.x) / ZONE; n.lock = .3; if (q < 1) { s.v += d * (92 - q * 34); n.str = 1; n.ok++; n.hit = 1; n.sp = Math.min(4.6, n.sp * 1.045); say(w, 'heave', mine(w, t, 200) + s.p, 280, 1 - q, t); } else { s.v -= d * 20; n.lock = .55; n.hit = 0; n.ok = 0; n.sp = Math.max(2.4, n.sp * .9); say(w, 'slip', mine(w, t, 200) + s.p, 320, 0, t); } } s.k[t] = key;
+        if (key && !s.k[t] && !n.lock) { const q = Math.abs(n.x) / ZONE; n.lock = .3; if (q < 1) { s.v += d * (92 - q * 34); n.str = 1; n.ok++; n.hit = 1; n.sp = Math.min(4.6, n.sp * 1.045); say(w, 'heave', mine(w, t, 200) + s.p, 280, 1 - q, t); } else { s.v -= d * 11; n.lock = .5; n.hit = 0; n.ok = 0; n.sp = Math.max(2.4, n.sp * .9); say(w, 'slip', mine(w, t, 200) + s.p, 320, 0, t); } } s.k[t] = key;
       }
       s.v -= s.v * 1.9 * dt; s.p += s.v * dt; if (w.t > 16) s.lim = Math.max(24, 118 - (w.t - 16) * 5);
       if (w.win < 0) for (const m of w.men) { const n = s.n[m.team]; m.cool = 1; m.ko = 0; m.x = m.home + s.p; m.y = GY - 50 * m.size + 6; m.vx = m.vy = m.w = 0; m.air = 0; m.a = -m.f * (.2 + n.str * .34) + (n.lock > .3 && !n.hit ? m.f * .3 : 0); m.q = 1.5; P.swing(m, 0); m.key = 0; }
@@ -66,7 +66,7 @@
     name: 'Golf', how: 'Tap to stop the arrow, hold for power, let go to hit. First ball in the hole wins.', time: 45, arena: 'hills', free: true, twists: 'moon wind rubber iron night fast slow high huge', cam: 0,
     make(w, o) {
       w.ghost = true; const n = 39, h = [], a = rnd(w) * 70, b = (rnd(w) - .35) * 90, c = (rnd(w) - .5) * 44; for (let i = 0; i < n * 2 - 1; i++) { const u = Math.abs(i - n + 1) / (n - 1), e = Math.min(1, (1 - u) * 5); h.push(GY - 8 - e * (18 + a * (.5 - .5 * Math.cos(Math.PI * 2 * u)) + Math.max(-10, b) * (.5 + .5 * Math.cos(Math.PI * Math.min(1, u * 1.6))) + c * Math.sin(Math.PI * 3 * u) * u)); }
-      w.land = { d: 10, h }; w.s.hole = 15 * (o.goal || 1); w.s.g = []; for (const t of [0, 1]) { const m = man(w, t, mine(w, t, 48), { limb: 'stick', lean: .1, size: .8, ph: 0 }), q = ball(w, mine(w, t, 74), 0, { r: 8 * Math.min(1.6, o.ball || 1), m: .05, e: o.iron ? .2 : .5, mu: .5, roll: 1.9, drag: .05, look: 'golf' }); q.y = floorY(w, q.x) - q.r - .5; q.calm = 1; m.i = 0; q.last = t; w.s.g.push({ st: 0, a: 1.2, p: 0, rest: 0, n: 0 }); }
+      w.land = { d: 10, h }; w.s.hole = 14 * (o.goal || 1); w.s.g = []; for (const t of [0, 1]) { const m = man(w, t, mine(w, t, 48), { limb: 'stick', lean: .1, size: .8, ph: 0 }), q = ball(w, mine(w, t, 74), 0, { r: 8 * Math.min(1.6, o.ball || 1), m: .05, e: o.iron ? .2 : .5, mu: .5, roll: 1.9, drag: .05, look: 'golf' }); q.y = floorY(w, q.x) - q.r - .5; q.calm = 1; m.i = 0; q.last = t; w.s.g.push({ st: 0, a: 1.2, p: 0, rest: 0, n: 0 }); }
     },
     tick(w, dt) {
       const s = w.s; if (w.t > 28 && !w.quiet && s.hole < 70) { if (!s.grow) { s.grow = 1; say(w, 'grow', 380, 100); } s.hole += dt * 2.6; }
@@ -74,7 +74,7 @@
         const q = s.g[t], b = w.balls[t], m = w.men[t], key = w.keys[t], v = Math.hypot(b.vx, b.vy), dir = b.x < 380 ? 1 : -1;
         if (q.st < 2) { b.vx = b.vy = b.w = 0; } if (q.st === 0) { q.a += dt * 1.9; q.up = .25 + (.5 - .5 * Math.cos(q.a)) * 1.0; q.dir = dir; if (key && !q.key && w.t > .1) { q.st = 1; q.p = 0; q.pt = 0; } }
         else if (q.st === 1) { q.pt += dt; q.p = 1 - Math.abs(1 - (q.pt / .95) % 2); if (!key) { const V = 130 + q.p * 700; b.vx = Math.cos(q.up) * V * q.dir; b.vy = -Math.sin(q.up) * V; b.y -= 1; q.st = 2; q.rest = 0; q.n++; b.last = t; m.sw = .4; say(w, 'kick', b.x, b.y, 300 + q.p * 500, t); } }
-        else { q.rest = v < 26 && w.t - (b.floor || 0) < .1 ? q.rest + dt : 0; if (q.rest > .25) { q.st = 0; q.a = 0; } if (Math.abs(b.x - 380) < s.hole && b.y > floorY(w, b.x) - b.r - 5 && v < 560) { b.dead = 1; won(w, t, 'hole', 380, b.y); } }
+        else { q.rest = v < 26 && w.t - (b.floor || 0) < .1 ? q.rest + dt : 0; if (q.rest > .25) { q.st = 0; q.a = 0; } if (Math.abs(b.x - 380) < s.hole && b.y > floorY(w, b.x) - b.r - 5 && v < 430) { b.dead = 1; won(w, t, 'hole', 380, b.y); } }
         q.key = key; m.f = q.dir || dir; const to = b.x - m.f * 22, go = q.st < 2 ? 1 : 0, d = go ? clamp(to - m.x, -300 * dt, 300 * dt) : 0; m.x += d; m.vx = d / dt; m.vy = 0; m.w = 0; m.cool = 1; m.air = Math.abs(d) > .5 ? .2 : 0; m.y = floorY(w, m.x) - 50 * m.size - (Math.abs(d) > .3 ? Math.abs(Math.sin(w.t * 13)) * 10 : 0); m.a = 0; m.sw = Math.max(0, (m.sw || 0) - dt); m.key = 0; m.q = q.st === 1 ? -.3 - q.p * 1.3 : m.sw > 0 ? 1.1 : -.1; P.swing(m, 0);
       }
     },
@@ -83,7 +83,7 @@
       const q = w.s.g[b.side], me = w.balls[b.side]; if (w.win >= 0) return 0; if (q.st === 2) { b.plan2 = null; return 0; }
       if (q.st === 0) {
         if (!b.plan2) b.plan2 = { n: 0, best: 1e9, up: .8, p: .5 }; const j = b.plan2, tries = L.nap > .2 ? 9 : L.nap > .08 ? 16 : 30;
-        if (j.n < tries) { for (let z = 0; z < 2 && j.n < tries; z++, j.n++) { const c = Object.assign({}, w, { men: [], balls: [Object.assign({}, me, { c: me.c.map(k => Object.assign({}, k)) })], quiet: true, ev: [], n: 0 }), o = c.balls[0], up = .3 + P.rnd(b) * .9, p = P.rnd(b), V = 130 + p * 700, dir = me.x < 380 ? 1 : -1; o.vx = Math.cos(up) * V * dir; o.vy = -Math.sin(up) * V; o.y -= 1; let far = 0; for (let i = 0; i < 330; i++) { P.step(c, 1 / 110, S.golf); const v = Math.hypot(o.vx, o.vy); if (Math.abs(o.x - 380) < w.s.hole && o.y > floorY(w, o.x) - o.r - 5 && v < 540) { far = -500; break; } if (v < 24 && i > 60) break; } const d = far || Math.abs(o.x - 380); if (d < j.best) { j.best = d; j.up = up; j.p = p; } } if (j.n >= tries) { j.up += (P.rnd(b) - .5) * L.noise / 330 * .5; j.p += (P.rnd(b) - .5) * (.02 + L.noise / 330 * .42); j.p = clamp(j.p, .05, .99); j.wait = L.think; } return 0; }
+        if (j.n < tries) { for (let z = 0; z < 2 && j.n < tries; z++, j.n++) { const c = Object.assign({}, w, { men: [], balls: [Object.assign({}, me, { c: me.c.map(k => Object.assign({}, k)) })], quiet: true, ev: [], n: 0 }), o = c.balls[0], up = .3 + P.rnd(b) * .9, p = P.rnd(b), V = 130 + p * 700, dir = me.x < 380 ? 1 : -1; o.vx = Math.cos(up) * V * dir; o.vy = -Math.sin(up) * V; o.y -= 1; let far = 0; for (let i = 0; i < 330; i++) { P.step(c, 1 / 110, S.golf); const v = Math.hypot(o.vx, o.vy); if (Math.abs(o.x - 380) < w.s.hole && o.y > floorY(w, o.x) - o.r - 5 && v < 415) { far = -500; break; } if (v < 24 && i > 60) break; } const d = far || Math.abs(o.x - 380); if (d < j.best) { j.best = d; j.up = up; j.p = p; } } if (j.n >= tries) { j.up += (P.rnd(b) - .5) * (.05 + L.noise / 330 * .6); j.p += (P.rnd(b) - .5) * (.09 + L.noise / 330 * .6); j.p = clamp(j.p, .05, .99); j.wait = L.think; } return 0; }
         if ((j.wait -= dt) > 0) return 0; return Math.abs(q.up - clamp(j.up, .27, 1.23)) < .03 ? 1 : 0;
       }
       return b.plan2 && q.pt / .95 < b.plan2.p ? 1 : 0;
@@ -106,7 +106,7 @@
   // ---------- 13 hat thief (our own): who wears the crown the longest ----------
   S.crown = {
     name: 'Crown thief', how: 'Grab the crown and keep it for 8 seconds. Bump the other one to steal it.', time: 30, arena: 'roof', twists: 'moon ice night heads giants minis rubber fast slow dizzy springs fog', shove: .7,
-    make(w, o) { for (const [a, b, y] of [[170, 290, 276], [470, 590, 276], [325, 435, 186]]) bar(w, a, y, b, y, 7, { k: 'deck', up: 1, e: .4 }); teams(w, o, { n: 1, 1: [110] }, { limb: 'arms', jump: 530, run: 1.75, lean: .38, per: 1.2 }); w.s.own = -1; w.s.time = [0, 0]; w.s.safe = 0; w.s.need = 8; ball(w, 380, 60, { r: 14, m: .05, e: .6, g: .5, look: 'crown' }); w.balls[0].vx = (rnd(w) - .5) * 160; },
+    make(w, o) { for (const [a, b, y] of [[170, 290, 276], [470, 590, 276], [325, 435, 186]]) bar(w, a, y, b, y, 7, { k: 'deck', up: 1, e: .4 }); teams(w, o, { n: 1, 1: [110] }, { limb: 'arms', jump: 530, run: 1.75, lean: .38, per: 1.2, walk: 60 }); w.s.own = -1; w.s.time = [0, 0]; w.s.safe = 0; w.s.need = 8; ball(w, 380, 60, { r: 14, m: .05, e: .6, g: .5, look: 'crown' }); w.balls[0].vx = (rnd(w) - .5) * 160; },
     touch(w, b, m) { if (w.s.own < 0 && !b.dead) { w.s.own = m.team; b.dead = 1; w.s.safe = .7; say(w, 'crown', m.x, m.y - 60, 0, m.team); } },
     meet(w, a, b) { const s = w.s; if (s.own < 0 || s.safe > 0 || a.team === b.team || w.win >= 0) return; s.own = 1 - s.own; s.safe = 1; const o = a.team === s.own ? a : b, q = o === a ? b : a, d = Math.sign(o.x - q.x) || 1; o.vx += d * 170; q.vx -= d * 230; q.vy -= 180; say(w, 'crown', o.x, o.y - 60, 1, o.team); },
     tick(w, dt) { const s = w.s; s.safe = Math.max(0, s.safe - dt); const b = w.balls[0]; if (s.own >= 0) { s.time[s.own] += dt; b.x = w.men[s.own].x; b.y = w.men[s.own].y - 60; b.vx = b.vy = 0; if (s.time[s.own] >= s.need) won(w, s.own, 'crown', b.x, b.y); } for (const m of w.men) { const e = w.men[1 - m.team]; m.crown = s.own === m.team; if (s.own < 0) m.want = b.x; else if (m.crown) { const d = Math.sign(m.x - e.x) || 1; m.want = m.x < 110 && d < 0 ? (Math.abs(e.x - m.x) < 200 ? 500 : 110) : m.x > 650 && d > 0 ? (Math.abs(e.x - m.x) < 200 ? 260 : 650) : m.x + d * 200; } else m.want = e.x + e.vx * .25; m.f = m.want > m.x + 6 ? 1 : m.want < m.x - 6 ? -1 : m.f; } },
@@ -116,7 +116,7 @@
   // ---------- 14 balloon party (our own) ----------
   S.pop = {
     name: 'Balloon party', how: 'Jump and pop balloons in your color. Gold ones count 3.', time: 30, arena: 'fair', twists: 'moon ice night heads giants minis rubber crowd alone fast slow dizzy springs wind fog', shove: .5,
-    make(w, o) { teams(w, o, { 1: [200], 2: [130, 270], 3: [80, 180, 290] }, { limb: 'arms', jump: 500, run: 1.7 }); w.s.bl = []; w.s.pts = [0, 0]; w.s.next = 0; w.s.need = 8; w.s.k = 0; },
+    make(w, o) { teams(w, o, { 1: [200], 2: [130, 270], 3: [80, 180, 290] }, { limb: 'arms', jump: 500, run: 1.7, walk: 60 }); w.s.bl = []; w.s.pts = [0, 0]; w.s.next = 0; w.s.need = 12; w.s.k = 0; },
     tick(w, dt) {
       const s = w.s; s.next -= dt; if (s.next <= 0 && s.bl.length < 14) { s.next = .85; s.k++; if (s.k % 6 === 0) s.bl.push({ x: 380 + (rnd(w) - .5) * 120, y: 400, c: 2, v: 74, p: rnd(w) * 6 }); else { const x = 40 + rnd(w) * 680, v = 52 + rnd(w) * 34, p = rnd(w) * 6; s.bl.push({ x, y: 400, c: 0, v, p }, { x: 760 - x, y: 400, c: 1, v, p: -p }); } }
       for (let i = s.bl.length - 1; i >= 0; i--) { const q = s.bl[i]; q.p += dt * 2; q.y -= q.v * dt; q.x = clamp(q.x + (Math.sin(q.p) * 14 + w.wind * .25) * dt, 24, 736); let hit = null; if (q.y < 352) for (const m of w.men) { if (m.out) continue; for (const c of m.c) if (c.k !== 'foot' && c.k !== 'body') { const dx = m.x + c.ox - q.x, dy = m.y + c.oy - q.y, R = c.r + 19; if (dx * dx + dy * dy < R * R) { hit = m; break; } } if (hit) break; }
@@ -129,8 +129,8 @@
 
   // ---------- 15 pillow fight on a raft ----------
   S.pillow = Object.assign({}, S.sumo, {
-    name: 'Pillow fight', how: 'Swing your pillow. Knock the other one into the lake!', arena: 'lake', shove: 1, twists: 'moon ice heads giants minis wind rubber fog night long fast slow dizzy springs',
-    make(w, o) { w.floor = 440; w.s.edge = 215; w.s.top = 322; bar(w, 215, 336, 545, 336, 14, { k: 'ring', e: .2, mu: w.mu, ring: 1 }); teams(w, o, { n: 1, 1: [300] }, { limb: 'pillow', jump: 330, run: 1.9, lean: .36, per: 1.1, big: 1.15 }); for (const m of w.men) m.y = 322 - 50 * m.size - 1; },
+    name: 'Pillow fight', how: 'Swing your pillow. Knock the other one into the lake!', arena: 'lake', shove: .6, twists: 'moon ice heads giants minis wind rubber fog night long fast slow dizzy springs',
+    make(w, o) { w.floor = 440; w.s.edge = 170; w.s.top = 322; bar(w, 170, 336, 590, 336, 14, { k: 'ring', e: .2, mu: w.mu, ring: 1 }); teams(w, o, { n: 1, 1: [270] }, { limb: 'pillow', jump: 330, run: 1.6, lean: .34, per: 1.1, big: 1.15, walk: 45 }); for (const m of w.men) m.y = 322 - 50 * m.size - 1; },
   });
   if (node) module.exports = SP;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -35,17 +35,17 @@
   function man(w, team, x, o = {}) {
     const s = o.size || 1, f = team ? -1 : 1, L = LIMBS[o.limb || 'leg'], hd = o.head || 1, wide = o.wide || 1;
     const m = { man: true, team, f, x, y: 0, vx: 0, vy: 0, a: 0, w: 0, im: 1 / (s * s * (o.heavy || 1)), ii: 1 / (1150 * s * s * s * s * (o.heavy || 1)), size: s, wide, head: hd, limb: o.limb || 'leg', q: L.q0, dq: 0,
-      ph: o.ph || 0, per: o.per || 1.45, lean: o.lean || .34, bias: 0, want: x, home: x, x1: -1e4, x2: 1e4, jump: o.jump || 445, run: o.run || 1.55, hop: o.hop || 'hop', key: 0, buf: 0, held: 0, air: 1, cool: 0, ko: 0, out: 0, have: -1, wait: 0, e: 0, flash: 0, c: [] };
+      ph: o.ph || 0, per: o.per || 1.45, lean: o.lean || .34, bias: 0, want: x, home: x, x1: -1e4, x2: 1e4, walk: o.walk || 0, jump: o.jump || 445, run: o.run || 1.55, hop: o.hop || 'hop', key: 0, buf: 0, held: 0, air: 1, cool: 0, ko: 0, out: 0, have: -1, wait: 0, e: 0, flash: 0, c: [] };
     m.c.push({ x: 0, y: -40 * s - (hd - 1) * 18, r: 20 * s * hd, k: 'head' }, { x: 0, y: -4 * s, r: 19 * s * wide, k: 'body' }, { x: 0, y: 36 * s, r: 14 * s * (wide > 1 ? 1.25 : 1), k: 'foot' });
     if (o.limb !== 'none') for (const k of L.c) m.c.push({ x: 0, y: 0, r: k.r * s * (o.big || 1), l: k.l * s * (o.long || 1), k: 'limb', vx: 0, vy: 0 });
-    for (const c of m.c) { c.ox = c.x; c.oy = c.y; }
+    for (const c of m.c) { c.ox = c.x; c.oy = c.y; c.vx = c.vy = 0; }
     m.y = floorY(w, x) - 50 * s - 1; w.men.push(m); swing(m, 0); turn(m); return m;
   }
   function ball(w, x, y, o = {}) {
     const r = (o.r || 17), m = (o.m || .2), b = { ball: true, x, y, vx: o.vx || 0, vy: o.vy || 0, a: 0, w: 0, im: 1 / m, ii: 1 / (.5 * m * r * r), r, e: o.e === undefined ? .74 : o.e, mu: o.mu === undefined ? .45 : o.mu, g: o.g || 1, drag: o.drag || .1, roll: o.roll || .25,
       by: -1, last: -1, who: -1, hot: -1, still: 0, sx: x, sy: y, look: o.look || 'ball', cool: 0, dead: 0, t: 0, c: [] };
     if (o.egg) b.c.push({ x: -r * .45, y: 0, r: r * .78 }, { x: r * .45, y: 0, r: r * .78 }); else b.c.push({ x: 0, y: 0, r });
-    b.egg = !!o.egg; for (const c of b.c) { c.ox = c.x; c.oy = c.y; } w.balls.push(b); return b;
+    b.egg = !!o.egg; for (const c of b.c) { c.ox = c.x; c.oy = c.y; c.vx = c.vy = 0; } w.balls.push(b); return b;
   }
   const bar = (w, x1, y1, x2, y2, r, o = {}) => { const b = Object.assign({ x1, y1, x2, y2, r, e: .55, mu: .4, vx: 0, vy: 0, k: 'post' }, o); w.bars.push(b); return b; };
 
@@ -76,6 +76,7 @@
       else { m.vx = m.vx * .35 + Math.sin(a) * J * m.run; m.vy = -Math.cos(a) * J; m.w += Math.sin(a) * 2.2; }
       m.air = 1; say(w, 'hop', m.x, m.y + 48 * m.size, J, m.team);
     }
+    if (on && m.walk && m.ko <= 0 && !m.out && Math.abs(m.want - m.x) > 9) m.vx += (Math.sign(m.want - m.x) * m.walk - m.vx) * (w.mu < .2 ? 1.5 : 7) * dt;     // small steps, all by themselves
     m.vy += w.g * dt; m.vx -= m.vx * (on ? (w.mu < .2 ? .35 : 1.4) : .25) * dt;
     m.vx = clamp(m.vx, -620, 620); m.vy = clamp(m.vy, -900, 900); m.w = clamp(m.w, -14, 14);
     m.x += m.vx * dt; m.y += m.vy * dt; m.a += m.w * dt; if (m.a > Math.PI) m.a -= TAU; else if (m.a < -Math.PI) m.a += TAU;
@@ -132,7 +133,7 @@
       const c = A.c[i], d = B.c[j]; if (c.l && d.l) continue;
       const dx = B.x + d.ox - A.x - c.ox, dy = B.y + d.oy - A.y - c.oy, R = c.r + d.r, q = dx * dx + dy * dy; if (q >= R * R) continue;
       const D = Math.sqrt(q) || .001, nx = q ? dx / D : 0, ny = q ? dy / D : -1, ax = c.ox + nx * c.r, ay = c.oy + ny * c.r, bx = d.ox - nx * d.r, by = d.oy - ny * d.r;
-      const vx = B.vx - B.w * by + (d.l ? d.vx : 0) - A.vx + A.w * ay - (c.l ? c.vx : 0), vy = B.vy + B.w * bx + (d.l ? d.vy : 0) - A.vy - A.w * ax - (c.l ? c.vy : 0), vn = vx * nx + vy * ny;
+      const q1 = c.l ? (B.man ? .42 : 1) : 0, q2 = d.l ? .42 : 0, vx = B.vx - B.w * by + q2 * d.vx - A.vx + A.w * ay - q1 * c.vx, vy = B.vy + B.w * bx + q2 * d.vy - A.vy - A.w * ax - q1 * c.vy, vn = vx * nx + vy * ny;
       if (vn < 0) {
         const ra = ax * ny - ay * nx, rb = bx * ny - by * nx, im = A.im + B.im + ra * ra * A.ii + rb * rb * B.ii, P = -(1 + e) * vn / im * (c.l && B.ball ? w.kick : 1);
         A.vx -= nx * P * A.im; A.vy -= ny * P * A.im; A.w -= ra * P * A.ii; B.vx += nx * P * B.im; B.vy += ny * P * B.im; B.w += rb * P * B.ii;

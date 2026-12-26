@@ -6,14 +6,17 @@
   const P = typeof module !== 'undefined' ? require('./phys.js') : root.PHYS, SP = typeof module !== 'undefined' ? require('./sports.js') : root.SPORTS;
   // ✏️ EDIT: the 4 levels. think = seconds between two ideas, late = how slow the finger is, noise = how wrong the ideas are, ahead = seconds it looks into the future, nap = how often it dreams
   const LEVELS = [
-    { name: 'Easy', think: .5, late: .34, noise: 330, ahead: .4, nap: .34 },
-    { name: 'Normal', think: .3, late: .2, noise: 150, ahead: .55, nap: .14 },
+    { name: 'Easy', think: .75, late: .36, noise: 400, ahead: .35, nap: .5 },
+    { name: 'Normal', think: .38, late: .2, noise: 150, ahead: .55, nap: .24 },
     { name: 'Hard', think: .17, late: .1, noise: 55, ahead: .7, nap: .04 },
     { name: 'Pro', think: .09, late: .035, noise: 12, ahead: .9, nap: 0 },
   ];
   // a level like 1.5 is something between two levels (the career uses that)
   function level(n) { const a = Math.max(0, Math.min(3, n)), i = Math.min(2, a | 0), k = a - i, o = {}; for (const q of ['think', 'late', 'noise', 'ahead', 'nap']) o[q] = LEVELS[i][q] + (LEVELS[i + 1][q] - LEVELS[i][q]) * k; return o; }
   function bot(side, n, seed) { return { side, L: level(n), n, clock: 0, next: .3, key: 0, plan: [], job: null, seed: (seed || 1) * 7919 + side * 31 + 5 | 0 }; }
+
+  // easy ones are also a bit slower on their feet
+  function ready(w, side, n) { const k = Math.min(1, .55 + n * .45); for (const m of w.men) if (m.team === side) { m.walk *= k; m.jump *= Math.min(1, .93 + n * .07); m.slow = k; } }
 
   function dream(w, sp, side, hold, wait, ahead) {       // the future if I press for `hold` seconds now
     const c = P.copy(w), dt = 1 / 120, n = Math.round(ahead / dt); let used = 0;
@@ -36,12 +39,12 @@
     }
     if (b.clock >= b.next && !b.plan.length && !b.key) {
       b.next = b.clock + L.think * (.6 + P.rnd(b) * .8);
-      if (P.rnd(b) < L.nap) { b.next += .3; return b.key; }
+      if (P.rnd(b) < L.nap + (b.n < 1 && sp.touch && !sp.carry ? .1 : 0)) { b.next += .3; return b.key; }
       let have = false; for (const m of w.men) if (m.team === b.side && m.have >= 0) have = true;
       b.job = { i: 0, v: -1e9, best: 0, opts: have ? (b.n > 1.4 ? [0, .1, .19, .28, .37, .48] : [0, .15, .32]) : sp.opts || [0, .14, .4] };
     }
     return b.key;
   }
-  const api = { LEVELS, bot, drive, dream };
+  const api = { LEVELS, bot, drive, dream, ready };
   if (typeof module !== 'undefined') module.exports = api; else root.BOTS = api;
 })(typeof window !== 'undefined' ? window : globalThis);

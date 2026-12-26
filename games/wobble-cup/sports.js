@@ -46,7 +46,7 @@
   function goalValue(w, side) {
     if (w.win >= 0) return w.win === side ? 900 : -900; const f = side ? -1 : 1; let v = 0;
     for (const b of w.balls) {
-      const x = mine(w, side, b.x); v += x * .6 + clamp(b.vx * f, -600, 800) * .24 - (x < 200 ? (200 - x) * .6 : 0); let d = 400;
+      const x = mine(w, side, b.x); v += x * .6 + clamp(b.vx * f, -600, 800) * (S[w.id].glide || .24) - (x < 200 ? (200 - x) * .6 : 0); let d = 400;
       for (const m of w.men) if (m.team === side) { const back = (m.x - b.x) * f; d = Math.min(d, Math.hypot(m.x - b.x, (m.y - b.y) * .5) + (back > 5 ? 70 : 0)); } v -= d * .3;
     }
     return v / w.balls.length;
@@ -55,14 +55,14 @@
   // ---------- 1 soccer ----------
   S.soccer = {
     name: 'Soccer', how: 'Hop and kick the ball into the other goal.', time: 28, arena: 'grass', twists: 'moon huge tiny low high ice three fog night heads giants minis wind rubber iron air long hill egg crowd alone power fast slow dizzy springs',
-    make(w, o) { goals(w, clamp(124 * (o.goal || 1), 60, 230), 52); teams(w, o, { 1: [200], 2: [84, 262], 3: [70, 180, 290] }, { limb: 'leg' }); balls(w, o, { r: 17, look: 'soccer' }, 120); },
+    make(w, o) { goals(w, clamp(124 * (o.goal || 1), 60, 230), 52); teams(w, o, { 1: [200], 2: [84, 262], 3: [70, 180, 290] }, { limb: 'leg', walk: 55 }); balls(w, o, { r: 17, look: 'soccer' }, 120); },
     tick(w, dt) { goalTick(w, dt, 28); goalSeek(w); }, value: goalValue,
   };
 
   // ---------- 2 ice hockey: they slide, the puck is flat and hardly bounces ----------
   S.hockey = {
-    name: 'Ice hockey', how: 'Push off and swing your stick. The puck goes into the other goal.', time: 28, arena: 'ice', shove: .5, twists: 'low high three fog night heads giants minis rubber long crowd alone power fast slow two huge springs',
-    make(w, o) { w.mu = .035; goals(w, clamp(96 * (o.goal || 1), 52, 200), 50); teams(w, o, { 1: [190], 2: [78, 250], 3: [66, 170, 285] }, { limb: 'stick', hop: 'dash', lean: .2, per: 1.2 }); balls(w, o, { r: 13, m: .22, e: .4, g: 1.5, mu: .1, roll: .02, drag: .12, look: 'puck' }, 250); },
+    name: 'Ice hockey', how: 'Push off and swing your stick. The puck goes into the other goal.', time: 28, arena: 'ice', shove: .5, glide: .75, twists: 'low high three fog night heads giants minis rubber long crowd alone power fast slow two huge springs',
+    make(w, o) { w.mu = .035; goals(w, clamp(96 * (o.goal || 1), 52, 200), 50); teams(w, o, { 1: [190], 2: [78, 250], 3: [66, 170, 285] }, { limb: 'stick', hop: 'dash', lean: .2, per: 1.2, walk: 120 }); balls(w, o, { r: 13, m: .22, e: .4, g: 1.5, mu: .1, roll: .02, drag: .12, look: 'puck' }, 250); },
     tick(w, dt) { goalTick(w, dt, 28); goalSeek(w); for (const m of w.men) m.vx -= m.vx * .5 * dt; }, value: goalValue,
   };
 
@@ -73,7 +73,7 @@
     make(w, o) {
       w.s.rx = 88; w.s.rw = 29 * clamp(o.goal || 1, 1, 1.6); const s = w.s;
       for (const t of [0, 1]) { const X = x => mine(w, t, x); bar(w, X(38), RY - 88, X(38), RY + 4, 5, { k: 'board', e: .6 }); bar(w, X(38), RY, X(s.rx - s.rw), RY, 3.5, { k: 'post' }); bar(w, X(s.rx + s.rw), RY, X(s.rx + s.rw), RY, 4, { k: 'post', rim: t }); }
-      teams(w, o, { 1: [230], 2: [120, 270], 3: [90, 190, 290] }, { limb: 'hand', jump: 470 }); balls(w, o, { r: 15, m: .16, e: .7, look: 'basket' }, 130);
+      teams(w, o, { 1: [230], 2: [120, 270], 3: [90, 190, 290] }, { limb: 'hand', jump: 470, walk: 70 }); balls(w, o, { r: 15, m: .16, e: .7, look: 'basket' }, 130);
     },
     tick(w, dt) {
       const s = w.s; if (w.t > 30 && !w.quiet && s.rw < 62) { if (!s.grow) { s.grow = 1; say(w, 'grow', 380, 100); } s.rw += dt * 3; for (const b of w.bars) if (b.rim !== undefined) b.x1 = b.x2 = mine(w, b.rim, s.rx + s.rw); }
@@ -117,7 +117,7 @@
   }
   S.volley = {
     name: 'Volleyball', how: 'Keep the ball off your floor. Over the net with it!', time: 40, arena: 'beach', twists: 'moon huge tiny three two fog night heads giants minis wind rubber iron long egg crowd alone fast slow dizzy springs',
-    make(w, o) { bar(w, 380, GY + 10, 380, GY - 112, 5, { k: 'net', e: .4 }); teams(w, o, { 1: [190], 2: [100, 262], 3: [70, 180, 290] }, { limb: 'arms', fence: 30, jump: 430 }); balls(w, o, { r: 22, max: 40, m: .1, e: .8, g: .5, look: 'volley', x: o.serve ? 570 : 190 }, 70); w.s.hits = 0; },
+    make(w, o) { bar(w, 380, GY + 10, 380, GY - 112, 5, { k: 'net', e: .4 }); teams(w, o, { 1: [190], 2: [100, 262], 3: [70, 180, 290] }, { limb: 'arms', fence: 30, jump: 430, walk: 165 }); balls(w, o, { r: 22, max: 40, m: .1, e: .8, g: .46, look: 'volley', x: o.serve ? 570 : 190 }, 70); w.s.hits = 0; },
     touch(w, b, m, part, v) { if (b.cool > 0) return; if (part === 'limb' ? m.key : part === 'head') { over(w, b, m, Math.max(.85, 1.35 - w.s.hits * .015), part === 'limb' ? .72 : .4); b.cool = .1; w.s.hits++; if (!w.quiet && w.s.hits % 5 === 0) say(w, 'rally', 380, 90, w.s.hits); } },
     tick(w) { for (const b of w.balls) if (b.floor === w.t) won(w, b.x < w.W / 2 ? 1 : 0, 'floor', b.x, b.y); netSeek(w, GY - 90); }, value: (w, side) => netValue(w, side, GY - 60),
   };
@@ -125,7 +125,7 @@
   // ---------- 5 tennis: the ball may bounce once on your side ----------
   S.tennis = {
     name: 'Tennis', how: 'Swing at the ball. It may bounce once on your side, not twice.', time: 40, arena: 'clay', twists: 'moon huge fog night heads giants minis wind rubber long egg crowd fast slow dizzy two springs',
-    make(w, o) { bar(w, 380, GY + 10, 380, GY - 62, 5, { k: 'net', e: .3 }); teams(w, o, { n: 1, 1: [150], 2: [90, 250], 3: [70, 170, 280] }, { limb: 'racket', fence: 34, jump: 400, run: 1.8 }); balls(w, o, { r: 10, m: .05, e: .84, g: .6, mu: .2, look: 'tennis', x: o.serve ? 590 : 170 }, 60); for (const b of w.balls) { b.jumps = 0; b.on = -1; } w.s.hits = 0; },
+    make(w, o) { bar(w, 380, GY + 10, 380, GY - 62, 5, { k: 'net', e: .3 }); teams(w, o, { n: 1, 1: [150], 2: [90, 250], 3: [70, 170, 280] }, { limb: 'racket', fence: 34, jump: 390, run: 1.5, walk: 190 }); balls(w, o, { r: 10, m: .05, e: .84, g: .6, mu: .2, look: 'tennis', x: o.serve ? 590 : 170 }, 60); for (const b of w.balls) { b.jumps = 0; b.on = -1; } w.s.hits = 0; },
     touch(w, b, m, part) { if (b.cool > 0) return; b.jumps = 0; b.on = -1; if (part === 'limb' && m.key) { w.s.hits++; over(w, b, m, Math.max(.62, 1.12 - w.s.hits * .03), .85); b.cool = .12; if (!w.quiet && w.s.hits % 5 === 0) say(w, 'rally', 380, 90, w.s.hits); } },
     tick(w) {
       for (const b of w.balls) if (b.floor === w.t && b.vy <= 0 && w.t - (b.ft || -1) > .09) { b.ft = w.t; const side = b.x < w.W / 2 ? 0 : 1; if (side !== b.on) { b.on = side; b.jumps = 1; } else if (++b.jumps > 1) won(w, 1 - side, 'twice', b.x, b.y); }
@@ -136,8 +136,8 @@
 
   // ---------- 6 sumo: push the other one off, the ring gets smaller ----------
   S.sumo = {
-    name: 'Sumo', how: 'Lean forward, then push off. Get the other one out of the ring.', time: 12, arena: 'ring', shove: .85, twists: 'moon ice heads giants minis wind rubber fog night crowd fast slow dizzy springs',
-    make(w, o) { w.floor = 440; w.s.edge = 158; w.s.top = 322; bar(w, 158, 336, 602, 336, 14, { k: 'ring', e: .2, mu: w.mu, ring: 1 }); teams(w, o, { n: 1, 1: [255], 2: [215, 300], 3: [200, 260, 320] }, { limb: 'arms', hop: 'dash', wide: 1.55, size: 1.12, jump: 480, lean: .3, per: 1.25, heavy: 1.5 }); for (const m of w.men) m.y = 322 - 50 * m.size - 1; },
+    name: 'Sumo', how: 'Lean forward, then push off. Get the other one out of the ring.', time: 12, arena: 'ring', shove: .55, twists: 'moon ice heads giants minis wind rubber fog night crowd fast slow dizzy springs',
+    make(w, o) { w.floor = 440; w.s.edge = 112; w.s.top = 322; bar(w, 112, 336, 648, 336, 14, { k: 'ring', e: .2, mu: w.mu, ring: 1 }); teams(w, o, { n: 1, 1: [255], 2: [215, 300], 3: [200, 260, 320] }, { limb: 'arms', hop: 'dash', wide: 1.55, size: 1.12, jump: 420, lean: .32, per: 1.25, heavy: 1.5 }); for (const m of w.men) m.y = 322 - 50 * m.size - 1; },
     tick(w, dt) {
       const s = w.s; if (w.t > 10 && !w.quiet && s.edge < 330) { if (!s.grow) { s.grow = 1; say(w, 'shrink', 380, 100); } s.edge += dt * 7; const r = w.bars[0]; r.x1 = s.edge; r.x2 = w.W - s.edge; }
       const left = [0, 0]; for (const m of w.men) { if (!m.out && m.y > s.top + 14) { m.out = 1; say(w, 'fall', m.x, m.y, 0, m.team); } if (!m.out) left[m.team]++; let t = null, d = 1e9; for (const q of w.men) if (q.team !== m.team && !q.out && Math.abs(q.x - m.x) < d) { d = Math.abs(q.x - m.x); t = q; } m.want = t ? t.x : 380; m.f = t ? (t.x > m.x ? 1 : -1) : m.f; }
@@ -152,7 +152,7 @@
   // ---------- 7 fuse ball (our own): don't have it on your side when it goes off ----------
   S.boom = {
     name: 'Fuse ball', how: 'Get the ball over the wall before it goes pop!', time: 16, arena: 'yard', twists: 'moon huge tiny ice three two fog night heads giants minis wind rubber air long egg crowd alone power fast slow dizzy springs',
-    make(w, o) { bar(w, 380, GY + 10, 380, GY - 92, 10, { k: 'wall', e: .5 }); teams(w, o, { 1: [190], 2: [95, 255], 3: [75, 180, 290] }, { limb: 'leg', fence: 36 }); balls(w, o, { r: 19, max: 34, m: .16, e: .72, g: .72, look: 'fuse', x: o.balls > 1 ? 380 : o.serve ? 540 : 220 }, 90); for (const b of w.balls) b.fuse = 7 + rnd(w) * 7; w.s.first = 14; },
+    make(w, o) { bar(w, 380, GY + 10, 380, GY - 92, 10, { k: 'wall', e: .5 }); teams(w, o, { 1: [190], 2: [95, 255], 3: [75, 180, 290] }, { limb: 'leg', fence: 36, walk: 95 }); balls(w, o, { r: 19, max: 34, m: .16, e: .72, g: .72, look: 'fuse', x: o.balls > 1 ? 380 : o.serve ? 540 : 220 }, 90); for (const b of w.balls) b.fuse = 7 + rnd(w) * 7; w.s.first = 14; },
     touch(w, b, m, part, v) { if (part === 'limb' && m.key && v > 90) { b.vx += (m.f * 330 - b.vx) * .4; b.vy += (-520 - b.vy) * .45; } },
     tick(w, dt) { let min = 99; for (const b of w.balls) { b.fuse -= dt; min = Math.min(min, b.fuse); if (b.fuse <= 0 && w.win < 0) { say(w, 'boom', b.x, b.y, 0); b.dead = 1; won(w, b.x < w.W / 2 ? 1 : 0, 'boom', b.x, b.y); } } w.s.first = min; for (const m of w.men) { const b = near(w, m.x, m.y); m.want = b && mine(w, m.team, b.x) < w.W / 2 + 30 ? b.x - m.f * 18 : m.home; } },
     value(w, side) { if (w.win >= 0) return w.win === side ? 900 : -900; let v = 0; for (const b of w.balls) { const x = mine(w, side, b.x + clamp(b.vx, -500, 500) * .4); v += x > w.W / 2 ? 150 + x * .1 : x * .35; let d = 300; for (const m of w.men) if (m.team === side) d = Math.min(d, Math.hypot(m.x - b.x, (m.y - b.y) * .5)); v -= x < w.W / 2 ? d * .35 : 0; } return v; },
