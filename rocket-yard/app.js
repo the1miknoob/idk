@@ -1,0 +1,10 @@
+'use strict';
+const F = RY.F; const $ = id => document.getElementById(id);
+const fit = () => { document.documentElement.style.setProperty('--above', Math.round($('stage').getBoundingClientRect().top + scrollY + 12) + 'px'); F.size(); };
+let last = 0; const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (document.hidden) return; const a = performance.now(); F.frame(dt); window.__ms = (window.__ms || 0) * .95 + (performance.now() - a) * .05; };
+const fly = name => { F.start(new RY.World({ design: RY.ready[name] })); };
+const begin = () => { document.body.classList.add('busy'); $('overlay').classList.remove('show'); $('fl').hidden = false; fit(); F.on = true; };
+fly('skylark'); fit(); addEventListener('resize', fit); requestAnimationFrame(loop);
+$('card').innerHTML = '<h2>Rocket Yard</h2><p>Build a rocket. Fly it to the moon.</p><div class="row"><button class="btn gold" id="cGo">▶ Launch</button></div>'; $('cGo').onclick = () => { begin(); F.go(); };
+addEventListener('keydown', e => { if (F.on && F.keyDown(e)) e.preventDefault(); }); addEventListener('keyup', e => F.keyUp(e));
+window.__t = { F, RY, fly, begin };
