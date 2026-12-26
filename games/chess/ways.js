@@ -42,6 +42,13 @@ window.Ways = (() => {
   const snap = () => ({ t: game.clock.t, w: left('w'), b: left('b') });
   const spare = col => game.clock ? Math.min(left(col) / 28 + game.clock.inc * .7, left(col) / 4) : Infinity;   // how long the computer may think about one move
 
+  // ---------- Planning ahead: while the computer thinks, tap your piece and a square. The move is made right after the answer, if it's possible then ----------
+  function pre(i) {
+    if (game.over || game.mode !== 'ai' || cur().turn === game.human || i > 63) return; const own = cur().b[i] && colorOf(cur().b[i]) === game.human, p = game.pre;
+    if (p && p.to === undefined && i !== p.from) { game.pre = { from: p.from, to: i }; sound('select'); GS.say(`Planned: ${sqName(p.from)} to ${sqName(i)}`); } else game.pre = own && !(p && (p.from === i || p.to !== undefined)) ? { from: i } : null; render();
+  }
+  function fire() { const p = game.pre, g = game; if (!p || cur().turn !== game.human || game.over) return; game.pre = null; if (p.to === undefined) { if (cur().b[p.from] && colorOf(cur().b[p.from]) === game.human) pickUp(p.from); return render(); } const l = legalMoves(cur()).filter(m => m.from === p.from && (m.to === p.to || m.land === p.to)), m = l.find(x => x.promo === 'q') || l[0]; if (!m) return render(); setTimeout(() => { if (game === g && humanTurn()) play(m); }, 90); }
+
   // ---------- Giving up, and a draw ----------
   function finish(end) { game.end = end; $('overlay').classList.remove('show'); checkEnd(false); save(); render(); draw(); }
   function giveUp() {
@@ -91,5 +98,5 @@ window.Ways = (() => {
   });
   for (const id of ['top-clk', 'bottom-clk']) $(id).addEventListener('click', () => { if (game.clock && !game.clock.run) GS.toast('The clock starts with the first move', 2000); else pause(); });
   GS.onAway(() => pause(true)); document.addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && !e.target.closest('input, textarea, dialog') && !e.ctrlKey && !e.metaKey) pause(); });
-  return { snap, open, make, begin, moved, stop, draw, giveUp, offer, spare, label, pause, parse };
+  return { pre, fire, snap, open, make, begin, moved, stop, draw, giveUp, offer, spare, label, pause, parse };
 })();

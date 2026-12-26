@@ -566,13 +566,23 @@
       checkEnd(false); if (game.clock) Ways.moved(colorOf(m.piece));
       GS.say(`${colorOf(m.piece) === 'w' ? 'White' : 'Black'}: ${spoken(m, san)}`);
       if (game.mode === 'friend' && S.autoFlip && !game.over && !puzzle) flipped = cur().turn === 'b';
-      render();
+      marks = []; const byHand = dropped; render();
       save();
+      if (!fired && !byHand) slide(m);
       afterFx(m, fired);
       Play.moved(m, san);
-      maybeComputer();
+      maybeComputer(); if (game.pre && window.Ways) Ways.fire();
     }
 
+    // The piece glides from its old square to the new one (not when you dragged it there yourself)
+    function slide(m) {
+      if (calm() || document.hidden) return; const size = $('board').clientWidth / 8, at = i => flipped ? 63 - i : i, go = (from, to) => {
+        const el = squares[at(to)], p = el && el.querySelector('.pc'); if (!p || !p.animate) return; const dx = ((at(from) & 7) - (at(to) & 7)) * size, dy = ((at(from) >> 3) - (at(to) >> 3)) * size;
+        el.style.zIndex = 4; p.animate(from > 63 ? [{ scale: '1.6', opacity: .3 }, { scale: '1', opacity: 1 }] : [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: from > 63 ? 170 : 130 + 14 * Math.hypot(dx, dy) / size, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => { el.style.zIndex = ''; };
+      };
+      if (/^castle/.test(m.flag || '')) { const row = m.from & 56, k = m.flag === 'castleK', h = game.positions[0].home; go(m.from, row + (k ? 6 : 2)); go(row + (h ? h[k ? 1 : 0] : k ? 7 : 0), row + (k ? 5 : 3)); } else go(m.from, m.to);
+    }
+    let marks = [];   // arrows you draw yourself with the right mouse button
     const NAME = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
     const spoken = (m, san) => (m.flag === 'castleK' ? 'castles kingside' : m.flag === 'castleQ' ? 'castles queenside' : m.flag === 'drop' ? `puts a ${NAME[m.piece.toLowerCase()]} on ${sqName(m.to)}` : `${NAME[m.piece.toLowerCase()]} ${sqName(m.from)} ${m.captured ? 'takes ' + NAME[m.captured.toLowerCase()] + ' on' : 'to'} ${sqName(m.to)}${m.promo ? ', becomes a ' + NAME[m.promo] : ''}`) + (san.includes('#') ? ', checkmate' : san.includes('+') ? ', check' : '');
     function maybeComputer() {
@@ -687,7 +697,7 @@
         if (lm && (lm.from === i || lm.to === i)) cls.push('last');
         if (i === selected) cls.push('sel');
         if (hintMove && (hintMove.from === i || hintMove.to === i)) cls.push('hint');
-        if (i === checkSq) cls.push('check');
+        if (i === checkSq) cls.push('check'); if (game.pre && (game.pre.from === i || game.pre.to === i)) cls.push('pre');
         if (canMove && colorOf(pos.b[i]) === pos.turn) cls.push('mine');
         if (drag && drag.on && drag.from === i) cls.push('lifted');
         if (pos.b[i] && colorOf(pos.b[i]) === (flipped ? 'w' : 'b')) cls.push('far-side');   // (turned around when the phone lies between two players)
@@ -856,7 +866,7 @@
     // ---------- Input ----------
     function choose(i, dropped) {   // a square was clicked, dropped on, or picked with the keyboard
       if (reviewing()) { goTo(null); return; }
-      if (!humanTurn()) return;
+      if (!humanTurn()) { if (game.clock && !puzzle && window.Ways) Ways.pre(i); return; }   // (with clocks you may plan your next move already)
       if (puzzle && puzzle.tap) return puzzle.tap(i);
       const pos = cur(), chosen = targets.some(m => m.to === i) ? targets.filter(m => m.to === i) : targets.filter(m => m.land === i);   // (land: where the king ends up in a Chess960 castling)
       if (selected !== -1 && chosen.length) {
@@ -879,6 +889,9 @@
 
     // Drag a piece to move it
     const squareAt = (x, y) => { const b = $('board').getBoundingClientRect(), c = Math.floor((x - b.left) / b.width * 8), r = Math.floor((y - b.top) / b.height * 8); return on(r, c) ? (flipped ? 63 - (r * 8 + c) : r * 8 + c) : -1; };
+    let markFrom = -1; $('board').addEventListener('contextmenu', e => { if (e.pointerType !== 'touch') e.preventDefault(); });
+    $('board').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; if (e.button === 2) markFrom = squareAt(e.clientX, e.clientY); else if (marks.length && !e.button) { marks = []; renderArrows(shownPly()); } });
+    addEventListener('pointerup', e => { if (e.button !== 2 || markFrom < 0) return; const to = squareAt(e.clientX, e.clientY), k = marks.findIndex(m => m.from === markFrom && m.to === to); if (to >= 0) { if (k >= 0) marks.splice(k, 1); else marks.push({ from: markFrom, to }); renderArrows(shownPly()); } markFrom = -1; });
     const mark = i => squares.forEach(el => el.classList.toggle('over', +el.dataset.i === i && targets.some(m => m.to === i)));
     $('board').addEventListener('pointerdown', e => {
       dropped = false;
@@ -1093,6 +1106,7 @@
           `<polygon points="${hx},${hy} ${bx + px},${by + py} ${bx - px},${by - py}"/></g>`;
       };
       let out = '';
+      for (const m of marks) out += m.from === m.to ? `<circle cx="${sqXY(m.to)[0]}" cy="${sqXY(m.to)[1]}" r=".43" fill="none" stroke="#e08a00" stroke-width=".09" opacity=".9"/>` : arrow(m, '#e08a00');
       if (hintMove && hintMove.from !== hintMove.to) out += arrow(hintMove, '#1f9d63');
       for (const [m, color] of Play.arrows(ply)) out += arrow(m, color);
       if (S.arrows && reviewing() && !Play.arrows(ply).length) {

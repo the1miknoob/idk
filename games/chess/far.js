@@ -40,7 +40,7 @@ window.Far = (() => {
   const good = r => r && typeof r === 'object' && /^[\w-]{6}$/.test(r.id) && /^[wb]$/.test(r.me) && /^[\w-]*$/.test(r.moves) && r.names && typeof r.names === 'object' && [0, 1, 2, 3, 4].includes(r.state) && Number.isInteger(r.n) && r.n >= 0 && r.n < 960;
   const all = () => store.get(KEY, []).filter(good).map(r => ({ ...r, names: { w: clean(r.names.w), b: clean(r.names.b) } }));
   function keep(r) {
-    r.at = Date.now(); const l = all().filter(x => x.id !== r.id); l.unshift({ ...r });
+    if (game.far === r.id && !busy) r.done = game.over; r.at = Date.now(); const l = all().filter(x => x.id !== r.id); l.unshift({ ...r });
     while (l.length > MAX) { let k = l.length - 1; while (k > 0 && !l[k].done) k--; l.splice(k > 0 ? k : l.length - 1, 1); }   // (finished games go first)
     store.set(KEY, l);
   }
