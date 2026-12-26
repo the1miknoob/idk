@@ -5,13 +5,14 @@
 // A page never mixes files of two versions. Every version of the site has a box of its own (the browser calls it a cache), and a page comes fresh from
 // the internet or out of ONE box with all its files. An old box stays until every page in it is in the new one, so nothing gets lost in between.
 // Live data (news, weather, maps…) is never stored here; it always comes fresh from the internet.
-const VERSION = 'v37';   // ✏️ EDIT: count one up whenever any file of the site changes ("node ship.js" does it for you)
+const VERSION = 'v38';   // ✏️ EDIT: count one up whenever any file of the site changes ("node ship.js" does it for you)
 
 importScripts('site.js');   // (only for its list of pages: a page you add there works offline too, there's nothing to do here)
 
 // ✏️ EDIT: files that a page's own scripts load (a Worker, a list of words, a map…), so they can't be found in its HTML. Addresses start in the page's folder.
 // Everything the HTML names itself (src="…", href="…", url(…)) is found without a line here. Naming it anyway is fine.
 const FILES = {
+  'games/modified-chess/': ['own-worker.js'],
   'games/chess/': ['engine.js', 'puzzles.js'],
   'games/word-hunt/': ['words.js'],
   'world-watch/': ['../lib/countries-110m.json'],
@@ -73,6 +74,8 @@ function online(now) {
 let sums = null;
 const fingerprints = () => sums = sums || look(BOX, BASE + 'sums.json').then(r => r ? r.json() : {}).then(s => s.v === VERSION && s.files || {}).catch(() => ({}));
 const fingerprint = async res => [...new Uint8Array(await crypto.subtle.digest('SHA-1', await res.clone().arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+// Is this file from this version? (Just after an update the website is already one version further, and its files don't belong in this box)
+async function ours(key, res) { const sum = (await fingerprints())[key.slice(BASE.length) || './']; return !sum || await fingerprint(res) === sum; }
 async function bring(key, again) {   // makes sure this version's box has a file (again: even if it's there, look if it's still the same)
   let old = await look(BOX, key); if (old && !again) return;
   if (!old) for (const n of (await boxes()).slice(1)) if ((old = await look(n, key))) break;
@@ -171,7 +174,7 @@ self.addEventListener('fetch', e => {
   if (url.origin === location.origin) {
     if (!url.pathname.startsWith(new URL(BASE).pathname) || HEAVY.test(url.pathname) || url.pathname.endsWith('/sw.js')) return;   // (browser/go/: pages opened in the Browser, its own proxy worker handles those)
     const key = url.origin + url.pathname.replace(/\/index\.html$/, '/');   // (saved without the ?… part, so a link with a challenge in it is still the same page)
-    e.respondWith((req.mode === 'navigate' ? openPage(e, key) : openFile(e, key)).catch(() => fetch(req)));
+    e.respondWith((req.mode === 'navigate' ? openPage(e, key) : openFile(e, key).then(r => STEADY.test(key) ? r : askAgain(r))).catch(() => fetch(req)));
   } else if (CDN.test(req.url)) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(BOX).then(c => c.put(req, copy)).catch(() => {}); }
@@ -181,6 +184,12 @@ self.addEventListener('fetch', e => {
   // anything else (news, weather, map tiles…) goes straight to the internet
 });
 
+// The website says a file is good for ten minutes, and the browser remembers that and doesn't even ask here again. Right after an update a new page
+// would then get an old script. So scripts and styles go out with "ask again each time" (that's quick, the answer comes from the saved copies)
+function askAgain(res) {
+  if (res.status !== 200 || !/max-age=[1-9]/.test(res.headers.get('cache-control') || '')) return res;
+  const headers = new Headers(res.headers); headers.set('cache-control', 'no-cache'); return new Response(res.body, { status: 200, statusText: res.statusText, headers });
+}
 let slowUntil = 0;   // (after one page had to wait too long, the next ones come from the saved copies straight away)
 // Where an open page came from: 'net' (the internet), 'new' (the internet, and it's not the page that's saved) or the name of a box. Its files come from the same place.
 // Boxes are written down too, for when the browser puts this script to sleep in between.
@@ -203,9 +212,9 @@ async function openPage(e, key) {
   let used = false;   // (does the page read this answer, or did it get a saved copy?)
   e.waitUntil(load.then(async res => {
     const copy = res.status === 200 ? res.clone() : null, current = copy && await version === VERSION; await wait(60); if (!used) drop(res);
-    if (!current) { drop(copy); return; }
+    if (!current || !await ours(key, copy)) { drop(copy); return; }
     if (changed(res)) { const box = await caches.open(BOX); if (PAGES.includes(page) && !CORE.includes(page || './')) await box.delete(stamp(page)); await put(key, copy); } else drop(copy);
-    if (PAGES.includes(page)) { await wait(2500); await savePage(page); }   // (after the page itself has loaded)
+    if (PAGES.includes(page)) { await wait(2500); if (await online(true) === VERSION) await savePage(page); }   // (after the page itself has loaded)
   }).catch(() => {}));
   if (have && Date.now() < slowUntil) return saved();
   try {
@@ -222,7 +231,7 @@ const young = (key, res) => { const keep = +(/max-age=(\d+)/.exec(res.headers.ge
 async function openFile(e, key) {
   const from = await placeOf(e.clientId), picture = PICTURE.test(key), steady = STEADY.test(key), boxed = number(from) > 0;
   if (boxed) { const hit = await look(from, key); if (hit) return hit; }
-  const mine = await look(BOX, key), keep = async copy => { if (copy.status === 200 && await online() === VERSION) await put(key, copy); else drop(copy); };
+  const mine = await look(BOX, key), keep = async copy => { if (copy.status === 200 && await online() === VERSION && await ours(key, copy)) await put(key, copy); else drop(copy); };
   if (picture) {   // a saved picture shows right away; if it's an old one, a new one is fetched for next time
     const hit = mine || await anywhere(key);
     if (hit) { if (!mine || Date.now() - (checked.get(key) || Date.parse(mine.headers.get('date')) || 0) > 864e5) e.waitUntil(fetch(key, { cache: 'no-cache' }).then(keep).catch(() => {})); return hit; }
