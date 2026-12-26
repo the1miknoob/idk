@@ -5,7 +5,7 @@
 // A page never mixes files of two versions. Every version of the site has a box of its own (the browser calls it a cache), and a page comes fresh from
 // the internet or out of ONE box with all its files. An old box stays until every page in it is in the new one, so nothing gets lost in between.
 // Live data (news, weather, maps…) is never stored here; it always comes fresh from the internet.
-const VERSION = 'v41';   // ✏️ EDIT: count one up whenever any file of the site changes ("node ship.js" does it for you)
+const VERSION = 'v42';   // ✏️ EDIT: count one up whenever any file of the site changes ("node ship.js" does it for you)
 
 importScripts('site.js');   // (only for its list of pages: a page you add there works offline too, there's nothing to do here)
 
@@ -19,7 +19,7 @@ const FILES = {
   'games/word-hunt/': ['words.js'],
   'world-watch/': ['../lib/countries-110m.json'],
   'nuke-sim/': ['../lib/countries-110m.json'],
-  'study/': ['books.json', 'own.js'],
+  'study/': ['books.json', 'own.js', 'coach.js', 'modes.js', 'modes.css', 'exam.js', 'extra.js'],
   'games/rattle-rally/': ['day.js', 'bot.js', 'roads.js'],
 };
 // ✏️ EDIT: pages that can't do much without internet. They don't count for "38 of 47 pages work without internet"
