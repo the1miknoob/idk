@@ -133,6 +133,12 @@ const Solo = (() => {
 
   // ---- fingers and mouse -------------------------------------------------------------------
   const hitOf = t => { const c = t.closest && t.closest('.pc'), e = t.closest && t.closest('.slot'); return c ? { ...where[c.card], id: c.card } : e ? { a: e.pile, i: -1 } : null; };
+  // what lies under the finger: counts where cards belong, not where they are flying right now, so fast tapping always works
+  function hitAt(x, y) {
+    const s = S.s, C = G(), { cw, ch } = F; let hit = null, most = 0; const near = (px, py) => Math.max(px - x, x - px - cw, py - y, y - py - ch, 0);
+    s.p.forEach((q, a) => { const n = Math.max(1, q.length); for (let i = n - 1; i >= 0 && i > (a < C.cols ? -1 : n - 6); i--) { if (!q.length && !slots[a]) break; const [px, py] = q.length ? pos(a, i) : spot[a], d = near(px, py), z = d ? -d : 1 + (a < C.spots ? a : i); if (d < 9 && (!hit || z > most)) { hit = q.length ? { a, i, id: q[i] } : { a, i: -1 }; most = z; } if (!d) break; } });
+    return hit;
+  }
   function rectOf(b) { const q = S.s.p[b], [x, y] = q.length ? pos(b, q.length - 1) : spot[b]; return { x, y, top: spot[b][1] }; }
   function aim(dx, dy) {   // the best legal place under the cards in your hand
     const [x0, y0] = drag.from, x = x0 + dx, y = y0 + dy, { cw, ch } = F; let top = null, most = 0;
@@ -140,7 +146,7 @@ const Solo = (() => {
     return top;
   }
   el.addEventListener('pointerdown', e => {
-    if (!S.on || drag || e.button > 0 || busy || over || e.target.closest('.auto')) return; const h = hitOf(e.target); if (!h) return;
+    if (!S.on || drag || e.button > 0 || busy || over || e.target.closest('.auto')) return; const box = el.getBoundingClientRect(), h = hitAt(e.clientX - box.left, e.clientY - box.top); if (!h) return;
     e.preventDefault(); at = null; const s = S.s, n = h.i < 0 ? 0 : Rules.take(s, h.a, h.i);
     drag = { ...h, n, pid: e.pointerId, x: e.clientX, y: e.clientY, ids: n ? s.p[h.a].slice(h.i) : [], live: false }; try { el.setPointerCapture(e.pointerId); } catch (_) {}
   });
@@ -212,7 +218,7 @@ const Solo = (() => {
   function start(g, v, no, { list = [], t = 0, info = {} } = {}) {
     S.on = true; over = S.won = busy = false; at = carry = drag = glow = null; S.info = info; S.t = t; S.undone = [];
     S.s = Rules.replay(g, v, no, list); S.list = list.slice(0, S.s.ok);
-    F.make(S.s.f); makeSlots(); F.fit(); plan(); const C = G(), from = C.stock !== undefined ? spot[C.stock] : [F.W / 2 - F.cw / 2, F.H + 10];
+    F.make(S.s.f); makeSlots(); F.lineAt(10); F.fit(); plan(); const C = G(), from = C.stock !== undefined ? spot[C.stock] : [F.W / 2 - F.cw / 2, F.H + 10];
     F.still(() => F.els.forEach((e, id) => { F.put(id, from[0], from[1], id, { down: true }); }));
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!S.on) return; let k = 0; layout(GS.calm() || S.list.length ? null : () => Math.min(900, k++ * 13)); if (!GS.calm() && !S.list.length) for (let i = 0; i < 9; i++) GS.tone(300 + i * 14, .03, 'triangle', .035, i * .08); const f = Rules.finish(S.s); autoKey.hidden = !f; S.onchange(); }));
   }

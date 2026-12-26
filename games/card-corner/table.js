@@ -36,6 +36,7 @@ const Felt = (() => {
 
   let hide = 0;
   F.line = (text, ms = 2600) => { lineEl.textContent = text; lineEl.classList.toggle('show', !!text); clearTimeout(hide); if (text) { GS.say(text); hide = setTimeout(() => lineEl.classList.remove('show'), ms); } };
+  F.lineAt = px => { lineEl.style.bottom = px + 'px'; };
   F.no = id => { const c = F.els[id] && F.els[id].classList; if (!c) return; c.remove('no'); void el.offsetWidth; c.add('no'); setTimeout(() => c.remove('no'), 320); };
   // short soft sounds; cards that go up play a scale from ace to king
   const SCALE = [262, 294, 330, 349, 392, 440, 494, 523, 587, 659, 698, 784, 880];

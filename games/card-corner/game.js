@@ -65,9 +65,9 @@ function deal(g, v, no = pickNo(g, v), info = {}) {
 function begin(g, v, no, opt) {
   $('overlay').classList.remove('show'); rest(); way = null; const day = opt.info && opt.info.day, sure = Deals.has(g + v, no);
   $('gname').innerHTML = `${MENU[g][0]}<small>${day ? 'Deal of the day' : [kindName(g, v), 'deal ' + no].filter(Boolean).join(' · ')}</small>`; $('gname').title = sure ? 'This deal can be won' : 'Nobody knows if this deal can be won';
-  $('mlabel').textContent = 'Moves'; $('time').textContent = clock(opt.t || 0); Solo.start(g, v, no, opt);
-  if (data.tips[g] < 2 && !(opt.list || []).length) { data.tips[g]++; keep(); setTimeout(() => { if (Solo.on && Solo.s.g === g && !Solo.list.length) { const h = Rules.hint(Solo.s); if (h && h[0] !== GAMES[g].stock) Solo.show(h, MENU[g][3]); else Felt.line(MENU[g][3], 5000); } }, 1500); }
-  else if (opt.info && opt.info.rival) setTimeout(() => Felt.line(`Your friend won this deal in ${clock(opt.info.rival)}. Can you be faster?`, 5200), 1300);
+  $('mlabel').textContent = 'Moves'; $('time').previousSibling.textContent = 'Time'; $('time').textContent = clock(opt.t || 0); Solo.start(g, v, no, opt);
+  if (opt.info && opt.info.rival) setTimeout(() => Felt.line(`Your friend won this deal in ${clock(opt.info.rival)}. Can you be faster?`, 5200), 1300);
+  else if (data.tips[g] < 2 && !(opt.list || []).length) { data.tips[g]++; keep(); setTimeout(() => { if (Solo.on && Solo.s.g === g && !Solo.list.length) { const h = Rules.hint(Solo.s); if (h && h[0] !== GAMES[g].stock) Solo.show(h, MENU[g][3]); else Felt.line(MENU[g][3], 5000); } }, 1500); }
 }
 Solo.ontick = () => { $('time').textContent = clock(Solo.t); };
 Solo.onchange = () => {
@@ -139,7 +139,7 @@ const DO = {
     const { g, v } = Solo.s, C = GAMES[g]; if (!Solo.list.length && C.variants.length < 2) return deal(g, v);
     dialog('New deal', `${C.variants.length > 1 ? `<div class="seg" style="margin-bottom:12px">${C.variants.map(x => `<button data-v="${x}" class="${x === v ? 'on' : ''}">${kindName(g, x)}</button>`).join('')}</div>` : ''}
       <div class="row"><button class="btn gold" data-do="deal">New cards</button><button class="btn" data-do="again">↺ Same cards</button></div>
-      <label class="toggle" style="margin:14px 0"><input type="checkbox" id="sure" ${data.sure ? 'checked' : ''}> <span>Only deals that can be won</span></label>${Deals.list(g + v).length ? '' : ''}
+      <label class="toggle" style="margin:14px 0"><input type="checkbox" id="sure" ${data.sure ? 'checked' : ''}> <span>Only deals that can be won</span></label>${g === 'spider' ? '<p class="muted">With 4 suits nobody knows which deals can be won. Very hard!</p>' : ''}
       <div class="row"><label for="no">Deal number</label><input id="no" class="field" inputmode="numeric" maxlength="5" style="width:96px" placeholder="1 to 99999"><button class="btn" data-do="number">Play it</button></div>`);
   },
   deal: () => { const on = dlg.querySelector('.seg .on'); deal(Solo.s.g, on ? +on.dataset.v : Solo.s.v); },

@@ -25,7 +25,7 @@ const Duel = (() => {
   const put = (c, x, y, z, down = true, deep = false, tilt = 0) => { F.els[c].classList.remove('dim'); F.put(c, x, y, z, { down, deep, tilt }); };
   const seatAt = p => { const n = seats.length - 1, k = n === 1 ? .5 : n === 2 ? (p - .5) / 2 : [.17, .5, .83][p - 1]; return [F.W * k, 34]; };
   const sorted = h => h.slice().sort((a, b) => [0, 1, 2, 3].indexOf(suit(a)) - [0, 1, 2, 3].indexOf(suit(b)) || val(a) - val(b));
-  function tap3(list, names) { touch = list; F.els.forEach((e, c) => { const i = list.indexOf(c); e.tabIndex = i < 0 ? -1 : 0; if (i < 0) { e.setAttribute('aria-hidden', 'true'); e.removeAttribute('aria-label'); } else { e.removeAttribute('aria-hidden'); e.setAttribute('aria-label', names ? names(c, i) : label(c)); } }); if (keys && list.length && (document.activeElement === document.body || el.contains(document.activeElement) && !acts.contains(document.activeElement))) F.els[list.includes(document.activeElement.card) ? document.activeElement.card : list[0]].focus({ preventScroll: true }); }
+  function tap3(list, names) { touch = list; F.settle(240); F.lineAt(low + 54); F.els.forEach((e, c) => { const i = list.indexOf(c); e.tabIndex = i < 0 ? -1 : 0; if (i < 0) { e.setAttribute('aria-hidden', 'true'); e.removeAttribute('aria-label'); } else { e.removeAttribute('aria-hidden'); e.setAttribute('aria-label', names ? names(c, i) : label(c)); } }); if (keys && list.length && (document.activeElement === document.body || el.contains(document.activeElement) && !acts.contains(document.activeElement))) F.els[list.includes(document.activeElement.card) ? document.activeElement.card : list[0]].focus({ preventScroll: true }); }
   function seatInfo(f) { seats.forEach((e, p) => { if (!e) return; const [x, y] = seatAt(p); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; const [t, on] = f(p); e.querySelector('.n').textContent = t; e.classList.toggle('turn', !!on); }); }
 
   const GAME = {
@@ -34,7 +34,7 @@ const Duel = (() => {
       draw() {
         const s = D.s, { W, H, cw, ch } = F, mine = s.turn === 0 && s.win < 0, ok = Eights.legal(s, 0); seatInfo(p => [s.h[p].length + (s.h[p].length === 1 ? ' card' : ' cards'), s.turn === p]); hand(sorted(s.h[0]), { ok: mine ? ok : [] });
         const y = top + (H - low - 40 - top - ch) / 2, x = W / 2; s.stock.forEach((c, i) => put(c, x - cw * 1.25, y - (i > 9 ? 2 : 0), i + 1, true, i < s.stock.length - 2)); s.pile.forEach((c, i) => put(c, x + cw * .25, y, i + 1, false, i < s.pile.length - 4, (c * 37 % 11 - 5) * 1.6));
-        s.h.forEach((h, p) => { if (p) h.forEach((c, i) => put(c, seatAt(p)[0] - cw / 2, 8, i, true, true)); }); tag(0, x + cw * 1.62, y + ch / 2, '', 'suitx'); tags[0].hidden = false; tags[0].innerHTML = `<svg viewBox="0 0 100 100" width="34" height="34">${Art.suit(s.suit, 50, 50, 84)}</svg>`; tags[0].setAttribute('aria-label', 'Suit now: ' + Rules.SUIT[s.suit]);
+        s.h.forEach((h, p) => { if (p) h.forEach((c, i) => put(c, seatAt(p)[0] - cw / 2, 8, i, true, true)); }); tag(0, x + cw * 1.25 + 36, y + ch / 2, '', 'suitx'); tags[0].hidden = false; tags[0].innerHTML = `<svg viewBox="0 0 100 100" width="34" height="34">${Art.suit(s.suit, 50, 50, 84)}</svg>`; tags[0].setAttribute('aria-label', 'Suit now: ' + Rules.SUIT[s.suit]);
         hud('Your cards', s.h[0].length, 'Suit', Rules.SUIT[s.suit]); tap3(mine ? sorted(ok) : []); F.els[s.stock[s.stock.length - 1]] && F.els[s.stock[s.stock.length - 1]].classList.toggle('glow', false);
       },
       step() {
@@ -90,8 +90,8 @@ const Duel = (() => {
     twentyone: {
       bots: 1, start: () => One.start(rnd), size: () => Math.min(F.W / 4.3, (F.H - 150) / 2.3 / 1.4, 118),
       draw() {
-        const s = D.s, { W, H, cw, ch } = F, line = (l, y, z) => { const st = l.length > 1 ? Math.min(cw * 1.08, (W - 110 - cw) / (l.length - 1)) : 0; l.forEach((c, i) => put(c, (W - st * (l.length - 1) - cw) / 2, y, z + i, z === 1 && i === 1 && s.phase === 'me')); return (W + st * (l.length - 1) + cw) / 2; }; low = 12;
-        const y1 = 60, y2 = Math.min(H - 74 - ch, y1 + ch * 1.3 + (H - 74 - ch - y1 - ch * 1.3) * .75), a = line(s.h[1], y1, 1), b = line(s.h[0], y2, 60); s.d.forEach((c, i) => put(c, W - cw * .6, -ch * .7, i, true, i < s.d.length - 1)); const stars = n => '★'.repeat(Math.min(5, n)) + '☆'.repeat(Math.max(0, 5 - n));
+        const s = D.s, { W, H, cw, ch } = F, line = (l, y, z) => { const st = l.length > 1 ? Math.min(cw * 1.08, (W - 110 - cw) / (l.length - 1)) : 0; l.forEach((c, i) => put(c, (W - st * (l.length - 1) - cw) / 2 + i * st, y, z + i, z === 1 && i === 1 && s.phase === 'me')); return (W + st * (l.length - 1) + cw) / 2; }; low = 12;
+        const y1 = 60, y2 = Math.min(H - 74 - ch, y1 + ch * 1.3 + (H - 74 - ch - y1 - ch * 1.3) * .75), a = line(s.h[1], y1, 1), b = line(s.h[0], y2, 60); s.d.forEach((c, i) => put(c, W > 600 ? W - cw - 12 : W - cw * .4, W > 600 ? 12 : -ch * .5, i, true, i < s.d.length - 1)); const stars = n => '★'.repeat(Math.min(5, n)) + '☆'.repeat(Math.max(0, 5 - n));
         seatInfo(() => [stars(s.stars[1]), s.phase === 'bot']); tag(0, Math.min(W - 26, b + 26), y2 + ch / 2, String(worth21(s.h[0])), worth21(s.h[0]) > 21 ? 'sum over' : 'sum'); tag(1, Math.min(W - 26, a + 26), y1 + ch / 2, s.phase === 'me' ? '?' : String(worth21(s.h[1])), worth21(s.h[1]) > 21 && s.phase !== 'me' ? 'sum over' : 'sum'); hud('Your stars', s.stars[0], name(1), s.stars[1]);
         tag(2, W / 2, y2 - 20, s.phase === 'me' ? `${Math.round(One.risk(s) * 100)} of 100 cards would be too much` : s.phase === 'done' ? (s.last < 0 ? 'Same for both: no star' : s.last ? `${name(1)} gets the star` : 'The star is yours!') : ''); tap3([]);
       },
