@@ -102,7 +102,7 @@
       const rn = rx * ny - ry * nx, j = -(1 + (vn > -45 ? 0 : e)) * vn / (b.im + rn * rn * b.ii); b.vx += nx * j * b.im; b.vy += ny * j * b.im; b.w += rn * j * b.ii;
       const tx = -ny, ty = nx, vt = (b.vx - b.w * ry) * tx + (b.vy + b.w * rx) * ty, rt = rx * ty - ry * tx, jt = clamp(-vt / (b.im + rt * rt * b.ii), -mu * j, mu * j);
       b.vx += tx * jt * b.im; b.vy += ty * jt * b.im; b.w += rt * jt * b.ii;
-      if (vn < -90 && b.by !== 0.5) say(w, b.ball ? (k === 'post' ? 'post' : k === 'net' ? 'net' : 'bounce') : 'land', b.x + rx, b.y + ry, -vn, b.team);
+      if (vn < -90) say(w, b.ball ? (k === 'post' ? 'post' : k === 'net' ? 'net' : 'bounce') : 'land', b.x + rx, b.y + ry, -vn, b.team);
     }
     b.x += nx * pen; b.y += ny * pen;
     if (b.man && ny < -.5) { b.air = 0; } if (b.ball && k === 'floor') { b.floor = w.t; b.vx -= b.vx * b.roll * DT * 4; }
@@ -173,7 +173,7 @@
 
   // where a flying ball comes down to the height y (side walls count too)
   function lands(w, b, y) {
-    const g = w.g * b.g, d = y - b.y, q = b.vy * b.vy + 2 * g * d; if (q < 0) return null; const t = (b.vy > 0 || d > 0 ? b.vy * -1 + Math.sqrt(q) : -b.vy + Math.sqrt(q)) / g; let x = b.x + b.vx * t * (1 - b.drag * t * .5) + w.wind * t * t / 2;
+    const g = w.g * b.g, d = y - b.y, q = b.vy * b.vy + 2 * g * d; if (q < 0) return null; const t = (Math.sqrt(q) - b.vy) / g; let x = b.x + b.vx * t * (1 - b.drag * t * .5) + w.wind * t * t / 2;
     for (let i = 0; i < 3; i++) { if (x < b.r) x = b.r + (b.r - x) * .7; else if (x > w.W - b.r) x = w.W - b.r - (x - w.W + b.r) * .7; } return { x, t };
   }
   function copy(w) {
@@ -181,6 +181,6 @@
     c.men = w.men.map(one); c.balls = w.balls.map(one); c.keys = w.keys.slice(); c.ev = []; c.quiet = true; c.s = {}; for (const k in w.s) { const v = w.s[k]; c.s[k] = Array.isArray(v) ? v.map(z => z && typeof z === 'object' ? Object.assign({}, z) : z) : v; }
     if (w.moving) c.bars = w.bars.map(b => Object.assign({}, b)); return c;
   }
-  const api = { TAU, DT, FAST, clamp, rnd, world, floorY, slope, LIMBS, man, ball, bar, turn, step, take, drop, lands, copy, say, handX, handY };
+  const api = { TAU, DT, FAST, clamp, rnd, world, floorY, slope, LIMBS, man, ball, bar, turn, step, take, drop, lands, copy, say, handX, handY, swing };
   if (typeof module !== 'undefined') module.exports = api; else root.PHYS = api;
 })(typeof window !== 'undefined' ? window : globalThis);
