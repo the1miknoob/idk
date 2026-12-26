@@ -15,7 +15,7 @@ const FILES = {
   'games/modified-chess/': ['own-worker.js'],
   'games/plug-dash/': ['worker.js'],
   'code/': ['run.js'],
-  'games/chess/': ['brain.js', 'lessons.js', 'tactics.js'],
+  'games/chess/': ['brain.js', 'lessons.js', 'tactics.js', 'far.js', 'ways.js', 'lookback.js', 'openings.js', 'kinds.js'],
   'games/word-hunt/': ['words.js'],
   'world-watch/': ['../lib/countries-110m.json'],
   'nuke-sim/': ['../lib/countries-110m.json'],
