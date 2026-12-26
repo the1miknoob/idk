@@ -14,6 +14,7 @@ importScripts('site.js');   // (only for its list of pages: a page you add there
 const FILES = {
   'games/modified-chess/': ['own-worker.js'],
   'games/plug-dash/': ['worker.js'],
+  'games/flaglands/': ['worker.js'],
   'code/': ['run.js'],
   'games/chess/': ['brain.js', 'lessons.js', 'tactics.js', 'far.js', 'ways.js', 'lookback.js', 'openings.js', 'kinds.js'],
   'games/word-hunt/': ['words.js'],

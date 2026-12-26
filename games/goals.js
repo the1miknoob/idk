@@ -21,6 +21,7 @@
       ['games/sky-hop/', '🎈', 'Score 6 in Sky Hop', 'skyhop', 6],
       ['games/reaction-lab/', '🔢', 'Remember a 6-digit number', 'memory', 6, 0, v => v + ' digits'],
       ['games/reaction-lab/', '🎯', 'Hit targets in under 800 ms each', 'aim', 800, 'less', v => v + ' ms'],
+      ['games/flaglands/', '⭐', 'Win a Flaglands mission with all 3 stars', 'flaglands-stars', 3],
     ], [   // a round of a game
       ['games/snake/', '🐍', 'Score 12 in Snake', 'snake', 12],
       ['games/2048/', '🔢', 'Score 2,500 in 2048', '2048', 2500],
@@ -37,6 +38,7 @@
       ['games/blockford/', '🏙', 'Grow a town to 150 people in Blockford', 'blockford', 150],
       ['games/bot-burst/', '🤖', 'Finish wave 3 in Bot Burst', 'bot-burst-wave', 3],
       ['games/beltyard/', '🏭', 'Solve 3 puzzles in Beltyard', 'beltyard-solved', 3],
+      ['games/flaglands/', '🚩', 'Win a battle in Flaglands', 'flaglands-won', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/chess/', '♟️', 'Win a game of chess against the computer', 'chess-won', 1],
@@ -177,6 +179,8 @@
     ['ladder7', '🏆', 'Up the ladder', 'Beat 7 different chess opponents', () => [Object.values(read('chess-me', {}).rec || {}).filter(r => r && r.w > 0).length, 7], 'games/chess/'],
     ['beltyard9', '🏭', 'Big builder', 'Finish the wagon in Beltyard', () => [num('game-best-beltyard'), 9], 'games/beltyard/'],
     ['beltyard60', '🧩', 'Few parts', 'Collect 60 stars in the Beltyard puzzles', () => [num('game-best-beltyard-stars'), 60], 'games/beltyard/'],
+    ['flaglands8', '🚩', 'Flag carrier', 'Win 8 missions in Flaglands', () => [num('game-best-flaglands'), 8], 'games/flaglands/'],
+    ['flaglands-kills', '🎖', 'Field marshal', 'Destroy 300 enemies in Flaglands', () => [read('flaglands-stats', {}).kills || 0, 300], 'games/flaglands/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

@@ -38,6 +38,7 @@
     ['🏙', 'Blockford', 'games/blockford/', 'city builder town mayor build roads houses traffic trains simulator blocks 3d', 'game', '#16a085', 'Build a city that lives'],
     ['🤖', 'Bot Burst', 'games/bot-burst/', '3d arena robots shooter first person fps aim shoot waves boss upgrades grapple hook slide dash parkour time trial ghost target practice missions', 'game', '#5a50ea', 'Burst robots into blocks in a 3D arena'],
     ['🏭', 'Beltyard', 'games/beltyard/', 'factory builder conveyor belt belts machines automation mine drill smelter gears robots drones rocket tank logistics puzzle engineer build', 'game', '#4a6fd0', 'Build belts and machines and grow a huge factory'],
+    ['🚩', 'Flaglands', 'games/flaglands/', 'strategy war turn based hexagon hex tanks planes ships conquer map general campaign map maker two players', 'game', '#23a06f', 'Take the map, city by city'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -70,6 +71,7 @@
     { id: 'blockford', page: 'games/blockford/', tags: ['Building', 'Strategy', 'Relaxing'] },
     { id: 'bot-burst', page: 'games/bot-burst/', tags: ['Action'] },
     { id: 'beltyard', page: 'games/beltyard/', tags: ['Building', 'Strategy', 'Puzzle'] },
+    { id: 'flaglands', page: 'games/flaglands/', tags: ['Strategy', '2 players'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -84,6 +86,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/flaglands/',
     'games/beltyard/',
     'games/bot-burst/',
     'games/blockford/',
