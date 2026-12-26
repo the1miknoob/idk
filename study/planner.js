@@ -6,7 +6,7 @@
   const C = window.StudyCoach, M = window.StudyMemory, K = window.Study.kit, GS = window.GS, X = window.StudyModes, { esc } = K, { room, plural, levelOf } = X;
   const $ = (s, el) => el.querySelector(s);
   const MINS = [5, 10, 15, 20];   // ✏️ EDIT: how many minutes a day you can pick
-  const KINDS = { new: ['🧠', 'New cards'], mix: ['🧠', 'New cards and a look back'], again: ['🔁', 'Look back'], test: ['📋', 'Practice test'], last: ['🔁', 'Go over the hard ones'], rest: ['💤', 'Free day'], day: ['🎯', 'Test day'] };
+  const KINDS = { new: ['🧠', 'New cards'], mix: ['🧠', 'New cards'], again: ['🔁', 'Look back'], test: ['📋', 'Practice test'], last: ['🔁', 'Go over the hard ones'], rest: ['💤', 'Free day'], day: ['🎯', 'Test day'] };
 
   const all = () => { const l = K.store.get('study-plans', []); return (Array.isArray(l) ? l : []).filter(p => p && typeof p.name === 'string' && isFinite(p.day) && Array.isArray(p.keys)).map(p => ({ ...p, id: String(p.id), mins: MINS.includes(p.mins) ? p.mins : 10, log: p.log && typeof p.log === 'object' ? p.log : {} })); };
   const put = p => { const l = all().filter(x => x.id !== p.id); K.store.set('study-plans', [...l, p].sort((a, b) => a.day - b.day)); };
@@ -76,7 +76,7 @@
   function show(box, id) {
     const p = all().find(x => x.id === id); if (!p) return form(box, {}); const el = room(box, 'planner'), d = K.day(), I = items(p), n = p.day - d;
     if (!I.length) { drop(id); return form(box, {}); }
-    const t = today(p, I), s = make(p, I, { done: 0 }), at = ready(I, p.day), will = Math.max(at, Math.round(s.ready * 100)), missed = d > p.made && !((p.log[d - 1] || {}).done) && !(p.log[d] || {}).on;
+    const t = today(p, I), s = make(p, I, { done: 0 }), at = ready(I, p.day), will = Math.max(at, Math.round(s.ready * 94)), missed = d > p.made && !((p.log[d - 1] || {}).done) && !(p.log[d] || {}).on;
     const past = []; for (let x = Math.max(p.made, d - 14); x < d; x++) past.push({ day: x, was: (p.log[x] || {}).done ? 2 : (p.log[x] || {}).on ? 1 : 0 });
     const cell = x => { const k = x.day === d ? (t.left.length || !t.steps.length ? '' : 'did') : x.was != null ? (x.was === 2 ? 'did' : x.was ? 'half' : 'gone') : ''; const [ic, name] = x.was != null ? (x.was === 2 ? ['✓', 'Done'] : x.was ? ['✓', 'Half done'] : ['', 'Not done']) : x.day === d && k ? ['✓', 'Done'] : KINDS[x.kind]; return `<li class="${k}${x.day === d ? ' now' : ''}${x.kind === 'day' ? ' goal' : ''}" title="${text(x.day)}: ${name}"><small>${x.day === d ? 'Today' : text(x.day, { weekday: 'short' })}</small><b aria-hidden="true">${ic}</b><small>${text(x.day, { day: 'numeric' })}</small><span class="sr-only">${name}</span></li>`; };
     const line = [...past, ...s.days.filter(x => x.day < p.day), { day: p.day, kind: 'day' }], tomorrow = s.days.find(x => x.day === d + 1);
@@ -86,7 +86,7 @@
         ${t.steps.length ? `<ol class="todo">${t.steps.map(x => `<li class="${x.open.length ? '' : 'ok'}"><span class="ic" aria-hidden="true">${x.open.length ? x.ic : '✓'}</span><span><b>${x.name}</b><small>${x.open.length ? x.line : x.id === 'test' ? x.line : 'Done'}</small></span></li>`).join('')}</ol>` : '<p>Nothing to go over today. Your brain keeps sorting things while you rest.</p>'}
         ${t.left.length ? `<div class="row"><button class="btn gold big-go" data-a="go">${t.L.on ? 'Go on' : 'Start'} →</button></div>` : tomorrow && t.steps.length ? `<p class="muted">Tomorrow: ${[tomorrow.again && plural(tomorrow.again, 'card') + ' to go over', tomorrow.fresh && plural(tomorrow.fresh, 'new card'), tomorrow.test && 'a quick test'].filter(Boolean).join(', ') || 'a free day'}.</p>` : ''}</div>`}
       <div class="note"><h3>How ready are you?</h3><div class="readybar" role="img" aria-label="${at} percent now, ${will} percent with this plan"><i class="will" style="width:${will}%"></i><i style="width:${at}%"></i></div><p>${at < 3 ? 'You\'re just starting.' : `With what you know now, you'd remember about <b>${at}%</b> on the day of the test.`} ${n > 0 && will > at ? `If you follow the plan: about <b>${will}%</b>.` : ''}</p>${s.fits < s.all && n > 0 ? `<p class="muted">Not everything fits, so the most important cards come first.${s.need ? ` With ${s.need} minutes a day you'd get to all ${s.all}.` : ''}</p>` : ''}${X.wall(I)}</div>
-      <div class="note"><h3>Your days</h3><ul class="days">${line.slice(0, 35).map(cell).join('')}${line.length > 35 ? '<li>…</li>' : ''}</ul><p class="legend muted">${[...new Set(s.days.filter(x => x.day < p.day).map(x => x.kind))].map(k => `<span>${KINDS[k][0]} ${KINDS[k][1]}</span>`).join('')}</p></div>
+      <div class="note"><h3>Your days</h3><ul class="days">${line.slice(0, 35).map(cell).join('')}${line.length > 35 ? '<li>…</li>' : ''}</ul><p class="legend muted">${[...new Set(s.days.filter(x => x.day < p.day).map(x => KINDS[x.kind].join(' ')))].map(k => `<span>${k}</span>`).join('')}</p></div>
       <div class="row planrow">${p.keys.map(k => K.index().find(x => x.key === k)).filter(Boolean).map(x => `<button class="btn" data-set="${esc(x.key)}">📝 ${esc(x.title)}</button>`).join('')}<button class="btn" data-a="cal">📅 Put it in my calendar</button><button class="btn" data-a="edit">⚙ Change</button><button class="btn" data-a="del">🗑 Remove</button></div>`;
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
