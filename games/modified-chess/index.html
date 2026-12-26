@@ -19,6 +19,7 @@
   <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <link rel="stylesheet" href="battles2.css">
+  <link rel="stylesheet" href="builder.css">
   <script src="../../site.js" defer></script>
   <style>
     /* ✏️ EDIT: the board's colors (light wood and dark red, like the folding board in the photo) */
@@ -320,6 +321,7 @@
 
         <div class="panel" id="settings-panel">
           <button class="btn" id="change-mode" style="width:100%;margin-bottom:12px">🗺️ Change battle</button>
+          <button class="btn" id="build-own" style="width:100%;margin-bottom:12px">🔧 Build your own battle</button>
           <div class="seg" data-set="army" hidden><button data-v="tanks">🪖 Chess vs Tanks</button><button data-v="air">✈️ Chess vs Aircraft</button></div>
           <div class="label">You command</div>
           <div class="seg pair" data-set="side"><button data-v="c">♟ Chess army</button><button data-v="t" id="enemy-side">🪖 Tanks</button><button data-v="2p">👥 Two players</button></div>
@@ -378,9 +380,12 @@
   <script src="../pieces.js"></script>
   <script src="rules.js"></script>
   <script src="battles2.js"></script>
+  <script src="own.js"></script>
+  <script src="own-list.js"></script>
   <script src="troops.js"></script>
   <script src="troops2.js"></script>
   <script src="show2.js"></script>
+  <script src="builder.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
