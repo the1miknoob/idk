@@ -49,6 +49,7 @@
       ['rocket-yard/', '🚀', 'Win a mission in Rocket Yard', 'rocket-yard-won', 1],
       ['games/card-corner/', '🃏', 'Win any card game in Card Corner', 'card-won', 1],
       ['evolve/', '🐾', 'Draw a creature in Wobblings and let it learn', 'evolve-draw', 1],
+      ['games/wobble-cup/', '🏆', 'Win a match against a bot in Wobble Cup', 'wobble-win', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/word-hunt/', '🔤', 'Finish 3 of today\'s word games', 'word-set', 3],
@@ -77,6 +78,7 @@
       ['rocket-yard/', '📅', 'Fly the mission of the day in Rocket Yard', 'rocket-yard-daily', 1],
       ['games/card-corner/', '📅', 'Win the deal of the day in Card Corner', 'card-day', 1],
       ['beat-bakery/', '🎛', 'Finish a lesson in Beat Bakery', 'beat-bakery-lesson', 1],
+      ['games/wobble-cup/', '🎯', 'Get 400 points in a Wobble Cup solo run', 'wobble-cup', 400],
     ],
   ];
 
@@ -213,6 +215,8 @@
     ['evolve30', '🧬', 'Life finds a way', 'Win 30 stars in the tasks of Wobblings', () => [Object.values(read('evolve-tasks', {}) || {}).reduce((a, b) => a + (+b || 0), 0), 30], 'evolve/'],
     ['beatlearn', '🎓', 'Beat maker', 'Finish all 5 lessons in Beat Bakery', () => [read('beat-bakery-learn', []).length, 5], 'beat-bakery/'],
     ['beatsaved', '🎵', 'My first album', 'Keep 5 beats in Beat Bakery', () => [read('beat-bakery-songs', []).length, 5], 'beat-bakery/'],
+    ['wobble20', '🏆', 'King of wobble', 'Beat all 20 career teams in Wobble Cup', () => [read('wobble-cup-career', {}).n || 0, 20], 'games/wobble-cup/'],
+    ['wobblerun', '🎯', 'Three lives', 'Get 1500 points in a Wobble Cup solo run', () => [num('game-best-wobble-cup'), 1500], 'games/wobble-cup/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

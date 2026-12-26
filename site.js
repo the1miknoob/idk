@@ -42,6 +42,7 @@
     ['✈', 'Blockwing', 'games/blockwing/', 'flight simulator plane planes jet fighter air battle dogfight aircraft helicopter drone spitfire f-16 landing carrier fly 3d two players split screen', 'game', '#3a8ee6', 'Fly 18 real aircraft in 3D: missions, races, landings'],
     ['🚀', 'Rocket Yard', 'rocket-yard/', 'rocket space orbit moon planet launch build simulator physics satellite station rover docking landing science spaceship', 'game', '#2f62d9', 'Build a rocket, fly it to the moon and beyond'],
     ['🃏', 'Card Corner', 'games/card-corner/', 'cards card games solitaire patience klondike spider freecell pyramid tripeaks golf yukon hearts crazy wild eights war battle memory pairs twenty-one 21 deck daily deal', 'game', '#1d7a56', 'Solitaire and friends: twelve card games'],
+    ['🏆', 'Wobble Cup', 'games/wobble-cup/', 'sports two players 2 player soccer football basketball volleyball ice hockey tennis sumo tug of war dodgeball golf penalty race random funny wobbly ragdoll friends party tournament career hats one button', 'game', '#ff6d24', '15 silly sports for two, one key each'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -80,6 +81,7 @@
     { id: 'blockwing', page: 'games/blockwing/', tags: ['Action', '2 players'] },
     { id: 'rocket-yard', page: 'rocket-yard/', tags: ['Building', 'Brain'] },
     { id: 'card-corner', page: 'games/card-corner/', tags: ['Relaxing', 'Brain', 'Strategy'] },
+    { id: 'wobble-cup', page: 'games/wobble-cup/', tags: ['2 players', 'Action', 'Quick'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -94,6 +96,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/wobble-cup/',
     'beat-bakery/',
     'evolve/',
     'games/card-corner/',
@@ -101,7 +104,6 @@
     'games/blockwing/',
     'games/flaglands/',
     'games/beltyard/',
-    'games/bot-burst/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
