@@ -5,7 +5,7 @@
   const SUB = 4, H = 1 / (60 * SUB), IH = 60 * SUB;          // every picture is 4 tiny steps: that keeps joints calm
   // "soft" joints and ground: a tiny bit springy, so nothing can ever explode
   const soft = (hz, z) => { const o = 2 * Math.PI * hz, a1 = 2 * z + H * o, a2 = H * o * a1, a3 = 1 / (1 + a2); return { b: o / a1, m: a2 * a3, i: a3 }; };
-  const JS = soft(60, 2), CS = soft(30, 10), MS = soft(3.6, 0.9);
+  const JS = soft(60, 2), CS = soft(30, 10);
   const MU = 0.95, HID = 6;                                   // ✏️ EDIT: MU = how much the ground grips
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const rnd = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -62,7 +62,7 @@
       this.par = new Int8Array(n); this.kind = new Int8Array(n);              // kind of joint: 0 muscle, 1 fixed, 2 pin, 3 none
       this.ax = F(); this.ay = F(); this.bx = F(); this.by = F(); this.jx = F(); this.jy = F(); this.jm = F(); this.jl = F(); this.jh = F();
       this.rax = F(); this.ray = F(); this.rbx = F(); this.rby = F(); this.k1 = F(); this.k2 = F(); this.k3 = F(); this.ka = F();
-      this.lo = F(); this.hi = F(); this.tq = F(); this.goalA = F();
+      this.lo = F(); this.hi = F(); this.tq = F(); this.goalA = F(); this.mg = F(); this.mb = F();
       const cir = [], sc = i => (g ? clamp(g[i] / 512, -0.4, 0.5) : 0), base = [];
       for (let i = 0; i < P; i++) {
         const q = body[i], dx = q.x2 - q.x1, dy = q.y2 - q.y1, l = Math.sqrt(dx * dx + dy * dy) || 0.1;
@@ -82,7 +82,8 @@
         if (L[i] > 0.75) { cir.push([i, 0, 0, wd / 2]); if (L[i] > 1.3) cir.push([i, h / 2, 0, wd / 2], [i, -h / 2, 0, wd / 2]); }
       }
       let M = 0; for (let i = 0; i < P; i++) M += m[i];
-      for (let i = 1; i < P; i++) this.tq[i] = 0.2 * M * 9.8 * clamp(W[i] * W[i] / 0.017, 0.6, 2.6);      // ✏️ EDIT: 0.2 = how strong muscles are. Thicker = stronger, like real ones (it's the cut through the muscle that counts)
+      for (let i = 1; i < P; i++) this.tq[i] = 0.15 * M * 9.8 * clamp(W[i] * W[i] / 0.017, 0.6, 2.6);      // ✏️ EDIT: 0.15 = how strong muscles are. Thicker = stronger, like real ones (it's the cut through the muscle that counts)
+      for (let i = 1; i < P; i++) { const k = this.tq[i] / 0.45, g = this.mg[i] = 1 / (H * (0.05 * k + H * k)); this.mb[i] = H * k * g; }      // a muscle is a spring with a limit: full force when it's 0.45 rad (26 degrees) away from where the brain wants it
       let e = P;
       if (load) {                                              // the crate on its back
         const z = 0.5; m[e] = M * 0.6; ii[e] = 6 / (m[e] * z * z); c[e] = 1; L[e] = 0; W[e] = z; this.kind[e] = 1; this.par[e] = 0;
@@ -123,7 +124,7 @@
       }
     }
     step() {                                                   // 1/60 of a second
-      const { n, P, px, py, c, s, a, vx, vy, w, im, ii, par, kind, ax, ay, bx, by, jx, jy, jm, jl, jh, rax, ray, rbx, rby, k1, k2, k3, ka, lo, hi, tq, goalA, K, ci, cx, cy, cr, qn, qt, nx, ny, sep, rx, ry, mn, mt, mu, on, gr } = this;
+      const { n, P, px, py, c, s, a, vx, vy, w, im, ii, par, kind, ax, ay, bx, by, jx, jy, jm, jl, jh, rax, ray, rbx, rby, k1, k2, k3, ka, lo, hi, tq, goalA, mg, mb, K, ci, cx, cy, cr, qn, qt, nx, ny, sep, rx, ry, mn, mt, mu, on, gr } = this;
       const G = 9.8 * (this.env.grav || 1) * H, water = gr.water, limp = this.done ? 0.06 : 1; if (!this.done && !(this.t & 1)) this.think();
       const touch = this.touch; touch.fill(0); let hit = false;
       if (this.ball && kind[this.ball] === 2 && this.t >= this.letGo) { kind[this.ball] = 3; }
@@ -154,7 +155,7 @@
           for (let i = 1; i < n; i++) {
             if (kind[i] === 3) continue; const p = par[i], ip = ii[p], iq = ii[i], an = a[i] - a[p];
             if (kind[i] === 0) {                               // muscle: weaker the faster it already moves
-              const dw = w[i] - w[p], mx = tq[i] * H * limp * Math.max(0.1, 1 - Math.abs(dw) * 0.055); let q = -ka[i] * MS.m * (dw + MS.b * (an - goalA[i])) - MS.i * jm[i]; const nw = clamp(jm[i] + q, -mx, mx); q = nw - jm[i]; jm[i] = nw; w[p] -= ip * q; w[i] += iq * q;
+              const dw = w[i] - w[p], mx = tq[i] * H * limp * Math.max(0.1, 1 - Math.abs(dw) * 0.055); let q = -(dw + mb[i] * (an - goalA[i]) + mg[i] * jm[i]) / (ip + iq + mg[i]); const nw = clamp(jm[i] + q, -mx, mx); q = nw - jm[i]; jm[i] = nw; w[p] -= ip * q; w[i] += iq * q;
             }
             if (kind[i] < 2) for (let e = 0; e < 2; e++) {     // a joint can only turn so far
               const sg = e ? -1 : 1, C = e ? hi[i] - an : an - lo[i]; let bi = 0, ms = 1, is = 0; const acc = e ? jh[i] : jl[i]; if (C > 0.4 && !acc) continue;
