@@ -115,10 +115,10 @@ const Art = (() => {
     const a = tail[tail.length - 2], b = tail[tail.length - 1]; plug(c, b.x, b.y, Math.atan2(b.y - a.y, b.x - a.x), col, 1); c.lineCap = 'butt';
   }
   function plug(c, x, y, a, col, z) { c.save(); c.translate(x, y); c.rotate(a); c.scale(z, z); box(c, .06, -.1, .16, .055, .02, STEEL); box(c, .06, .045, .16, .055, .02, STEEL); box(c, -.13, -.15, .24, .3, .08, INK); box(c, -.095, -.115, .17, .23, .05, col); c.restore(); }
-  function rope(dt, x, y, g, to) {
+  function rope(dt, x, y, g, to, floor) {
     if (!tail.length || Math.abs(tail[0].x - x) + Math.abs(tail[0].y - y) > 3) { tail = []; for (let i = 0; i < 7; i++) tail.push({ x: x - i * .1, y, ox: x - i * .1, oy: y }); }
     const n = Math.min(3, Math.max(1, Math.round(dt * 120))), h = dt / n; if (!dt) return;
-    for (let k = 0; k < n; k++) { for (const p of tail) { const vx = (p.x - p.ox) * .94, vy = (p.y - p.oy) * .94; p.ox = p.x; p.oy = p.y; p.x += vx; p.y += vy + 22 * g * h * h; } for (let r = 0; r < 4; r++) { tail[0].x = x; tail[0].y = y; if (to) { tail[6].x = to.x; tail[6].y = to.y; } for (let i = 1; i < 7; i++) { const a = tail[i - 1], b = tail[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, f = (d - (to ? .3 : .155)) / d * (i === 1 ? 1 : .5); b.x -= dx * f; b.y -= dy * f; if (i > 1) { a.x += dx * f; a.y += dy * f; } } } }
+    for (let k = 0; k < n; k++) { for (const p of tail) { const vx = (p.x - p.ox) * .94, vy = (p.y - p.oy) * .94; p.ox = p.x; p.oy = p.y; p.x += vx; p.y += vy + 22 * g * h * h; } for (let r = 0; r < 4; r++) { tail[0].x = x; tail[0].y = y; if (to) { tail[6].x = to.x; tail[6].y = to.y; } for (let i = 1; i < 7; i++) { const a = tail[i - 1], b = tail[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, f = (d - (to ? .3 : .155)) / d * (i === 1 ? 1 : .5); b.x -= dx * f; b.y -= dy * f; if (i > 1) { a.x += dx * f; a.y += dy * f; } } } if (floor !== null) for (let i = 2; i < 7; i++) if ((tail[i].y - floor) * g > -.1) { tail[i].y = floor - .1 * g; tail[i].ox += (tail[i].x - tail[i].ox) * .3; } }
   }
 
   return { THEMES, SKINS, INK, STEEL, RED, box, disc, line, hash, still, ground, pins, robot, cord, plug, rope, strip, backdrop, hero0: () => { tail = []; trail = []; },
