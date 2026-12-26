@@ -13,7 +13,7 @@ const Crumbs = (() => {
   const SIGNS = { heat: '🌡', cold: '❄', power: '⚡', boom: '💥', bolt: '⚡', wind: '💨' }, WORDS = { heat: 'heat', cold: 'cold', power: 'electricity', boom: 'a bang' };
 
   /* ---- what the visitor chose, kept for next time ---- */
-  const S = { mat: 'sand', tab: 'best', tool: 'pen', size: rough ? 9 : 7, square: false, over: false, mirror: false, speed: 1, glow: true, all: false, blocks: 1, ideas: true, dir: 1, col: 0 };
+  const S = { mat: 'sand', tab: 'best', tool: 'pen', size: rough ? 9 : 7, square: false, over: false, mirror: false, sky: 'day', drawn: false, speed: 1, glow: true, all: false, blocks: 1, ideas: true, dir: 1, col: 0 };
   { const old = store.get('crumbs.set', null); if (old && typeof old === 'object') for (const k in S) if (typeof old[k] === typeof S[k]) S[k] = old[k]; }
   const matOf = k => TOOLS[k] || MATS[ID[k]];
   if (!matOf(S.mat)) S.mat = 'sand'; if (!TABS.some(t => t[0] === S.tab)) S.tab = 'best'; if (!SIZES.includes(S.size)) S.size = 7; if (!SPEEDS.includes(S.speed)) S.speed = 1; S.dir &= 3; S.col &= 7; S.blocks = clamp(S.blocks | 0, 0, 2);
@@ -72,16 +72,18 @@ const Crumbs = (() => {
   const DENS = { [KIND.POWDER]: .42, [KIND.LIQUID]: .55, [KIND.GAS]: .22, [KIND.FLAME]: .35, [KIND.SOLID]: 1 };
   const cell = e => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) * dpr - X) / K, ((e.clientY - r.top) * dpr - Y) / K]; };
   const auxOf = m => m.turn === 'dir' ? S.dir : m.turn === 'side' ? S.dir === 3 ? 0 : 1 : m.turn === 'color' ? S.col : undefined;
-  function remember() { past.push(E.snapshot()); if (past.length > 15) past.shift(); future.length = 0; bar(); }
-  function jump(from, to) { const s = from.pop(); if (!s) return; to.push(E.snapshot()); if (!E.restore(s)) { const n = E.make(s.w, s.h, s.room); E.use(n); E.restore(s); setup(); } else paintSky(); o.counting = true; bar(); }
+  const shot = () => Object.assign(E.snapshot(), rules && { rules: { left: { ...rules.left }, used: rules.used, mine: rules.mine.slice() } });
+  function remember() { past.push(shot()); if (past.length > 15) past.shift(); future.length = 0; bar(); }
+  function jump(from, to) { const s = from.pop(); if (!s) return; to.push(shot()); if (rules && s.rules) { Object.assign(rules, { left: { ...s.rules.left }, used: s.rules.used, mine: s.rules.mine.slice() }); counts(); } if (!E.restore(s)) { const n = E.make(s.w, s.h, s.room); E.use(n); E.restore(s); setup(); } else paintSky(); o.counting = true; dirty = true; bar(); }
   function begin(x, y, wipe) {
     const m = matOf(S.mat); remember(); o.counting = true; dirty = true; party = null; stage.classList.add('drawing');
     hand = { x, y, lx: x, ly: y, x0: x, y0: y, t: 0, moved: true, erase: erase || wipe, m, id: m.tool ? 0 : m.id, aux: auxOf(m), shape: S.tool !== 'pen' && !wipe, since: performance.now() };
-    if (!begin.once) { begin.once = 1; GS.played('crumbs'); } if (S.tool === 'fill' || S.tool === 'pick') { hand.shape = false; if (S.tool === 'pick') choose(x, y); else bucket(x, y); hand = null; stage.classList.remove('drawing'); }
+    if (api.begun) api.begun(); if (!begin.once) { begin.once = 1; GS.played('crumbs'); if (!S.drawn) { S.drawn = true; keep(); idea(); } } if (S.tool === 'fill' || S.tool === 'pick') { hand.shape = false; if (S.tool === 'pick') choose(x, y); else bucket(x, y); hand = null; stage.classList.remove('drawing'); }
   }
   function finish() { if (!hand) return; if (hand.shape) shape(); hand = null; stage.classList.remove('drawing'); if (!paused) return; o.redraw.fill(2); }
   function choose(x, y) { const i = (y | 0) * W + (x | 0), t = o.type[i]; past.pop(); bar(); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return; if (!t) { setErase(true); return; } let k = MATS[t] ? MATS[t].key : ''; if (k === 'melt') k = MATS[o.aux[i]].key; if (k === 'sprout') k = 'seed'; if (k) pick(k, true); }
-  function bucket(x, y) { const m = matOf(S.mat); if (m.tool || m.kind === KIND.BUG) return; const a = auxOf(m); E.flood(x | 0, y | 0, i => { if (rules && !spend(m.key)) return; E.put(i % W, i / W | 0, erase ? 0 : m.id, a); }); }
+  function bucket(x, y) { const m = matOf(S.mat); if (m.tool || m.kind === KIND.BUG) return; const a = auxOf(m); E.flood(x | 0, y | 0, i => { if (rules) { if (erase || !here(i % W, i / W | 0) || !E.open[o.type[i]] || !spend(m.key)) return; rules.mine[i] = m.id; } E.put(i % W, i / W | 0, erase ? 0 : m.id, a); }); }
+  const here = (x, y) => { const z = rules && rules.area; return !z || (x >= z[0] && y >= z[1] && x <= z[2] && y <= z[3]); };
   const spend = k => { if (!rules) return true; if (!(rules.left[k] > 0)) return false; rules.left[k]--; rules.used++; return true; };
   function dab(x, y, full) {                            // one block under the brush
     if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return; const i = y * W + x, t = o.type[i];
@@ -89,7 +91,7 @@ const Crumbs = (() => {
     const m = hand.id, k = hand.m.kind; if (t === m && (k !== KIND.SOLID || hand.aux === undefined || o.aux[i] === hand.aux)) return;
     if (m === ID.fire && !E.open[t]) { if (!o.burn[i] && Math.random() < .3) E.ignite(i, t); return; }
     if (!(S.over || E.open[t] || t === m || (k === KIND.SOLID && E.kind[t] === KIND.LIQUID && !rules))) return; if (!full && Math.random() > DENS[k]) return;
-    if (rules) { if (!spend(hand.m.key)) return; rules.mine[i] = m; } E.put(x, y, m, hand.aux);
+    if (rules) { if (!here(x, y) || !spend(hand.m.key)) return; rules.mine[i] = m; } E.put(x, y, m, hand.aux);
   }
   const snap = v => S.size & 1 ? Math.floor(v) + .5 : Math.round(v);
   function sweep(x0, y0, x1, y1, fn, r = S.size / 2, square = S.square) {      // every block the brush touches on its way
@@ -189,10 +191,10 @@ const Crumbs = (() => {
   /* ---- keys around the world ---- */
   { const c = canvas(256, 128), x = c.getContext('2d'); for (const m of MATS) { const i = x.createImageData(16, 16); Art.sample(m.id, 16, new Uint32Array(i.data.buffer)); x.putImageData(i, (m.id & 15) * 16, (m.id >> 4) * 16); } document.documentElement.style.setProperty('--sheet', `url(${c.toDataURL()})`); }
   function icon(k) { const hot = k.startsWith('melt:'), key = hot ? k.slice(5) : k, n = el('i', 'bit'), id = ID[key]; if (SIGNS[key]) { n.classList.add('word'); n.textContent = SIGNS[key]; } else { n.style.backgroundPosition = `${-(id & 15) * 32}px ${-(id >> 4) * 32}px`; n.style.backgroundSize = '512px 256px'; } if (hot) n.classList.add('melted'); n.setAttribute('aria-hidden', 'true'); return n; }
-  const word = k => WORDS[k] || Stuff.name(k), big = t => t[0].toUpperCase() + t.slice(1), press = (b, v) => b.setAttribute('aria-pressed', !!v);
+  const word = k => WORDS[k] || (TOOLS[k] ? TOOLS[k].name.toLowerCase() : Stuff.name(k)), big = t => t[0].toUpperCase() + t.slice(1), press = (b, v) => b.setAttribute('aria-pressed', !!v);
   function tabs() { const t = $('#tabs'); t.textContent = ''; for (const [id, ico, title] of TABS) { const b = btn('', ico, title, () => { S.tab = id; keep(); tabs(); mats(); }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', S.tab === id); t.append(b); } }
   function mats() {
-    const box = $('#mats'), mine = rules ? Object.keys(rules.left).map(matOf) : inTab(S.tab); box.textContent = ''; $('#tabs').hidden = !!rules; $('#tabs').style.display = rules ? 'none' : '';
+    const box = $('#mats'), mine = api.pad ? [] : rules ? Object.keys(rules.left).map(matOf) : inTab(S.tab); box.textContent = ''; $('#tabs').style.display = api.level ? 'none' : ''; $('#game').classList.toggle('level', !!api.level); if (api.pad) { box.append(api.pad()); return; }
     for (const m of mine) { const ok = rules || can(m), b = btn('mat' + (ok ? '' : ' shut'), '', ok ? m.name : 'Not found yet', () => ok ? pick(m.key) : lockedNote(m)); b.dataset.k = m.key; const i = ok ? icon(m.key) : el('i', 'bit', '?'); b.append(i, el('span', '', ok ? m.name : '?')); if (rules) b.append(el('span', 'left')); press(b, !erase && S.mat === m.key); box.append(b); } counts();
   }
   const counts = () => { if (rules) for (const b of $('#mats').children) { const n = b.querySelector('.left'); if (n) n.textContent = rules.left[b.dataset.k]; } };
@@ -218,16 +220,17 @@ const Crumbs = (() => {
   const VIEWS = [['', 'Normal'], ['heat', 'Heat'], ['air', 'Air and pressure'], ['power', 'Electricity']];
   const setView = v => { view = v; o.redraw.fill(2); bar(); tip(v === 'heat' ? 'Heat' : v === 'air' ? 'Air' : v === 'power' ? 'Electricity' : 'Normal view', v === 'heat' ? 'blue is cold, yellow is hot' : v === 'air' ? 'red is high pressure, green is wind' : v === 'power' ? 'white sparks run through the wires' : ''); };
   const setSpeed = v => { S.speed = v; keep(); bar(); }, pause = v => { paused = v === undefined ? !paused : v; bar(); GS.say(paused ? 'Paused' : 'Running'); }, step = () => { if (!paused) pause(true); input(); E.step(); after(); anim++; };
+  const wipe = () => { remember(); E.clear(); o.counting = dirty = true; party = null; GS.sfx('clear'); idea(); };
   const redoGlyph = () => { const n = el('span', 'flip', '↶'); return n; };
   function makeBar() {
     const b = $('#bar'); b.textContent = '';
-    for (const q of [['play', '⏸', 'Pause', () => pause()], ['step', '⏭', 'One step', step, 'big'], ['speed', '1×', 'Speed', () => setSpeed(SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length]), 'big'], 0, ['undo', '↶', 'Undo', () => jump(past, future)], ['redo', '', 'Redo', () => jump(future, past), 'big'], 0, ['erase', '🧽', 'Eraser', () => setErase(!erase)], ['brush', '✏', 'Brush and shapes', () => { const n = $('#brush').classList.toggle('open'); press(keys.brush, n); }, 'only-small'], ['clear', '🗑', 'Empty the world', () => { remember(); E.clear(); dirty = true; party = null; GS.sfx('clear'); }, 'big'], 0,
+    for (const q of [['play', '⏸', 'Pause', () => pause()], ['step', '⏭', 'One step', step, 'big'], ['speed', '1×', 'Speed', () => setSpeed(SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length]), 'big'], 0, ['undo', '↶', 'Undo', () => jump(past, future)], ['redo', '', 'Redo', () => jump(future, past), 'big'], 0, ['erase', '🧽', 'Eraser', () => setErase(!erase)], ['brush', '✏', 'Brush and shapes', () => { const n = $('#brush').classList.toggle('open'); press(keys.brush, n); }, 'only-small'], ['clear', '🗑', 'Empty the world', () => wipe(), 'big'], 0,
       ['view', '👁', 'See heat, air or electricity', () => setView(VIEWS[(VIEWS.findIndex(v => v[0] === view) + 1) % 4][0])], ['grav', '⬇', 'Gravity', b2 => popup(b2, gravityBox())], ['zoom', '🔎', 'Zoom', () => zoom(eye.z > 3.9 ? 1 : eye.z * 2), 'big'], 0, ['photo', '📷', 'Take a picture', () => api.photo && api.photo(), 'big'], ['more', '☰', 'More', () => api.more && api.more()]]) {
       if (!q) { b.append(el('span', 'gap big')); continue; } const [id, s, title, fn, cls = ''] = q; keys[id] = btn('icon-btn ' + cls, s, title, fn); if (id === 'redo') keys[id].append(redoGlyph()); b.append(keys[id]);
     } bar();
   }
   function bar() {
-    if (!keys.play) return; keys.play.textContent = paused ? '▶' : '⏸'; keys.play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); keys.play.title = paused ? 'Play' : 'Pause'; press(keys.play, paused); keys.speed.textContent = SPEEDNAMES[SPEEDS.indexOf(S.speed)]; press(keys.speed, S.speed !== 1); keys.undo.disabled = !past.length; keys.redo.disabled = !future.length; press(keys.erase, erase); press(keys.view, !!view); press(keys.zoom, eye.z > 1.01);
+    if (!keys.play) return; keys.play.textContent = paused ? '▶' : '⏸'; keys.play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); keys.play.title = paused ? 'Play' : 'Pause'; press(keys.play, paused); keys.speed.textContent = SPEEDNAMES[SPEEDS.indexOf(S.speed)]; press(keys.speed, S.speed !== 1); keys.undo.disabled = !past.length; keys.redo.disabled = !future.length; press(keys.erase, erase); press(keys.view, !!view); press(keys.zoom, eye.z > 1.01); keys.clear.disabled = keys.grav.disabled = !!api.level;
     const a = Math.round(Math.atan2(o ? o.gy : 1, o ? o.gx : 0) / .7854); keys.grav.textContent = tilt ? '📱' : o && !o.gx && !o.gy ? '✕' : ['→', '↘', '⬇', '↙', '←', '↖', '⬆', '↗'][a + 8 & 7]; press(keys.grav, o && (tilt || o.gx !== 0 || o.gy !== 1));
   }
   /* ---- gravity in any direction, or by tilting the phone ---- */
@@ -248,7 +251,7 @@ const Crumbs = (() => {
   /* ---- with a keyboard ---- */
   const held = new Set();
   addEventListener('keydown', e => {
-    if (e.altKey || (e.target.closest && e.target.closest('input, textarea, select, dialog'))) return; const k = e.key.toLowerCase(), onKey = e.target.closest && e.target.closest('button, a'); let did = true;
+    if (e.altKey || (e.target.closest && e.target.closest('input, textarea, select, dialog'))) return; const k = e.key.toLowerCase(); if ($('#overlay').classList.contains('show')) return; if (api.keys && api.keys(k)) { e.preventDefault(); return; } const onKey = e.target.closest && e.target.closest('button, a'); let did = true;
     if (e.ctrlKey || e.metaKey) { if (k === 'z') jump(...e.shiftKey ? [future, past] : [past, future]); else if (k === 'y') jump(future, past); else return; e.preventDefault(); return; }
     if ((k === ' ' && !onKey) || k === 'p') { if (!e.repeat) pause(); } else if (k === '.' || k === 'n') step(); else if (k === 'z') jump(past, future); else if (k === 'y') jump(future, past); else if (k === 'e') setErase(!erase);
     else if (k === '[' || k === ',') api.size(-1); else if (k === ']') api.size(1); else if (k === '+' || k === '=') zoom(eye.z * 1.4); else if (k === '-') zoom(eye.z / 1.4); else if (k === '0') zoom(1); else if (k === 'v') keys.view.click(); else if (k === 'g') keys.grav.click(); else if (k === 'q' && (mouse.on || mouse.keys)) { past.push(null); choose(mouse.x, mouse.y); }
@@ -269,8 +272,8 @@ const Crumbs = (() => {
     const n = $('#news'), c = cardsLeft.shift(); if (!c) { n.classList.remove('show'); cardT = 0; more = 0; return; } const [p, fresh] = c, f = el('div', 'f'), outs = p.out.slice(0, 2); f.append(icon(p.a), '+', icon(p.b)); if (outs.length) f.append('=', ...outs.map(icon));
     n.textContent = ''; n.append(f, el('small', '', (outs.length ? big(outs.map(word).join(' and ')) + '. ' : '') + (p.text || '') + (fresh ? ' You can use it now!' : '') + (more && !cardsLeft.length ? ` (${more} more in your book)` : ''))); n.classList.add('show'); GS.sfx('point'); GS.say(`New in your book: ${word(p.a)} and ${word(p.b)}${outs.length ? ' make ' + outs.map(word).join(' and ') : ''}`); cardT = setTimeout(nextCard, 2700);
   }
-  let ideaNow = null; function idea() { const n = $('#idea'), i = IDEAS.find(q => !found.has(q[0]) && !(idea.skip || []).includes(q[0])); ideaNow = i; n.hidden = !i || !S.ideas || !!rules || !!api.level; if (i) n.textContent = '💡 ' + i[1]; }
-  $('#idea').onclick = () => { (idea.skip = idea.skip || []).push(ideaNow[0]); if (!IDEAS.some(q => !found.has(q[0]) && !idea.skip.includes(q[0]))) idea.skip = []; idea(); }; $('#idea').title = 'Tap for another idea';
+  let ideaNow = null; function idea() { const n = $('#idea'), i = IDEAS.find(q => !found.has(q[0]) && !(idea.skip || []).includes(q[0])); ideaNow = i; n.hidden = !i || !S.ideas || !!api.level; if (i) n.textContent = S.drawn ? '💡 ' + i[1] : '👆 Draw in the world'; }
+  $('#idea').onclick = () => { if (!S.drawn) { S.drawn = true; idea(); return; } (idea.skip = idea.skip || []).push(ideaNow[0]); if (!IDEAS.some(q => !found.has(q[0]) && !idea.skip.includes(q[0]))) idea.skip = []; idea(); }; $('#idea').title = 'Tap for another idea';
   $('#zoomed').onclick = () => { zoom(1); bar(); };
 
   /* ---- the heart: 60 steps a second (or what the phone can do) ---- */
@@ -288,8 +291,8 @@ const Crumbs = (() => {
     if (!opts.keep) { past.length = future.length = 0; } make(); name = title || ''; setup(); hand = null; view = ''; dirty = false; party = null; if (tilt) setTilt(false); paused = !!opts.paused; o.counting = !!opts.counting; E.news.length = 0; stage.classList.remove('drawing'); bar(); idea(); owed = 0;
   }
   const small = matchMedia('(max-width: 820px) and (orientation: portrait), (max-width: 620px), (orientation: landscape) and (max-height: 520px)'), home = () => { (small.matches ? stage : $('#side')).append($('#brush')); $('#brush').classList.remove('open'); };
-  const api = { E, S, el, btn, icon, word, big, press, keep, found, known, unlock, can, pick, load, picture, remember, pause, step, setSpeed, setView, setG, setTilt, zoom, roomFor, tip, bar, mats, tabs, about, idea, shut, paintSky, fit, turner, SPEEDS, SPEEDNAMES, VIEWS, canvas, clamp, rand, Snd, small, rough, setErase, tapOn,
-    over: null, block: null, tick: null, level: null, frozen: false, get o() { return o; }, get name() { return name; }, set name(v) { name = v; }, get dirty() { return dirty; }, set dirty(v) { dirty = v; }, get paused() { return paused; }, get rules() { return rules; }, set rules(v) { rules = v; }, get view() { return view; }, get tired() { return tired; }, get eye() { return eye; }, get cv() { return cv; }, map: (x, y) => [(X + x * K) / dpr, (Y + y * K) / dpr],
+  const api = { E, S, el, btn, icon, word, big, press, keep, found, known, unlock, can, pick, load, picture, remember, pause, step, setSpeed, setView, setG, setTilt, zoom, roomFor, tip, bar, mats, tabs, about, idea, shut, paintSky, fit, turner, SPEEDS, SPEEDNAMES, VIEWS, canvas, clamp, rand, Snd, small, rough, setErase, tapOn, wipe, brush, redo: () => jump(future, past), pad: null, begun: null, keys: null,
+    over: null, block: null, tick: null, level: null, frozen: false, get o() { return o; }, get name() { return name; }, set name(v) { name = v; }, get dirty() { return dirty; }, set dirty(v) { dirty = v; }, get paused() { return paused; }, get cell() { return [X, Y, K, dpr]; }, get rules() { return rules; }, set rules(v) { rules = v; }, get view() { return view; }, get tired() { return tired; }, get eye() { return eye; }, get cv() { return cv; }, map: (x, y) => [(X + x * K) / dpr, (Y + y * K) / dpr],
     party() { if (!GS.calm()) party = { at: performance.now() + 700, n: 0 }; }, start() { requestAnimationFrame(frame); } };
   home(); small.addEventListener('change', () => { home(); }); makeBar(); tabs(); brush(); mats(); about(); turner(); $('#found').textContent = found.size;
   new ResizeObserver(() => fit()).observe(stage); document.addEventListener('visibilitychange', () => { if (document.hidden) Snd.stop(); else Snd.resume(); });
