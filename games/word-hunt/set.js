@@ -24,6 +24,7 @@
   const G = {
     twins: { name: 'Two words at once', file: 'guess', data: [5], n: 2, len: 5, tries: 7, how: ['Find two hidden words in 7 tries.', 'Every guess counts for both boards. The two bars on a key show what you know about that letter: left bar for the left word, right bar for the right one.'] },
     four: { name: 'Four words at once', file: 'guess', data: [5], tab: 'more', n: 4, len: 5, tries: 9, how: ['Find four hidden words in 9 tries.', 'Every guess counts for all four boards. The four bars on a key are the four boards, in the same order.'] },
+    w5: { name: 'The word of the day', as: 'word', file: 'guess', data: [5], tab: 'more', n: 1, len: 5, tries: 6, how: ['Find the hidden 5-letter word in 6 tries.'] },
     w4: { name: '4 letters', file: 'guess', data: [4], tab: 'more', n: 1, len: 4, tries: 6, how: ['Like the daily word, with 4 letters. Short words are harder than you think!'] },
     w6: { name: '6 letters', file: 'guess', data: [6], tab: 'more', n: 1, len: 6, tries: 6, how: ['Like the daily word, with 6 letters.'] },
     w7: { name: '7 letters', file: 'guess', data: [7], tab: 'more', n: 1, len: 7, tries: 6, how: ['Like the daily word, with 7 letters.'] },
@@ -31,12 +32,12 @@
     ladder: { name: 'Word ladder', file: 'ladder', data: [4], how: ['Get from the top word to the gold word at the bottom.', 'Change one letter at a time. Every step has to be a real word.', 'Tap the letter you want to change, then tap the new one. ⌫ takes a step back.'] },
     cross: { name: 'Mini crossword', file: 'cross', data: [3, 4, 5, 6, 7], how: ['Read the clue and fill in the word. Tap a square to pick a word, tap it again to turn from across to down.', 'With keys: arrows move, Space turns, Tab goes to the next clue.'] },
     search: { name: 'Word search', file: 'search', data: [], how: ['Find the words from the list. They run across, down or at a slant, some of them backwards.', 'Drag over a word, or tap its first and its last letter.', 'One extra word is not on the list. You only get a hint about it.'] },
-    friend: { name: 'A word from a friend', file: 'guess', data: [4, 5, 6, 7], tab: 'more', n: 1, tries: 6, how: ['A friend picked this word for you. Find it in 6 tries!'] },
+    friend: { name: 'A word from a friend', file: 'guess', data: [5], tab: 'more', n: 1, tries: 6, how: ['A friend picked this word for you. Find it in 6 tries!'] },
     more: { name: 'More word games', file: 'more', data: [], tab: 'more', how: ['Every day has six word games. Each one gives you up to 3 stars.', 'Come back tomorrow for six new ones. Everybody gets the same puzzles, so you can compare.'] },
     past: { name: 'Past days', file: 'more', data: [], tab: 'more', how: ['Pick a day you missed and play it. Past days give stars too, but no streak.'] },
   };
   WH.G = G;
-  const play = E('div', 'play'), line = E('p', 'line'), side = E('div', 'side');
+  const play = E('div', 'play'), line = E('p', 'tell'), side = E('div', 'side');
   line.setAttribute('role', 'status');
   let c = null, part = null, offs = [], ended = null;
   const CYCLE = 728;   // (104 weeks, then the puzzles start again)
@@ -45,8 +46,8 @@
   WH.leave = () => { offs.forEach(f => f()); offs = []; part = c = ended = null; };
   WH.open = async (id, opt = {}) => {
     const g = G[id]; if (!g) return;
-    await WH.load(...g.data.map(n => `w${n}.js`), ...(g.file === 'cross' ? ['puzzles.js'] : []), g.file + '.js');
-    if (id === 'friend') { const f = WH.friend.read(opt.code); if (!f) { GS.toast('This link is broken. Ask your friend for a new one.'); return WH.go('word'); } opt = { ...opt, ...f }; }
+    await WH.load(...g.data.map(n => `w${n}.js`), ...(g.file === 'cross' ? ['cross-days.js'] : []), g.file + '.js');
+    if (id === 'friend') { const f = WH.friend.read(opt.code); if (f && f.word.length !== 5) await WH.load(`w${f.word.length}.js`); if (!f || !WH.ok[f.word.length].has(f.word)) { GS.toast('This link is broken. Ask your friend for a new one.'); return WH.go('word'); } opt = { ...opt, ...f }; }
     WH.leave();
     WH.now = id; WH.tab = g.tab || id;
     $('g-word').hidden = true; const box = $('g-set'); box.hidden = false; box.className = 'game g-' + g.file;
@@ -67,6 +68,7 @@
       save() { if (kind === 'daily') { const t = today(); t[id] = saved; GS.store.set('wordhunt-set', t); } else if (kind === 'free') { const f = free(); f[id] = saved; GS.store.set('wordhunt-free', f); } },
       line(t) { line.textContent = t; }, off(f) { offs.push(f); },
       began() { if (!saved.on) { saved.on = 1; GS.played('wordhunt'); } },
+      mark(stars, short) { if (kind === 'daily' || kind === 'past') WH.note(no, g.as || id, stars, short, kind === 'past'); },   // (good enough for today, but you may go on)
       end(r) { if (c === me) finish(me, r); },
     };
     $('puzzle-no').textContent = plainPage ? '' : kind === 'daily' ? `Puzzle #${no + 1}` : kind === 'past' ? WH.date(no) : kind === 'friend' ? '' : 'Practice';
@@ -80,6 +82,17 @@
     let d = $('how2'); if (!d) { d = E('dialog', 'how'); d.id = 'how2'; document.body.append(d); }
     const g = G[c.id], row = E('div', 'row'); row.style.cssText = 'justify-content:center;margin-top:12px'; row.append(btn("Let's play!", 'primary', () => d.close()));
     d.replaceChildren(E('h2', '', g.name), ...g.how.map(t => E('p', '', t)), row); d.showModal();
+  };
+
+  // ---------- A word for a friend: the link carries the word mixed up, so nobody reads it by accident ----------
+  WH.friend = {
+    make(word, from) { const key = 1 + Math.floor(Math.random() * 60000), r = WH.rng(key), t = [...new TextEncoder().encode(word + '|' + from)], all = [key >> 8, key & 255, t.reduce((a, b) => (a * 31 + b) % 251, 7), ...t.map(b => b ^ r(256))]; return btoa(String.fromCharCode(...all)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+    read(code) {
+      try {
+        const b = [...atob(String(code).slice(0, 120).replace(/-/g, '+').replace(/_/g, '/'))].map(x => x.charCodeAt(0)), r = WH.rng(b[0] * 256 + b[1]), t = b.slice(3).map(x => x ^ r(256)); if (t.reduce((a, x) => (a * 31 + x) % 251, 7) !== b[2]) return null;
+        const m = /^([a-z]{4,7})\|([^\n]{0,16})$/u.exec(new TextDecoder().decode(new Uint8Array(t))); return m && { word: m[1], from: m[2].trim() };
+      } catch (e) { return null; }
+    },
   };
 
   // ---------- Keys: the ones on the screen and the real ones ----------
@@ -113,11 +126,12 @@
   const starRow = n => { const s = E('span', 'stars'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${n} of 3 stars`); for (let i = 0; i < 3; i++) s.append(E('i', i < n ? 'won' : '', '⭐')); return s; };
   WH.starRow = starRow;
   function finish(me, r) {
-    ended = r; me.saved.done = 1; me.save();
-    if (me.kind === 'daily') WH.note(me.no, me.id, r.stars, r.short); else if (me.kind === 'past') WH.note(me.no, me.id, r.stars, r.short, true);
+    ended = r; me.saved.done = 1; me.save(); if (me.saved.h && r.stars > 1) r.stars--;   // (a hint costs a star)
+    if (me.kind === 'daily') WH.note(me.no, me.id, r.stars, r.short); else if (me.kind === 'past') WH.note(me.no, me.as || me.id, r.stars, r.short, true);
     const all = WH.ticks(), next = WH.next(), daily = me.kind === 'daily', inSet = WH.SET.includes(me.id), k = E('div', 'done-card');
     const head = E('div', 'done-head'); head.append(starRow(r.stars), E('b', '', r.title)); k.append(head);
     for (const w of r.words || []) if (WH.mean[w]) { const p = E('p', 'means'); p.append(E('b', '', w), ' ' + WH.mean[w]); k.append(p); }
+    if (r.note) k.append(E('p', 'means muted', r.note));
     const row = E('div', 'row');
     if (daily && next) row.append(btn('▶ Next: ' + $('set').querySelector(`[data-g=${next}]`).title, 'gold', () => WH.go(next)));
     if (daily && !next) { row.append(btn('🎉 Share the whole day', 'gold', WH.shareSet)); if (!r.again && inSet) { GS.confetti(); GS.toast('All six games done today!', 2600); } }

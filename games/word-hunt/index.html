@@ -395,7 +395,7 @@
     WH.past = () => plain(GS.store.get('wordhunt-past', {}));
     WH.note = (day, game, stars, short, late) => {
       const all = WH.past(), d = all[day] = plain(all[day]);
-      if (!d[game] || d[game][0] < stars) d[game] = late ? [stars, short, 1] : [stars, short];
+      if (!d[game] || d[game][0] <= stars) d[game] = late ? [stars, short, 1] : [stars, short];
       for (const k of Object.keys(all)) if (k < dayNumber() - 400) delete all[k];
       GS.store.set('wordhunt-past', all); ticks();
     };
@@ -407,7 +407,7 @@
       return n;
     };
     const wordStars = n => n <= 3 ? 3 : n <= 5 ? 2 : 1;
-    function noteWord() { WH.note(dayNumber(), 'word', won ? wordStars(guesses.length) : 0, `${won ? guesses.length : 'X'}/6`); }
+    function noteWord() { WH.note(dayNumber(), 'word', won ? Math.max(1, wordStars(guesses.length) - (plain(GS.store.get('wordhunt-hints', 0)).key === dayNumber() ? 1 : 0)) : 0, `${won ? guesses.length : 'X'}/6`); }
     async function go(g, opt) {
       if (g === 'word') { if (WH.now === 'word') return; if (WH.leave) WH.leave(); WH.now = WH.tab = 'word'; $('g-set').hidden = true; $('g-word').hidden = false; history.replaceState(null, '', location.pathname); start(mode); return ticks(); }
       try { await WH.load('set.css', 'set.js'); await WH.open(g, opt); } catch (e) { console.warn(e); GS.toast('That game did not load. Are you online?'); }
