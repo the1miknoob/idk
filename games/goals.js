@@ -27,12 +27,14 @@
       ['games/merge-drop/', '🪐', 'Score 1,000 in Merge Drop', 'mergedrop', 1000],
       ['games/night-swarm/', '🌙', 'Survive 2 minutes in Night Swarm', 'nightswarm', 120, 0, time],
       ['games/block-pop/', '🧩', 'Score 300 in Block Pop', 'blockpop', 300],
+      ['games/hold-the-road/', '📅', 'Play a daily battle in Hold the Road', 'hold-daily', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/chess/', '♟️', 'Win a game of chess against the computer', 'chess-won', 1],
       ['games/modified-chess/', '⚔️', 'Win a battle in Modified Chess', 'battle-won', 1],
       ['games/word-hunt/', '🔤', 'Solve a word in 4 guesses or fewer', 'word-guesses', 4, 'less', v => v + ' guesses'],
       ['games/chess/#puzzles', '🧩', 'Solve 3 chess puzzles', 'puzzle', 3],
+      ['games/hold-the-road/', '🏰', 'Win a map in Hold the Road', 'hold-won', 1],
     ],
   ];
 

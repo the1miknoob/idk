@@ -30,6 +30,7 @@
     ['⚡', 'Reaction Lab', 'games/reaction-lab/', 'reaction time aim memory', 'game', '#ff6a1a', 'Test your reactions, aim and memory'],
     ['♟️', 'Chess', 'games/chess/', 'board strategy analysis puzzle puzzles checkmate mate pgn fen', 'game', '#1f9d5f', 'Play the computer or a friend'],
     ['⚔️', 'Modified Chess', 'games/modified-chess/', 'chess vs tanks aircraft planes helicopter drones bomber kaiju monster boss artillery howitzer sniper mortar night raid special forces dark engineers mines minefield trenches barbed wire flamethrower ww1 drones swarm jammer electronic warfare paratroopers airborne parachute mountains alpine avalanche snow rocks gas hazmat cbrn chemical navy ships battleship submarine carrier beach landing marines air defense missiles radar helicopters guerrillas jungle tunnels ambush spies double agents swarm bugs aliens infection robots ai core laser ufo saucer tripod castling castle en passant promotion check war army battle strategy shoot military modes', 'game', '#9a2743', 'Chess in 19 battle modes: tanks, aircraft, a Kaiju, the navy, spies, robots, aliens and more'],
+    ['🏰', 'Hold the Road', 'games/hold-the-road/', 'tower defense defence towers tank tanks army maze boss map maker level editor strategy chess base', 'game', '#2f7d32', 'Build towers, stop the giants'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -52,6 +53,7 @@
     { id: 'reaction', page: 'games/reaction-lab/', tags: ['Quick', 'Brain'], playKey: 'reactionlab', best: 'Fastest', less: true, fmt: v => v + '\u00a0ms' },
     { id: 'armor', page: 'armor-sim/', tags: ['Action', 'Strategy'], best: 'Targets destroyed' },
     { id: 'chess', page: 'games/chess/', tags: ['Strategy', 'Brain', '2 players'] },
+    { id: 'hold-the-road', page: 'games/hold-the-road/', tags: ['Strategy', 'Building', 'Brain'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -66,6 +68,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/hold-the-road/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
