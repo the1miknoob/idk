@@ -4,8 +4,8 @@
 // ✏️ EDIT: everything you can build. price: once, keep: every month, size: tiles per side, from: people needed first,
 // reach: how far it helps, serves: for how many people it's enough, dirt / noise: what it does to the neighbors.
 const THINGS = {
-  road: { name: 'Road', price: 10, keep: .3 },
-  avenue: { name: 'Wide road', price: 35, keep: .9, from: 150 },
+  road: { name: 'Road', price: 10, keep: .5 },
+  avenue: { name: 'Wide road', price: 35, keep: 1.4, from: 150 },
   rail: { name: 'Rails', price: 25, keep: .5, from: 800 },
   wire: { name: 'Power line', price: 6, keep: .1 },
   cross: { name: 'Rail crossing', price: 35, keep: .8 },
@@ -57,7 +57,7 @@ const LAWS = {
 };
 const RANKS = [[0, 'First houses'], [60, 'Village'], [150, 'Small town'], [350, 'Town'], [800, 'Big town'], [2000, 'City'], [4000, 'Big city'], [5000, 'Space city'], [8000, 'Giant city']];
 const MONTH = 60, OUT = 30, NEED = [0, 0, 50, 58, 67, 77];        // ticks in a month, jobs out of town, happiness a home needs for each level
-const RICH = { home: [0, 15, 18, 22, 28, 36], shop: 24, factory: 20, office: 40, field: 12 };  // what taxes are taken from
+const RICH = { home: [0, 7, 7.5, 8.5, 10.5, 13], shop: 9, factory: 8, office: 14, field: 6 };  // what taxes are taken from
 const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -76,7 +76,7 @@ function City(N, seed) {
     people: 0, happy: 50, jam: 0, idleAll: 0, outWork: 0, want: { home: 1, shop: 0, factory: 0, office: 0, field: 0 }, power: { made: 0, need: 0 }, water: { made: 0, need: 0 }, eff: {}, why: {}, books: {}, now: null, boost: 0, tour: 0, count: {},
   };
   const COV = ['school', 'college', 'clinic', 'fire', 'police', 'park', 'fun', 'bus', 'train', 'shop']; for (const c of COV) S.cov[c] = f32();
-  let all = [], lots = [], empty = [], jobs = [], plants = [], wells = [], givers = [], at = new Map(), trips = new Map(), dirty = true, turn = 0;
+  let mapsDue = false, all = [], lots = [], empty = [], jobs = [], plants = [], wells = [], givers = [], at = new Map(), trips = new Map(), dirty = true, turn = 0;
   const rnd = S.rnd = () => { let t = S.r = (S.r + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const X = i => i % N, Y = i => (i / N) | 0, inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
   const road = S.road = i => { const k = S.k[i]; return k === 1 || k === 2 || k === 5; };
@@ -103,7 +103,7 @@ function City(N, seed) {
     }
     for (const i of trips.keys()) if (!S.lv[i] || S.k[i] < 6) drop(i);
     for (let i = 0; i < A; i++) if (S.fill[i] && !jobsOf(i)) S.fill[i] = 0;
-    maps();
+    mapsDue = true;
   }
   S.uses = i => { const d = T[S.k[i]]; if (d.id === 'home') return S.n[i] / 4 * (S.laws.roofs ? .67 : 1); if (d.id === 'field') return .3; if (d.zone) return jobsOf(i) / (d.id === 'factory' ? 2 : 3); return d.power || d.water ? 0 : d.gives === 'park' ? 0 : (d.size || 1) ** 2 * 3; };
   S.drinks = i => { const d = T[S.k[i]]; if (d.id === 'home') return S.n[i] / 5 * (S.now && S.now.id === 'heat' ? 1.6 : 1); if (d.zone) return jobsOf(i) / 6; return d.power || d.water ? 0 : (d.size || 1) ** 2 * 1.5; };
@@ -125,6 +125,7 @@ function City(N, seed) {
   }
   const spread = (map, i, r, v, flat) => { const s = (T[S.k[i]].size || 1) - 1, cx = X(i) + s / 2, cy = Y(i) + s / 2, x1 = Math.min(N - 1, cx + r) | 0, y1 = Math.min(N - 1, cy + r) | 0; for (let y = Math.max(0, Math.ceil(cy - r)); y <= y1; y++) for (let x = Math.max(0, Math.ceil(cx - r)); x <= x1; x++) { const q = ((x - cx) ** 2 + (y - cy) ** 2) / (r * r); if (q < 1) map[x + y * N] += v * (flat ? 1 - q * q : 1 - Math.sqrt(q)); } };
   function maps() {
+    mapsDue = false;
     flow(plants, S.makes, S.uses, S.pw, true, S.power); flow(wells, i => T[S.k[i]].water || 0, S.drinks, S.wt, false, S.water);
     for (const c of COV) S.cov[c].fill(0); S.air.fill(0); S.noise.fill(0); S.crowd.fill(0); S.tour = 0; const seats = {};
     for (const i of givers) { const d = T[S.k[i]]; if (d.serves) seats[d.gives] = (seats[d.gives] || 0) + d.serves; }
@@ -223,7 +224,7 @@ function City(N, seed) {
   S.about = i => { i = org(i); const d = T[S.k[i]], why = []; const o = { i, d, level: S.lv[i], cap: d.zone ? d.caps[S.lv[i]] : 0, people: d.id === 'home' ? S.n[i] : S.fill[i], jobs: jobsOf(i), door: S.door[i] >= 0, power: !!S.pw[i], water: !!S.wt[i], why }; if (d.zone && o.level) { o.mood = feel(i, why); o.lack = lack(i); o.next = NEED[o.level + 1] || 0; why.sort((a, b) => a[1] - b[1]); } return o; };
 
   // ---- one lot thinks: move in, grow taller or leave ----
-  const change = (i, lv) => { S.lv[i] = lv; S.film.push(S.t, i, S.k[i] * 8 + lv); dirty = true; };
+  const change = (i, lv) => { S.lv[i] = lv; S.film.push(S.t, i, S.k[i] * 16 + lv); dirty = true; };
   function lot(i) {
     const d = T[S.k[i]], id = d.id, want = S.want[id], L = S.lv[i], home = id === 'home'; if (!L) { if (S.door[i] < 0 || S.burn.has(i) || want <= 0 || rnd() > .2 + want * .6 || lack(i)) return; change(i, 1); S.mood[i] = 50; if (home) S.n[i] = 2; S.news('grow', i, { lv: 1 }); return; }
     const s = S.mood[i] = feel(i), cap = d.caps[L];
@@ -250,7 +251,7 @@ function City(N, seed) {
   }
   const GROUP = { road: 'roads', avenue: 'roads', cross: 'roads', wire: 'power', wind: 'power', coal: 'power', solar: 'power', reactor: 'power', tower: 'water', pump: 'water', recycle: 'help', school: 'help', college: 'help', clinic: 'help', hospital: 'help', fire: 'help', police: 'help', rail: 'travel', bus: 'travel', station: 'travel', harbor: 'travel', airport: 'travel', space: 'travel' };
   S.budget = () => { // what comes in and goes out in a month
-    const b = { in: { home: 0, shop: 0, factory: 0, office: 0, tour: S.tour * 2.2 }, out: { roads: 0, power: 0, water: 0, help: 0, fun: 0, travel: 0, laws: 0, loans: 0 } };
+    const b = { in: { home: 0, shop: 0, factory: 0, office: 0, tour: S.tour * 1.3 }, out: { roads: 0, power: 0, water: 0, help: 0, fun: 0, travel: 0, laws: 0, loans: 0 } };
     for (const i of lots) { const id = T[S.k[i]].id; if (id === 'home') b.in.home += S.n[i] * RICH.home[S.lv[i]] * S.tax.home / 100; else b.in[id === 'field' ? 'factory' : id] += S.fill[i] * RICH[id] * (id === 'shop' && S.laws.quiet ? .9 : 1) * S.tax[id === 'field' ? 'factory' : id] / 100; }
     for (const id in S.count) if (THINGS[id].keep) b.out[GROUP[id] || 'fun'] += THINGS[id].keep * S.count[id]; for (const id in S.laws) if (S.laws[id]) b.out.laws += LAWS[id].price * S.people / 100; for (const l of S.loans) b.out.loans += l.pay;
     let sum = 0; for (const s of ['in', 'out']) for (const id in b[s]) { b[s][id] = Math.round(b[s][id]); sum += b[s][id] * (s === 'in' ? 1 : -1); } b.sum = sum; return b;
@@ -284,19 +285,20 @@ function City(N, seed) {
     S.news('month');
   }
   S.tick = () => {
-    S.t++; if (dirty && S.t % 6 === 0) lists(); else if (S.t % 24 === 0) maps();
+    S.t++; if (dirty && S.t % 6 === 0) lists(); if (S.t % 24 === 0 || (mapsDue && S.t % 6 === 0)) maps();
     for (let c = Math.max(2, Math.ceil(lots.length / 28)); c > 0 && lots.length; c--) lot(lots[(rnd() * lots.length) | 0]);
     for (let c = Math.min(empty.length, 1 + (empty.length / 25 | 0)); c > 0; c--) lot(empty[(rnd() * empty.length) | 0]);
     for (let c = 1 + (lots.length / 120 | 0); c > 0 && lots.length; c--) { turn = (turn + 1) % lots.length; if (S.lv[lots[turn]]) route(lots[turn]); }
     if (S.burn.size) flames(); if (S.now && S.now.id === 'storm' && lots.length && rnd() < .006) S.ignite(lots[(rnd() * lots.length) | 0]);
     if (S.t % 10 === 0) count(); if (S.t % MONTH === 0) month();
   };
-  S.fresh = () => { lists(); S.look(); count(); };
+  S.settle = () => { S.fresh(); for (let q = 0; q < 3; q++) { for (const i of lots) route(i); maps(); for (const i of lots) S.mood[i] = feel(i); count(); } };   // everybody finds work at once (for ready-made towns)
+  S.fresh = () => { lists(); maps(); S.look(); count(); };
 
   // ---- building: first a plan (what would happen, what it costs), then do it ----
   const past = S.past = [];
   const fits = (i, k, d) => { const old = S.k[i], o = T[old]; if (S.g[i] === 2 && !S.h[i]) return false; if (!old) return true; if (d.zone) return o.zone && !S.lv[i] && old !== k; return old === K.wire || (o.zone && !S.lv[i]); };
-  S.plan = (tool, x0, y0, x1, y1) => {
+  S.plan = (tool, x0, y0, x1 = x0, y1 = y0) => {
     const P = { tool, list: [], cost: 0, ok: false, why: '', n: 0 }, d = THINGS[tool]; const bad = w => { P.why = P.why || w; return false; };
     const put = (i, ok, cost) => { P.list.push([i, ok]); if (ok) { P.cost += cost; P.n++; } };
     if (d && (d.from || 0) > S.best && !S.open) bad('from'); if (S.ban.includes(tool)) bad('ban');
@@ -324,11 +326,11 @@ function City(N, seed) {
       if (tool === 'doze') { S.k[i] = S.lv[i] = S.c[i] = S.n[i] = S.g[i] = 0; S.burn.delete(i); }
       else if (tool === 'tree') S.g[i] = 1; else if (tool === 'up' || tool === 'down') { S.h[i] += tool === 'up' ? 1 : -1; if (!S.h[i]) S.g[i] = 0; }
       else { const o = S.k[i]; if ((k < 3 && o === 5) || (k === 1 && o === 2) || (k === 4 && road(i)) || o === k && !d.size) continue; S.k[i] = (k < 3 && o === 3) || (k === 3 && (o === 1 || o === 2)) || (k === 3 && o === 5) ? 5 : k; S.g[i] = S.lv[i] = S.n[i] = S.c[i] = 0; if (d.size) { S.h[i] = P.level; const o0 = P.at; S.c[i] = (X(i) - X(o0)) | ((Y(i) - Y(o0)) << 2); } }
-      log.push(old); S.film.push(S.t, i, S.k[i] * 8 + S.lv[i]);
+      log.push(old); S.film.push(S.t, i, S.k[i] * 16 + (T[S.k[i]].size > 1 ? S.c[i] : S.lv[i]));
     }
-    if (!S.free) S.money -= P.cost; past.push({ cost: P.cost, log }); if (past.length > 60) past.shift(); dirty = true; lists(); if (['tree', 'up', 'down', 'doze'].includes(tool)) S.look(); S.news('built', P.list[P.list.length - 1][0], { tool }); return true;
+    if (!S.free) S.money -= P.cost; past.push({ cost: P.cost, log }); if (past.length > 60) past.shift(); dirty = true; if (S.hold) return true; lists(); if (['tree', 'up', 'down', 'doze'].includes(tool)) S.look(); S.news('built', P.list[P.list.length - 1][0], { tool }); return true;
   };
-  S.undo = () => { const u = past.pop(); if (!u) return null; for (const [i, h, g, k, lv, c, n] of u.log.reverse()) { drop(i); S.h[i] = h; S.g[i] = g; S.k[i] = k; S.lv[i] = lv; S.c[i] = c; S.n[i] = n; S.film.push(S.t, i, k * 8 + lv); } if (!S.free) S.money += u.cost; lists(); S.look(); return u.log.map(q => q[0]); };
+  S.undo = () => { const u = past.pop(); if (!u) return null; for (const [i, h, g, k, lv, c, n] of u.log.reverse()) { drop(i); S.h[i] = h; S.g[i] = g; S.k[i] = k; S.lv[i] = lv; S.c[i] = c; S.n[i] = n; S.film.push(S.t, i, k * 16 + (T[k].size > 1 ? c : lv)); } if (!S.free) S.money += u.cost; lists(); maps(); S.look(); return u.log.map(q => q[0]); };
   S.do = (tool, x0, y0, x1 = x0, y1 = y0) => S.apply(S.plan(tool, x0, y0, x1, y1));   // plan and build in one go (for tests and scenarios)
 
   // ---- the next useful step, for the hint line: [what, tool] ----
@@ -337,7 +339,7 @@ function City(N, seed) {
     if (S.burn.size && !c.fire && P > 350) return ['fire', 'fire']; if (!plants.length && P > 6) return ['power', 'wind']; if (!c.shop && P > 14) return ['shop', 'shop']; if (!c.factory && !c.office && !c.field && P > 26) return ['work', 'factory'];
     if (plants.length && short(S.power)) return ['power2', P > 200 && !S.ban.includes('coal') ? 'coal' : 'wind']; if (!wells.length && P > 45) return ['water', 'tower']; if (wells.length && short(S.water)) return ['water2', S.best >= 60 ? 'pump' : 'tower'];
     if (!S.free && S.books.sum < 0 && S.money < 4000 && P > 60) return ['money', '']; if (S.jam > .3 && P > 150) return ['jam', 'avenue']; if (S.idleAll > P * .06 + 4) return ['work2', W.factory > W.shop ? 'factory' : 'shop'];
-    const free = {}; for (const i of empty) if (S.door[i] >= 0) { const id = T[S.k[i]].id; free[id] = (free[id] || 0) + 1; } for (const id of ['home', 'shop', 'factory', 'office']) if (W[id] > .3 && !(free[id] > 1) && (id !== 'office' || S.best >= 600 || S.open)) return ['more-' + id, id];
+    let lost = 0; const free = {}; for (const i of empty) if (S.door[i] < 0) lost++; if (lost > 2) return ['touch', 'road']; if (P > 14 || !S.empty) for (const i of empty) if (S.door[i] >= 0) { const id = T[S.k[i]].id; free[id] = (free[id] || 0) + 1; } for (const id of P > 14 ? ['home', 'shop', 'factory', 'office'] : ['home']) if (W[id] > .3 && !(free[id] > 1) && (id !== 'office' || S.best >= 600 || S.open)) return ['more-' + id, id];
     let worst = '', v = -1.6; for (const id in S.why) if (S.why[id].sum < v) { v = S.why[id].sum; worst = id; } const fix = { park: 'park', school: 'school', clinic: 'clinic', shop: 'shop', safe: c.fire ? 'police' : 'fire', fun: 'plaza', power: 'wind', water: 'tower', work: 'factory' }; if (worst) return ['sad-' + worst, fix[worst] || '', S.why[worst].bad];
     if (P > 100 && !c.park && !c.play) return ['sad-park', 'park', P]; return ['rank', ''];
   };

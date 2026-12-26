@@ -4,7 +4,7 @@
 
 // ✏️ EDIT: colors of walls and roofs
 const WALLS = [0xfff1d6, 0xffd3a1, 0xf7a98f, 0xb9e0f2, 0xc6e8b8, 0xf9dd7d, 0xe2cdf4, 0xffffff], ROOFS = [0xe4572e, 0x2e86ab, 0x8a5a44, 0x3c7a74, 0xd1495b, 0x5c6b9a, 0x2a9d8f];
-const GRASS = [0, 0x93d15c, 0x86c755, 0x7bbb50, 0x8fb560, 0xa8a893, 0xd9dde2, 0xf6f8fb], LOT = { home: 0x35a853, shop: 0x3b82f6, factory: 0xf59f00, office: 0x9b5de5, field: 0xc98a3d };
+const GRASS = [0, 0x88c25c, 0x7db756, 0x73ab51, 0x86a75f, 0xa3a390, 0xd3d7dc, 0xeef0f4], LOT = { home: 0x35a853, shop: 0x3b82f6, factory: 0xf59f00, office: 0x9b5de5, field: 0xc98a3d };
 
 const flat = (m, x0, z0, x1, z1, y, col, style = 0) => { m.v(x0, y(x0, z1), z1, 0, 1, 0, col, style, x0, z1); m.v(x1, y(x1, z1), z1, 0, 1, 0, col, style, x1, z1); m.v(x1, y(x1, z0), z0, 0, 1, 0, col, style, x1, z0); m.v(x0, y(x0, z0), z0, 0, 1, 0, col, style, x0, z0); };
 const wall = (m, d, a, b, ya, yb, low, col) => { const p = (t, y) => d === 0 ? [1, y, 1 - t] : d === 1 ? [t, y, 1] : d === 2 ? [0, y, t] : [1 - t, y, 0]; m.quad(p(a, low), p(b, low), p(b, yb), p(a, ya), col); };
@@ -13,7 +13,7 @@ function tree(m, x, z, s, kind, y = 0) {
   else { m.box(x - .035 * s, y, z - .035 * s, .07 * s, .18 * s, .07 * s, 0x8a5a3b); m.box(x - .16 * s, y + .16 * s, z - .16 * s, .32 * s, .26 * s, .32 * s, 0x56b45a, 8, 0, 0, 0x6cc76a, 8); m.box(x - .1 * s, y + .42 * s, z - .1 * s, .2 * s, .09 * s, .2 * s, 0x6cc76a, 8, 0, 0, 0x7bd377, 8); }
 }
 function ground(m, S, i) {
-  const N = S.N, x = i % N, z = (i / N) | 0, h = S.h[i], k = S.k[i], at = (a, b) => a < 0 || b < 0 || a >= N || b >= N ? -1 : S.h[a + b * N], seed = (i * 7919 + S.seed * 31) % 127, rnd = q => ((seed * (q * 2 + 3) * 37 + q * 53 + i) % 101) / 101;
+  const N = S.N, x = i % N, z = (i / N) | 0, h = S.h[i], k = S.k[i], at = (a, b) => a < 0 || b < 0 || a >= N || b >= N ? -1 : S.h[a + b * N], seed = (i * 7919 + S.seed * 31) % 127, rnd = q => { const v = Math.sin(i * 12.9898 + q * 78.233 + S.seed) * 43758.5453; return v - Math.floor(v); };
   if (!h) { m.set(x, 0, z, 0, 1, seed); flat(m, 0, 0, 1, 1, () => .27, 0x3aa0d8, 9); for (let d = 0; d < 4; d++) if (at(x + DX[d], z + DY[d]) < 0) { wall(m, d, 0, 1, .27, .27, -.35, 0x3f9fd2); wall(m, d, 0, 1, -.35, -.35, -1.3, 0xc9a36b); } }
   const lane = S.road(i) || k === 3, y = (h || 1) * UP; m.set(x, y, z, 0, 1, seed); let mask = 0; const rise = [0, 0, 0, 0];
   if (lane) for (let d = 0; d < 4; d++) { const a = x + DX[d], b = z + DY[d], j = a < 0 || b < 0 || a >= N || b >= N ? -1 : a + b * N, own = q => k === 3 ? S.k[q] === 3 || S.k[q] === 5 || S.k[q] === K.station : S.road(q); if (j < 0) { if (S.gate.includes(i) || k === 3) mask |= 1 << d; } else if (own(j) && Math.abs(S.high(j) - S.high(i)) < 2) { mask |= 1 << d; if (S.k[j] !== K.station) rise[d] = (S.high(j) - S.high(i)) * UP / 2; } }
@@ -21,7 +21,7 @@ function ground(m, S, i) {
     const wet = h === 1 && [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].some(([a, b]) => at(x + a, z + b) === 0), odd = (x + z) & 1, col = wet ? (odd ? 0xf2dfa6 : 0xf5e4b0) : GRASS[h], soil = h > 4 ? 0x9ba1a8 : [0, 0xc08d5c, 0xb58354, 0xaa794c, 0xa09078][h];
     if (!lane) flat(m, 0, 0, 1, 1, () => 0, odd || wet ? col : col - 0x030301, wet || h > 4 ? 14 : 7);
     for (let d = 0; d < 4; d++) { const b = at(x + DX[d], z + DY[d]); if (b >= h) continue; const low = b < 0 ? -1.3 - y : b === 0 ? .1 - y : (b - h) * UP, linked = mask >> d & 1 && b >= 0, top = Math.min(0, rise[d]); if (linked) { if (rise[d] < 0 && mask !== 5 && mask !== 10) { wall(m, d, 0, .2, 0, 0, low, soil); wall(m, d, .8, 1, 0, 0, low, soil); } continue; } wall(m, d, 0, 1, 0, 0, -.09, wet ? 0xe6cf92 : h > 4 ? col : lane ? 0xcfcac2 : 0x74b04a); wall(m, d, 0, 1, -.09, -.09, b < 0 ? Math.max(low, -.75) : low, soil); if (b < 0) wall(m, d, 0, 1, -.75, -.75, low, 0x8d6647); }
-    if (S.g[i] === 1) { const n = 1 + (rnd(1) * 2.6 | 0), pine = h > 2 || rnd(5) < .35; for (let q = 0; q < n; q++) { m.seed = (seed + q * 29) % 127; tree(m, .24 + .52 * ((q * .5 + rnd(q + 2) * .5) % 1), .24 + .52 * ((q * .37 + rnd(q + 6)) % 1), .85 + rnd(q + 3) * .5, pine); } }
+    if (S.g[i] === 1) { const n = 1 + (rnd(1) * 2.6 | 0), pine = h > 2 || rnd(5) < .35; for (let q = 0; q < n; q++) { m.seed = (seed + q * 29) % 127; tree(m, .16 + .68 * rnd(q * 3 + 2), .16 + .68 * rnd(q * 3 + 6), .8 + rnd(q + 3) * .6, pine); } }
     else if (S.g[i] === 2) { m.box(.25, 0, .3, .3, .16, .28, 0xa7adb5); m.box(.5, 0, .5, .2, .1, .2, 0x8f969f); }
   }
   if (lane) {
@@ -47,7 +47,7 @@ const person = (m, x, z, c, y = 0) => { m.box(x, y, z, .035, .07, .03, c); m.box
 
 const MAKE = {
   home(m, L, R, any) {
-    const w = any(WALLS), f = any(ROOFS), kind = R() * 4 | 0; if (L < 3) { m.box(.02, 0, .02, .96, .025, .96, 0xa5db72, 7, 0, 0, 0xa5db72, 7); m.box(.44, .02, .72, .12, .015, .26, 0xe9dcc3); }
+    const w = any(WALLS), f = any(ROOFS), kind = R() * 4 | 0; if (L < 3) { m.box(.02, 0, .02, .96, .025, .96, 0x9bd06c, 7, 0, 0, 0x9bd06c, 7); m.box(.44, .02, .72, .12, .015, .26, 0xe9dcc3); }
     if (L === 1) {
       if (kind === 0) { m.box(.2, 0, .24, .6, .3, .46, w, 1, 1, 3); m.roof(.14, .3, .18, .72, .26, .58, f, 'x', w); m.box(.62, .36, .3, .09, .22, .09, 0xb5654a); m.spot('puff', .66, .6, .35); }
       else if (kind === 1) { m.box(.18, 0, .2, .4, .32, .52, w, 1, 1, 2); m.roof(.13, .32, .15, .5, .27, .62, f, 'z', w); m.box(.58, 0, .3, .26, .22, .36, w, 0, 1, 1, f); m.box(.62, 0, .655, .18, .16, .01, 0xffffff); }

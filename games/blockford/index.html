@@ -12,10 +12,40 @@
   <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
-    .game { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    /* the stage is as big as fits: --below is the room everything above and under it needs */
-    .stage { width: min(100%, calc((100dvh - var(--below, 250px)) * 1.6)); min-width: min(100%, 300px); aspect-ratio: 1.6; border-radius: 16px; }
-    canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); }
+    /* the map fills the screen under the top bar; everything else floats on it */
+    main.wrap, main.wrap.wide { max-width: none; padding-inline: 10px; padding-bottom: 10px; }
+    .stage { width: 100%; height: calc(100dvh - 74px); min-height: 280px; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 0 var(--edge); user-select: none; -webkit-user-select: none; }
+    #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; border-radius: inherit; outline-offset: -4px; }
+    .top, .side, .foot { position: absolute; left: 10px; right: 10px; display: flex; gap: 7px; pointer-events: none; z-index: 5; }
+    .top > *, .side > *, .foot > * { pointer-events: auto; }
+    .top { top: 10px; align-items: flex-start; flex-wrap: wrap; }
+    .stat { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 11px; border-radius: 12px; border: 0; background: var(--surface); color: var(--text); font: 700 16px/1 Rubik, "Site Icons", sans-serif; box-shadow: 0 3px 0 var(--edge); cursor: pointer; font-variant-numeric: tabular-nums; font-family: "Site Icons", Rubik, sans-serif; }
+    .stat:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+    .stat small { font-weight: 600; font-size: 13px; color: var(--muted); } .stat .up { color: var(--good); } .stat .down { color: var(--bad); }
+    .grow { flex: 1; }
+    .speed { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--surface); box-shadow: 0 3px 0 var(--edge); }
+    .speed button { width: 38px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--text); font: 600 15px "Site Icons", Rubik, sans-serif; cursor: pointer; } .speed button.on { background: var(--accent); color: var(--on-accent); }
+    .hint { position: absolute; z-index: 4; top: 60px; left: 10px; max-width: min(400px, calc(100% - 78px)); display: flex; align-items: center; gap: 9px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font: 500 15px/1.3 "Site Icons", Rubik, sans-serif; text-align: left; box-shadow: 0 3px 0 var(--edge); cursor: pointer; }
+    .hint i { font-style: normal; font-size: 19px; color: var(--accent); } .hint[hidden] { display: none; }
+    .want { position: absolute; z-index: 4; right: 10px; top: 60px; width: 50px; padding: 7px 0 6px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 3px 0 var(--edge); cursor: pointer; font: 600 11px "Site Icons", Rubik, sans-serif; }
+    .want div { display: flex; justify-content: center; gap: 4px; height: 46px; align-items: flex-end; margin-bottom: 4px; } .want i { width: 7px; border-radius: 3px; min-height: 3px; background: var(--c); transition: height .4s; }
+    .foot { bottom: 12px; flex-direction: column; align-items: center; gap: 7px; }
+    .bar { display: flex; gap: 5px; padding: 5px; border-radius: 16px; background: var(--surface); box-shadow: 0 4px 0 var(--edge); max-width: 100%; }
+    .bar button { width: 48px; height: 46px; padding: 0; border: 0; border-radius: 11px; background: var(--surface-2); color: var(--text); font: 600 20px "Site Icons", Rubik, sans-serif; box-shadow: 0 3px 0 var(--edge); cursor: pointer; } .bar button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+    .bar button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); } .bar .new::after { content: ""; position: absolute; width: 9px; height: 9px; margin: -26px 0 0 4px; border-radius: 9px; background: var(--gold); }
+    .tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 7px; border-radius: 16px; background: var(--surface); box-shadow: 0 4px 0 var(--edge); max-width: min(900px, 100%); max-height: min(46vh, 330px); overflow: auto; } .tray[hidden], .line[hidden] { display: none; }
+    .item { position: relative; width: 82px; padding: 3px 2px 5px; border: 2px solid transparent; border-radius: 12px; background: var(--surface-2); color: var(--text); cursor: pointer; font: 600 12px/1.15 Rubik, sans-serif; text-align: center; }
+    .item canvas, .item .ic { width: 58px; height: 52px; display: block; margin: 0 auto 1px; object-fit: contain; } .item .ic { font: 30px/52px "Site Icons", sans-serif; color: var(--accent); } .item small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; margin-top: 2px; }
+    .item:hover { border-color: var(--border); } .item.on { border-color: var(--accent); background: var(--accent-soft); } .item.shut canvas { filter: grayscale(1) opacity(.45); } .item.shut { color: var(--muted); }
+    .line { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 13px; border-radius: 13px; background: var(--surface); box-shadow: 0 3px 0 var(--edge); font-size: 14px; max-width: 100%; } .line b { font-size: 15px; } .line span { color: var(--muted); } .line .icon-btn { flex: none; }
+    #tip { position: absolute; z-index: 6; left: 0; top: 0; padding: 4px 9px; border-radius: 9px; background: #101623; color: #fff; font: 600 14px Rubik, sans-serif; pointer-events: none; white-space: nowrap; } #tip.bad { background: #c92a2a; } #tip[hidden] { display: none; }
+    .sheet { position: absolute; z-index: 8; right: 10px; top: 60px; bottom: 84px; width: 340px; max-width: calc(100% - 20px); display: flex; flex-direction: column; border-radius: 16px; background: var(--surface); box-shadow: 0 5px 0 var(--edge); height: fit-content; max-height: calc(100% - 144px); } .sheet[hidden] { display: none; }
+    .sheet header { display: flex; align-items: center; gap: 8px; padding: 10px 8px 8px 15px; } .sheet h2 { flex: 1; margin: 0; font-size: 18px; } .sheet .body { overflow: auto; padding: 0 15px 15px; font-size: 14.5px; line-height: 1.4; overscroll-behavior: contain; }
+    .sheet p { margin: 0 0 10px; } .why { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; margin: 0 0 12px; } .why b { font-variant-numeric: tabular-nums; text-align: right; } .why .up { color: var(--good); } .why .down { color: var(--bad); }
+    .meter { height: 10px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin: 4px 0 11px; } .meter i { display: block; height: 100%; border-radius: 6px; background: var(--accent); }
+    .card.wide { width: min(680px, 100%); } .card { max-height: 100%; overflow: auto; } .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 9px; margin: 12px 0; } .tiles.one { grid-template-columns: 1fr; } .tiles .big-key { display: flex; align-items: center; gap: 10px; min-height: 54px; }
+    @media (max-width: 640px) { main.wrap { padding-inline: 0; padding-bottom: 0; } .g-nav { padding-inline: 10px; } .stage { border-radius: 0; height: calc(100dvh - 62px); box-shadow: none; } .top, .foot { left: 6px; right: 6px; gap: 5px; } .top { top: 6px; } .stat { padding: 0 8px; font-size: 15px; gap: 4px; } .hint { top: 96px; left: 6px; font-size: 14px; } .want { top: 96px; right: 6px; } .speed button { width: 40px; height: 36px; } .bar { gap: 4px; padding: 4px; } .bar button { width: 44px; height: 46px; } .item { width: 78px; } .sheet { right: 6px; left: 6px; width: auto; top: auto; bottom: 74px; max-height: 56%; max-width: none; } .line span { display: none; } }
+    @media (max-height: 480px) { main.wrap { padding-bottom: 0; } .stage { height: calc(100dvh - 52px); min-height: 250px; } .tray { flex-wrap: nowrap; overflow: auto; justify-content: flex-start; max-height: none; } .item { flex: none; } .hint { top: 54px; } .want { top: 54px; } .foot { bottom: 8px; } .sheet { top: 52px; bottom: 8px; max-height: calc(100% - 62px); } .top { top: 6px; } }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Blockford · Mishmash">
@@ -41,20 +71,28 @@
         <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
       </div>
     </nav>
-    <div class="g-title">
-      <h1><img class="h-ico" src="../../icons/blockford.svg" width="36" height="36" alt="">Blockford</h1>
-      <div class="hud">
-        <div class="chip"><small>Score</small><b id="score">0</b></div>
-        <div class="chip"><small>Best</small><b id="best">0</b></div>
+    <div class="stage" id="stage">
+      <canvas id="c" tabindex="0" aria-label="Your city from above. Arrow keys move the marker, Enter builds or shows what is there."></canvas>
+      <div class="top" id="top" hidden>
+        <button class="stat" data-open="money" aria-label="Money"><span aria-hidden="true">🪙</span><b id="money">0</b><small id="net"></small></button>
+        <button class="stat" data-open="people" aria-label="People"><span aria-hidden="true">👥</span><b id="people">0</b></button>
+        <button class="stat" data-open="mood" aria-label="Happiness"><span aria-hidden="true">🙂</span><b id="happy">50</b></button>
+        <span class="grow"></span>
+        <div class="speed" id="speed" role="group" aria-label="Speed"><button data-s="0" aria-label="Pause">⏸</button><button data-s="1" aria-label="Normal speed">▶</button><button data-s="2" aria-label="Fast">⏩</button><button data-s="3" aria-label="Very fast">⏭</button></div>
+        <button class="stat" id="date" data-open="goals" aria-label="Goals and date"></button>
+        <button class="stat" data-open="views" aria-label="Views of the map">🗺</button>
+        <button class="stat" data-open="menu" aria-label="Menu">☰</button>
       </div>
-    </div>
-    <div class="game">
-      <div class="stage" id="stage">
-        <canvas id="c" aria-label="Blockford"></canvas>
-        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+      <button class="hint" id="hint" hidden><i aria-hidden="true">💡</i><span></span></button>
+      <button class="want" id="want" data-open="want" hidden aria-label="What the city wants"><div aria-hidden="true"><i style="--c:#35a853"></i><i style="--c:#3b82f6"></i><i style="--c:#f59f00"></i><i style="--c:#9b5de5"></i></div>Wanted</button>
+      <aside class="sheet" id="sheet" hidden aria-labelledby="sheet-h"><header><h2 id="sheet-h"></h2><button class="icon-btn" id="sheet-x" aria-label="Close">✕</button></header><div class="body" id="sheet-b"></div></aside>
+      <div class="foot" id="foot" hidden>
+        <div class="line" id="line" hidden><b></b><span></span><button class="icon-btn" id="undo" aria-label="Undo" title="Undo (Z)">↶</button><button class="icon-btn" id="drop" aria-label="Put the tool away" title="Put away (Esc)">✕</button></div>
+        <div class="tray" id="tray" hidden></div>
+        <div class="bar" id="bar" role="toolbar" aria-label="Build"></div>
       </div>
-      <div class="row" id="tools"></div>
-      <p class="help"><span class="keys">With a keyboard…</span><span class="touch">With your fingers…</span></p>
+      <div id="tip" hidden></div>
+      <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
     </div>
   </main>
 
@@ -65,5 +103,11 @@
   <script src="scene.js"></script>
   <script src="models.js"></script>
   <script src="models2.js"></script>
+  <script src="life.js"></script>
+  <script src="texts.js"></script>
+  <script src="panels.js"></script>
+  <script src="game.js"></script>
+  <script src="tasks.js"></script>
+  <script src="start.js"></script>
 </body>
 </html>
