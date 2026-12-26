@@ -55,9 +55,11 @@
       let secs = room - (d === o.today ? Math.min(room, o.done || 0) : 0);
       const test = testDay(d) && !(d === o.today && o.tested) && secs > 90; if (test) secs -= NTEST * TIME.ask;
       // new cards: spread over the days that are left for new ones (the last day is for going over things, unless it's the only one)
-      const learnDays = Math.max(1, last ? 1 : togo - 1 - (togo > 6 ? 1 : 0)), want = last && span > 1 && at > fresh.length * .6 ? 0 : Math.min(fresh.length - at, Math.max(5, Math.ceil((fresh.length - at) / learnDays)));   // (never just one or two)
+      const learnDays = Math.max(1, last ? 1 : togo - 1 - (togo > 6 ? 1 : 0)); let again0 = null, want = last && span > 1 && at > fresh.length * .6 ? 0 : Math.min(fresh.length - at, Math.max(5, Math.ceil((fresh.length - at) / learnDays)));   // (never just one or two)
+      if (togo <= 0) { again0 = C.filter(c => c.line).sort((a, b) => chance(a.line, d) - chance(b.line, d)).slice(0, 12); if (again0.length) want = 0; }   // (the day itself: only a quick look)
       // cards to go over: the ones that are due, and on the last day the ones you'd most likely have forgotten by the test
       let again = C.filter(c => c.line && (last ? chance(c.line, o.test) < .93 && read(c.line).last < d : read(c.line).due <= d)).sort((a, b) => chance(a.line, d) - chance(b.line, d));
+      if (again0) again = again0;
       const half = want ? Math.max(secs * .4, secs - want * TIME.fresh) : secs; again = again.slice(0, Math.max(0, Math.floor(half / TIME.again)));
       secs -= again.length * TIME.again;
       if (!want && !test && !last && again.length < 4) again = [];   // (a card or two can wait for tomorrow: a free day)

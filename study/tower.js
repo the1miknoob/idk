@@ -66,6 +66,7 @@
   // ---------- the game ----------
   // g: { mode: 'two' | 'solo' | 'ghost' | 'reply', qs, names, title, ghost: the other one's run, turn: turn the upper half round }
   function play(g, end) {
+    if (GS.played && g.mode !== 'reply') GS.played('study-tower');
     const two = g.mode === 'two', show = g.mode === 'reply', el = document.createElement('div'), back = document.activeElement; el.className = `td ${two ? 'two' : 'one'}${g.turn ? ' turn' : ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Tower duel');
     const panel = p => `<section class="td-p p${p}" style="--c:${PAL[p][0]};--e:${PAL[p][1]}"><div class="td-who"><b>${esc(g.names[p])}</b><span class="td-say" aria-live="polite"></span></div><div class="td-q"></div><div class="td-a"></div></section>`;
     el.innerHTML = `<div class="td-c"><canvas aria-hidden="true"></canvas><div class="td-top"><span class="td-n"></span><span class="td-time"><i></i></span><button class="icon-btn" data-p aria-label="Pause">⏸</button></div><b class="td-s s0"></b><b class="td-s s1"></b><b class="td-big" aria-hidden="true"></b></div>${two ? panel(0) : ''}${show ? '' : panel(1)}<div class="td-over" hidden></div>`;
@@ -131,7 +132,7 @@
 
   // ---------- the start, in its tab, or from a link ----------
   function tower(box, o) {
-    if (GS.played && !o.link) GS.played('study-tower'); const L = o.link && readLink(o.link);
+    const L = o.link && readLink(o.link);
     if (o.link) { document.title = 'Tower duel · Study Buddy'; history.replaceState({}, '', location.pathname); }
     if (o.link && !L) { box.innerHTML = '<div class="note"><h3>🏗 Tower duel</h3><p>This link is broken or not complete. Ask your friend to copy it again.</p><div class="row"><button class="btn primary">Go to Study Buddy</button></div></div>'; $('button', box).onclick = () => K.goHome(false); return; }
     const art = '<canvas class="td-art" aria-hidden="true"></canvas>', paint = (a, b) => { const cv = $('.td-art', box), S = scene(cv); S.add(0, a); S.add(1, b); S.T.forEach(t => { t.hop = 0; t.floors.forEach(f => { f.age = 9; }); }); S.size(); for (let i = 0; i < 40; i++) S.draw(.05); };

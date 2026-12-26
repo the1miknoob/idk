@@ -118,7 +118,7 @@
         if (!a.right) { const b = $('[data-next]', fb); b.onclick = go; if (q.kind !== 'type') b.focus({ preventScroll: true }); box.classList.add('told'); if ($('.vs', fb)) box.classList.add('pair2'); fb.lastElementChild.scrollIntoView({ block: 'nearest', behavior: GS.calm() ? 'auto' : 'smooth' }); const ok = $('[data-ok]', fb); if (ok) ok.onclick = () => { g.wrong--; S.good++; p.known[g.i.card.id] = 1; p.plan[g.i.card.id] = M.next(null, true, K.day()); S.done.add(id(g.i)); K.save(g.i.key); go(); }; }
         else box.addEventListener('click', go);
       });
-      now = { el, key: view.key };
+      now = { el, key: view.key }; GS.say(`${q.prompt} ${q.quote || ''}`);
     };
     const foot = () => (S.only ? `<p class="count"><button class="linkbtn" data-stop>Stop for now</button></p>` : `<details class="how"><summary>⚙ Change what it asks</summary><div><div class="seg">${[['all', 'Everything'], ['term', 'Key words'], ['fact', 'Facts'], ['ask', 'Questions'], ['mine', 'My cards']].filter(k => k[0] === 'all' || o.items.some(i => (k[0] === 'mine' ? i.card.own : i.card.kind === k[0] && !(k[0] === 'term' && !o.items.some(x => x.card.kind !== 'term'))))).map(([k, l]) => `<button data-what="${k}" class="${what === k ? 'on' : ''}" aria-pressed="${what === k}">${l}</button>`).join('')}</div>
       <label class="toggle"><input type="checkbox" data-type ${K.prefs.noType ? '' : 'checked'}> Ask me to type answers</label></div></details>`);

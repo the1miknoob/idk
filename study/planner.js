@@ -8,7 +8,7 @@
   const MINS = [5, 10, 15, 20];   // ✏️ EDIT: how many minutes a day you can pick
   const KINDS = { new: ['🧠', 'New cards'], mix: ['🧠', 'New cards'], again: ['🔁', 'Look back'], test: ['📋', 'Practice test'], last: ['🔁', 'Go over the hard ones'], rest: ['💤', 'Free day'], day: ['🎯', 'Test day'] };
 
-  const all = () => { const l = K.store.get('study-plans', []); return (Array.isArray(l) ? l : []).filter(p => p && typeof p.name === 'string' && isFinite(p.day) && Array.isArray(p.keys)).map(p => ({ ...p, id: String(p.id), mins: MINS.includes(p.mins) ? p.mins : 10, log: p.log && typeof p.log === 'object' ? p.log : {} })); };
+  const all = () => { const l = K.store.get('study-plans', []); return (Array.isArray(l) ? l : []).filter(p => p && typeof p.name === 'string' && Math.abs(p.day - K.day()) < 400 && Array.isArray(p.keys) && p.keys.some(k => typeof k === 'string' && K.cached(k))).map(p => ({ ...p, id: String(p.id), mins: MINS.includes(p.mins) ? p.mins : 10, log: p.log && typeof p.log === 'object' ? p.log : {} })); };
   const put = p => { const l = all().filter(x => x.id !== p.id); K.store.set('study-plans', [...l, p].sort((a, b) => a.day - b.day)); };
   const drop = id => K.store.set('study-plans', all().filter(x => x.id !== id));
   const text = (d, o) => new Date(d * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', ...(o || { weekday: 'long', month: 'long', day: 'numeric' }) });
@@ -76,9 +76,10 @@
   function show(box, id) {
     const p = all().find(x => x.id === id); if (!p) return form(box, {}); const el = room(box, 'planner'), d = K.day(), I = items(p), n = p.day - d;
     if (!I.length) { drop(id); return form(box, {}); }
-    const t = today(p, I), s = make(p, I, { done: 0 }), at = ready(I, p.day), will = Math.max(at, Math.round(s.ready * 94)), missed = d > p.made && !((p.log[d - 1] || {}).done) && !(p.log[d] || {}).on;
-    const past = []; for (let x = Math.max(p.made, d - 14); x < d; x++) past.push({ day: x, was: (p.log[x] || {}).done ? 2 : (p.log[x] || {}).on ? 1 : 0 });
-    const cell = x => { const k = x.day === d ? (t.left.length || !t.steps.length ? '' : 'did') : x.was != null ? (x.was === 2 ? 'did' : x.was ? 'half' : 'gone') : ''; const [ic, name] = x.was != null ? (x.was === 2 ? ['✓', 'Done'] : x.was ? ['✓', 'Half done'] : ['', 'Not done']) : x.day === d && k ? ['✓', 'Done'] : KINDS[x.kind]; return `<li class="${k}${x.day === d ? ' now' : ''}${x.kind === 'day' ? ' goal' : ''}" title="${text(x.day)}: ${name}"><small>${x.day === d ? 'Today' : text(x.day, { weekday: 'short' })}</small><b aria-hidden="true">${ic}</b><small>${text(x.day, { day: 'numeric' })}</small><span class="sr-only">${name}</span></li>`; };
+    const t = today(p, I), s = make(p, I, { done: 0 }), at = ready(I, p.day), will = Math.max(at, Math.round(s.ready * 94)), free = Array.isArray(p.free) ? p.free : [], missed = d > p.made && !((p.log[d - 1] || {}).done) && !free.includes(d - 1) && !(p.log[d] || {}).on;
+    p.free = [...free.filter(x => x < d), ...s.days.filter(x => x.kind === 'rest').map(x => x.day)]; put(p);   // (a free day isn't a missed day)
+    const past = []; for (let x = Math.max(p.made, d - 14); x < d; x++) past.push({ day: x, was: (p.log[x] || {}).done ? 2 : (p.log[x] || {}).on ? 1 : free.includes(x) ? 3 : 0 });
+    const cell = x => { const k = x.day === d ? (t.left.length || !t.steps.length ? '' : 'did') : x.was != null ? (x.was === 2 ? 'did' : x.was === 1 ? 'half' : 'gone') : ''; const [ic, name] = x.was != null ? (x.was === 3 ? KINDS.rest : x.was === 2 ? ['✓', 'Done'] : x.was ? ['✓', 'Half done'] : ['', 'Not done']) : x.day === d && k ? ['✓', 'Done'] : KINDS[x.kind]; return `<li class="${k}${x.day === d ? ' now' : ''}${x.kind === 'day' ? ' goal' : ''}" title="${text(x.day)}: ${name}"><small>${x.day === d ? 'Today' : text(x.day, { weekday: 'short' })}</small><b aria-hidden="true">${ic}</b><small>${text(x.day, { day: 'numeric' })}</small><span class="sr-only">${name}</span></li>`; };
     const line = [...past, ...s.days.filter(x => x.day < p.day), { day: p.day, kind: 'day' }], tomorrow = s.days.find(x => x.day === d + 1);
     el.innerHTML = `<button class="linkbtn back" data-a="out">← Study Buddy</button>
       <div class="plan-top"><span class="cal big" aria-hidden="true"><small>${text(p.day, { month: 'short' })}</small><b>${text(p.day, { day: 'numeric' })}</b></span><div><h1>${esc(p.name)}</h1><p class="muted">${n < 0 ? 'The test is over. How did it go?' : n === 0 ? 'Today is the day. You can do this!' : `${text(p.day)}, ${inDays(n)}`}</p></div></div>
@@ -99,7 +100,7 @@
   function go(box, id) {
     const p = all().find(x => x.id === id); if (!p) return form(box, {}); const I = items(p), t = today(p, I), s = t.left[0], d = K.day(), back = () => { scrollTo(0, 0); show(box, id); };
     if (!s) { if (!t.L.done) { t.L.done = 1; put(p); K.result('study-plan', 1); GS.sfx('win'); GS.confetti(); } return back(); }
-    if (!t.L.on) { t.L.on = 1; put(p); if (GS.played) GS.played('study'); }
+    if (!t.L.on) { t.L.on = 1; put(p); }
     if (s.id === 'test') return quiz(box, I, score => { p.log[d].score = score; put(p); go(box, id); }, back);
     X.learn(box, { items: s.open, key: `plan ${id} ${s.id} ${d}`, only: true, stop: back, done: () => { GS.sfx('level'); go(box, id); } });
     const h = document.createElement('p'); h.className = 'stephead'; h.innerHTML = `<b>${s.ic} ${s.name}</b> <span>Step ${t.steps.indexOf(s) + 1} of ${t.steps.length}</span>`; box.prepend(h); scrollTo(0, 0);

@@ -55,7 +55,7 @@
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if ('start' in d) {
         const keys = [o.key, ...extra], t = C.exam(K.items(keys), { n: P.testN, kinds }); if (t.total < 3) { GS.toast('There are too few cards for a test. Add a few more first', 2800); return; }
-        TS = { key: o.key, keys, test: t, ans: {}, secs: 0, limit: P.testClock ? t.total * SECONDS : 0 }; if (GS.played) GS.played('study'); GS.sfx('click'); paper(box, o, again, true); return;
+        TS = { key: o.key, keys, test: t, ans: {}, secs: 0, limit: P.testClock ? t.total * SECONDS : 0 }; GS.sfx('click'); paper(box, o, again, true); return;
       }
       if (d.n) P.testN = +d.n; else if (d.k) { const k = kinds.includes(d.k) ? kinds.filter(x => x !== d.k) : [...kinds, d.k]; if (k.length) P.testKinds = k; } else if ('t' in d) P.testClock = !!d.t; else return;
       K.savePrefs(); const keep = [...extra], opened = ($('.also', el) || {}).open; test(box, o); keep.forEach(k => { const i = [...box.querySelectorAll('[data-also]')].find(x => x.dataset.also === k); if (i) i.click(); }); if (opened) $('.also', box).open = true;
