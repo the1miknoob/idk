@@ -80,11 +80,11 @@ const TECH = FL.TECH = {
 /* ✏️ EDIT: generals: p = what they always give, pw = their big move */
 const GEN = FL.GEN = {
   rosa: { n: 'Rosa Brick', p: 'Your units have more cover on buildings and get well faster there.', pw: 'Big repair', pd: 'All your units get 3 health back.' },
-  otto: { n: 'Otto Rumble', p: 'Tanks hit 15% harder and cost 10% less.', pw: 'Full throttle', pd: 'Vehicles drive 2 fields further and hit 15% harder this turn.' },
+  otto: { n: 'Otto Rumble', p: 'Tanks hit 15% harder and cost 15% less.', pw: 'Full throttle', pd: 'Vehicles drive 2 fields further and hit 15% harder this turn.' },
   ada: { n: 'Ada Volt', p: 'Technologies cost 30% less. Every city pays 15 more coins.', pw: 'Blackout', pd: 'All your enemies only move half as far next turn.' },
-  kit: { n: 'Kit Falcon', p: 'Aircraft cost 10% less and hit 10% harder.', pw: 'Air strike', pd: 'The 3 most expensive enemies you see lose 2 health.' },
+  kit: { n: 'Kit Falcon', p: 'Aircraft hit 10% harder.', pw: 'Air strike', pd: 'The 3 most expensive enemies you see lose 2 health.' },
   marlow: { n: 'Marlow Tide', p: 'Ships hit 10% harder, landing boats are faster.', pw: 'Coast guns', pd: 'Every enemy within 2 fields of water loses 2 health.' },
-  nia: { n: 'Nia Moss', p: 'Soldiers hit 10% harder and have 10% more cover.', pw: 'Second wind', pd: 'Your soldiers may move and fight again this turn.' }
+  nia: { n: 'Nia Moss', p: 'Soldiers hit 15% harder and have 15% more cover.', pw: 'Second wind', pd: 'Your soldiers may move and fight again this turn.' }
 };
 FL.WX = {
   sun: { n: 'Sunny', d: 'Nothing special.' },
@@ -222,12 +222,12 @@ FL.targets = (s, u, from = u.i) => u.dn || (U[u.t].still && (u.mv || from !== u.
 FL.percent = (s, a, d, from, back, L) => {
   let p = 100; const A = U[a.t], D = U[d.t], ta = s.teams[a.team], td = s.teams[d.team], put = (w, n) => { if (n) { p += n; if (L) L.push([w, n]); } };
   put('Medals', level(a) * 10); if (a.cut) put('Cut off from home', -30);
-  if (ta.gen === 'otto' && A.mc === 2) put('General', 15); if (ta.gen === 'kit' && A.mc === 5 || ta.gen === 'marlow' && A.mc === 6 || ta.gen === 'nia' && A.mc === 0) put('General', 10);
+  if (ta.gen === 'otto' && A.mc === 2 || ta.gen === 'nia' && A.mc === 0) put('General', 15); if (ta.gen === 'kit' && A.mc === 5 || ta.gen === 'marlow' && A.mc === 6) put('General', 10);
   if (ta.rush && (A.mc === 1 || A.mc === 2)) put('Full throttle', 15); if (s.wx.now === 'storm' && A.mc >= 5) put('Storm', -20);
   let n = 0, sh = 0; for (let k = 0; k < 6; k++) { const j = s.g.nb[d.i * 6 + k], o = j < 0 ? null : s.g.at[j]; if (!o) continue; if (o !== a && FL.friends(s, o.team, a.team) && j !== from) n++; if (o !== d && o.t === 'shield' && FL.friends(s, o.team, d.team)) sh = 1; }
   put('Friends next to the target', Math.min(3, n) * 10); if (back) put('Hits back', -20);
   if (D.mc < 5 && !d.boat || D.mc === 6) { const b = FL.bAt(s, d.i), f = T[s.t[d.i]]; put(b ? B[b.k].n : f.n, -(b ? B[b.k].d + (td.gen === 'rosa' ? 10 : 0) : f.d)); if (s.f[d.i] && D.mc < 5) put('Trench', -25); }
-  put('Their medals', -5 * level(d)); if (td.tech.steel && (D.mc === 1 || D.mc === 2)) put('Thick steel', -10); if (sh) put('Force field', -35); if (td.gen === 'nia' && D.mc === 0) put('Their general', -10);
+  put('Their medals', -5 * level(d)); if (td.tech.steel && (D.mc === 1 || D.mc === 2)) put('Thick steel', -10); if (sh) put('Force field', -35); if (td.gen === 'nia' && D.mc === 0) put('Their general', -15);
   return Math.max(20, p);
 };
 FL.damage = (s, a, d, from, hpA, hpD, back, L) => { const b = U[a.t].a[FL.cls(d)]; if (!b) return 0; return Math.min(hpD, Math.max(1, Math.round(b * (hpA + 2) / 12 * FL.percent(s, a, d, from, back, L) / 100 * (U[d.t].arm || 1) / 10))); };
@@ -251,7 +251,7 @@ FL.supply = (s, team) => {
 };
 
 /* ---------- building and research ---------- */
-FL.price = (s, team, k) => Math.round(U[k].cost * (s.teams[team].gen === 'kit' && U[k].mc === 5 || s.teams[team].gen === 'otto' && U[k].mc === 2 ? .9 : 1) / 10) * 10;
+FL.price = (s, team, k) => Math.round(U[k].cost * (s.teams[team].gen === 'otto' && U[k].mc === 2 ? .85 : 1) / 10) * 10;
 FL.techPrice = (s, team, k) => { const t = s.teams[team], labs = s.b.filter(b => b.o === team && b.k === 'lab').length; return Math.round(TECH[k].c * (t.gen === 'ada' ? .7 : 1) * (1 - Math.min(2, labs) * .2) / 10) * 10; };
 FL.shop = (s, team, b) => { const m = B[b.k].make; if (!m) return []; return Object.keys(U).filter(k => (m === 'foot' ? U[k].mc === 0 : U[k].in === m) && U[k].in && (!U[k].tech || s.teams[team].tech[U[k].tech]) && (!s.opt.allow || s.opt.allow.includes(k)) && s.teams[team].ban !== k); };
 FL.power = u => 24 + 8 * Math.min(4, u.used); // ✏️ EDIT: how much fighting a general needs before the big move

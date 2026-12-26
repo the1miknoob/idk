@@ -98,7 +98,7 @@ FL.MISSIONS = [
 ~~~~~..~~~~..~~~~
 ~~~~~~~~~~~~~~~~~`, u: ['3,2 inf; 3,4 inf; 3,5 inf; 1,5 rpg; 2,3 tank; 5,3 ship', '13,5 inf !; 14,3 tank !!; 11,3 ship 6'],
     radio: [['start', 'marlow', 'Marlow Tide, at your service. Just walk into the water, your units take a boat by themselves.'], ['r2', 'marlow', 'Boats can not fight. Let the destroyer sail with them.']] },
-  { n: 'Special delivery', d: 'Bring the truck through safely.', goal: 'Bring the supply truck to the white city on the right.', par: 8, lose: 3, late: 16, th: 'desert', fog: 1, money: [300, 0], allow: 'inf rpg eng scout tank arty', map: `
+  { n: 'Special delivery', d: 'Bring the truck through safely.', goal: 'Bring the supply truck to the white city on the right.', par: 8, lose: 3, late: 20, th: 'desert', fog: 1, money: [300, 0], allow: 'inf rpg eng scout tank arty', map: `
 ~~..f....ff...~~~
 ~B...f.h....f..~~
 .---..ff.mm..f...
@@ -121,7 +121,7 @@ FL.MISSIONS = [
 ~...f..mm...-.~
 ~~~..ff.m..~~~~`, u: ['2,4 inf; 3,3 inf; 3,6 rpg; 2,6 tank; 3,5 tank; 1,6 heli; 2,8 heli; 2,2 arty', '6,4 heavy * !; 6,5 heavy * !; 6,6 heavy * !; 5,5 heavy * !; 7,5 arty *; 8,4 flak *; 8,6 tank *; 11,2 inf !!; 13,6 inf !!; 12,4 inf !'], win: ['kill *'], trench: '6,4 6,5 6,6 5,5',
     radio: [['start', 'ada', 'Ada Volt. I did the math: these tanks are too strong from the front. But every unit needs a way home.'], ['r2', 'ada', 'Fly over the mountains and take their cities. Units marked with ! are cut off and get weaker.']] },
-  { n: 'Silent deep', d: 'Submarines hunt a giant.', goal: 'Sink the red battleship.', par: 7, lose: 2, money: [900, 300], allow: 'inf ship sub', map: `
+  { n: 'Silent deep', d: 'Submarines hunt a giant.', goal: 'Sink the red battleship.', par: 6, lose: 2, money: [900, 300], allow: 'inf ship sub', map: `
 ~~~~~~~~~~~~~~~~~
 ~..~~~~~o~~~~..~~
 ~W.~~~~~~~~~~.R.~
@@ -132,7 +132,7 @@ FL.MISSIONS = [
 ~~~~~~~~~~~~~~~~~
 ~..~~~~o~~~~~~..~
 ~C..~~~~~~o~~.C.~
-~~~~~~~~~~~~~~~~~`, u: ['4,3 sub; 4,5 sub; 3,2 ship; 1,3 inf', '13,5 battle *; 11,5 ship; 12,6 ship; 12,3 ship; 13,8 sub; 14,3 inf !!'], win: ['kill *'], soft: 1,
+~~~~~~~~~~~~~~~~~`, u: ['4,3 sub; 4,4 sub; 4,5 sub; 3,2 ship; 1,3 inf', '13,5 battle *; 11,5 ship; 12,6 ship; 12,3 ship; 13,8 sub; 14,3 inf !!'], win: ['kill *'], soft: 1,
     radio: [['start', 'marlow', 'A battleship! Its guns reach 4 fields. But it can not see submarines, only destroyers can.'], ['r2', 'marlow', 'Hit it from two sides at once. That is worth a lot.']] },
   { n: 'Uneasy friends', d: 'Two enemies are one too many.', goal: 'Take the red capital. Green does not have to be your enemy.', par: 12, lose: 7, dip: 1, money: [700, 700, 700], gen: ['rosa', 'zinc', 'nia'], allow: 'inf rpg eng scout tank arty flak', map: `
 ~~~....f...~~~~~~
@@ -159,7 +159,7 @@ FL.MISSIONS = [
 ~..f..m....f..~
 ~~~...mm..~~~~~`, u: ['3,4 walker; 4,3 laser; 4,6 shield; 3,6 hover; 3,3 inf; 1,6 rpg; 2,4 arty', '13,5 titan * ; 11,4 tank; 11,6 tank; 10,3 inf'], win: ['kill *'],
     radio: [['start', 'ada', 'That is the Titan. Normal shots just tickle it. Stand next to it from many sides, every friend adds 10 percent.'], ['r2', 'ada', 'The factory can build the new machines. Lasers reach 3 fields.']] },
-  { n: 'The last flag', d: 'Everything you have learned.', goal: 'Take both enemy capitals.', par: 17, lose: 12, th: 'snow', fog: 1, weather: 1, tech1: 1, money: [1200, 900, 800, 900], side: [0, 1, 0, 1], gen: ['pick', 'zinc', 'nia', 'otto'], map: `
+  { n: 'The last flag', d: 'Everything you have learned.', goal: 'Take both enemy capitals.', par: 17, lose: 12, th: 'snow', fog: 1, weather: 1, tech1: 1, money: [1700, 900, 1000, 900], side: [0, 1, 0, 1], gen: ['pick', 'zinc', 'nia', 'otto'], map: `
 ~~~~~~~...f...~~~~~~~
 ~~...f..mm..-..f.C.~~
 ~.B.....m...-....q..~
