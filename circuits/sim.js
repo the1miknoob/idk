@@ -287,7 +287,7 @@ const Sim = (() => {
       while (/^[\w.,]+$/.test(T[k] || '') && T[k] !== '=') k++;
       if (T[k] === '=') { while (T[i] !== '=') { const n = T[i++]; let pin = null; if (T[i] === '.') { pin = T[i + 1]; i += 2; } if (T[i] === ',') i++; left.push([n, pin]); } i++; } else i = from;
       const e = expr(); left.forEach(([n, pin], j) => { const p = names[n] && c.parts.find(q => q.id === names[n].id);
-        if (p && !shape(p, lib).outs.length) late.push([e, p.id, pin ? pinOf(p.id, pin, 'ins') : 0]); else names[n] = j ? { ...e, pin: j } : e; });
+        if (p && (pin || !shape(p, lib).outs.length)) late.push([e, p.id, pin ? pinOf(p.id, pin, 'ins') : 0]); else names[n] = j ? { ...e, pin: j } : e; });
     }
     const find = (r, deep = 0) => { if (r.name) { const q = names[r.name]; if (!q || deep > 50) throw new Error('unknown name ' + r.name); const f = find(q, deep + 1); return r.at ? { id: f.id, pin: pinOf(f.id, r.at, 'outs') } : f; } return r.at ? { id: r.id, pin: pinOf(r.id, r.at, 'outs') } : r; };
     fresh(c); const by = info(c).by; for (const [e, id, k] of late) { const f = find(e); if (!fits(c, by, lib, f.id, f.pin, id, k)) throw new Error(`that wire doesn't fit: ${by.get(f.id).t} to ${by.get(id).t} pin ${k}`); c.wires.push({ a: f.id, ap: f.pin, b: id, bp: k }); }
@@ -324,14 +324,14 @@ const Sim = (() => {
   function levelBoard(L) {   // the fixed parts of a level: inputs left, outputs right
     const c = blank(), io = levelIO(L), col = (l, x) => { let y = 0; const made = l.map(q => { const p = { id: c.id++, t: q.t, x, y, s: {}, n: q.n, f: 1 }; y += shape(p).h + 2; c.parts.push(p); return p; }); return [made, y - 2]; };
     const [a, ha] = col(io.ins, 0), [b, hb] = col(io.outs, L.wide || 22), h = Math.max(ha, hb); if (L.prog) c.parts.push({ id: c.id++, t: 'prog', x: 8, y: Math.round(h / 2) - 5, s: { d: L.prog[0].d.slice() }, n: 'program', f: 1 });
-    a.forEach(p => { p.y += Math.floor((h - ha) / 2); }); b.forEach(p => { p.y += Math.floor((h - hb) / 2); if (p.t === 'lamp' && L.color) p.s = settings('lamp', { c: L.color[b.indexOf(p)] }); }); return c;
+    a.forEach(p => { p.y += Math.floor((h - ha) / 2); }); b.forEach(p => { p.y += Math.floor((h - hb) / 2); if (p.t === 'lamp' && L.color) p.s = settings('lamp', { c: L.color[b.indexOf(p)] }); if (p.t === 'disp' && L.signed) p.s = { m: 1 }; }); return c;
   }
   const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   /* all questions of a level: [{ i: inputs, w: what should come out (null: doesn't matter) }] */
   function questions(L) {
     const io = levelIO(L), n = io.ins.length, r = seeded(7), arr = x => Array.isArray(x) ? x : [x];
     if (L.run) { const f = L.run(), clocked = io.ins[n - 1].n === 'clock', list = typeof L.seq === 'function' ? L.seq(r) : L.seq.split(' ').map(s => [...s].map(Number)); const all = [];
-      for (const i of list) { if (clocked) { all.push([...i, 0]); all.push([...i, 1]); } else all.push(i); }
+      for (const i of list) { if (clocked && !L.raw) { all.push([...i, 0]); all.push([...i, 1]); } else all.push(i); }
       let was = 0; return all.map(i => { const c = clocked ? i[n - 1] : 0, up = c && !was; was = c; return { i, w: arr(f(i, up)).slice() }; }); }
     let rows = L.rows; if (!rows) { rows = []; const thick = io.ins.map(q => q.t === 'num'), pickN = [0, 1, 2, 3, 5, 7, 8, 15, 16, 31, 64, 100, 127, 128, 200, 254, 255];
       if (!thick.includes(true)) for (let k = 0; k < 1 << n; k++) rows.push(io.ins.map((_, j) => k >> (L.low ? j : n - 1 - j) & 1));
@@ -343,14 +343,14 @@ const Sim = (() => {
     const read = m => outs.flatMap(p => shape(p, lib).ins.map((_, k) => m.in(p.id, k))), res = { ok: true, rows: [], loop: false, bad: -1 };
     const go = (m, list, more) => { for (const q of list) { q.i.forEach((x, k) => m.poke(ids[k].id, x)); const calm = m.settle(), got = read(m), ok = calm && got.every((g, k) => q.w[k] === null || q.w[k] === undefined || g === q.w[k]); res.rows.push({ i: q.i, w: q.w, got, ok, loop: !calm, ...more }); if (!ok) { if (res.ok) res.bad = res.rows.length - 1; res.ok = false; if (!calm) { res.loop = true; return; } } } };
     if (L.goal) return runCode(L, c, lib, ids, outs, res);
-    if (L.prog) { L.prog.forEach((g, k) => { if (!res.ok) return; const p = c.parts.find(q => q.t === 'prog' && q.f); if (!p) { res.ok = false; res.broken = true; return; } const keepD = p.s.d; p.s.d = g.d; const m = new Machine(c, lib); p.s.d = keepD; go(m, codeRows(g, L.shows), { prog: k }); }); return res; }
+    if (L.prog) { L.prog.forEach((g, k) => { if (!res.ok) return; const p = c.parts.find(q => q.t === 'prog' && q.f); if (!p) { res.ok = false; res.broken = true; return; } const keepD = p.s.d; p.s.d = g.d; const m = new Machine(c, lib); p.s.d = keepD; go(m, codeRows(g, io.outs.map(q => q.n)), { prog: k }); }); return res; }
     const list = questions(L); go(new Machine(c, lib), list, {});
     if (res.ok && !L.run) { const n = res.rows.length; go(new Machine(c, lib), list.slice().reverse(), {}); if (res.ok) res.rows.length = n; }   // backwards too: the answer mustn't depend on what came before
     return res;
   }
   /* how the little computer should behave: one state per clock */
   function computer(d, boxes) {
-    const s = { a: 0, line: 0, screen: 0, box: new Uint8Array(256), shown: [] }; if (boxes) for (const k in boxes) s.box[k] = boxes[k];
+    const s = { a: 0, get A() { return s.a; }, get do() { return (d[s.line] === undefined ? 7 : d[s.line]) & 7; }, get number() { return (d[s.line] || 0) >> 8; }, line: 0, screen: 0, box: new Uint8Array(256), shown: [] }; if (boxes) for (const k in boxes) s.box[k] = boxes[k];
     s.step = () => { const c = d[s.line] === undefined ? 7 : d[s.line], op = c & 7, n = c >> 8, x = c & 8 ? s.box[n] : n; let to = s.line + 1 & 255;
       if (op === 0) s.a = x; else if (op === 1) s.a = s.a + x & 255; else if (op === 2) s.a = s.a - x & 255; else if (op === 3) { s.screen = s.a; s.shown.push(s.a); } else if (op === 4) to = x; else if (op === 5) { if (!s.a) to = x; } else if (op === 6) s.box[n] = s.a; s.line = to; };
     return s;
@@ -365,6 +365,9 @@ const Sim = (() => {
       const ok = got.length === want.length && got.every((x, k) => x === want[k]); res.rows.push({ i: [], box: g.box || {}, w: want, got, ok, code: true }); if (!ok) { if (res.ok) res.bad = res.rows.length - 1; res.ok = false; }
     } return res;
   }
+  /* programs as words: "SET 5", "ADD box 1", "SHOW", one on each line */
+  const readCode = t => t.split(/[|\n]/).map(l => { const q = l.trim().toUpperCase().match(/^([A-Z]+0?)\s*(BOX)?\s*(\d+)?$/), k = q ? CMD.indexOf(q[1]) : -1; return k < 0 ? 7 : code(k, Math.min(255, +(q[3] || 0)), q[2] && k !== 6 && k !== 3 && k !== 7); });
+  const codeText = c => CMD[c & 7] + ((c & 7) === 3 || (c & 7) === 7 ? '' : (c & 8 ? ' box ' : ' ') + (c >> 8));
   /* the truth table of any circuit: all switches and buttons, everything that shows something */
   function table(c, lib) {
     const ins = chipPins(c).ins.filter(p => p.t !== 'num'), outs = c.parts.filter(p => !P[p.t].outs.length && ['Show'].includes(P[p.t].group) && !['dots', 'type'].includes(p.t)).sort((a, b) => a.y - b.y), heads = outs.flatMap(p => shape(p, lib).ins.map((q, k) => ({ p, k, n: (p.n || P[p.t].name) + (shape(p, lib).ins.length > 1 ? ' ' + q.n : ''), b: q.b })));
@@ -372,6 +375,6 @@ const Sim = (() => {
     for (let k = 0; k < 1 << ins.length; k++) rows.push({ i: ins.map((_, j) => k >> (ins.length - 1 - j) & 1), o: ask(k) }); for (let k = rows.length - 1; k >= 0; k--) if (ask(k).join() !== rows[k].o.join()) memory = true;
     return { ins, heads, rows, loop, memory };
   }
-  return { P, TYPES, CMD, code, blank, fresh, info, shape, val, Machine, save, load, loadLib, saveLib, settings, uses, cost, make, tidy, levelIO, levelBoard, questions, check, computer, table, chipPins, isIn, isOut, fits, clip, seeded, BIG };
+  return { P, TYPES, CMD, code, blank, fresh, info, shape, val, Machine, save, load, loadLib, saveLib, settings, uses, cost, make, tidy, levelIO, levelBoard, questions, check, computer, readCode, codeText, table, chipPins, isIn, isOut, fits, clip, seeded, BIG };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
