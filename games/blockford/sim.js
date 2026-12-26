@@ -346,7 +346,9 @@ function City(N, seed) {
   };
 
   // ---- saving ----
-  S.save = () => ({ v: 1, N, seed, r: S.r, t: S.t, m: Math.round(S.money), f: [S.free, S.open, S.events], h: squeeze(S.h), g: squeeze(S.g), k: squeeze(S.k), lv: squeeze(S.lv), c: squeeze(S.c), n: squeeze(S.n), tax: S.tax, laws: S.laws, loans: S.loans, gate: S.gate, ban: S.ban, hist: S.hist.slice(-240), rank: S.rank, best: S.best, now: S.now, film: S.film.length < 60000 ? S.film.map(v => v.toString(36)).join() : '' });
+  // the film may not get too long: for the older half only the last change of every tile stays
+  S.trim = () => { if (S.film.length < 24000) return; const F = S.film, half = (F.length / 6 | 0) * 3, seen = new Set(), stay = []; for (let q = half - 3; q >= 0; q -= 3) if (!seen.has(F[q + 1])) { seen.add(F[q + 1]); stay.push([F[q], F[q + 1], F[q + 2]]); } S.film = stay.reverse().flat().concat(F.slice(half)); };
+  S.save = () => S.trim() || ({ v: 1, N, seed, r: S.r, t: S.t, m: Math.round(S.money), f: [S.free, S.open, S.events], h: squeeze(S.h), g: squeeze(S.g), k: squeeze(S.k), lv: squeeze(S.lv), c: squeeze(S.c), n: squeeze(S.n), tax: S.tax, laws: S.laws, loans: S.loans, gate: S.gate, ban: S.ban, hist: S.hist.slice(-240), rank: S.rank, best: S.best, now: S.now, film: S.film.map(v => v.toString(36)).join() });
   return S;
 }
 // Makes a city out of a saved one. Everything that comes in is checked, because saves can be broken or come from a link.

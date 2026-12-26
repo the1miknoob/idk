@@ -30,13 +30,13 @@ function loop(t) {
   if (set.sun === 'move') { if (run) V.day = (V.day + dt / DAY * (V.day > .84 || V.day < .2 ? 1.7 : 1)) % 1; } else V.day = set.sun === 'night' ? .93 : .42;
   const s = (S.t / MONTH + 2) % 12 / 3, winter = s % 4 >= 3 ? Math.min(1, (s - 3) * 5, (4 - s) * 5) * .85 : 0; V.season = s; V.snow += ((S.now && S.now.id === 'snow' ? 1 : winter) - V.snow) * Math.min(1, dt * 2); V.calm = GS.calm(); 
   move(dt); if (G.meta.demo && !V.calm) G.yaw += dt * .03; V.cam.yaw += (G.yaw - V.cam.yaw) * Math.min(1, dt * 9); V.grid += ((G.tool ? 1 : 0) - V.grid) * Math.min(1, dt * 8); V.view += ((G.view ? 1 : 0) - V.view) * Math.min(1, dt * 7);
-  V.begin(); life.draw(run ? dt * [1, 1, 1.6, 2.2][run] : 0); V.frame(dt); tune(dt); hudT -= dt; if (hudT < 0) { hudT = .3; hud(); life.look(); if (G.view) paint(); if (G.live) G.live(); }
+  V.begin(); life.draw(run ? dt * [1, 1, 1.6, 2.2][run] : 0); V.frame(dt); tune(dt); hudT -= dt; if (hudT < 0) { hudT = .3; hud(); life.look(); if (G.view) paint(); if (G.live) G.live(); if (run && !G.meta.demo) checkGoals(); }
 }
 function news() {
   for (const e of S.out.splice(0)) {
     if (e.e === 'grow') snd.pop(e.lv); else if (e.e === 'rank') { snd.rank(); GS.confetti(); const r = RANKS[e.r], now = LIST.filter(id => id && THINGS[id].from === r[0] && !S.ban.includes(id)); say('🏆', r[1] + '!' + (now.length && !S.open ? ' New: ' + now.map(id => THINGS[id].name).join(', ') : '')); bar(); if (G.group >= 0) tray(); GS.best(KEY, S.best); }
     else if (e.e === 'fire') { snd.fire(); say('🔥', S.count.fire ? 'Fire! The fire station is on it' : 'Fire! A fire station would help'); G.goTo = e.i; } else if (e.e === 'ruin') say('🔥', 'A building burned down'); else if (e.e === 'event') { say(...EVENT[e.id]); if (e.id === 'party' || e.id === 'tourists') snd.rank(); }
-    else if (e.e === 'month') { if (S.books.sum > 0) snd.coin(); if (typeof checkGoals === 'function') checkGoals(); }
+    else if (e.e === 'month') { if (S.books.sum > 0) snd.coin(); }
   }
 }
 life && (life.onThunder = () => setTimeout(snd.boom, 300));
