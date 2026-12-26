@@ -20,7 +20,7 @@ void main(){ int n=vF&7,m=vF>>3; vec3 N=NN[n],d=vP-uEye; float D=length(d); vec3
   } else { float near=exp(-D*.0021);
     if(m==0){ vec2 q=floor((vP.xz-N.xz*.5)/8.); c*=1.+(h2(q)-.5)*.17*(near*.8+.2); vec2 e=abs(fract(vP.xz/8.)-.5);
       if(n==0) c*=1.-.13*near*near*smoothstep(.455,.49,max(e.x,e.y)); else { float y=vP.y/4.; c*=.9+.2*fract(sin(floor(y+.01)*7.3)*91.7); float ey=abs(fract(y)-.5),es=n<3?e.y:e.x; c*=1.-.16*near*near*smoothstep(.43,.48,max(ey,es)); } }
-    vec3 L=uSunC*max(dot(N,uSun),0.)*(1.-cs*.6)+uAmb*(.66+.34*N.y+.1*N.x); vec3 lit=c*L;
+    vec3 L=uSunC*max(dot(N,uSun),0.)*(1.-cs*.6)+uAmb*(.8+.2*N.y+.08*N.x); vec3 lit=c*L;
     if(m==2&&n>0){ vec2 u=(n<3?vP.zy:vP.xy)/vec2(3.6,4.); vec2 g=fract(u),i=floor(u)+floor(vP.xz/20.)*7.; float w=step(.2,g.x)*step(g.x,.8)*step(.25,g.y)*step(g.y,.78),k=exp(-D*.0016); w=mix(.33,w,k); float on=mix(.45,step(.52,h2(i)),k)*uNight; lit=mix(lit,mix(vec3(.3,.42,.56)*L*1.15+sky(reflect(V,N))*.18,vec3(1.,.8,.45)*1.15,on),w*.85); }
     if(m==4) lit=vC.rgb*(.75+.55*uNight); c=lit; }
   o=vec4(haze(c,V,D),1.); }`;
@@ -48,18 +48,18 @@ const MOD_F = HEAD + SKY + LIGHT + `in vec3 vP,vN,vL; flat in vec4 vC; uniform v
 
 const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // ✏️ EDIT: the light at different hours: sun color, soft light, sky at the horizon, sky above, glow around the sun, haze
-const HOURS = [
+const HOURS = [ // (numbers above 1 are extra bright)
   { h: 0, sun: [.2, .27, .46], amb: [.17, .21, .36], hor: [.10, .15, .28], zen: [.02, .04, .12], glow: [.1, .13, .22], night: 1, fog: 1 },
   { h: 5, sun: [.25, .3, .46], amb: [.22, .25, .4], hor: [.25, .27, .42], zen: [.05, .09, .22], glow: [.3, .2, .2], night: .85, fog: 1.1 },
   { h: 6.6, sun: [1.0, .66, .42], amb: [.42, .42, .56], hor: [.98, .74, .6], zen: [.3, .46, .74], glow: [1, .5, .2], night: .1, fog: 1.25 },
-  { h: 9, sun: [1.02, .93, .78], amb: [.46, .52, .62], hor: [.76, .88, .97], zen: [.2, .48, .86], glow: [.6, .45, .25], night: 0, fog: 1 },
-  { h: 15, sun: [1.04, .97, .84], amb: [.46, .53, .63], hor: [.76, .89, .98], zen: [.17, .46, .87], glow: [.5, .42, .3], night: 0, fog: 1 },
+  { h: 9, sun: [.84, .77, .64], amb: [.44, .49, .57], hor: [.76, .88, .97], zen: [.2, .48, .86], glow: [.6, .45, .25], night: 0, fog: 1 },
+  { h: 15, sun: [.85, .79, .68], amb: [.44, .5, .58], hor: [.76, .89, .98], zen: [.17, .46, .87], glow: [.5, .42, .3], night: 0, fog: 1 },
   { h: 18.2, sun: [1.08, .6, .32], amb: [.42, .39, .52], hor: [1.0, .68, .46], zen: [.28, .38, .68], glow: [1.1, .5, .16], night: .12, fog: 1.2 },
   { h: 19.8, sun: [.34, .3, .5], amb: [.24, .25, .42], hor: [.42, .3, .44], zen: [.07, .1, .27], glow: [.5, .2, .2], night: .75, fog: 1.1 },
   { h: 24, sun: [.2, .27, .46], amb: [.17, .21, .36], hor: [.10, .15, .28], zen: [.02, .04, .12], glow: [.1, .13, .22], night: 1, fog: 1 }];
 BW.envAt = function (hour, storm = 0) {
   hour = ((hour % 24) + 24) % 24; let i = 0; while (HOURS[i + 1].h < hour) i++; const a = HOURS[i], b = HOURS[i + 1], t = (hour - a.h) / (b.h - a.h), e = { hour, storm }; for (const k of ['sun', 'amb', 'hor', 'zen', 'glow']) e[k] = a[k].map((v, j) => mix(v, b[k][j], t)); e.night = mix(a.night, b.night, t); e.fog = mix(a.fog, b.fog, t);
-  const day = hour > 5.6 && hour < 19.2, u = day ? (hour - 5.6) / 13.6 : ((hour + 24 - 19.2) % 24) / 10.4, el = Math.sin(u * Math.PI) * (day ? .98 : .7) + .07; e.dir = norm([Math.cos(u * Math.PI) * .8, el, -.42]);
+  const day = hour > 5.6 && hour < 19.2, u = day ? (hour - 5.6) / 13.6 : ((hour + 24 - 19.2) % 24) / 10.4, el = Math.sin(u * Math.PI) * (day ? .98 : .7) + .07; e.dir = norm([Math.cos(u * Math.PI) * .8, el, .4]);
   if (storm) { const g = c => (c[0] + c[1] + c[2]) / 3, d = 1 - .45 * storm, to = (c, r) => c.map((v, j) => mix(v, g(c) * r[j], storm * .85) * d); e.sun = to(e.sun, [.5, .53, .6]); e.amb = to(e.amb, [.95, 1, 1.1]); e.hor = to(e.hor, [.92, .98, 1.08]); e.zen = to(e.zen, [.82, .9, 1.05]); e.glow = e.glow.map(v => v * (1 - storm)); e.fog *= 1 + storm * .9; }
   e.cover = mix(.8, 1, storm) * (1 - e.night * .8); return e;
 };

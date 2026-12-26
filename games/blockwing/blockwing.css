@@ -5,3 +5,13 @@
 #h { pointer-events: none; } #c:focus:not(:focus-visible) { outline: 0; }
 @media (max-height: 500px) and (orientation: landscape) { .stage { height: calc(100dvh - 12px); } }
 .stage:fullscreen { height: 100dvh; border-radius: 0; } .stage:fullscreen canvas { border-radius: 0; }
+@media (orientation: landscape) and (max-height: 520px) { main > .game { display: block; } main.wrap { padding-bottom: 6px; } .g-title { display: none; } .stage { height: calc(100dvh - 54px); min-height: 200px; } .g-nav { margin: 0; } }
+/* keys for thumbs */
+#pad { position: absolute; inset: 0; pointer-events: none; z-index: 5; } #pad > * { pointer-events: auto; }
+.thr { position: absolute; right: 10px; bottom: 14px; width: 46px; height: min(200px, 44%); border-radius: 14px; background: rgba(14, 22, 42, .66); overflow: hidden; touch-action: none; }
+.thr .fill { position: absolute; left: 5px; right: 5px; bottom: 5px; max-height: calc(100% - 10px); border-radius: 10px; background: #ffd45e; } .thr span { position: absolute; top: 7px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 0 3px #0e162a, 0 0 3px #0e162a; pointer-events: none; }
+.acts { position: absolute; right: 64px; bottom: 14px; display: grid; grid-template-columns: repeat(2, 60px); gap: 9px; direction: rtl; }
+.pk { position: relative; width: 60px; height: 56px; border: 0; border-radius: 14px; padding: 0; background: rgba(14, 22, 42, .72); color: #fff; box-shadow: 0 4px 0 rgba(6, 10, 24, .75); direction: ltr; touch-action: none; font-family: inherit; cursor: pointer; } .pk[hidden] { display: none; }
+.pk i { display: block; font-style: normal; font-size: 21px; line-height: 26px; } .pk span { display: block; font-size: 11px; font-weight: 600; line-height: 13px; } .pk b { position: absolute; top: 3px; right: 7px; font-size: 13px; color: #ffd45e; }
+.pk.main { grid-row: span 2; height: 121px; background: #ffd45e; color: #3a2a00; box-shadow: 0 5px 0 #b98a1c; } .pk.on { transform: translateY(4px); box-shadow: none; } .pk.dim i, .pk.dim span { opacity: .62; }
+.pbar { position: absolute; top: 8px; right: 8px; z-index: 6; display: flex; gap: 6px; } .pbar button { width: 42px; height: 42px; border: 0; border-radius: 12px; background: rgba(14, 22, 42, .72); color: #fff; font-size: 19px; box-shadow: 0 3px 0 rgba(6, 10, 24, .75); cursor: pointer; } .pbar[hidden] { display: none; }

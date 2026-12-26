@@ -22,11 +22,11 @@ const guns = { mg: { rate: 14, dmg: 3.4, v: 330, r: 560 }, mg6: { rate: 20, dmg:
 const PL = (id, name, year, kind, stall, dry, top, push, g, roll, hp, span, leng, gun, more) => ({ id, name, year, kind, stall, dryK: dry, topK: top, vs: stall * KMH, vd: dry * KMH, vm: top * KMH, push, g, roll, hp, span, len: leng, gun: guns[gun], gunName: gun, leg: 1.6, mis: 0, bomb: 0, flare: 0, ...more });
 const PLANES = BW.PLANES = [
   PL('t6', 'T-6 Texan', 1938, 'prop', 105, 335, 350, 4, 5, 1.7, 80, 12.8, 9, 'mg', { cost: 0, about: 'A trainer from 1938. Slow, kind, perfect for learning.' }),
-  PL('camel', 'Sopwith Camel', 1917, 'prop', 72, 185, 195, 3.4, 5, 2.2, 55, 8.6, 5.8, 'mg', { cost: 0, about: 'Two wings, wood and cloth. Slow, but it turns on a coin.' }),
-  PL('dr1', 'Fokker Dr.I', 1917, 'prop', 70, 180, 190, 3.8, 5.6, 2.3, 55, 7.2, 5.8, 'mg', { cost: 3, about: 'Three wings! Climbs like a lift and turns even tighter.' }),
+  PL('camel', 'Sopwith Camel', 1917, 'prop', 72, 185, 195, 3.4, 5, 2.2, 55, 8.6, 5.8, 'mg', { cost: 0, fixed: 1, nose: 1, about: 'Two wings, wood and cloth. Slow, but it turns on a coin.' }),
+  PL('dr1', 'Fokker Dr.I', 1917, 'prop', 70, 180, 190, 3.8, 5.6, 2.3, 55, 7.2, 5.8, 'mg', { cost: 3, fixed: 1, nose: 1, about: 'Three wings! Climbs like a lift and turns even tighter.' }),
   PL('spit', 'Spitfire', 1938, 'prop', 118, 590, 620, 5.6, 7.2, 2.5, 90, 11.2, 9.2, 'mg6', { cost: 0, about: 'Round wings, light on the stick. A joy to turn.' }),
   PL('p51', 'P-51 Mustang', 1942, 'prop', 150, 690, 720, 5.6, 6.6, 2.4, 100, 11.3, 9.8, 'mg6', { cost: 5, bomb: 2, about: 'Fast and tidy. Keep it quick and it wins.' }),
-  PL('p38', 'P-38 Lightning', 1941, 'prop', 148, 650, 680, 6, 6.2, 1.7, 120, 15.8, 11.5, 'mg6', { cost: 8, bomb: 4, about: 'Two engines, two tails, all guns in the nose.' }),
+  PL('p38', 'P-38 Lightning', 1941, 'prop', 148, 650, 680, 6, 6.2, 1.7, 120, 15.8, 11.5, 'mg6', { cost: 8, nose: 1, bomb: 4, about: 'Two engines, two tails, all guns in the nose.' }),
   PL('f4u', 'F4U Corsair', 1942, 'prop', 142, 670, 700, 5.9, 6.8, 2.3, 125, 12.5, 10.2, 'mg6', { cost: 12, bomb: 4, hook: 1, leg: 2, about: 'Bent wings and a huge propeller. Made for ships.' }),
   PL('mig15', 'MiG-15', 1949, 'jet', 190, 1050, 1080, 7.4, 7.6, 2.6, 105, 10.1, 10.1, 'can', { cost: 16, about: 'One of the first great jets. Heavy guns, quick climb.' }),
   PL('a10', 'A-10 Thunderbolt II', 1976, 'jet', 190, 700, 730, 6.4, 6.4, 2, 230, 17.5, 16.3, 'big', { cost: 10, mis: 4, bomb: 8, flare: 8, about: 'A flying tank hunter with a giant gun. Takes a lot of hits.' }),

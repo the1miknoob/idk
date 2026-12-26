@@ -3,7 +3,7 @@
 'use strict';
 const BW = globalThis.BW, V = BW.V;
 BW.Sim = class {
-  constructor(o = {}) { Object.assign(this, { land: 'isles', hour: 10, storm: 0, level: 0, ...o }); this.L = BW.LANDS[this.land]; this.t = 0; this.planes = []; this.decks = []; this.shots = []; this.rockets = []; this.bombs = []; this.flares = []; this.units = []; this.rings = []; this.ev = []; this.men = []; this.gust = o.gust !== undefined ? o.gust : this.storm * .5; this.score = 0; this.stat = { kills: 0, shots: 0, hits: 0, lost: 0 }; }
+  constructor(o = {}) { Object.assign(this, { land: 'isles', hour: 10, storm: 0, level: 0, ...o }); this.L = BW.LANDS[this.land]; this.t = 0; this.planes = []; this.decks = []; this.shots = []; this.rockets = []; this.bombs = []; this.flares = []; this.units = []; this.rings = []; this.ev = []; this.men = []; this.gust = o.gust !== undefined ? o.gust : this.storm * .5; this.skill = BW.LEVELS ? BW.LEVELS[this.level].skill : .3; this.score = 0; this.stat = { kills: 0, shots: 0, hits: 0, lost: 0 }; }
   add(id, pos, h = 0, o = {}) { const p = BW.plane(id, pos, h, o); Object.assign(p, { name: p.t.name, ...o }); if (o.speed === undefined) delete p.speed; p.speed = V.len(p.v); if (o.man !== undefined) { this.men[o.man] = p; p.in = { x: 0, y: 0, yaw: 0, fire: 0, second: 0 }; } this.planes.push(p); return p; }
   note(k, o) { this.ev.push({ k, ...o }); }
   step(dt) { this.t += dt;
