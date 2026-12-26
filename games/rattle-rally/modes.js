@@ -11,11 +11,12 @@
 
   // ---- the track of the day: the same one for everybody ----
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // The robot makes a road and drives it to the end first, in the background, so nothing stands still: f({ tr, n, k })
+  A.robotRoad = (key, f) => { let open = true; const ready = d => { if (open) { open = false; f(d); } }, here = () => R.makeDay(key, ready); try { const w = new Worker('day.js'); w.onmessage = e => { w.terminate(); ready(e.data); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(key); } catch (e) { here(); } };
   let day = null, busy = false, want = false; const mine = () => save.day.key === today() ? save.day : null;
   A.daily = () => {
     const key = today(); if (day && day.key === key) return dayCard(); want = true; card('<h2>Track of the day</h2><p>The robot is testing today\'s road…</p><div class="row"><button class="btn" data-do="no">Back</button></div>', { on: { no: () => { want = false; closeCard(); } } }); if (busy) return; busy = true;
-    const ready = d => { if (!busy) return; busy = false; day = { key, tr: d.tr, gold: Math.round((d.n || d.tr.f * 10) * .97), k: d.k }; if (A.view === 'home' && want && A.shown()) dayCard(); }, here = () => R.makeDay(key, d => ready(d));
-    try { const w = new Worker('day.js'); w.onmessage = e => { w.terminate(); ready(e.data); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(key); } catch (e) { here(); }   // (in the background, so nothing stands still)
+    A.robotRoad(key, d => { busy = false; day = { key, tr: d.tr, gold: Math.round((d.n || d.tr.f * 10) * .97), k: d.k }; if (A.view === 'home' && want && A.shown()) dayCard(); });
   };
   const dayMode = () => { const m = { kind: 'daily', id: 'daily', key: day.key, title: 'Track of the day', tr: day.tr, gold: day.gold, finish: dayEnd, fresh: q => { q.ghosts = ghosts(); } }, ghosts = () => { const L = [], b = mine(), robot = { ...R.carOf({ id: 'pip' }), c: ['#c9d2ee', '#58e0ff'] }; if (save.ghost !== 'off' && b && b.k && save.ghost === 'best') L.push({ k: R.unpackKeys(b.k) || [], car: R.carOf(b.c) || robot, name: 'You' }); else if (save.ghost !== 'off' && day.k) L.push({ k: R.unpackKeys(day.k) || [], car: robot, name: 'Robot' }); return L; }; m.ghosts = ghosts(); return m; };
   function dayCard() {

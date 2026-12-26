@@ -35,7 +35,7 @@
     L('d1', 'Rolling road', 'f14 ?11 [e f16 ] k7,1.6 g7 *4,1.6 f8 [q f14 ] f8 h12,1.8 [e u14,4 ] *5 f6 [q d14,4 ] f8 ! k7,1.6 [e f12 ] k8,2 g10 *5,2 f10 [q w18,.8,3 ] f12 |'),
     L('d2', 'Seesaws', 'f16 S8 f12 *5 S9 f10 h12,1.8 f6 S8 f6 S8 f10 ! k7,1.6 g7 *4,1.6 f10 S12 f12 u10,3 f4 S9 f8 d10,3 f10 |'),
     L('d3', 'Catch the lift', 'f16 ?12 m12,6.4,4.8,0,4.5 *3 f12 m14,6.4,6.8,0,5 f10 h12,1.6 f6 ! m8,6.4,0,4,5,3.4 f12 m8,6.4,0,-4,5,-3.4 *3 f12 k7,1.6 g7 f12 m15,6.4,7.8,0,5.5 *4 f14 |'),
-    L('d4', 'Rocket cart', 'f16 + k7,1.6 g10 *5,1.8 f12 + u16,7 f6 d14,5 + f6 k8,2 g14 *6,2.4 f14 ! + f10 L4.5 f8 + k8,2.2 g16 *6,2.6 f16 x3,5 f12 |', { car: 'cart' }),
+    L('d4', 'Rocket cart', 'f10 ?4 f6 + k7,1.6 g10 *5,1.8 f12 + u16,7 f6 d14,5 + f6 k8,2 g14 *6,2.4 f14 ! + f10 L4.5 f8 + k8,2.2 g16 *6,2.6 f16 x3,5 f12 |', { car: 'cart' }),
     L('d5', 'Spin cycle', 'f18 R5,6,3.2 f14 h12,1.6 f6 R5,5,3 f12 *5 k7,1.6 g7 f12 ! R6,-6,3.4 f14 R5,5,3 f8 [e f12 ] R5,-5,3 f12 c10 f8 R6,5,3.4 f14 |'),
     L('d6', 'Bounce house', 'f16 ?13 [t f3 ] s3 f12 *5 d10,3 f8 [t f3 ] s3.5 f10 [t f3 ] s3 f12 ! d14,6.5 f8 [t f3 ] g8 *4,3 f14 [t f3 ] s3 f8 [t f3 ] g9,2 *5,3 f14 d12,5 f12 |'),
     L('d7', 'Booster loops', 'f14 ?14 [z f6 ] f6 L5 *4 f12 [z f5 ] k8,2.2 g16 *7,2.6 f16 ! [z f5 ] f8 L6 f14 [z f6 ] f5 L5 f8 L5 f12 [z f5 ] u14,7 *5 f8 d14,7 f12 |', { win: 'plane' }),
@@ -60,6 +60,6 @@
     L('f8', 'Moon rally', 'f16 v18,5 k7,1.8 g20 *7,3 f16 L6.5 f12 c14 *6 f6 ! [t f3 ] g18,4 *6,5 f18 S10 f12 d14,4 k8,2.4 v26,8 *8,4 f14 ! m15,6.4,7.8,0,5 f12 [z f5 ] f8 L8 f14 x4,5 f8 + k9,3 g34 *11,5 f26 |'),
   ];
   // What the hints say: [with fingers, with a keyboard]
-  R.HINTS = [['Hold the big pedal to drive', 'Hold → to drive'], ['Take the jump!', 'Take the jump!'], ['In the air: turn the car with the left thumb', 'In the air: ↑ nose up, ↓ nose down'], ['Flips fill your rocket. Turn all the way round!', 'Flips fill your rocket. Hold ↑ in the air!'], ['The rocket button makes you fly', 'Space fires the rocket'], ['Loop ahead: full speed!', 'Loop ahead: full speed!'],
+  R.HINTS = [['Bolts pay for new parts in your garage'], ['Take the jump!', 'Take the jump!'], ['In the air: turn the car with the left thumb', 'In the air: ↑ nose up, ↓ nose down'], ['Flips fill your rocket. Turn all the way round!', 'Flips fill your rocket. Hold ↑ in the air!'], ['The rocket button makes you fly', 'Space fires the rocket'], ['Loop ahead: full speed!', 'Loop ahead: full speed!'],
     ['These blocks fall. Keep going!'], ['Just drive through!'], ['Boom boxes throw you up'], ['Ice! Go easy on the gas'], ['Wait, then go past the ball'], ['The belt pulls you along'], ['Wait for the lift'], ['Bounce up!'], ['Boosters make you fast'], ['This one swims. Keep the gas on!'], ['The fan lifts you up'], ['Less gravity: jumps are huge here']].map(h => [h[0], h[1] || h[0]]);
 })(globalThis.RR);
