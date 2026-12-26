@@ -73,12 +73,12 @@
   function size() {
     const r = stage.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); if (!r.width || !r.height) return; if (Math.abs(r.width - V.w) < .5 && Math.abs(r.height - V.h) < .5 && dpr === V.dpr) return;
     V.w = r.width; V.h = r.height; V.dpr = dpr; canvas.width = Math.round(V.w * dpr); canvas.height = Math.round(V.h * dpr);
-    const t = Math.max(V.w / 25, Math.min(V.w / 14, Math.sqrt(V.w * V.h / 268))); V.T = Math.round(t * dpr) / dpr; V.cols = V.w / V.T; V.rows = V.h / V.T; Art.size(V.T * dpr); if (s) snap(); if (window.Editor && Editor.on) Editor.resized();
+    const t = Math.max(V.w / 25, Math.min(V.w / 12.4, Math.sqrt(V.w * V.h / 268)));   /* (on an upright phone about 12 blocks fit next to each other) */ V.T = Math.round(t * dpr) / dpr; V.cols = V.w / V.T; V.rows = V.h / V.T; Art.size(V.T * dpr); if (s) snap(); if (window.Editor && Editor.on) Editor.resized();
   }
   const clampCam = () => { V.x = V.cols >= L.w ? (L.w - V.cols) / 2 : Math.max(0, Math.min(L.w - V.cols, V.x)); V.y = V.rows >= L.h ? L.h - V.rows : Math.max(0, Math.min(L.h - V.rows, V.y)); };
   let lookX = 0, camY = 0;
   function camera(dt, x, y) {
-    const want = s.face * Math.min(3, V.cols * .13) + (s.vx + s.ext) * .12; lookX += (want - lookX) * (1 - Math.exp(-dt * 2.6));
+    const want = s.face * Math.min(3, V.cols * (V.cols < 15 ? .22 : .13)) + (s.vx + s.ext) * .12;   /* (narrow picture: the robot stands further back, so you see as far ahead) */  lookX += (want - lookX) * (1 - Math.exp(-dt * 2.6));
     const tx = x + R.W / 2 + lookX - V.cols / 2, mid = V.rows * .52; V.x += (tx - V.x) * (1 - Math.exp(-dt * 9));
     if (s.ground || s.slide || Math.abs(y - camY) > V.rows * .24) camY += (y - camY) * (1 - Math.exp(-dt * (s.ground ? 8 : 14)));
     V.y += (camY - mid - V.y) * (1 - Math.exp(-dt * 9)); clampCam();

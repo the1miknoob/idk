@@ -55,7 +55,7 @@ const ICONS4 = { park: '🌳', school: '🏫', clinic: '🏥', shop: '🏪', saf
 
 // ---- tools ----
 const locked = id => { const d = THINGS[id]; return S.ban.includes(id) ? 'ban' : d && !S.open && (d.from || 0) > S.best ? 'from' : ''; };
-function bar() { const el = $('#bar'); el.textContent = ''; GROUPS.forEach(([icon, name, ids], g) => { const b = document.createElement('button'); b.textContent = icon; b.setAttribute('aria-label', name); b.title = name + ' (' + (g + 1) + ')'; b.classList.toggle('on', G.group === g); b.setAttribute('aria-expanded', G.group === g); b.onclick = () => { G.group = G.group === g ? -1 : g; GS.sfx('click'); bar(); tray(); }; el.append(b); }); }
+function bar() { const el = $('#bar'); el.textContent = ''; GROUPS.forEach(([icon, name, ids, short], g) => { const b = document.createElement('button'), s = document.createElement('small'); s.textContent = short; b.append(icon, s); b.setAttribute('aria-label', name); b.title = name + ' (' + (g + 1) + ')'; b.classList.toggle('on', G.group === g); b.setAttribute('aria-expanded', G.group === g); b.onclick = () => { G.group = G.group === g ? -1 : g; GS.sfx('click'); bar(); tray(); }; el.append(b); }); }
 const pics = {};
 function tray() {
   const el = $('#tray'); el.hidden = G.group < 0; if (G.group < 0) return; el.textContent = ''; closeSheet(); for (const id of GROUPS[G.group][2]) {

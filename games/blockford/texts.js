@@ -13,8 +13,8 @@ const NAMES = { doze: 'Bulldozer', tree: 'Trees', up: 'Raise land', down: 'Lower
 const nameOf = id => NAMES[id] || THINGS[id].name;
 // the groups in the bar at the bottom
 const GROUPS = [
-  ['🛣', 'Roads and rails', ['road', 'avenue', 'rail', 'wire']], ['🏘', 'Homes and work', ['home', 'shop', 'factory', 'office', 'field']], ['⚡', 'Power and water', ['wind', 'coal', 'solar', 'reactor', 'wire', 'tower', 'pump']],
-  ['🏥', 'Schools and help', ['school', 'clinic', 'fire', 'police', 'recycle', 'college', 'hospital']], ['🌳', 'Parks and fun', ['park', 'play', 'plaza', 'bigpark', 'sport', 'light', 'wheel', 'museum', 'stadium', 'statue']], ['🚂', 'Buses, trains and more', ['bus', 'station', 'rail', 'harbor', 'airport', 'space']], ['🚜', 'Change the land', ['doze', 'tree', 'up', 'down']],
+  ['🛣', 'Roads and rails', ['road', 'avenue', 'rail', 'wire'], 'Roads'], ['🏘', 'Homes and work', ['home', 'shop', 'factory', 'office', 'field'], 'Homes'], ['⚡', 'Power and water', ['wind', 'coal', 'solar', 'reactor', 'wire', 'tower', 'pump'], 'Power'],
+  ['🏥', 'Schools and help', ['school', 'clinic', 'fire', 'police', 'recycle', 'college', 'hospital'], 'Help'], ['🌳', 'Parks and fun', ['park', 'play', 'plaza', 'bigpark', 'sport', 'light', 'wheel', 'museum', 'stadium', 'statue'], 'Fun'], ['🚂', 'Buses, trains and more', ['bus', 'station', 'rail', 'harbor', 'airport', 'space'], 'Trains'], ['🚜', 'Change the land', ['doze', 'tree', 'up', 'down'], 'Land'],
 ];
 // why a lot is happy or not: [good, bad]
 const WHY = {
