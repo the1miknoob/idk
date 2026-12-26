@@ -1,14 +1,18 @@
-// Study Buddy: the page. brain.js does the research and makes the questions, practice.js makes math problems; this file is the screens.
+// Study Buddy: the page. sources.js asks Wikipedia, school textbooks and more, brain.js makes the notes and questions, own.js opens your own files,
+// practice.js makes math problems; this file is the screens.
 // Saved in this browser: study-index (your study sets), study-set:<lang>:<title> (each set, so it opens instantly and offline),
 // study-prog:<lang>:<title> (cards you know, best scores, your own notes and cards, when to review each card) and study-prefs.
 (function () {
   'use strict';
-  const B = window.StudyBrain, P = window.StudyPractice, GS = window.GS;
-  if (!B || !P || !GS) return;
+  const B = window.StudyBrain, P = window.StudyPractice, S = window.StudySources, GS = window.GS;
+  // the part that reads Word, PowerPoint and PDF files only comes along when somebody opens one
+  const fileReader = () => (window.StudyOwn ? Promise.resolve(window.StudyOwn) : new Promise((yes, no) => { const x = document.createElement('script'); x.src = 'own.js'; x.onload = () => yes(window.StudyOwn); x.onerror = () => { x.remove(); no(Object.assign(new Error('Can\'t open files right now. Check your connection and try again, or paste the text.'), { sorry: true })); }; document.head.append(x); }));
+  if (!B || !P || !S || !GS) return;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = GS.store;
-  const prefs = Object.assign({ simple: false, defsFirst: false, deck: 'all', quizN: 10, kinds: ['mc', 'tf', 'type'], level: 1 }, store.get('study-prefs', {}) || {});
+  const prefs = Object.assign({ simple: false, defsFirst: false, deck: 'all', quizN: 10, kinds: ['mc', 'tf', 'type'], level: 1, off: S.PLACES.filter(p => p.start === false).map(p => p.id) }, store.get('study-prefs', {}) || {});
+  if (!Array.isArray(prefs.off)) prefs.off = [];   // (the places that are switched off)
   const savePrefs = () => store.set('study-prefs', prefs);
   const shuffle = arr => B.shuffle(arr, Math.random);
 
@@ -27,7 +31,6 @@
     ['🫀', 'Human heart', '#cc1f3f', 'How many chambers does your heart have?', '4', ['2', '3'], 'Two atria at the top and two ventricles below.'],
     ['🧮', 'Quadratic equation', '#0c7a68', 'x² = 9. What can x be?', '3 or −3', ['Only 3', '4.5'], 'Because −3 × −3 is 9 too.'],
   ];
-  const STEPS = [['search', '🔎', 'Finding the best article'], ['read', '📖', 'Reading it'], ['terms', '🏷️', 'Looking up the key words'], ['facts', '🧠', 'Picking out facts and writing questions']];
   const TABS = [['notes', '📝 Notes'], ['cards', '🃏 Flashcards'], ['quiz', '❓ Quiz'], ['match', '🎯 Match'], ['write', '✍️ Write'], ['practice', '🧮 Practice'], ['read', '📖 Read']];
 
   // ---------- your saved study sets ----------
@@ -38,15 +41,19 @@
     const key = keyOf(set.lang, set.title), old = index().find(x => x.key === key);
     const qs = [...new Set([...(old ? old.qs || [] : []), (query || set.query || '').toLowerCase(), set.title.toLowerCase()].filter(Boolean))].slice(-6);
     const list = [{ key, title: set.title, lang: set.lang, desc: set.description, image: set.image, cards: B.cards(set).length, qs, at: Date.now() }, ...index().filter(x => x.key !== key)];
-    for (const gone of list.slice(20)) { try { localStorage.removeItem('study-set:' + gone.key); localStorage.removeItem('study-prog:' + gone.key); } catch (e) {} }
-    const keep = list.slice(0, 20);
-    store.set('study-index', keep);
+    // the 20 newest stay, and every set with something of your own in it: that can't be looked up again
+    let n = 0; const yours = x => x.lang === 'own' || (p => p.own.length || p.notes.trim())(progOf(x.key)), keep = list.filter(x => ++n <= 20 || yours(x));
+    for (const gone of list) if (!keep.includes(gone)) { try { localStorage.removeItem('study-set:' + gone.key); localStorage.removeItem('study-prog:' + gone.key); } catch (e) {} }
+    store.set('study-index', keep); saveSet(key, set);
+  }
+  function saveSet(key, set) {
     for (let tries = 0; tries < 8; tries++) {   // (if the browser's storage is full, drop the oldest saved copies to make room)
-      try { localStorage.setItem('study-set:' + key, JSON.stringify(set)); return; } catch (e) {
-        const oldest = keep.slice(1).reverse().find(x => localStorage.getItem('study-set:' + x.key)); if (!oldest) return;
+      try { localStorage.setItem('study-set:' + key, JSON.stringify({ ...set, busy: undefined })); return true; } catch (e) {
+        const oldest = index().filter(x => x.key !== key && x.lang !== 'own').reverse().find(x => localStorage.getItem('study-set:' + x.key)); if (!oldest) return false;
         try { localStorage.removeItem('study-set:' + oldest.key); } catch (er) {}
       }
     }
+    return false;
   }
   function forget(key) {
     store.set('study-index', index().filter(x => x.key !== key));
@@ -55,7 +62,7 @@
   const progOf = key => {
     const p = store.get('study-prog:' + key, {}) || {};
     const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-    p.known = obj(p.known); p.hide = obj(p.hide); p.plan = obj(p.plan); p.notes = typeof p.notes === 'string' ? p.notes : '';
+    p.known = obj(p.known); p.hide = obj(p.hide); p.goals = obj(p.goals); p.plan = obj(p.plan); p.notes = typeof p.notes === 'string' ? p.notes : '';
     p.own = (Array.isArray(p.own) ? p.own : []).filter(c => c && typeof c.front === 'string' && typeof c.back === 'string' && c.id);
     return { quizBest: null, matchBest: null, writeBest: null, ...p, practice: { right: 0, tries: 0, streak: 0, best: 0, ...(p.practice || {}) } };
   };
@@ -68,7 +75,7 @@
   // The set the quiz, match and write use: with your cards in it, and without the hidden ones
   function liveSet() {
     const { set, prog } = cur, own = prog.own.map(c => ({ term: c.front, def: c.back, more: '', masked: B.mask(c.back, c.front), lc: false, own: true }));
-    return { ...set, terms: own.concat(set.terms.filter(t => !prog.hide['t:' + t.term])), facts: set.facts.filter(f => !prog.hide[f.id]) };
+    return { ...set, terms: own.concat(set.terms.filter(t => !prog.hide['t:' + t.term])), facts: set.facts.filter(f => !prog.hide[f.id]), open: (set.open || []).filter(q => !prog.hide[q.id]) };
   }
   function refreshCards() {   // after adding, changing or hiding cards
     cur.cards = cardsOf(cur.set, cur.prog); saveProg();
@@ -76,6 +83,15 @@
     const n = $('#s-count'); if (n) n.textContent = `${cur.cards.length} card${cur.cards.length === 1 ? '' : 's'}`;
     QZ = null; WR = null;
   }
+  // ---------- where things come from ----------
+  const say = x => (typeof x === 'string' ? x : (x && (x.t || x.text)) || '');   // (older sets have plain sentences, newer ones also say where each one is from)
+  const web = u => (/^https:\/\//.test(u || '') ? esc(u) : '');
+  const sourcesOf = set => (Array.isArray(set.sources) && set.sources.length ? set.sources : set.url ? [{ ...S.place('wiki'), id: 'wiki', place: 'wiki', name: `${set.lang === 'simple' ? 'Simple English ' : ''}Wikipedia`, title: set.title, url: set.url }] : []);
+  const srcOf = (set, id) => { const l = sourcesOf(set); return l.find(x => x.id === (id || 'wiki')) || (id ? null : l[0]); };
+  const from = (set, id) => { const x = sourcesOf(set).length > 1 && srcOf(set, id); return x ? ` <small class="from" title="${esc(`${x.name}: ${x.title}`)}">${esc(x.tag || x.name)}</small>` : ''; };
+  // Your own texts in a set, made ready again (for when the rest is looked up again)
+  const ownPieces = set => (set && set.reads || []).filter(r => /^own/.test(r.s)).map(r => S.fromText(r.title, r.secs.map(x => `== ${x.title} ==\n${x.text}`).join('\n'), r.title, r.s));
+
   // "word - meaning" lines (or word, tab, meaning: what Quizlet and spreadsheets give you) into cards
   function readList(text) {
     const out = []; out.skipped = [];   // (skipped: the lines it couldn't use)
@@ -121,7 +137,7 @@
       <div class="bar" style="margin-bottom:16px"><i style="width:${100 * RV.i / RV.list.length}%"></i></div>
       <div class="rv-card" aria-live="polite"${RV.open ? '' : ' data-rv="open"'}><span class="tag">${esc(it.title)}</span><div class="${big(c.front)}">${esc(c.front)}</div>${RV.open ? `<hr><div class="${big(c.back)}">${esc(c.back)}</div>${c.more ? `<small>${esc(c.more)}</small>` : ''}` : ''}</div>
       <div class="cardnav">${RV.open ? '<button class="btn bad" data-rv="no">✗ Forgot it</button><button class="btn good" data-rv="yes">✓ Knew it</button>' : '<button class="btn primary" data-rv="open">Show the answer</button>'}</div></div>`;
-    if (!first || matchMedia('(hover: hover)').matches) el.querySelector(RV.open ? '[data-rv="yes"]' : 'button[data-rv="open"]').focus();
+    el.querySelector(RV.open ? '[data-rv="yes"]' : 'button[data-rv="open"]').focus({ preventScroll: true });
   }
   $('#review').addEventListener('click', e => {
     const b = e.target.closest('[data-rv]'); if (!b || !RV) return;
@@ -200,7 +216,7 @@
     clearTimeout(sugT); const v = q.value.trim();
     if (v.length < 2) return hideSugg();
     sugT = setTimeout(async () => {
-      try { const list = await B.suggest(v, prefs.simple ? 'simple' : 'en', fetch.bind(window)); if (q.value.trim() === v) { sugList = list.slice(0, 7); sugAt = -1; drawSugg(); } } catch (e) { hideSugg(); }
+      try { const f = fetch.bind(window), list = prefs.off.includes('wiki') ? await S.suggest(v, f) : await B.suggest(v, prefs.simple ? 'simple' : 'en', f).catch(() => S.suggest(v, f)); if (q.value.trim() === v) { sugList = list.slice(0, 7); sugAt = -1; drawSugg(); } } catch (e) { hideSugg(); }
     }, 220);
   });
   q.addEventListener('keydown', e => {
@@ -217,35 +233,47 @@
   $('#form').addEventListener('submit', e => { e.preventDefault(); study(q.value); });
 
   // ---------- researching a topic ----------
-  function drawSteps(now) {
-    const k = STEPS.findIndex(s => s[0] === now), at = now === 'done' ? STEPS.length : k;
-    $('#steps').innerHTML = STEPS.map(([id, e, t], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><span class="dot">${i < at ? '✓' : e}</span>${t}${i === at ? '…' : ''}</li>`).join('');
+  let ST = new Map();   // every place it asks: [how it's going, what it found]
+  function drawSteps() {
+    $('#steps').innerHTML = [...ST].map(([id, [state, note]], i) => { const p = S.place(id); return `<li class="${state === 'ask' ? 'now' : state === 'ok' ? 'done' : 'none'}" style="--i:${i}"><span class="dot" aria-hidden="true">${state === 'ok' ? '✓' : p.ic}</span><span>${esc(p.name)}${state === 'ask' ? '…' : ''}${state === 'ask' ? '' : `<small>${state === 'ok' ? esc(note || 'Found something') : state === 'none' ? 'Nothing about this' : 'Didn\'t answer'}</small>`}</span></li>`; }).join('');
   }
   let busy = 0;
+  // o.text: pieces of your own text that go with it, o.as: what the set is called then
   async function study(query, o = {}) {
     query = String(query || '').trim(); if (!query) { q.focus(); return; }
     hideSugg();
     const lang = o.lang || (prefs.simple ? 'simple' : 'en'), want = (o.title || query).toLowerCase();
-    const hit = !o.fresh && index().find(x => x.lang === lang && (x.title.toLowerCase() === want || (x.qs || []).includes(query.toLowerCase())));
+    const hit = !o.fresh && !o.text && index().find(x => x.lang === lang && (x.title.toLowerCase() === want || (x.qs || []).includes(query.toLowerCase())));
     if (hit && cached(hit.key)) return openKey(hit.key, { push: o.push !== false, tab: o.tab });
-    const my = ++busy;
-    show('loading'); drawSteps('search');
+    const my = ++busy, mine = o.text || (o.fresh && o.title ? ownPieces(cached(keyOf(lang, o.title))) : []); let up = false;
+    ST = new Map(); $('#load-t').textContent = o.as ? o.as.title : query; show('loading'); drawSteps(); GS.say(`Looking up ${query}`);
+    const first = set => { if (my !== busy || up) return; up = true; remember(set, query); open(set, { push: o.push !== false, tab: o.tab }); };
     try {
-      const res = await B.research(query, { lang, title: o.title, fetch: fetch.bind(window), onStep: s => { if (my === busy) drawSteps(s); } });
+      const res = await S.research(query, { lang, title: o.title, off: prefs.off, extra: mine.length ? mine : undefined, as: o.as, fetch: fetch.bind(window),
+        onStep: (id, state, note) => { if (my !== busy || up) return; ST.set(id, [state, note]); drawSteps(); }, onSet: first, onMore: set => { if (up) later(set); } });
+      if (up) { later(res); return; }
       if (my !== busy) return;
       if (res.notFound) return message(`<h2>🤔 I couldn't find “${esc(query)}”</h2><p class="muted">Check the spelling, or try fewer or simpler words.</p><div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" data-home>Search again</button></div>`);
       if (res.choose) return message(`<h2>“${esc(query)}” can mean a few things</h2><p class="muted">Which one do you want to study?</p><div class="choices">${res.options.map(r => `<button data-pick="${esc(r.title)}" data-lang="${res.lang}"><b>${esc(r.title)}</b><small>${esc(r.snippet.slice(0, 140))}</small></button>`).join('')}</div><div class="row" style="justify-content:center;margin-top:16px"><button class="btn" data-home>Search for something else</button></div>`);
-      if (!res.terms.length && !res.facts.length) return message(`<h2>📄 There isn't much to study in “${esc(res.title)}”</h2><p class="muted">The article is very short. Try a bigger topic.</p><div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" data-home>Search again</button></div>`);
-      remember(res, query);
-      open(res, { push: o.push !== false, tab: o.tab });
+      if (res.thin) return message(`<h2>📄 There isn't much to study in “${esc(res.title)}”</h2><p class="muted">I only found a few lines about it. Try a bigger topic.</p><div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" data-home>Search again</button></div>`);
+      first(res);
     } catch (err) {
       if (my !== busy) return;
+      if (o.text) { first(S.compose({ query, lang: 'own', title: query, ...o.as }, o.text)); GS.toast('Nobody online answered, so this is only from your text', 3600); return; }
       const off = !navigator.onLine, saved = index().filter(x => cached(x.key)).slice(0, 6);
-      message(`<h2>${off ? '📴 You\'re offline' : '😕 Wikipedia didn\'t answer'}</h2><p class="muted">${off ? 'Researching something new needs the internet.' : 'Try again in a moment.'}${saved.length ? ' You can still study your saved sets:' : ''}</p>
+      message(`<h2>${off ? '📴 You\'re offline' : '😕 Nobody answered'}</h2><p class="muted">${off ? 'Looking up something new needs the internet.' : 'Wikipedia and the other places can\'t be reached right now. Try again in a moment.'}${saved.length ? ' You can still study your saved sets:' : ''}</p>
         ${saved.length ? `<div class="choices">${saved.map(x => `<button data-key="${esc(x.key)}"><b>${esc(x.title)}</b></button>`).join('')}</div>` : ''}
         <div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" data-retry>Try again</button><button class="btn" data-home>Back</button></div>`);
       $('#msg [data-retry]').onclick = () => study(query, o);
     }
+  }
+  // Something more came in for a set that's already open: it goes at the end, and nothing you're looking at moves or changes
+  function later(set) {
+    const key = keyOf(set.lang, set.title), here = cur && cur.key === key; if (!index().some(x => x.key === key)) return;   // (removed in the meantime)
+    saveSet(key, set);
+    if (here) { cur.set = set; const have = new Set(cur.cards.map(c => c.id)); cur.cards = cur.cards.concat(cardsOf(set, cur.prog).filter(c => !have.has(c.id))); }
+    store.set('study-index', index().map(x => (x.key === key ? { ...x, cards: here ? cur.cards.length : B.cards(set).length, image: x.image || set.image } : x)));
+    if (here) { head(); freshNotes(); }
   }
   function message(html) { $('#msg').innerHTML = html; show('msg'); }
   $('#msg').addEventListener('click', e => {
@@ -264,15 +292,13 @@
     const mine = set.lang === 'own', m = mine ? { math: false } : P.detect(set.query, set.title, set.description);
     const prog = progOf(key);
     cur = { key, set, prog, cards: cardsOf(set, prog), math: m.math ? (m.ids.length ? m.ids : P.SKILLS.map(s => s.id)) : null };
-    const has = t => (t !== 'practice' || cur.math) && !(mine && (t === 'notes' || t === 'read')), tab = TABS.some(t => t[0] === o.tab) && has(o.tab) ? o.tab : mine ? 'cards' : 'notes';
+    const bare = mine && !set.text, has = t => (t !== 'practice' || cur.math) && !(bare && (t === 'notes' || t === 'read')), tab = TABS.some(t => t[0] === o.tab) && has(o.tab) ? o.tab : bare ? 'cards' : 'notes';   // (bare: only cards you typed, so no notes)
     store.set('study-index', index().map(x => x.key === key ? { ...x, cards: cur.cards.length } : x));
     $('#s-title').textContent = set.title;
     $('#s-desc').textContent = set.description ? set.description.charAt(0).toUpperCase() + set.description.slice(1) : '';
     const img = $('#s-img'); img.hidden = !set.image; img.onerror = () => { img.hidden = true; }; if (set.image) img.src = set.image;
-    $('#s-meta').innerHTML = mine ? '<span id="s-count"></span><button class="linkbtn" data-act="rename">✏️ Rename</button><button class="linkbtn" data-act="share">🔗 Share</button><button class="linkbtn" data-act="new">🔎 Back to Study Buddy</button>' : `<a href="${esc(set.url)}" target="_blank" rel="noopener">📖 ${set.lang === 'simple' ? 'Simple English ' : ''}Wikipedia ↗</a>
-      <span><span id="s-count"></span> · ${Math.max(1, Math.round(set.words / 200))} min read</span>
-      <button class="linkbtn" data-act="fresh" title="Look it up again">🔄 Refresh</button><button class="linkbtn" data-act="share">🔗 Share</button><button class="linkbtn" data-act="new">🔎 New topic</button>`;
-    $('#s-count').textContent = `${cur.cards.length} card${cur.cards.length === 1 ? '' : 's'}`;
+    $('#s-meta').innerHTML = `${bare ? '' : '<button class="linkbtn" data-act="sources" id="s-src"></button>'}<span id="s-count"></span>${mine ? '<button class="linkbtn" data-act="rename">✏️ Rename</button>' : '<button class="linkbtn" data-act="fresh" title="Look it up again">🔄 Refresh</button>'}<button class="linkbtn" data-act="share">🔗 Share</button><button class="linkbtn" data-act="new">🔎 ${mine ? 'Back to Study Buddy' : 'New topic'}</button>`;
+    head();
     $('#s-others').hidden = !(set.others && set.others.length);
     $('#s-others').innerHTML = set.others && set.others.length ? 'Not what you meant? ' + set.others.slice(0, 5).map(r => `<button data-pick="${esc(r.title)}">${esc(r.title)}</button>`).join('') : '';
     $('#tabs').innerHTML = TABS.filter(t => has(t[0])).map(([id, label]) => `<button role="tab" id="tab-${id}" data-tab="${id}" aria-selected="false" aria-controls="pane">${label}</button>`).join('');
@@ -280,10 +306,14 @@
     show('set'); scrollTo(0, 0);
     setTab(tab, o.push ? 'push' : 'replace');
   }
+  function head() {   // the line under the title
+    const n = sourcesOf(cur.set).length, b = $('#s-src'); $('#s-count').textContent = `${cur.cards.length} card${cur.cards.length === 1 ? '' : 's'}`;
+    if (b) b.textContent = `📚 ${n} source${n === 1 ? '' : 's'}${cur.set.busy ? ', still looking…' : ''}`;
+  }
   function urlFor(tab) { return cur.set.lang === 'own' ? `?own=${encodeURIComponent(cur.set.title)}#${tab}` : `?topic=${encodeURIComponent(cur.set.title)}${cur.set.lang === 'simple' ? '&lang=simple' : ''}#${tab}`; }
   function setTab(tab, how = 'replace') {
     if (!cur) return;
-    cur.tab = tab; stopSpeaking();
+    cur.tab = tab; cur.wait = false; stopSpeaking();
     document.querySelectorAll('#tabs [data-tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
     $('#pane').setAttribute('aria-labelledby', 'tab-' + tab);
     if (how === 'push') history.pushState({ topic: cur.set.title }, '', urlFor(tab)); else history.replaceState({ topic: cur.set.title }, '', urlFor(tab));
@@ -299,6 +329,7 @@
   $('#s-meta').addEventListener('click', async e => {
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'share') { shareSet(); return; }
+    if (a.dataset.act === 'sources') { setTab('notes'); const h = $('#src-h'); h.scrollIntoView({ block: 'center', behavior: GS.calm() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); return; }
     if (a.dataset.act === 'rename') { openMine(); $('#mine-title').focus(); $('#mine-title').select(); return; }
     if (a.dataset.act === 'fresh') study(cur.set.title, { title: cur.set.title, lang: cur.set.lang, fresh: true, tab: cur.tab, push: false });
     else if (a.dataset.act === 'new') goHome(true);
@@ -390,11 +421,11 @@
 
   // Sharing: the link opens the same topic, and carries your own cards with it
   function shareSet() {
-    const own = cur.prog.own.map(c => [c.front, c.back]), base = location.href.split(/[?#]/)[0] + urlFor('').replace(/#$/, '');
+    const own = (cur.set.text ? cur.cards : cur.prog.own).map(c => [c.front, c.back]), base = location.href.split(/[?#]/)[0] + urlFor('').replace(/#$/, '');
     let n = own.length, url = base;
     while (n && (url = `${base}#cards=${GS.pack(own.slice(0, n))}`).length > 7000) n--;
     if (!n) url = base;
-    GS.copyLink(url, n ? `🔗 Link copied, with ${n < own.length ? `the first ${n} of ` : ''}your ${own.length === 1 ? 'card' : `${own.length} cards`} in it` : undefined);
+    GS.copyLink(url, n ? `🔗 Link copied, with ${n < own.length ? `the first ${n} of ` : ''}${cur.set.text ? 'its' : 'your'} ${own.length === 1 ? 'card' : `${own.length} cards`} in it` : undefined);
   }
   function takeShared(key, title, lang, code) {   // cards from a link: only words, a sensible number of them, and none you already have
     let list = GS.unpack(code);
@@ -407,35 +438,79 @@
 
   // ---------- 📝 notes ----------
   function notesText() {
-    const n = cur.set.notes, out = [`${cur.set.title}`, cur.set.description || '', '', 'SUMMARY', n.summary.join(' ')];
-    if (n.keyFacts.length) out.push('', 'KEY FACTS', ...n.keyFacts.map(f => '• ' + f));
-    if (n.timeline.length) out.push('', 'TIMELINE', ...n.timeline.map(t => `${t.year}: ${t.text}`));
-    if (n.glossary.length) out.push('', 'KEY WORDS', ...n.glossary.map(t => `${t.term}: ${t.def}`));
-    for (const o of n.outline) out.push('', o.title.toUpperCase(), ...o.points.map(p => '• ' + p));
-    if (cur.prog.notes.trim()) out.push('', 'MY NOTES', cur.prog.notes.trim());
-    out.push('', `Source: ${cur.set.url} (Wikipedia, CC BY-SA)`);
+    const set = cur.set, n = set.notes, out = [set.title, set.description || ''], part = (h, l) => { if (l && l.length) out.push('', h, ...l); }, dots = l => (l || []).map(x => '• ' + say(x));
+    part('SUMMARY', n.summary.length ? [n.summary.join(' ')] : []); part('GOALS', dots(set.goals)); part('MAIN IDEAS', dots(set.points)); part('KEY FACTS', dots(n.keyFacts)); part('AT A GLANCE', (set.table || []).map(r => `${r[0]}: ${r[1]}`));
+    part('TIMELINE', n.timeline.map(t => `${t.year}: ${t.text}`)); part('KEY WORDS', n.glossary.map(t => `${t.term}: ${t.def}`)); part('FORMULAS', (set.forms || []).map(f => (f.name ? f.name + ': ' : '') + f.text));
+    for (const o of n.outline) part(o.title.toUpperCase(), dots(o.points));
+    part('WHERE THE WORD COMES FROM', set.origin ? [set.origin.t] : []); part('IN THEIR OWN WORDS', (set.quotes || []).map(x => `“${x.t}” (${x.from})`));
+    part('MY NOTES', cur.prog.notes.trim() ? [cur.prog.notes.trim()] : []);
+    part('SOURCES', sourcesOf(set).map(s => [s.name, s.title, s.by, s.lic, s.url].filter(Boolean).join(', ')));
     return out.join('\n');
   }
+  // The blocks of the notes: [a name for it, what's in it]
+  function blocks() {
+    const set = cur.set, n = set.notes, out = [], add = (k, h) => { if (h) out.push([k, h]); }, L = k => (Array.isArray(set[k]) ? set[k] : []), item = x => `<li>${esc(say(x))}${from(set, x.s)}</li>`, away = 'target="_blank" rel="noopener"';
+    add('sum', n.summary.length && `<h3>📝 Summary</h3><p>${esc(n.summary.join(' '))}${from(set, set.sumFrom)}</p>`);
+    add('goals', L('goals').length && `<h3>🎯 Goals</h3><p class="muted">Tick what you can do already.</p><div class="goals">${L('goals').map(g => `<label><input type="checkbox" data-goal="${esc(g)}"><span>${esc(g)}</span></label>`).join('')}</div>`);
+    add('points', L('points').length && `<h3>💡 Main ideas</h3><ul>${L('points').map(item).join('')}</ul>`);
+    add('facts', n.keyFacts.length && `<h3>⭐ Key facts</h3><ul>${n.keyFacts.map(item).join('')}</ul>`);
+    add('table', L('table').length && `<h3>🔢 At a glance</h3><dl class="glance">${L('table').map(r => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`);
+    add('time', n.timeline.length && `<h3>🗓️ Timeline</h3><ul class="tl">${n.timeline.map(t => `<li><b>${esc(t.year)}</b>${esc(t.text)}</li>`).join('')}</ul>`);
+    add('words', n.glossary.length && `<h3>🏷️ Key words</h3><div class="gloss">${n.glossary.map(t => `<div><b>${esc(t.term)}</b><span>${esc(t.def)}</span></div>`).join('')}</div>`);
+    add('forms', L('forms').length && `<h3>📐 Formulas</h3><dl class="glance">${L('forms').map(f => `<div>${f.name ? `<dt>${esc(f.name)}</dt>` : ''}<dd>${esc(f.text)}</dd></div>`).join('')}</dl>`);
+    add('examples', L('examples').length && `<h3>✏️ Worked examples</h3>${L('examples').map(e => `<details><summary>${esc(e.title || e.q.slice(0, 90))}</summary><p>${esc(e.q)}</p><ol>${e.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>`).join('')}`);
+    n.outline.forEach(o => add('o:' + o.title, `<h3>${esc(o.title)}</h3><ul>${o.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`));
+    if (set.poem) { const l = set.poem.lines.map(x => (x.trim() ? `<div>${esc(x)}</div>` : '<br>')), most = 32; add('poem', `<h3>📝 ${esc(set.poem.title)}</h3><p class="muted">by ${esc(set.poem.by)}</p><div class="poem">${l.slice(0, most).join('')}</div>${l.length > most ? `<details><summary>Read the rest</summary><div class="poem">${l.slice(most).join('')}</div></details>` : ''}`); }
+    add('quotes', L('quotes').length && `<h3>💬 In their own words</h3>${L('quotes').map(x => `<blockquote><p>“${esc(x.t)}”</p><small>${esc(x.from)}</small></blockquote>`).join('')}`);
+    add('pics', L('pics').length && `<h3>🖼 Pictures</h3><div class="pics">${L('pics').filter(p => web(p.url)).map(p => `<a href="${web(p.link)}" ${away}><img src="${web(p.url)}" alt="" loading="lazy"><span>${esc(p.title)}</span></a>`).join('')}</div>`);
+    add('origin', set.origin && `<h3>🔤 Where the word comes from</h3><p>${esc(set.origin.t)}</p>`);
+    out.push(['mine', '']);
+    const list = sourcesOf(set), names = st => (set.tried || []).filter(t => t[1] === st && !list.some(x => x.place === t[0])).map(t => S.place(t[0]).name), none = names('none'), fail = names('fail'), old = !set.v || set.v < 2;
+    add('src', `<h3 id="src-h" tabindex="-1">📚 Sources</h3><ul class="srcs">${list.map(x => `<li><span class="ic" aria-hidden="true">${S.place(x.place).ic}</span><span><b>${esc(x.name)}</b>${x.title ? `<br>${web(x.url) ? `<a href="${web(x.url)}" ${away}>${esc(x.title)} ↗</a>` : esc(x.title)}` : ''}<small>${[x.by && esc(x.by), web(x.licUrl) ? `<a href="${web(x.licUrl)}" ${away}>${esc(x.lic)}</a>` : esc(x.lic || ''), web(x.more) && `<a href="${web(x.more)}" ${away}>Read the whole book for free ↗</a>`].filter(Boolean).join(' · ')}</small></span></li>`).join('')}</ul>
+      ${set.lang === 'own' && list.length < 2 ? '' : '<p class="muted small">Shortened and made into notes, cards and questions by this page.</p>'}${old && set.lang !== 'own' ? '<p class="small">This set is only from Wikipedia. Look it up again to add school textbooks and more.</p>' : ''}${none.length ? `<p class="muted small">Nothing about this in: ${esc(none.join(', '))}.</p>` : ''}${fail.length ? `<p class="muted small">Didn't answer: ${esc(fail.join(', '))}.</p>` : ''}
+      <div class="row">${set.lang === 'own' ? '' : `<button class="btn" data-act="again">🔄 Look it up again</button><button class="btn" data-act="where">⚙ Choose the sources</button>`}<button class="btn" data-act="text">📄 Add my own text</button></div>`);
+    if (set.lang !== 'own') add('more', `<h3>🔎 Go further</h3><div class="further">${S.further(set.title, set.kind).map(([name, url, line]) => `<a href="${web(url)}" ${away}><b>${esc(name)} ↗</b><small>${esc(line)}</small></a>`).join('')}</div>`);
+    return out;
+  }
+  function block(k, h) {
+    const x = document.createElement('section'); x.className = 'note'; x.dataset.b = k; x.was = h;
+    if (k === 'mine') x.innerHTML = `<h3>✏️ My notes</h3><textarea class="mine" id="mine" placeholder="Write your own notes here. They're saved as you type." aria-label="My notes">${esc(cur.prog.notes)}</textarea>`; else fill(x, h);
+    return x;
+  }
+  function fill(x, h) {
+    x.was = h; x.innerHTML = h; x.querySelectorAll('[data-goal]').forEach(b => { b.checked = !!cur.prog.goals[b.dataset.goal]; });
+    x.querySelectorAll('.pics img').forEach(i => { i.onerror = () => { const a = i.closest('a'), s = i.closest('section'); a.remove(); if (s && !s.querySelector('.pics a')) s.remove(); }; });
+  }
   function paneNotes(el) {
-    const n = cur.set.notes;
-    el.innerHTML = `
-      <div class="tools"><button class="btn" data-act="speak">🔊 Read aloud</button><button class="btn" data-act="copy">📋 Copy</button><button class="btn" data-act="download">⬇️ Download</button><button class="btn" data-act="print">🖨️ Print</button></div>
-      <div class="note"><h3>📝 Summary</h3><p>${esc(n.summary.join(' '))}</p></div>
-      ${n.keyFacts.length ? `<div class="note"><h3>⭐ Key facts</h3><ul>${n.keyFacts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
-      ${n.timeline.length ? `<div class="note"><h3>🗓️ Timeline</h3><ul class="tl">${n.timeline.map(t => `<li><b>${esc(t.year)}</b>${esc(t.text)}</li>`).join('')}</ul></div>` : ''}
-      ${n.glossary.length ? `<div class="note"><h3>🏷️ Key words</h3><div class="gloss">${n.glossary.map(t => `<div><b>${esc(t.term)}</b><span>${esc(t.def)}</span></div>`).join('')}</div></div>` : ''}
-      ${n.outline.map(o => `<div class="note"><h3>${esc(o.title)}</h3><ul>${o.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`).join('')}
-      <div class="note"><h3>✏️ My notes</h3><textarea class="mine" id="mine" placeholder="Write your own notes here. They're saved as you type." aria-label="My notes">${esc(cur.prog.notes)}</textarea></div>`;
+    el.innerHTML = `<div class="tools"><button class="btn" data-act="speak">🔊 Read aloud</button><button class="btn" data-act="copy">📋 Copy</button><button class="btn" data-act="download">⬇️ Download</button><button class="btn" data-act="print">🖨️ Print</button></div>`;
+    blocks().forEach(([k, h]) => el.append(block(k, h)));
     let t = 0;
     $('#mine', el).addEventListener('input', e => { cur.prog.notes = e.target.value; clearTimeout(t); t = setTimeout(saveProg, 400); });
-    $('.tools', el).addEventListener('click', async e => {
-      const b = e.target.closest('[data-act]'); if (!b) return;
-      if (b.dataset.act === 'speak') speak(notesText().replace(/\nSource:.*$/, ''), b);
-      else if (b.dataset.act === 'copy') { try { await navigator.clipboard.writeText(notesText()); GS.toast('📋 Notes copied'); } catch (er) { GS.toast('Couldn\'t copy, sorry'); } }
-      else if (b.dataset.act === 'download') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([notesText()], { type: 'text/plain' })); a.download = `${cur.set.title} - study notes.txt`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }
-      else if (b.dataset.act === 'print') print();
-    });
+    el.onchange = e => { const g = e.target.dataset.goal; if (g == null) return; if (e.target.checked) cur.prog.goals[g] = 1; else delete cur.prog.goals[g]; saveProg(); GS.sfx(e.target.checked ? 'pop' : 'click'); };
+    el.onclick = async e => {
+      const b = e.target.closest('[data-act]'); if (!b || cur.tab !== 'notes') return; const a = b.dataset.act;
+      if (a === 'speak') speak(notesText().replace(/\nSOURCES\n[\s\S]*$/, ''), b);
+      else if (a === 'copy') { try { await navigator.clipboard.writeText(notesText()); GS.toast('📋 Notes copied'); } catch (er) { GS.toast('Couldn\'t copy, sorry'); } }
+      else if (a === 'download') { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([notesText()], { type: 'text/plain' })); l.download = `${cur.set.title} - study notes.txt`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 3000); }
+      else if (a === 'print') print();
+      else if (a === 'again') study(cur.set.title, { title: cur.set.title, lang: cur.set.lang, fresh: true, push: false });
+      else if (a === 'where') openWhere(b); else if (a === 'text') openText(true);
+    };
   }
+  // New things in open notes: only where you're not looking. What's in view waits until you scroll on
+  function freshNotes() {
+    const el = $('#pane'); if (!cur || cur.tab !== 'notes' || $('#set').hidden) return;
+    const have = new Map([...el.querySelectorAll('[data-b]')].map(x => [x.dataset.b, x])), seen = x => { const r = x.getBoundingClientRect(); return r.bottom > 70 && r.top < innerHeight; };
+    const hold = [...have.values()].find(seen), top = hold && hold.getBoundingClientRect().top; let last = $('.tools', el); cur.wait = false;
+    for (const [k, h] of blocks()) {
+      const x = have.get(k);
+      if (x) { if (x.was !== h) { if (seen(x) && k !== 'src') cur.wait = true; else fill(x, h); } last = x; }
+      else if (last.getBoundingClientRect().bottom > 0 && last.getBoundingClientRect().bottom < innerHeight - 30) cur.wait = true;
+      else { const y = block(k, h); last.after(y); last = y; }
+    }
+    if (hold && hold.isConnected) { const d = hold.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy(0, d); }
+  }
+  let calmT = 0; addEventListener('scroll', () => { if (!cur || !cur.wait) return; clearTimeout(calmT); calmT = setTimeout(freshNotes, 220); }, { passive: true });
 
   // read aloud (one sentence at a time, so long notes don't get cut off)
   let speakBtn = null;
@@ -461,6 +536,7 @@
     if (prefs.deck === 'mine') return c.filter(x => x.own);
     if (prefs.deck === 'terms') return c.filter(x => x.kind === 'term');
     if (prefs.deck === 'facts') return c.filter(x => x.kind === 'fact');
+    if (prefs.deck === 'asks') return c.filter(x => x.kind === 'ask');
     if (prefs.deck === 'todo') return c.filter(x => !cur.prog.known[x.id]);
     return c;
   }
@@ -469,20 +545,20 @@
     return w.concat(f);
   }
   function paneCards(el, keep) {
-    if (prefs.deck === 'mine' && !cur.prog.own.length || prefs.deck === 'top' && cur.cards.length < 16) prefs.deck = 'all';
+    if (prefs.deck === 'mine' && !cur.prog.own.length || prefs.deck === 'top' && cur.cards.length < 16 || prefs.deck === 'asks' && !cur.cards.some(x => x.kind === 'ask')) prefs.deck = 'all';
     if (!keep || !FC) FC = { list: deck(), pos: 0, flipped: false };
     const todo = cur.cards.filter(x => !cur.prog.known[x.id]).length, known = knownCount(cur);
-    const mineN = cur.prog.own.length, own = cur.set.lang === 'own', DECKS = own ? [['all', `All (${cur.cards.length})`], ['todo', `Not known yet (${todo})`]] : [['all', `All (${cur.cards.length})`], ...(cur.cards.length > 15 ? [['top', '⭐ Top 10']] : []), ...(mineN ? [['mine', `Mine (${mineN})`]] : []), ['terms', `Key words (${cur.cards.filter(x => x.kind === 'term').length})`], ['facts', `Facts (${cur.cards.filter(x => x.kind === 'fact').length})`], ['todo', `Not known yet (${todo})`]];
+    const mineN = cur.prog.own.length, own = cur.set.lang === 'own' && !cur.set.text, asksN = cur.cards.filter(x => x.kind === 'ask').length, DECKS = own ? [['all', `All (${cur.cards.length})`], ['todo', `Not known yet (${todo})`]] : [['all', `All (${cur.cards.length})`], ...(cur.cards.length > 15 ? [['top', '⭐ Top 10']] : []), ...(mineN ? [['mine', `Mine (${mineN})`]] : []), ['terms', `Key words (${cur.cards.filter(x => x.kind === 'term').length})`], ['facts', `Facts (${cur.cards.filter(x => x.kind === 'fact').length})`], ...(asksN ? [['asks', `Questions (${asksN})`]] : []), ['todo', `Not known yet (${todo})`]];
     const c = FC.list[FC.pos];
     let card;
     if (!FC.list.length) card = !cur.cards.length ? '<div class="note" style="text-align:center"><p>No cards yet.</p><div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-act="add">＋ Add cards</button></div></div>' : `<div class="note" style="text-align:center"><p>${prefs.deck === 'todo' ? '🎉 You know every card in this set!' : 'No cards here.'}</p><div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-act="all">Study all of them again</button></div></div>`;
     else if (!c) card = `<div class="note" style="text-align:center"><h3>🎉 That's the whole pile!</h3><p>You know ${known} of the ${cur.cards.length} cards.</p><div class="row" style="justify-content:center;margin-top:12px">${todo ? `<button class="btn primary" data-act="todo">Study the ${todo} you don't know yet</button>` : ''}<button class="btn" data-act="again">Go through again</button></div></div>`;
     else {
       const swap = prefs.defsFirst && c.kind === 'term', front = swap ? c.back : c.front, back = swap ? c.front : c.back;
-      const big = s => s.length < 60 ? 'big' : 'mid';
+      const big = s => s.length < 60 ? 'big' : 'mid', sr = !c.own && srcOf(cur.set, c.s);
       card = `<div class="flip${FC.flipped ? ' turned' : ''}" id="flip" role="button" tabindex="0" aria-roledescription="flashcard">
-        <div class="in"><div class="face front" aria-hidden="${FC.flipped}"><span class="tag">${c.kind === 'term' ? (swap ? 'What is it called?' : 'What is it?') : 'Fill the gap'}</span><div><div class="${big(front)}">${esc(front)}</div></div></div>
-        <div class="face back" aria-hidden="${!FC.flipped}"><span class="tag">${cur.prog.known[c.id] ? '✓ You know this one' : 'Answer'}</span><div><div class="${big(back)}">${esc(back)}</div>${c.more ? `<small>${esc(c.more)}</small>` : ''}</div></div></div></div>
+        <div class="in"><div class="face front" aria-hidden="${FC.flipped}"><span class="tag">${c.kind === 'term' ? (swap ? 'What is it called?' : 'What is it?') : c.kind === 'ask' ? 'Question' : 'Fill the gap'}</span><div><div class="${big(front)}">${esc(front)}</div></div></div>
+        <div class="face back" aria-hidden="${!FC.flipped}"><span class="tag">${cur.prog.known[c.id] ? '✓ You know this one' : 'Answer'}</span><div><div class="${big(back)}">${esc(back)}</div>${c.more ? `<small>${esc(c.more)}</small>` : ''}</div>${sr ? `<span class="src">${S.place(sr.place).ic} ${esc(sr.name)}</span>` : ''}</div></div></div>
         <div class="cardnav"><button class="btn" data-act="prev" aria-label="Back one">←</button><button class="btn bad" data-act="learn">✗ Still learning</button><button class="btn good" data-act="know">✓ I know it</button><button class="btn" data-act="next" aria-label="Next">→</button></div>
         <p class="count">Card ${FC.pos + 1} of ${FC.list.length}<span class="keys"> · <kbd>Space</kbd> turn · <kbd>←</kbd> <kbd>→</kbd> move · <kbd>1</kbd> still learning · <kbd>2</kbd> know it</span> · <button class="linkbtn" data-act="hide">${c.own ? 'Delete this card' : 'Hide this card'}</button></p>`;
     }
@@ -531,7 +607,7 @@
       else if (e.key === '1') mark(false); else if (e.key === '2') mark(true);
     } else if (cur.tab === 'quiz' && QZ && QZ.qs[QZ.i] && !QZ.done) {
       const q = QZ.qs[QZ.i];
-      if (!QZ.answered && q.options && /^[1-4]$/.test(e.key) && q.options[+e.key - 1]) answerQuiz(q.options[+e.key - 1]);
+      if (!QZ.answered && q.options && /^[1-6]$/.test(e.key) && q.options[+e.key - 1]) answerQuiz(q.options[+e.key - 1]);
       else if (QZ.answered && e.key === 'Enter') { e.preventDefault(); nextQuiz(); }
     }
   });
@@ -561,7 +637,7 @@
     if (!q) return endQuiz();
     el.innerHTML = `<div class="qbox"><div class="qtop"><span>Question ${QZ.i + 1} of ${QZ.qs.length}</span><span>✓ ${QZ.score} right</span></div>
       <div class="bar" style="margin-bottom:16px"><i style="width:${100 * QZ.i / QZ.qs.length}%;background:var(--accent)"></i></div>
-      <div class="prompt">${esc(q.prompt)}</div>${q.quote ? `<div class="quote">${esc(q.quote).replace('_____', '<b>_____</b>')}</div>` : ''}
+      <div class="prompt${q.prompt.length > 130 ? ' long' : ''}">${esc(q.prompt)}</div>${q.quote ? `<div class="quote">${esc(q.quote).replace('_____', '<b>_____</b>')}</div>` : ''}
       ${q.kind === 'type' ? `<form class="typein" id="qform"><input id="qin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer"><button class="btn primary">Check</button><button type="button" class="btn" id="qskip">I don't know</button></form>`
         : `<div class="answers" role="group" aria-label="Answers">${q.options.map((o, i) => `<button data-o="${i}"><kbd>${i + 1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>`}
       <div id="qfb" aria-live="polite"></div></div>`;
@@ -570,12 +646,12 @@
   }
   function answerQuiz(given) {
     const q = QZ.qs[QZ.i], right = q.kind === 'type' ? B.check(given, q.answer) : given === q.answer;
-    QZ.answered = true;
+    QZ.answered = true; const sr = q.s && sourcesOf(cur.set).length > 1 && srcOf(cur.set, q.s);
     if (right) QZ.score++; else QZ.wrong.push({ ...q, given: given || '(skipped)' });
     GS.sfx(right ? 'pop' : 'error');
     if (q.kind === 'type') { const i = $('#qin'); i.classList.add(right ? 'right' : 'wrong'); i.readOnly = true; $('#qskip').hidden = true; }
     else document.querySelectorAll('.answers [data-o]').forEach(b => { const o = q.options[+b.dataset.o]; b.disabled = true; if (o === q.answer) b.classList.add('right'); else if (o === given) b.classList.add('wrong'); });
-    $('#qfb').innerHTML = `<div class="feedback ${right ? 'right' : 'wrong'}">${right ? '✅ Right!' : `${given ? '❌ Not quite.' : '💡'} The answer is <b>${esc(q.answer)}</b>.`}<br><small class="muted">${esc(q.explain)}</small></div>
+    $('#qfb').innerHTML = `<div class="feedback ${right ? 'right' : 'wrong'}">${right ? '✅ Right!' : `${given ? '❌ Not quite.' : '💡'} The answer is <b>${esc(q.answer)}</b>.`}${q.explain ? `<br><small class="muted">${esc(q.explain)}</small>` : ''}${sr ? `<br><small class="muted">${S.place(sr.place).ic} From ${esc(sr.name)}</small>` : ''}</div>
       <div class="next"><button class="btn primary" id="qnext">${QZ.i + 1 < QZ.qs.length ? 'Next →' : 'See my score'}</button></div>`;
     const nb = $('#qnext'); nb.addEventListener('click', nextQuiz); if (q.kind !== 'type') nb.focus();
   }
@@ -589,7 +665,7 @@
     $('#pane').innerHTML = `<div class="result note"><div class="muted">${esc(msg)}</div><div class="score">${QZ.score} / ${QZ.qs.length}</div><div class="muted">${pct}%${better && !first ? ' · <span class="new-best">New best!</span>' : !first ? ` · best ${cur.prog.quizBest}%` : ''}</div>
       <div class="row" style="justify-content:center;margin-top:14px">${QZ.wrong.length ? `<button class="btn primary" id="qretry">🔁 Try the ${QZ.wrong.length} I got wrong</button>` : ''}<button class="btn${QZ.wrong.length ? '' : ' primary'}" id="qnew">New quiz</button></div>
       ${QZ.wrong.length ? `<div class="review"><h3 style="margin-top:8px">To go over</h3>${QZ.wrong.map(w => `<div>${w.quote ? esc(w.quote) : esc(w.prompt)}<small>You said: ${esc(w.given)} · Answer: <b>${esc(w.answer)}</b></small></div>`).join('')}</div>` : ''}</div>`;
-    const retry = $('#qretry'); if (retry) retry.addEventListener('click', () => startQuiz(shuffle(QZ.wrong.map(({ given, ...q }) => ({ ...q, options: q.options && shuffle(q.options) }))), true));
+    const retry = $('#qretry'); if (retry) retry.addEventListener('click', () => startQuiz(shuffle(QZ.wrong.map(({ given, ...q }) => ({ ...q, options: q.options && (q.keep ? q.options : shuffle(q.options)) }))), true));
     $('#qnew').addEventListener('click', () => { QZ = null; paneQuiz($('#pane')); });
   }
 
@@ -629,7 +705,7 @@
   // ---------- ✍️ write: type the answers ----------
   let WR = null;
   function paneWrite(el) {
-    if (!WR || WR.key !== cur.key || WR.done) WR = { key: cur.key, list: shuffle(cur.cards).filter(c => c.kind === 'fact' || c.front.split(' ').length <= 4).slice(0, 12), i: 0, right: 0, wrong: [], done: false, answered: false, again: false };
+    if (!WR || WR.key !== cur.key || WR.done) WR = { key: cur.key, list: shuffle(cur.cards).filter(c => c.kind !== 'ask').filter(c => c.kind === 'fact' || c.front.split(' ').length <= 4).slice(0, 12), i: 0, right: 0, wrong: [], done: false, answered: false, again: false };
     const c = WR.list[WR.i];
     if (!c) return endWrite(el);
     const isTerm = c.kind === 'term', prompt = isTerm ? c.back : c.front, answer = isTerm ? c.front : c.back;
@@ -699,14 +775,72 @@
     $('#plevel', el).addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) { prefs.level = +b.dataset.l; savePrefs(); PR.q = null; PR.answered = false; panePractice(el); } });
   }
 
-  // ---------- 📖 read the article ----------
+  // ---------- 📖 read the texts themselves ----------
   function paneRead(el) {
-    const secs = cur.set.sections || [];
-    el.innerHTML = `<div class="tools"><a class="btn" href="${esc(cur.set.url)}" target="_blank" rel="noopener">Open it on Wikipedia ↗</a></div><div class="read">${secs.map((s, i) => `
-      ${i ? `<${s.level > 1 ? 'h4' : 'h3'}>${esc(s.title)} <button class="linkbtn" data-say="${i}" aria-label="Read ${esc(s.title)} aloud">🔊</button></${s.level > 1 ? 'h4' : 'h3'}>` : `<p class="muted"><button class="linkbtn" data-say="0">🔊 Read aloud</button></p>`}
-      ${s.text.split('\n').map(p => `<p>${esc(p)}</p>`).join('')}`).join('')}</div>`;
+    const set = cur.set, wiki = (set.sections || []).length ? [{ title: set.title, s: 'wiki', secs: set.sections }] : [], mine = (set.reads || []).filter(r => /^own/.test(r.s)), list = mine.concat(wiki, (set.reads || []).filter(r => !/^own/.test(r.s)));
+    const at = cur.read = Math.max(0, Math.min(cur.read || 0, list.length - 1)), r = list[at]; if (!r) { el.innerHTML = '<div class="note"><p>There\'s no text to read in this set.</p></div>'; return; }
+    const s = srcOf(set, r.s) || {}, secs = r.secs, words = secs.reduce((n, x) => n + x.text.split(' ').length, 0);
+    el.innerHTML = `${list.length > 1 ? `<div class="texts" role="group" aria-label="What to read">${list.map((x, i) => { const z = srcOf(set, x.s) || {}; return `<button data-r="${i}" aria-pressed="${i === at}"><span aria-hidden="true">${S.place(z.place).ic}</span><span>${esc(x.title)}<small>${esc(z.name || '')}</small></span></button>`; }).join('')}</div>` : ''}
+      <div class="tools">${web(s.url) ? `<a class="btn" href="${web(s.url)}" target="_blank" rel="noopener">Open it on ${esc(s.place === 'book' ? 'openstax.org' : s.name)} ↗</a>` : ''}</div><p class="muted small">${[s.by && `By ${esc(s.by)}`, s.place === 'book' ? 'free at openstax.org' : '', esc(s.lic || ''), `${Math.max(1, Math.round(words / 200))} min to read`].filter(Boolean).join(' · ')}</p><div class="read">${secs.map((x, i) => `
+      ${i ? `<${x.level > 1 ? 'h4' : 'h3'}>${esc(x.title)} <button class="linkbtn" data-say="${i}" aria-label="Read ${esc(x.title)} aloud">🔊</button></${x.level > 1 ? 'h4' : 'h3'}>` : `<p class="muted"><button class="linkbtn" data-say="0">🔊 Read aloud</button></p>`}
+      ${x.text.split('\n').map(p => `<p>${esc(p)}</p>`).join('')}`).join('')}</div>`;
     el.querySelector('.read').addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) speak(secs[+b.dataset.say].text, b); });
+    const t = $('.texts', el); if (t) t.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; cur.read = +b.dataset.r; stopSpeaking(); paneRead(el); $(`[data-r="${cur.read}"]`, el).focus({ preventScroll: true }); });
   }
+
+  // ---------- ⚙ which places it asks ----------
+  const wbox = $('#where-box'); let wasOff = '';
+  function openWhere() { wasOff = prefs.off.slice().sort().join(); drawWhere(); wbox.showModal(); }
+  function drawWhere() { $('#where-list').innerHTML = S.PLACES.map(p => `<label class="toggle"><span class="ic" aria-hidden="true">${p.ic}</span><span class="txt"><b>${esc(p.name)}</b><small>${esc(p.line)}</small></span><input type="checkbox" data-place="${p.id}"${prefs.off.includes(p.id) ? '' : ' checked'}></label>`).join(''); drawAsks(); }
+  function drawAsks() { const on = S.PLACES.filter(p => !prefs.off.includes(p.id)), n = on.length - 2; $('#asks').textContent = `Looks in ${on.slice(0, 2).map(p => (p.id === 'book' ? 'school textbooks' : p.name)).join(n > 0 ? ', ' : ' and ')}${n > 0 ? ` and ${n} more place${n === 1 ? '' : 's'}` : ''}.`; }
+  $('#where-list').addEventListener('change', e => {
+    const id = e.target.dataset.place, off = new Set(prefs.off); if (e.target.checked) off.delete(id); else off.add(id);
+    if (off.has('wiki') && off.has('book')) { e.target.checked = true; GS.toast('Wikipedia or the textbooks has to stay on', 2600); return; }   // (the others only add to these)
+    prefs.off = [...off]; savePrefs(); drawAsks();
+  });
+  $('#where-all').addEventListener('click', () => { prefs.off = []; savePrefs(); drawWhere(); });
+  $('#where-done').addEventListener('click', () => wbox.close());
+  wbox.addEventListener('close', () => { if (cur && !$('#set').hidden && cur.set.lang !== 'own' && prefs.off.slice().sort().join() !== wasOff) study(cur.set.title, { title: cur.set.title, lang: cur.set.lang, fresh: true, tab: cur.tab, push: false }); });
+  $('#where').addEventListener('click', openWhere); drawAsks();
+
+  // ---------- 📄 your own text or file ----------
+  const tbox = $('#text-box'), tin = $('#text-in');
+  function openText(add) {   // add: goes into the open set
+    tbox.dataset.add = add ? '1' : ''; $('#text-h').textContent = add ? `Add your own text to ${cur.set.title}` : 'Use your own text';
+    $('#text-name').hidden = $('#text-net').hidden = !!add; $('#text-make').textContent = add ? 'Add it' : 'Make my set'; countText(); tbox.showModal();
+  }
+  function countText(problem) {
+    const v = tin.value.trim(), n = v ? v.split(/\s+/).length : 0, el = $('#text-n'); el.classList.toggle('oops', !!problem);
+    el.textContent = problem || (!n ? '' : `${n.toLocaleString('en-US')} word${n === 1 ? '' : 's'}. ${n < 40 ? 'A bit more makes better questions.' : 'That\'s enough for a set.'}`);
+  }
+  tin.addEventListener('input', () => countText());
+  async function openFiles(files) {
+    for (const f of [...files].slice(0, 12)) {
+      $('#text-n').classList.remove('oops'); $('#text-n').textContent = `Opening ${f.name}…`;
+      try {
+        const r = await (await fileReader()).read(f, (i, n) => { $('#text-n').textContent = `Reading page ${i} of ${n}…`; });
+        tin.value = (tin.value.trim() ? tin.value.trim() + '\n\n' : '') + r.text; if (!$('#text-title').value.trim()) $('#text-title').value = r.title; countText();
+      } catch (e) { countText(e.sorry ? e.message : `I couldn't read ${f.name}. You can still open it, copy the text and paste it here.`); return; }
+    }
+  }
+  $('#text-file').addEventListener('change', e => { openFiles(e.target.files); e.target.value = ''; });
+  $('#text-open').addEventListener('click', () => $('#text-file').click());
+  addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  addEventListener('drop', e => { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); const files = [...e.dataTransfer.files]; if (!tbox.open) { if (document.querySelector('dialog[open]')) return; openText(false); } openFiles(files); });
+  $('#text-make').addEventListener('click', () => {
+    const raw = tin.value.trim(), add = !!tbox.dataset.add; if (raw.length < 60) { tin.focus(); countText('Paste your text first: a few sentences, or lines like “word: meaning”.'); return; }
+    const firstLine = (raw.split('\n').find(l => l.trim()) || '').replace(/^[=#\s]+|[=:\s]+$/g, ''), name = $('#text-title').value.trim().slice(0, 60) || (firstLine.length < 50 ? firstLine : 'My text');
+    const n = add ? sourcesOf(cur.set).filter(x => x.place === 'own').length : 0, piece = S.fromText(name, raw, add ? (firstLine.length < 50 ? firstLine : `My text${n ? ' ' + (n + 1) : ''}`) : name, n ? 'own' + (n + 1) : 'own');
+    if (piece.terms.length + piece.facts.length < 2) { countText('I couldn\'t find enough to ask about in it. Whole sentences work best, or lines like “word: meaning”.'); return; }
+    if (add) { const was = cur.cards.length; if (!cur.set.v || cur.set.v < 2) cur.set = S.modern(cur.set); S.grow(cur.set, piece, true); later(cur.set); QZ = null; WR = null; setTab('notes'); GS.toast(`Added: ${cur.cards.length - was} more cards`, 2600); }
+    else {
+      const as = { lang: 'own', title: freeName(name), own: true, text: true, description: 'From my own text' };
+      if ($('#text-online').checked) study(name, { text: [piece], as }); else { const set = S.compose(as, [piece]); if (!saveSet(keyOf('own', as.title), set)) { countText('This browser\'s storage is full. Remove an old set first.'); return; } remember(set, ''); open(set, { push: true }); }
+    }
+    tin.value = $('#text-title').value = ''; tbox.close();
+  });
+  $('#text-close').addEventListener('click', () => tbox.close());
+  $('#use-text').addEventListener('click', () => openText(false));
 
   // ---------- the address bar: ?topic=…&lang=simple#quiz ----------
   function route(push) {
@@ -721,5 +855,5 @@
   }
   addEventListener('popstate', () => route(false));
   route(false);
-  window.Study = { study, get current() { return cur; }, setTab, get quiz() { return QZ; }, get match() { return MT; }, get write() { return WR; }, get practice() { return PR; } };   // (for tests)
+  window.Study = { study, later, freshNotes, get current() { return cur; }, setTab, get quiz() { return QZ; }, get match() { return MT; }, get write() { return WR; }, get practice() { return PR; } };   // (for tests)
 })();

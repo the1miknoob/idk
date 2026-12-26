@@ -1,7 +1,7 @@
 // Daily goals and trophies. Three small goals a day (the same for everyone), a streak for finishing them
 // (missing one day a week doesn't break it), and trophies to collect.
 // Games report every result through GS.best() in shared.js; this file remembers today's results and checks what they're worth.
-// Everything stays in this browser: games-today, goals-done and trophies. Used by shared.js, the home page, Games and Trophies.
+// Everything stays in this browser: games-today, goals-done, games-days and trophies. Used by shared.js, the home page, Games and Trophies.
 (function () {
   'use strict';
   const ROOT = new URL('../', document.currentScript.src).href;   // the site's home folder
@@ -12,21 +12,22 @@
   const num = k => read(k, 0);
   const time = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-  // ✏️ EDIT: the goals, in three groups. Every day takes one from each: [game page, emoji, what to do, result it looks at, how much, 'less' if lower is better, how to show it]
+  // ✏️ EDIT: the goals, in three groups. Every day takes one from each. A new game gets one line in the group that fits, at the end:
+  // [game page, emoji, what to do, result it looks at (the id in GS.best() or GS.result()), how much, 'less' if lower is better, how to show it]
   const POOL = [
-    [
+    [   // quick ones
       ['games/reaction-lab/', '⚡', 'Average under 350 ms in the reaction test', 'reaction', 350, 'less', v => v + ' ms'],
       ['typing-test/', '⌨️', 'Type 30 words a minute', 'typing', 30, 0, v => v + ' wpm'],
       ['games/sky-hop/', '🎈', 'Score 6 in Sky Hop', 'skyhop', 6],
       ['games/reaction-lab/', '🔢', 'Remember a 6-digit number', 'memory', 6, 0, v => v + ' digits'],
       ['games/reaction-lab/', '🎯', 'Hit targets in under 800 ms each', 'aim', 800, 'less', v => v + ' ms'],
-    ], [
+    ], [   // a round of a game
       ['games/snake/', '🐍', 'Score 12 in Snake', 'snake', 12],
       ['games/2048/', '🔢', 'Score 2,500 in 2048', '2048', 2500],
       ['games/merge-drop/', '🪐', 'Score 1,000 in Merge Drop', 'mergedrop', 1000],
       ['games/night-swarm/', '🌙', 'Survive 2 minutes in Night Swarm', 'nightswarm', 120, 0, time],
       ['games/block-pop/', '🧩', 'Score 300 in Block Pop', 'blockpop', 300],
-    ], [
+    ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/chess/', '♟️', 'Win a game of chess against the computer', 'chess-won', 1],
       ['games/modified-chess/', '⚔️', 'Win a battle in Modified Chess', 'battle-won', 1],
@@ -37,13 +38,21 @@
 
   // ---------- today ----------
   function today() { const t = read('games-today', {}); return t.day === dayKey() && t.best && typeof t.best === 'object' ? t : { day: dayKey(), best: {} }; }
-  function goals() {
-    const n = dayNo(), t = today().best;
-    const from = (group, step) => { const list = POOL[group], len = list.length; return list[(n * step + Math.floor(n / len)) % len]; };
-    return [from(0, 1), from(1, 2), from(2, 3)].map(([page, emoji, text, id, need, less, show]) => {
-      const got = t[id], done = Number.isFinite(got) && (less ? got <= need : got >= need);
-      return { page, emoji, text, done, got: Number.isFinite(got) ? (show || (v => v.toLocaleString('en')))(got) : '', simple: need === 1 };
+  const nameOf = g => `${g[0]}|${g[3]}|${g[4]}`, done = ([, , , id, need, less], best) => Number.isFinite(best[id]) && (less ? best[id] <= need : best[id] >= need);
+  const away = page => { const n = navigator.onLine === false && read('site-offline', {}); return !!n && Array.isArray(n.pages) && !n.pages.includes(page); };   // (no internet, and that page isn't saved yet)
+  // Today's three. Once you've played, they're written down, so new games on the site don't change them halfway through the day.
+  // Never two for the same page, and without internet only pages that work without it.
+  function picks(t = today()) {
+    const n = dayNo(), used = new Set(), was = Array.isArray(t.goals) ? t.goals : [];
+    return POOL.map((list, i) => {
+      const len = list.length, saved = list.findIndex(g => nameOf(g) === was[i]), from = saved >= 0 ? saved : (n * (i + 1) + Math.floor(n / len)) % len, page = g => g[0].split('#')[0];
+      const go = list.map((_, k) => list[(from + k) % len]).find(g => !used.has(page(g)) && (!away(page(g)) || done(g, t.best))) || list[from];
+      used.add(page(go)); return go;
     });
+  }
+  function goals() {
+    const t = today();
+    return picks(t).map(g => { const [page, emoji, text, id, need, , show] = g, got = t.best[id]; return { page, emoji, text, done: done(g, t.best), got: Number.isFinite(got) ? (show || (v => v.toLocaleString('en')))(got) : '', simple: need === 1 }; });
   }
   // Days in a row with all three done. Today only counts once it's finished, and one day off a week is fine: life happens.
   function week() {   // the last 7 days, oldest first: 'done', 'off' (a day off that didn't break your streak), 'missed' or 'today'; and the streak
@@ -64,14 +73,19 @@
     queue.push(msg); if (busy) return; busy = true;
     (function next() { const m = queue.shift(); if (!m) { busy = false; return; } talk(m); setTimeout(next, 3500); })();
   }
-  // Called with every result. ids: 'snake-normal-walls' counts for 'snake' too
+  function playDay() {   // which days you've played on
+    const days = read('games-days', []); if (days.includes(dayKey())) return;
+    days.push(dayKey()); write('games-days', days.slice(-80));
+  }
+  // Called with every result. ids: 'snake-normal-walls' counts for 'snake' too (games with "modes: true" in their line in site.js)
   function record(id, score, less) {
     if (!Number.isFinite(score)) return;
-    const t = today(), before = goals().map(g => g.done);
-    for (const k of new Set([id, /^(snake|typing)-/.test(id) ? id.split('-')[0] : id])) { const old = t.best[k]; if (!Number.isFinite(old) || (less ? score < old : score > old)) t.best[k] = score; }
-    write('games-today', t);
-    const now = goals(), n = now.filter(g => g.done).length;
-    now.forEach((g, i) => { if (g.done && !before[i]) announce(`✅ Daily goal done! ${n} of 3`); });
+    playDay();
+    const t = today(), list = picks(t), before = list.map(g => done(g, t.best)), group = all().find(g => g.modes && String(id).startsWith(g.id + '-'));
+    for (const k of new Set([id, group ? group.id : /^(snake|typing)-/.test(id) ? id.split('-')[0] : id])) { const old = t.best[k]; if (!Number.isFinite(old) || (less ? score < old : score > old)) t.best[k] = score; }
+    t.goals = list.map(nameOf); write('games-today', t);
+    const now = list.map(g => done(g, t.best)), n = now.filter(Boolean).length;
+    now.forEach((d, i) => { if (d && !before[i]) announce(`✅ Daily goal done! ${n} of 3`); });
     if (n === 3 && before.includes(false)) {
       const days = read('goals-done', []); if (!days.includes(dayKey())) { days.push(dayKey()); write('goals-done', days.slice(-400)); }
       const s = streak(); announce(s > 1 ? `🔥 All three goals: a ${s}-day streak!` : '🎉 All three daily goals done!');
@@ -81,14 +95,36 @@
     document.dispatchEvent(new Event('goalschange'));
   }
 
-  // ---------- trophies ----------
+  // ---------- your best scores (the Games page, Trophies). How a game writes its score is in its line in GAMES, in site.js ----------
+  const all = () => window.SiteJump && SiteJump.games || [], S = () => window.SiteJump;   // (on a game's own page site.js can arrive a moment later)
   const wins = level => { const s = read('chess-stats', {})[level]; return s && Number.isFinite(s.w) ? s.w : 0; };
-  const snakeBest = () => Math.max(0, ...['chill', 'normal', 'fast'].flatMap(a => ['walls', 'wrap'].map(b => num(`game-best-snake-${a}-${b}`))));
+  const allWins = () => Object.keys(read('chess-stats', {})).reduce((n, l) => n + wins(l), 0);
+  function bestOf(g) {   // the number, or 0
+    if (!g.modes) return Math.max(0, num('game-best-' + g.id));
+    const found = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(`game-best-${g.id}-`) && num(k) > 0) found.push(num(k)); } } catch (e) {}
+    return found.length ? Math.max(...(g.less ? found.map(v => -v) : found)) * (g.less ? -1 : 1) : 0;
+  }
+  function score(g) {   // as text: '1,234', 'Streak: 3', '12 wins'… ('' when there's none yet)
+    if (g.id === 'chess') { const n = allWins(); return n ? `${n} win${n === 1 ? '' : 's'}` : ''; }
+    const v = bestOf(g); return v ? (g.best ? g.best + ': ' : '') + (g.fmt || (n => n.toLocaleString('en')))(v) : '';
+  }
+  function best(g) {   // for a game's door
+    const game = g.id === 'chess' ? read('chess-game', {}) : {}; if (Array.isArray(game.moves) && game.moves.length && !game.over) return '▶ Your game is waiting';
+    const t = score(g); return t && `🏆 ${g.best || g.id === 'chess' ? '' : 'Best: '}${t}`;
+  }
+  const plays = g => { const n = read('games-played', {})[g.playKey || g.id]; return Number.isFinite(n) ? n : 0; };
+
+  // ---------- trophies ----------
+  const snakeBest = () => bestOf({ id: 'snake', modes: true });
   const played = () => Object.keys(read('games-played', {})).length;
+  const daysPlayed = () => [...new Set([...read('games-days', []), ...read('goals-done', [])])].filter(d => /^\d{4}-\d\d-\d\d$/.test(d));
+  const filled = k => { try { const v = JSON.parse(localStorage.getItem(k)); return !!v && typeof v === 'object' && Object.keys(v).length > 0; } catch (e) { return false; } };
+  const made = () => num('games-made') > 0 || ['wheel-lists', 'tierlists', 'armor-vehicles', 'armor-projectiles'].some(filled) || Object.keys(read('tierlist', {}).items || {}).length > 2 || read('study-index', []).some(s => s && s.lang === 'own');
   const known = () => { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('study-prog:')) n += Object.keys(read(k, {}).known || {}).length; } } catch (e) {} return n; };
   // a record where lower is better: how close you are, as a fraction
   const under = (k, goal) => { const v = num(k); return [v ? (v <= goal ? 1 : 0) : 0, 1]; };
-  // ✏️ EDIT: [id, emoji, name, how to get it, your progress: [have, need], the page where you can win it]
+  // ✏️ EDIT: [id, emoji, name, how to get it, your progress: [have, need], the page where you can win it, and if it's only for a big site: when it's there]
+  // New ones go at the end. Never change an id: that's how a browser remembers who won what.
   const TROPHIES = [
     ['first', '🎮', 'Player one', 'Play your first game', () => [played(), 1], 'games/'],
     ['five', '🕹️', 'All-rounder', 'Play 5 different games', () => [played(), 5], 'games/'],
@@ -117,17 +153,29 @@
     ['battle5', '🎖️', 'War hero', 'Win battles in 5 different Modified Chess modes', () => [read('cvt-modes', []).length, 5], 'games/modified-chess/'],
     ['study', '📚', 'Bookworm', 'Learn 50 flashcards in Study Buddy', () => [known(), 50], 'study/'],
     ['armor', '🛡️', 'Tank buster', 'Destroy 5 targets in Armor Sim', () => [num('game-best-armor'), 5], 'armor-sim/'],
+    ['try10', '🎲', 'Game hopper', 'Play 10 different games', () => [played(), 10], 'games/'],
+    ['try20', '💯', 'Tried it all', 'Play 20 different games', () => [played(), 20], 'games/', () => all().length > 21],
+    ['kinds', '🧰', 'A bit of everything', 'Play a game of every kind', () => { const on = Object.keys(S().kinds).filter(k => all().some(g => g.tags.includes(k))); return [on.filter(k => all().some(g => g.tags.includes(k) && plays(g))).length, on.length]; }, 'games/', () => all().length > 0],
+    ['best8', '📈', 'Score hunter', 'Set a best score in 8 different games', () => [all().filter(g => score(g)).length, 8], 'games/'],
+    ['weekend', '🎉', 'Weekend player', 'Play on a Saturday or a Sunday', () => [daysPlayed().some(d => [0, 6].includes(new Date(d + 'T12:00').getDay())) ? 1 : 0, 1], 'games/'],
+    ['days7', '📅', 'Regular', 'Play on 7 different days', () => [daysPlayed().length, 7], 'games/'],
+    ['days30', '🌳', 'Part of the place', 'Play on 30 different days', () => [daysPlayed().length, 30], 'games/'],
+    ['dare', '🤝', 'Friendly rival', 'Beat the score in a friend\'s challenge', () => [num('games-dares'), 1], 'games/'],
+    ['maker', '🎨', 'Maker', 'Make something: a tier list, your own wheel, study cards or a tank', () => [made() ? 1 : 0, 1], 'tier-list/'],
+    ['hearts', '❤', 'Collector', 'Give 5 pages a heart', () => [S() ? S().favorites().length : 0, 5], 'games/'],
+    ['explore30', '🗺', 'World traveler', 'Open 30 different pages of the site', () => [read('site-visited', []).length, 30], '', () => !!S() && S().pages.length > 34],
   ];
   function trophies() {
-    const have = read('trophies', {});
-    return TROPHIES.map(([id, emoji, name, how, at, page]) => { let p = [0, 1]; try { p = at(); } catch (e) {} return { id, emoji, name, how, page, have: Math.min(p[0], p[1]), need: p[1], since: have[id] || '' }; });
+    const have = read('trophies', {}), since = id => typeof have[id] === 'string' && /^\d{4}-\d\d-\d\d$/.test(have[id]) ? have[id] : have[id] ? 'some day' : '';
+    return TROPHIES.filter(t => !t[6] || have[t[0]] || t[6]()).map(([id, emoji, name, how, at, page]) => { let p = [0, 1]; try { p = at(); } catch (e) {} return { id, emoji, name, how, page, have: Math.min(p[0], p[1]), need: p[1], since: since(id) }; });
   }
   function check(quiet) {   // hands out new trophies (once you have one, you keep it)
     const have = read('trophies', {}), fresh = trophies().filter(t => !t.since && t.have >= t.need);
     if (!fresh.length) return;
     for (const t of fresh) have[t.id] = dayKey();
     write('trophies', have);
-    if (!quiet) for (const t of fresh.slice(0, 3)) announce(`🏆 New trophy: ${t.emoji} ${t.name}!`);
+    if (quiet) return;
+    if (fresh.length > 2) announce(`🏆 ${fresh.length} new trophies! Look at them on the Trophies page.`); else for (const t of fresh) announce(`🏆 New trophy: ${t.emoji} ${t.name}!`);
   }
 
   // ---------- "Today's goals" (home page, Games and Trophies) ----------
@@ -163,5 +211,5 @@
     draw();
     document.addEventListener('goalschange', draw); addEventListener('storage', e => { if (/^(games-today|goals-done|trophies)$/.test(e.key || '')) draw(); }); addEventListener('pageshow', e => { if (e.persisted) draw(); });
   }
-  window.Goals = { goals, streak, week, record, trophies, check, render, root: ROOT };
+  window.Goals = { goals, streak, week, record, playDay, trophies, check, render, best, score, plays, root: ROOT };
 })();

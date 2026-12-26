@@ -1,16 +1,18 @@
-// Shared by every page: quick-jump search (Ctrl+K or /), offline support, and the app shell when the site is installed as an app
-// (a home button on every page, recently opened apps, calm mode and an offline notice). Settings come from the home screen's ⚙️ Customize.
+// Shared by every page: the lists of all pages and games, quick-jump search (Ctrl+K or /), offline support, and the app shell when the site is installed
+// as an app (a home button on every page, recently opened apps, calm mode and an offline notice). Settings come from the home screen's ⚙️ Customize.
 (function () {
   'use strict';
-  const ROOT = new URL('./', document.currentScript.src).href;   // the site's home folder, wherever this page is
+  // ---------- The lists ----------
+  // To add a page: one line in PAGES, and for a game also one line in GAMES. Everything else finds it there: the home page, Games, the search, the app
+  // home screen, trophies, "Play next" and offline support (sw.js reads this file too). Then run "node ship.js": it checks if anything is missing.
 
-  // ✏️ EDIT: every page you can jump to: [emoji, name, address, search words, kind ('app' or 'game'; 'home' = not an app), icon color, a line about it]
+  // ✏️ EDIT: every page: [emoji, name, address, search words, kind ('app' or 'game'; 'home' = not an app), icon color, a line about it]
   // Its icon is icons/NAME.svg and its picture is previews/NAME.webp, where NAME is the last part of the address.
   const PAGES = [
     ['🏠', 'Home', '', 'start main about projects', 'home', '#1557ff', 'Back to the start'],
     ['🎵', 'Music Player', 'music-player/', 'songs audio play skins stickers', 'app', '#f2356f', 'Your songs, with skins, visualizers and stickers'],
     ['📊', 'Dashboard', 'dashboard/', 'clock weather todo notes timer countdown', 'app', '#1557ff', 'Clock, weather, to-dos, notes and a focus timer'],
-    ['📚', 'Study Buddy', 'study/', 'study learn flashcards quiz notes homework revise revision school test exam math maths history science geography practice research wikipedia', 'app', '#0f9f94', 'Type any topic: notes, flashcards, a quiz and more'],
+    ['📚', 'Study Buddy', 'study/', 'study learn flashcards quiz notes homework revise revision school test exam math maths history science geography practice research wikipedia sources textbook textbooks openstax essay notes pdf word powerpoint summary', 'app', '#0f9f94', 'Type any topic: notes, flashcards, a quiz and more'],
     ['🌐', 'Browser', 'browser/', 'web browser internet proxy surf tabs bookmarks history search websites sites', 'app', '#16a7c9', 'Browse the web through a proxy, with tabs and bookmarks'],
     ['🔎', 'Seek', 'search/', 'search engine find look up web results images pictures videos news google duckduckgo bing define calculator', 'app', '#1577f2', 'The Mishmash search engine: web, images, videos and news'],
     ['☢️', 'Nuke Sim', 'nuke-sim/', 'nuclear war simulation missile icbm nuke bomb blast map world fallout nukemap simulator', 'app', '#2b2f3d', 'A nuclear war simulation on a world map'],
@@ -34,6 +36,58 @@
     ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
 
+  // ✏️ EDIT: the games, one line each: { id: its name in GS.best() and GS.played(), page: its address (as above), tags: the kinds it belongs to, the main one first }
+  // A line can also say: flag: a small sign on its picture. best: the words in front of its best score. fmt: how to write that score. less: true if lower is better.
+  // modes: true if every mode has its own best score (snake-fast-walls…). playKey: its name in GS.played(), if that's another one.
+  const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const GAMES = [
+    { id: 'chessvstanks', page: 'games/modified-chess/', tags: ['Strategy', 'Action', '2 players'], flag: 'Start here', best: 'Battles won' },
+    { id: 'blockpop', page: 'games/block-pop/', tags: ['Puzzle', 'Relaxing'] },
+    { id: 'mergedrop', page: 'games/merge-drop/', tags: ['Puzzle', 'Relaxing'] },
+    { id: 'wordhunt', page: 'games/word-hunt/', tags: ['Puzzle', 'Brain'], flag: 'Daily', best: 'Streak' },
+    { id: 'nightswarm', page: 'games/night-swarm/', tags: ['Action'], best: 'Best time', fmt: time },
+    { id: 'skyhop', page: 'games/sky-hop/', tags: ['Quick', 'Action'] },
+    { id: 'snake', page: 'games/snake/', tags: ['Quick', 'Action'], modes: true },
+    { id: '2048', page: 'games/2048/', tags: ['Puzzle', 'Relaxing'] },
+    { id: 'reaction', page: 'games/reaction-lab/', tags: ['Quick', 'Brain'], playKey: 'reactionlab', best: 'Fastest', less: true, fmt: v => v + '\u00a0ms' },
+    { id: 'armor', page: 'armor-sim/', tags: ['Action', 'Strategy'], best: 'Targets destroyed' },
+    { id: 'chess', page: 'games/chess/', tags: ['Strategy', 'Brain', '2 players'] },
+  ];
+  // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
+  const KINDS = {
+    Strategy: 'think plan tactics war army battle commander',
+    Action: 'shoot shooter shooting fight fighting arcade run jump dodge drive race racing fast',
+    Puzzle: 'logic solve riddle',
+    Brain: 'smart memory think quiz trivia school',
+    Building: 'build builder make create craft design sandbox',
+    Quick: 'short fast break minute bored',
+    Relaxing: 'calm chill cozy easy slow',
+    '2 players': 'two multiplayer friend friends versus together',
+  };
+  // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
+  const NEW = [
+  ];
+  // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
+  // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
+  // A shelf stays away until it has 3 pages.
+  const SHELVES = [
+    { name: 'New', text: 'Just added', fresh: true },
+    { name: 'Build something', text: 'Make your own world', tags: ['Building'] },
+    { name: 'Strategy', text: 'Think first, then move', tags: ['Strategy'] },
+    { name: 'Action', text: 'For quick hands', tags: ['Action'] },
+    { name: 'Puzzles and brain', text: 'Make your head work', tags: ['Puzzle', 'Brain'] },
+    { name: 'Quick breaks', text: 'A round takes a minute or two', tags: ['Quick'] },
+    { name: 'Take it easy', text: 'No rush', tags: ['Relaxing'] },
+    { name: 'Play with a friend', text: 'Two players, one screen', tags: ['2 players'] },
+    { name: 'Study and tools', apps: true, rest: true },
+    { name: 'Simulators', apps: true, pages: ['armor-sim/', 'world-watch/', 'nuke-sim/'] },
+  ];
+  if (!self.document) { self.SITE = { PAGES, GAMES, KINDS, NEW, SHELVES }; return; }   // (sw.js and ship.js only want the lists)
+
+  const ROOT = new URL('./', document.currentScript.src).href;   // the site's home folder, wherever this page is
+  const pageAt = address => PAGES.find(p => p[2] === address), gameAt = address => GAMES.find(g => g.page === address), tagsOf = address => (gameAt(address) || { tags: [] }).tags;
+  const kindLink = tag => 'games/#' + tag.toLowerCase().replace(/\s+/g, '-');   // the Games page, showing only this kind
+
   const slug = address => address.replace(/\/$/, '').split('/').pop() || 'home';
   const icon = address => `${ROOT}icons/${slug(address)}.svg`;
 
@@ -43,7 +97,7 @@
     accent: '',              // your own accent color ('' = the usual blue)
     wall: 'blocks', dim: 35, // home screen background: 'blocks', 'aurora', 'gradient', 'dots', 'plain' or 'photo' (dim: how much darker your photo is made, %)
     font: 'grotesk', text: 100,
-    icon: 'm', shape: 'rounded', labels: true, layout: 'grid', group: true,
+    icon: 'm', shape: 'rounded', labels: true, layout: 'grid', groups: 'auto', fresh: true, group: true,
     name: '', clock: true, greeting: true, search: true, cont: true, recent: true, dock: true, hour: 'auto', seconds: false,
     start: '',               // the app that opens when you launch the installed app ('' = the home screen)
     homeBtn: 'auto', corner: 'bl',   // the 🏠 button on other pages: 'auto' (only in the app), 'always' or 'never', and which corner
@@ -73,9 +127,44 @@
   // Things that should only happen once you're really there (counting a visit, giving out trophies) wait for that
   const whenShown = run => { if (document.prerendering) document.addEventListener('prerenderingchange', run, { once: true }); else run(); };
 
-  // ---------- Offline support (only on the real website, not when opened as a file) ----------
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    addEventListener('load', () => navigator.serviceWorker.register(ROOT + 'sw.js').catch(() => {}));
+  // ---------- Offline support (only on the real website, not when opened as a file). What's saved, and how, is in sw.js ----------
+  const canSave = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost');
+  // What sw.js said last: { v: its version, pages: the ones that work without internet, left: how many it still has to save }
+  function offlineNote() { try { const n = JSON.parse(localStorage.getItem('site-offline')); return n && Array.isArray(n.pages) ? n : null; } catch (e) { return null; } }
+  const works = address => { const n = navigator.onLine === false && offlineNote(); return !n || n.pages.includes(address); };   // can this page be opened right now?
+  async function askOffline(what, more = {}, ms = 60000) {   // 'state', 'next' (save one more page) or 'page' (save this one)
+    if (!canSave) throw new Error('not here');
+    const answer = await new Promise((ok, no) => {
+      setTimeout(() => no(new Error('no answer')), ms);
+      navigator.serviceWorker.ready.then(reg => { const c = new MessageChannel(); c.port1.onmessage = e => ok(e.data); reg.active.postMessage({ offline: what, ...more }, [c.port2]); });
+    });
+    if (answer && Array.isArray(answer.pages)) try { localStorage.setItem('site-offline', JSON.stringify({ v: answer.v, pages: answer.pages, left: answer.left })); } catch (e) {}
+    return answer;
+  }
+  // The pages you haven't opened yet are saved later, one after the other, while you're looking around (not while you play), and only when it doesn't hurt:
+  // not with data saver, not on mobile data or a slow connection, and on a phone only once you've really used the site.
+  async function saveTheRest(me) {
+    const c = navigator.connection || {}, phone = matchMedia('(pointer: coarse)').matches; let plays = 0; try { plays = Object.keys(JSON.parse(localStorage.getItem('games-played')) || {}).length; } catch (e) {}
+    if (c.saveData || c.type === 'cellular' || /2g|3g/.test(c.effectiveType || '') || (phone && !plays && visited().length < 2 && !inApp())) return;
+    if (me && (me[4] === 'game' || gameAt(me[2]) || ['world-watch/', 'nuke-sim/'].includes(me[2]))) return;
+    for (let n = 0; n < 150; n++) {
+      await new Promise(ok => setTimeout(ok, phone ? 2600 : 1300));
+      if (document.hidden || navigator.onLine === false) continue;
+      const r = await askOffline('next', { first: [...favorites(), ...recent().map(r => r && r.p)] }).catch(() => null);
+      if (!r || r.error || r.full || !r.left) return;
+    }
+  }
+  if (canSave) {
+    const start = () => whenShown(async () => {
+      let reg, last = Date.now(); try { reg = await navigator.serviceWorker.register(ROOT + 'sw.js', { updateViaCache: 'none' }); } catch (e) {} if (!reg) return;
+      // A new version of sw.js takes over once you haven't touched anything for two seconds, so never while a page is just opening
+      ['pointerdown', 'pointermove', 'keydown', 'wheel', 'visibilitychange'].forEach(t => addEventListener(t, () => { last = Date.now(); }, { passive: true, capture: true }));
+      setInterval(() => { if (reg.waiting && Date.now() - last > 2000) reg.waiting.postMessage({ offline: 'go' }); }, 1000);
+      await new Promise(ok => setTimeout(ok, 2500));
+      const me = here(); if (me) await askOffline('page', { page: me[2] }).catch(() => {});   // (the first page you open is there before sw.js is, so it's saved now)
+      saveTheRest(me);
+    });
+    if (document.readyState === 'complete') start(); else addEventListener('load', start);
   }
 
   // ---------- Recently opened (for the home screen) ----------
@@ -113,9 +202,42 @@
   addEventListener('storage', e => { if (e.key === 'site-favorites') { hearts(); dispatchEvent(new Event('favorites')); } });
   addEventListener('pageshow', e => { if (e.persisted) hearts(); });
 
-  // A door: a page's picture, icon, name and heart (the home page has them written out; Games and "Play next" make them here)
-  const door = (p, o = {}) => `<div class="door${o.cls ? ' ' + o.cls : ''}"><div class="pic"><img src="${ROOT}previews/${slug(p[2])}.webp" width="800" height="500" alt=""${o.now ? '' : ' loading="lazy"'}></div>${o.flag ? `<span class="flag">${o.flag}</span>` : ''}
-    <div class="cap"><img src="${icon(p[2])}" width="34" height="34" alt=""><div class="name"><a href="${ROOT + p[2]}"><b>${p[1]}</b></a>${o.short ? '' : `<small>${o.text || p[6]}</small>`}</div><button class="heart" data-heart="${p[2]}"></button></div></div>`;
+  // ---------- What's new, and what you've already tried ----------
+  function visited() { try { const v = JSON.parse(localStorage.getItem('site-visited')); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  const news = () => { const been = visited(); return new Set(NEW.slice(0, 8).filter(a => !been.includes(a) && pageAt(a))); };   // the new pages you haven't opened yet
+  // Games that go well with this one: the same kind, and the ones you haven't tried first. Another mix every day
+  function similar(address, n = 4) {
+    const my = tagsOf(address), been = visited(), fresh = news(), day = Math.floor(Date.now() / 864e5);
+    return GAMES.map((g, i) => [g, i]).filter(([g]) => g.page !== address && pageAt(g.page)).map(([g, i]) => {
+      const same = g.tags.filter(t => my.includes(t)).length, mix = ((i + 1) * 7919 + day * 104729) % 101 / 101;
+      return [pageAt(g.page), (same ? 1 + same * .35 : 0) + (been.includes(g.page) ? 0 : 1.2) + (fresh.has(g.page) ? .3 : 0) + mix * .8];
+    }).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
+  }
+  // Which pages stand on a shelf (see SHELVES): the ones named there first, then every game with its tags, and the ones you haven't tried in front
+  function onShelf(s) {
+    const been = visited(), list = s.fresh ? NEW.slice(0, 8) : [...(s.pages || []), ...GAMES.filter(g => (s.tags || []).some(t => g.tags.includes(t))).map(g => g.page),
+      ...(s.rest ? PAGES.filter(p => p[4] === 'app' && !SHELVES.some(x => (x.pages || []).includes(p[2]))).map(p => p[2]) : [])];
+    const all = [...new Set(list)].filter(pageAt); return s.apps ? all : [...all.filter(a => !been.includes(a)), ...all.filter(a => been.includes(a))];
+  }
+
+  // A door: a page's picture, icon, name and heart (some are written out in the home page's own HTML; the others are made here)
+  const door = (p, o = {}) => {
+    const fresh = !o.flag || o.flag === 'New' ? news().has(p[2]) : false, flag = fresh ? 'New' : o.flag;
+    return `<div class="door${o.cls ? ' ' + o.cls : ''}${works(p[2]) ? '' : ' away'}"><div class="pic"><img src="${ROOT}previews/${slug(p[2])}.webp" width="800" height="500" alt=""${o.now ? '' : ' loading="lazy"'}></div>${flag ? `<span class="flag"${fresh ? ' data-new' : ''}>${flag}</span>` : ''}
+    <div class="cap"><img src="${icon(p[2])}" width="34" height="34" alt=""><div class="name"><a href="${ROOT + p[2]}"><b>${p[1]}</b></a>${o.short ? '' : `<small>${o.text || p[6]}</small>`}</div>${o.heart === false ? '' : `<button class="heart" data-heart="${p[2]}"></button>`}</div></div>`;
+  };
+  // Puts "New" on doors that are in the HTML, takes it off once you've opened the page, and greys out doors that can't be opened without internet
+  function signs(box = document) {
+    const fresh = news();
+    box.querySelectorAll('.door').forEach(d => {
+      const a = d.querySelector('a[href]'), address = a && a.href.startsWith(ROOT) ? a.href.slice(ROOT.length).split(/[?#]/)[0] : null, f = d.querySelector('.flag'); if (!address) return;
+      if (fresh.has(address) && !f) { const s = document.createElement('span'); s.className = 'flag'; s.dataset.new = ''; s.textContent = 'New'; d.querySelector('.pic').after(s); }
+      else if (f && f.dataset.new !== undefined && !fresh.has(address)) f.remove();
+      d.classList.toggle('away', !works(address));
+    });
+  }
+  addEventListener('pageshow', e => { if (e.persisted) signs(); });
+  ['online', 'offline'].forEach(t => addEventListener(t, () => signs()));
 
   // ---------- Instant pages: a page starts loading while you point at its link (Chrome, Edge) ----------
   // Pages that ask other websites for something (weather, news, maps, searches) only load once you really open them.
@@ -128,7 +250,7 @@
   })();
   // The icon you pressed glides to the title of the page it opens
   let pressedIcon = null;
-  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); pressedIcon = a ? (a.closest('.door, .fav, .a-tile, .cont') || a).querySelector('img[src*="icons/"]') : null; }, true);
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); pressedIcon = a ? (a.closest('.door, .fav, .a-tile, .cont, .mini') || a).querySelector('img[src*="icons/"]') : null; }, true);
   addEventListener('pageswap', e => { if (!e.viewTransition || !pressedIcon) return; document.querySelectorAll('.h-ico').forEach(i => { i.style.viewTransitionName = 'none'; }); pressedIcon.style.viewTransitionName = 'page-icon'; });
   addEventListener('pageshow', e => { if (e.persisted) { if (pressedIcon) pressedIcon.style.viewTransitionName = ''; document.querySelectorAll('.h-ico').forEach(i => { i.style.viewTransitionName = ''; }); } });
 
@@ -223,10 +345,9 @@
   // ---------- Search (Ctrl+K or /): every page, a few quick actions, sums, and a way on when it's none of those ----------
   let box = null, list = null, input = null, sel = 0, shown = [], opener = null;
   const darkNow = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
-  const GAMES = PAGES.filter(p => p[4] === 'game');
   // ✏️ EDIT: things you can do from the search box: [emoji, name, search words, a line about it, what it does]
   const ACTIONS = [
-    ['🎲', 'Play a random game', 'surprise random any game bored something fun', 'Something different every time', () => { location.href = ROOT + GAMES[Math.floor(Math.random() * GAMES.length)][2]; }],
+    ['🎲', 'Play a random game', 'surprise random any bored something fun', 'Something different every time', () => { const all = PAGES.filter(p => p[4] === 'game'); location.href = ROOT + all[Math.floor(Math.random() * all.length)][2]; }],
     ['🌗', 'Switch light or dark', 'theme dark mode light mode night colors', 'For the whole site', () => {
       try { localStorage.setItem('theme', darkNow() ? 'light' : 'dark'); } catch (e) {}
       location.reload(); }],
@@ -236,6 +357,7 @@
       const s = settings(), on = s.xmas === 'on' || (s.xmas === 'auto' && new Date().getMonth() === 11); s.xmas = on ? 'off' : 'on';
       saveSettings(s); christmas(s); dispatchEvent(new Event('site-settings')); toast(on ? 'Christmas theme is off' : '🎄 Christmas theme is on'); close(); }],
     ['🎨', 'Customize the home screen', 'customize settings accent color colour font wallpaper background name icons options preferences', 'Colors, font, background and more', () => { close(); location.href = ROOT + '#customize'; }],
+    ['📥', 'Save everything for offline', 'offline download save without internet wifi plane train travel', 'So it all works without internet', () => { close(); location.href = ROOT + 'your-data/#offline'; }],
   ];
   // A little calculator: + - * / ^ % and brackets. Gives null when it isn't a sum.
   function sum(text) {
@@ -266,58 +388,72 @@
     }
     return row[b.length];
   }
-  const SMALL = new Set('a an the for my me to of and or in on i want need some with how do does is it please go open find play'.split(' '));
+  const SMALL = new Set('a an the for my me to of and or in on i want need some with how do does is it please go open find play game games app apps page site'.split(' '));
+  // ✏️ EDIT: words that mean about the same. Whoever types one of them also finds pages with the others
+  const SAME = ['car cars drive driving race racing racer truck', 'war army battle military soldier soldiers fight fighting', 'draw drawing paint painting art sketch', 'music song songs beat beats sound piano', 'school homework study learn learning lesson class', 'space planet planets rocket stars moon', 'make create build builder building craft design', 'plane planes flight fly flying pilot jet', 'code coding program programming', 'math maths numbers calculate', 'film movie video', 'picture pictures photo image'].map(l => l.split(' '));
+  const bare = w => w.length > 4 && !w.endsWith('ss') ? w.replace(/(ing|er|s)$/, '') : w;   // (puzzles → puzzle, building → build)
+  const wordsOf = text => { const all = text.toLowerCase().split(/[^\p{L}\p{N}+#]+/u).filter(Boolean), big = all.filter(w => !SMALL.has(w)); return big.length ? big : all; };
+  // How well pages fit what somebody typed: [[page, points], …], the best first. When nothing fits, it looks for typing mistakes (and says so: near).
+  // name: what a page is called here (people can give apps their own names on the home screen)
+  function match(text, pages = PAGES, name = p => p[1]) {
+    const words = wordsOf(text), q = text.trim().toLowerCase(); if (!words.length) return [];
+    const info = pages.map(p => ({ p, n: ' ' + (name(p) === p[1] ? p[1] : name(p) + ' ' + p[1]).toLowerCase(), tags: ' ' + tagsOf(p[2]).join(' ').toLowerCase(), more: ` ${p[3]} ${p[6]} ${tagsOf(p[2]).map(t => KINDS[t] || '').join(' ')} ${p[4] === 'game' ? 'game games' : 'app apps tool tools'}`.toLowerCase() }));
+    const plain = (x, w) => x.n.startsWith(' ' + w) ? 6 : x.n.includes(' ' + w) ? 5 : x.tags.includes(' ' + w) ? 4 : x.more.includes(' ' + w) ? 3 : w.length > 2 && x.n.includes(w) ? 2 : w.length > 3 && x.more.includes(w) ? 1 : 0;
+    // every word has to fit: a name counts most, then the kind of game, the start of a search word, anywhere (long words only), and last a word that means the same
+    const points = (x, w) => plain(x, w) || (bare(w) !== w && plain(x, bare(w)) * .8) || (SAME.some(l => l.includes(w) && l.some(o => o !== w && (x.n + x.tags + x.more + ' ').includes(` ${o} `))) ? .5 : 0);
+    const add = (x, how) => { let t = 0; for (const w of words) { const v = how(x, w); if (!v) return 0; t += v; } return t + (x.n.trim() === q ? 10 : 0); };
+    const best = how => info.map(x => [x.p, add(x, how)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+    const hits = best(points); if (hits.length) return hits;
+    const near = best((x, w) => {   // a typing mistake: nearly the same name or kind, or for a long word nearly the same search word
+      if (points(x, w)) return points(x, w) + 1; if (w.length < 3) return 0;
+      const long = w.length > 5, d = Math.min(...x.n.trim().split(' ').map(y => differ(w, y))), k = w.length > 4 ? Math.min(9, ...x.tags.trim().split(' ').filter(Boolean).map(y => differ(w, y))) : 9;
+      return d <= (long ? 2 : 1) ? 5 - d : k < 2 ? 2 : long && x.more.trim().split(' ').some(y => differ(w, y) < 2) ? 1 : 0;
+    });
+    near.near = true; return near;
+  }
   function find(text) {
-    const q = text.trim().toLowerCase(), cur = here();
-    const mine = favorites(), page = p => ({ img: icon(p[2]), label: p[1], note: p === cur ? 'you are here' : (mine.includes(p[2]) ? '♥ ' : '') + (p[4] === 'game' ? 'game' : ''), href: ROOT + p[2] });
-    if (!q) return [...PAGES.filter(p => mine.includes(p[2])), ...PAGES.filter(p => !mine.includes(p[2]))].map(page);   // (favorites first)
+    const q = text.trim().toLowerCase(), cur = here(), mine = favorites(), fresh = news();
+    const page = (p, note) => ({ img: icon(p[2]), label: p[1], fresh: fresh.has(p[2]), note: p === cur ? 'you are here' : note || (mine.includes(p[2]) ? '♥ ' : '') + (tagsOf(p[2]).slice(0, 2).join(', ') || (p[4] === 'game' ? 'game' : '')), href: ROOT + p[2] });
+    if (!q) {   // nothing typed yet: what you opened lately, your favorites, what's new, and then the rest
+      const been = recent().map(r => r && pageAt(r.p)).filter(p => p && p !== cur).slice(0, 5), set = l => l.filter(p => !been.includes(p));
+      return [...been.map(p => page(p, 'opened lately')), ...new Set([...set(PAGES.filter(p => mine.includes(p[2]))), ...set([...fresh].map(pageAt)), ...set(PAGES)])].map(x => Array.isArray(x) ? page(x) : x);
+    }
     const out = [], total = sum(q);
     if (total !== null) out.push({ e: '🧮', label: total.toLocaleString('en', { maximumFractionDigits: 10 }), note: 'copy the answer', run: () => { const t = String(total); navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast('Copied ' + t), () => toast(t)) : toast(t); close(); } });
-    const all = q.split(/[^\p{L}\p{N}+#]+/u).filter(Boolean), words = all.filter(w => !SMALL.has(w)); if (!words.length) words.push(...all);
-    // every word has to match: a name counts most, then the start of a search word, then anywhere (long words only)
-    const score = (name, more) => {
-      const n = name.toLowerCase(), m = (' ' + more.toLowerCase()); let t = 0;
-      for (const w of words) { const v = n.startsWith(w) ? 6 : (' ' + n).includes(' ' + w) ? 5 : m.includes(' ' + w) ? 3 : w.length > 2 && n.includes(w) ? 2 : w.length > 3 && m.includes(w) ? 1 : 0; if (!v) return 0; t += v; }
-      return t + (n === q ? 10 : 0);
-    };
-    const hits = [...PAGES.map(p => [score(p[1], p[3] + ' ' + p[6]), page(p)]), ...ACTIONS.map(a => [score(a[1], a[2]), { e: a[0], label: a[1], note: a[3], run: a[4] }])].filter(x => x[0]).sort((x, y) => y[0] - x[0]);
-    if (!hits.length && total === null) {   // nothing? then maybe it's a typo: look for nearly the same name (or, for a long word, nearly the same search word)
-      const near = (name, more) => {
-        const inName = name.toLowerCase().split(' '), inMore = more.toLowerCase().split(' '); let t = 0;
-        for (const w of words) {
-          if (w.length < 3) return 0;
-          const d = Math.min(...inName.map(x => differ(w, x))), long = w.length > 5;
-          if (d <= (long ? 2 : 1)) t += 5 - d; else if (long && inMore.some(x => differ(w, x) < 2)) t += 1; else return 0;
-        }
-        return t;
-      };
-      hits.push(...PAGES.map(p => [near(p[1], p[3]), { ...page(p), note: 'did you mean this?' }]).filter(x => x[0]).sort((x, y) => y[0] - x[0]).slice(0, 3));
-    }
-    out.push(...hits.map(x => x[1]));
+    if (/^(what'?s )?new(est)?$/.test(q) || q === 'latest') out.push(...NEW.slice(0, 8).map(pageAt).filter(Boolean).map(p => page(p)), { e: '✨', label: 'What\'s new', note: 'on the home page', href: ROOT + '#new' });
+    // a kind of game ("puzzle", "build", "2 players"): the Games page with only those
+    const words = wordsOf(q), kinds = (at) => q.length > 2 ? Object.keys(KINDS).filter(k => { const n = GAMES.filter(g => g.tags.includes(k)).length, t = ' ' + at(k).toLowerCase(); return n && words.every(w => t.includes(' ' + w) || (bare(w).length > 2 && t.includes(' ' + bare(w)))); }) : [];
+    const kind = k => ({ img: icon('games/'), label: k === '2 players' ? 'Games for 2 players' : k + ' games', note: `${GAMES.filter(g => g.tags.includes(k)).length} of them`, href: ROOT + kindLink(k) }), named = kinds(k => k), meant = kinds(k => KINDS[k]).filter(k => !named.includes(k));
+    out.push(...named.map(kind));
+    const hits = match(q), acts = ACTIONS.map(a => { const n = a[1].toLowerCase(), m = ' ' + a[2]; let t = 0; for (const w of words) { const v = n.startsWith(w) ? 6 : (' ' + n).includes(' ' + w) ? 5 : m.includes(' ' + w) ? 3 : 0; if (!v) return [null, 0]; t += v; } return [{ e: a[0], label: a[1], note: a[3], run: a[4] }, t]; }).filter(x => x[1]);
+    if (!hits.near) out.push(...[...hits.map(x => [page(x[0]), x[1]]), ...acts].sort((a, b) => b[1] - a[1]).map(x => x[0]), ...meant.map(kind));
+    else { out.push(...acts.map(x => x[0]), ...meant.map(kind)); if (!acts.length && !meant.length && !named.length && total === null) out.push(...hits.slice(0, 4).map(x => page(x[0], 'did you mean this?'))); }
     if (q.length > 1 && total === null) {
       const t = text.trim();
       out.push({ img: icon('study/'), label: `Study “${t}”`, note: 'notes, flashcards, quiz', href: `${ROOT}study/?topic=${encodeURIComponent(t)}` }, { img: icon('search/'), label: `Search the web for “${t}”`, note: 'Seek', href: `${ROOT}search/?q=${encodeURIComponent(t)}` });
     }
-    return out;
+    const seen = new Set(); return out.filter(x => !x.href || (!seen.has(x.href) && seen.add(x.href)));   // (nothing twice)
   }
   function build() {
     const st = document.createElement('style');
     st.textContent = `
-      .sj-back { position: fixed; inset: 0; z-index: 99999; background: rgba(8,12,26,.6); display: none; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px;
+      .sj-back { position: fixed; left: 0; right: 0; top: 0; height: 100%; box-sizing: border-box; z-index: 99999; background: rgba(8,12,26,.6); display: none; align-items: flex-start; justify-content: center; padding: min(12vh, 100px) 16px 16px;
         --b: #ffffff; --t: #10162b; --m: #545d78; --l: #dbe1ee; --h: #e2eaff; }
       .sj-back.dark { --b: #151c32; --t: #eef1fa; --m: #a3adc6; --l: #28324e; --h: #26376b; }
       .sj-back.open { display: flex; }
-      .sj { width: min(580px, 100%); background: var(--b); color: var(--t); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.4); overflow: hidden; font: 16px/1.4 "Site Icons", Rubik, system-ui, sans-serif; text-align: left; }
+      .sj { display: flex; flex-direction: column; max-height: 100%; width: min(580px, 100%); background: var(--b); color: var(--t); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.4); overflow: hidden; font: 16px/1.4 "Site Icons", Rubik, system-ui, sans-serif; text-align: left; }
       .sj input { width: 100%; box-sizing: border-box; margin: 0; padding: 18px 20px; border: none; border-radius: 0; border-bottom: 2px solid var(--l); background: transparent; color: inherit; font: inherit; font-size: 19px; font-weight: 500; outline: none; box-shadow: none; }
       .sj input::placeholder { color: var(--m); font-weight: 400; opacity: 1; }
-      .sj ul { list-style: none; margin: 0; padding: 8px; max-height: min(56vh, 470px); overflow: auto; overscroll-behavior: contain; }
+      .sj ul { list-style: none; margin: 0; padding: 8px; min-height: 0; max-height: 470px; overflow: auto; overscroll-behavior: contain; }
       .sj li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; cursor: pointer; min-height: 48px; }
       .sj li[aria-selected="true"] { background: var(--h); }
       .sj li .e { font-size: 22px; line-height: 1; width: 32px; height: 32px; flex: none; display: grid; place-items: center; } .sj li .e img { display: block; width: 32px; height: 32px; }
       .sj li b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .sj li small { margin-left: auto; color: var(--m); font-size: 14px; flex: none; }
+      .sj li .new { flex: none; padding: 1px 7px; border-radius: 6px; background: #ffc21a; color: #10162b; font-size: 12.5px; font-weight: 600; font-style: normal; }
       .sj .sj-foot { padding: 10px 18px; border-top: 2px solid var(--l); color: var(--m); font-size: 14px; }
       .sj kbd { border: 0; border-radius: 5px; padding: 1px 6px; font: 500 12.5px "Site Icons", Rubik, sans-serif; background: var(--l); color: inherit; box-shadow: none; }
+      @media (max-height: 520px) { .sj-back { padding-top: 10px; } .sj input { padding: 11px 18px; } .sj .sj-foot { display: none; } }
       @media (max-width: 520px) { .sj-back { padding: 10px; } .sj li small { display: none; } .sj .sj-foot { display: none; } }`;
     document.head.appendChild(st);
     box = document.createElement('div');
@@ -352,11 +488,13 @@
       const li = document.createElement('li'); li.id = 'sj-' + i; li.dataset.i = i; li.setAttribute('role', 'option');
       const e = document.createElement('span'), b = document.createElement('b'), n = document.createElement('small');
       e.className = 'e'; e.setAttribute('aria-hidden', 'true'); if (x.img) { const i = document.createElement('img'); i.src = x.img; i.alt = ''; e.append(i); } else e.textContent = x.e; b.textContent = x.label; n.textContent = x.note || '';
-      li.append(e, b, n); list.appendChild(li);
+      li.append(e, b); if (x.fresh) { const s = document.createElement('i'); s.className = 'new'; s.textContent = 'New'; li.append(s); } li.append(n); list.appendChild(li);
     });
     mark();
   }
-  function open() { if (!box) build(); if (box.classList.contains('open')) return; opener = document.activeElement; box.classList.toggle('dark', darkNow()); box.classList.add('open'); input.value = ''; sel = 0; render(); input.focus(); }
+  const fit = () => { const v = window.visualViewport; if (box && v) { box.style.top = v.offsetTop + 'px'; box.style.height = v.height + 'px'; } };   // (a phone's keyboard covers the bottom of the page)
+  if (window.visualViewport) ['resize', 'scroll'].forEach(t => visualViewport.addEventListener(t, () => { if (box && box.classList.contains('open')) fit(); }));
+  function open() { if (!box) build(); if (box.classList.contains('open')) return; fit(); opener = document.activeElement; box.classList.toggle('dark', darkNow()); box.classList.add('open'); input.value = ''; sel = 0; render(); input.focus(); }
   function close() { if (!box || !box.classList.contains('open')) return; box.classList.remove('open'); input.blur(); if (opener && opener.focus) opener.focus({ preventScroll: true }); }
   addEventListener('keydown', e => {
     const a = document.activeElement, typing = !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
@@ -364,5 +502,6 @@
     else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && document.body.dataset.noSlash === undefined) { e.preventDefault(); open(); }
   });
   hearts();
-  window.SiteJump = { open, close, here, door, icon, hearts, favorites, whenShown, pages: PAGES, root: ROOT, settings, saveSettings, DEFAULTS, inApp, standalone, recent, toast, undo, applyCalm, homeButton, christmas };
+  window.SiteJump = { open, close, here, door, signs, icon, hearts, favorites, visited, news, similar, onShelf, match, kindLink, whenShown, offline: { can: canSave, ask: askOffline, note: offlineNote, works },
+    pages: PAGES, games: GAMES, kinds: KINDS, shelves: SHELVES, fresh: NEW, root: ROOT, settings, saveSettings, DEFAULTS, inApp, standalone, recent, toast, undo, applyCalm, homeButton, christmas };
 })();

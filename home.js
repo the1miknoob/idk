@@ -28,8 +28,9 @@
   let L = loadLayout();
   function loadLayout() {
     const l = read('app-home', {}) || {}, ok = id => typeof id === 'string' && !!byId[id], uniq = a => [...new Set(a)];
-    const order = uniq(Array.isArray(l.order) ? l.order.filter(ok) : []);
-    for (const a of APPS) if (!order.includes(a.id)) order.push(a.id);   // (apps added to the site later join at the end)
+    // Your own order stays exactly as it is, and new pages join at the end of their group. Never moved anything? Then it's simply the site's order
+    const at = id => APPS.findIndex(a => a.id === id), saved = uniq(Array.isArray(l.order) ? l.order.filter(ok) : []), own = saved.some((id, i) => i && at(saved[i - 1]) > at(id)), order = own ? saved : [];
+    for (const a of APPS) if (!order.includes(a.id)) order.push(a.id);
     const custom = {};
     for (const [id, c] of Object.entries(l.custom && typeof l.custom === 'object' ? l.custom : {})) {
       if (!ok(id) || !c || typeof c !== 'object') continue;
@@ -41,7 +42,25 @@
     }
     return { order, hidden: uniq(Array.isArray(l.hidden) ? l.hidden.filter(ok) : []), dock: uniq(Array.isArray(l.dock) ? l.dock.filter(ok) : DOCK0).slice(0, DOCK_MAX), custom };
   }
-  const saveLayout = () => write('app-home', L);
+  const saveLayout = () => write('app-home', L), ownOrder = () => L.order.some((id, i) => id !== APPS[i].id);
+  // The groups the icons stand in: 'two' (apps, games), 'kinds' (the shelves in site.js: strategy, puzzles, study…) or 'off' (all together). If you never picked one,
+  // it's apps and games, or by kind once there are more than 30 icons, unless you've put them in an order of your own: then nothing changes
+  const grouping = () => ['two', 'kinds', 'off'].includes(set.groups) ? set.groups : set.group === false ? 'off' : APPS.length > 30 && !ownOrder() ? 'kinds' : 'two';
+  function sections(how = grouping()) {   // the icons you can see: [{ name, key, ids }, …]
+    const ids = L.order.filter(id => !L.hidden.includes(id)), of = k => ids.filter(id => byId[id].kind === k);
+    if (how === 'off') return [{ name: 'Apps & games', key: 'all', ids, empty: 'Everything is hidden.' }];
+    if (how === 'two') return [{ name: 'Apps', key: 'app', ids: of('app'), empty: 'All your apps are hidden.' }, { name: 'Games', key: 'game', ids: of('game'), empty: 'All your games are hidden.' }];
+    const groups = S.shelves.filter(s => !s.fresh).map((s, i) => ({ s, name: s.name, key: 'kind' + i, ids: [] })), rest = { name: 'More games', key: 'kind-rest', ids: [] };
+    for (const id of ids) {
+      const tag = (S.games.find(g => g.page === id) || { tags: [] }).tags[0];   // (the main kind of a game decides, so every icon is in one group)
+      (groups.find(g => (g.s.pages || []).includes(id)) || (byId[id].kind === 'game' ? groups.find(g => (g.s.tags || []).includes(tag)) : groups.find(g => g.s.rest)) || rest).ids.push(id);
+    }
+    for (const g of groups) if (!g.s.apps && g.ids.length < 3) { rest.ids.push(...g.ids); g.ids = []; }
+    rest.ids.sort((a, b) => L.order.indexOf(a) - L.order.indexOf(b));
+    const out = [...groups.filter(g => g.s.apps), ...groups.filter(g => !g.s.apps), rest].filter(g => g.ids.length);
+    return out.length ? out : [{ name: 'Apps & games', key: 'all', ids, empty: 'Everything is hidden.' }];
+  }
+  const keepGroups = () => { if (set.groups === 'auto' && grouping() === 'kinds') { set.groups = 'kinds'; S.saveSettings(set); } };   // (before you move an icon: the groups stay as you see them)
   const look = a => ({ ...a, ...(L.custom[a.id] || {}) });   // an app with your own name, icon and color
 
   // ---------- the look: theme, accent, font, background ----------
@@ -99,10 +118,9 @@
       const n = Math.ceil(chess.moves.length / 2), vs = chess.mode === 'ai' ? `vs computer (${chess.level})` : 'vs a friend';
       cards.push({ href: 'games/chess/', v: 'Your chess game', s: `Move ${n} ${vs}${chess.status ? ` · ${chess.status}` : ''}` });
     }
-    const GAME = { blockpop: 'games/block-pop/', mergedrop: 'games/merge-drop/', wordhunt: 'games/word-hunt/', nightswarm: 'games/night-swarm/', skyhop: 'games/sky-hop/', snake: 'games/snake/', 2048: 'games/2048/', reactionlab: 'games/reaction-lab/', armor: 'armor-sim/', chessvstanks: 'games/modified-chess/', typing: 'typing-test/' };
-    const last = read('games-last', null), plays = read('games-played', {}) || {};
-    if (last && GAME[last.id] && byId[GAME[last.id]]) {
-      const a = look(byId[GAME[last.id]]), n = plays[last.id] || 1;
+    const last = read('games-last', null), plays = read('games-played', {}) || {}, was = last && (S.games.find(g => (g.playKey || g.id) === last.id) || (last.id === 'typing' && { page: 'typing-test/' }));   // (the game you played last)
+    if (was && was.page !== 'games/chess/' && byId[was.page]) {
+      const a = look(byId[was.page]), n = plays[last.id] || 1;
       cards.unshift({ href: a.id, v: a.name, s: `Played ${n} time${n === 1 ? '' : 's'} · play again` });
     }
     return cards;
@@ -149,6 +167,48 @@
     $('#favs').innerHTML = mine.length ? mine.map(a => `<a class="fav" href="${esc(a.id)}"><img src="${S.icon(a.id)}" alt="">${esc(a.name)}</a>`).join('') : '<p class="none" style="grid-column:1/-1;margin:0 8px">Tap the ♥ on a game or app, and it stays right here.</p>';
   }
   yours(); addEventListener('favorites', () => { welcome(); yours(); }); addEventListener('pageshow', e => { if (e.persisted) yours(); });
+
+  // ---------- the shelves: rows of games, one for every kind (SHELVES in site.js) ----------
+  function shelves() {
+    const box = $('#shelves'); if (!box) return;
+    // a page is on the home page at most twice: once on the wall and once on a shelf, or on two shelves
+    const count = new Map(), add = (a, n) => count.set(a, (count.get(a) || 0) + n), wall = new Set([...document.querySelectorAll('#main .wall a[href]')].map(a => a.getAttribute('href')));
+    wall.forEach(a => add(a, 1));
+    const main = a => (S.games.find(g => g.page === a) || { tags: [] }).tags[0];
+    let rows = S.shelves.filter(s => !s.apps).map(s => ({ s, all: S.onShelf(s), list: [] }));
+    const fill = own => rows.forEach(r => r.all.forEach(a => { if (!r.list.includes(a) && (count.get(a) || 0) < 2 && (!own || r.s.fresh || (r.s.pages || []).includes(a) || (r.s.tags || []).includes(main(a)))) { r.list.push(a); add(a, 1); } }));
+    fill(true); fill(false);   // (every game goes on the shelf of its main kind first)
+    const short = rows.filter(r => r.list.length < 3 || r.list.every(a => wall.has(a))); short.forEach(r => r.list.forEach(a => add(a, -1))); rows = rows.filter(r => !short.includes(r)); fill(false);   // (too short, or nothing you haven't seen above? then it stays away)
+    box.innerHTML = rows.map(({ s, all, list }, i) => {
+      const link = s.fresh ? 'games/#new' : S.kindLink(s.tags[0]), show = all.filter(a => list.includes(a)).slice(0, 14), n = show.length < 5 ? 5 : 6, tag = !s.fresh && s.tags[0];   // (n: how many fit next to each other on a computer)
+      return `<div class="shelf" role="group" aria-labelledby="shelf-${i}"><div class="shelf-head"><h3 id="shelf-${i}">${s.name}</h3><p>${s.text || ''}</p><div class="go" aria-hidden="true"><button class="icon-btn" tabindex="-1" data-go="-1" title="Back">←</button><button class="icon-btn" tabindex="-1" data-go="1" title="More">→</button></div></div>
+        <ul class="shelf-row" style="--n:${n}">${show.map((a, i) => `<li>${S.door(S.pages.find(p => p[2] === a), { short: true, heart: false }).replace('<img src=', i < n ? '<img src=' : '<img data-src=')}</li>`).join('')}<li${show.length === 3 ? ' class="two"' : ''}><a class="door all" href="${link}"><span aria-hidden="true">→</span>${s.fresh ? 'All new games' : tag === '2 players' ? 'All games for two' : `All ${tag.toLowerCase()} games`}<small>${s.fresh ? 'On the Games page' : `There are ${S.games.filter(g => g.tags.includes(tag)).length}`}</small></a></li></ul></div>`;
+    }).join('');
+    box.hidden = !rows.length;
+    box.querySelectorAll('.shelf').forEach(shelf => {
+      // With the keyboard a shelf is one stop: Tab goes in and out, the arrow keys go along it. With a mouse there are two arrow buttons
+      const row = $('.shelf-row', shelf), links = [...row.querySelectorAll('a[href]')], go = [...shelf.querySelectorAll('[data-go]')];
+      links.forEach((a, i) => { a.tabIndex = i ? -1 : 0; });
+      row.addEventListener('focusin', e => links.forEach(a => { a.tabIndex = a === e.target ? 0 : -1; }));
+      row.addEventListener('keydown', e => {
+        const i = links.indexOf(document.activeElement), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: links.length - 1 }[e.key]; if (i < 0 || to === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+        e.preventDefault(); const a = links[Math.max(0, Math.min(links.length - 1, to))]; a.focus({ preventScroll: true }); a.closest('li').scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: calmNow() ? 'auto' : 'smooth' });
+      });
+      // the pictures further along are only fetched once you point at a shelf or start to swipe it
+      const more = () => row.querySelectorAll('.pic img').forEach(i => { i.loading = 'eager'; if (i.dataset.src) { i.src = i.dataset.src; delete i.dataset.src; } });
+      ['pointerenter', 'touchstart', 'focusin'].forEach(t => shelf.addEventListener(t, more, { once: true, passive: true })); row.addEventListener('scroll', more, { once: true, passive: true });
+      shelf.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) row.scrollBy({ left: b.dataset.go * row.clientWidth * .8, behavior: calmNow() ? 'auto' : 'smooth' }); });
+      const ends = () => { const far = row.scrollWidth - row.clientWidth; go[0].disabled = row.scrollLeft < 8; go[1].disabled = row.scrollLeft > far - 8; go[0].parentElement.hidden = far < 8; };
+      row.addEventListener('scroll', ends, { passive: true }); new ResizeObserver(ends).observe(row);
+    });
+  }
+  function moreApps() {   // every app that has no door on this page yet
+    const box = $('#more-apps'); if (!box) return;
+    const here = new Set([...document.querySelectorAll('#main .wall a[href]')].map(a => a.getAttribute('href'))), fresh = S.news(), list = APPS.filter(a => a.kind === 'app' && !here.has(a.id) && !['games/', 'games/trophies/'].includes(a.id));
+    list.sort((a, b) => fresh.has(b.id) - fresh.has(a.id));
+    box.hidden = !list.length; box.innerHTML = list.map(a => `<li><a class="mini${S.offline.works(a.id) ? '' : ' away'}" href="${esc(a.id)}"><img src="${S.icon(a.id)}" width="42" height="42" alt=""><span><b>${esc(a.name)}</b>${fresh.has(a.id) ? '<i>New</i>' : ''}<small>${esc(a.blurb)}</small></span></a></li>`).join('');
+  }
+  shelves(); moreApps(); S.signs(); addEventListener('pageshow', e => { if (e.persisted) moreApps(); });
 
   const signBox = $('#sign');
   if (signBox && window.Sign) {   // ✏️ EDIT: the name in blocks (and how it's split in two while you play on a phone)
@@ -217,7 +277,13 @@
       else if (e.key === 'Escape') { q.value = ''; query = ''; drawGrids(); }
     });
     wireTiles(v);
-    addEventListener('keydown', e => { if (e.key === 'Escape' && editing && !$('.a-sheet-back')) setEditing(false); });
+    addEventListener('keydown', e => {
+      if (e.key === 'Escape' && editing && !$('.a-sheet-back')) setEditing(false);
+      // just start typing to search
+      const f = document.activeElement; if (!/^[\p{L}\p{N}]$/u.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || editing || !set.search || root.dataset.view !== 'app' || $('.a-sheet-back') || $('.sj-back.open') || (f && f !== document.body && !f.closest('.a-main, .a-dock')) || (f && f.matches('input, select, textarea'))) return;
+      q.focus(); scrollTo(0, 0);
+    });
+    ['online', 'offline'].forEach(t => addEventListener(t, () => { if (!editing) drawGrids(); }));
     setInterval(tick, 1000);
     applyLook(); drawHome();
   }
@@ -254,23 +320,28 @@
     const c = look(a), own = L.custom[a.id] && (L.custom[a.id].emoji || L.custom[a.id].color);
     return own ? `<span class="a-ico own"${id} style="--c:${esc(c.color)}"><span class="emoji">${esc(c.emoji)}</span></span>` : `<span class="a-ico"${id} style="--c:${esc(a.color)}"><img src="${S.icon(a.id)}" alt="" draggable="false"></span>`;
   };
+  let freshIds = new Set();   // (the new pages you haven't opened yet)
   const tileHTML = (a, extra = '') => {
     const c = look(a);
-    return `<a class="a-tile" href="${esc(a.id)}" data-id="${esc(a.id)}" draggable="false" aria-label="${esc(c.name)}">${iconHTML(a)}`
+    const fresh = !extra && freshIds.has(a.id);
+    return `<a class="a-tile${S.offline.works(a.id) ? '' : ' away'}" href="${esc(a.id)}" data-id="${esc(a.id)}" draggable="false" aria-label="${esc(c.name)}${fresh ? ', new' : ''}">${iconHTML(a)}${fresh ? '<i class="a-new">New</i>' : ''}`
       + `<span class="a-txt"><span class="a-lbl">${esc(c.name)}</span><span class="a-desc">${esc(a.blurb)}</span></span>${extra}</a>`;
   };
   const xBadge = (act, label) => `<span class="a-x" data-act="${act}" role="button" aria-label="${esc(label)}">${act === 'show' ? '+' : '✕'}</span>`;
   function drawGrids() {
-    const shown = L.order.filter(id => !L.hidden.includes(id)).map(id => byId[id]);
-    const matches = a => { const c = look(a); return (c.name + ' ' + a.name + ' ' + a.words + ' ' + a.blurb).toLowerCase().includes(query); };
-    const list = set.layout === 'list' ? ' list' : '';
+    freshIds = S.news();
+    const list = set.layout === 'list' ? ' list' : '', folders = set.layout === 'folders' && !editing;
     const grid = (title, key, apps, empty) => `<section class="a-sec"><h2>${title}</h2>${apps.length ? `<div class="a-grid${list}" data-list="${key}">${apps.map(a => tileHTML(a, editing ? xBadge('hide', 'Hide ' + look(a).name) : '')).join('')}</div>` : `<p class="a-empty">${empty}</p>`}</section>`;
     let html;
-    const rank = a => { const n = look(a).name.toLowerCase(); return n.startsWith(query) ? 0 : (' ' + n).includes(' ' + query) ? 1 : n.includes(query) ? 2 : (' ' + a.words.toLowerCase()).includes(' ' + query) ? 3 : 4; };   // (names that start with it come first)
-    if (query) html = grid('Results', 'results', APPS.filter(matches).sort((a, b) => rank(a) - rank(b)), 'Nothing matches that. Try another word.');
-    else if (set.group) html = grid('Apps', 'app', shown.filter(a => a.kind === 'app'), 'All your apps are hidden.') + grid('Games', 'game', shown.filter(a => a.kind === 'game'), 'All your games are hidden.');
-    else html = grid('Apps &amp; games', 'all', shown, 'Everything is hidden.');
-    $('#a-grids').innerHTML = html;
+    if (query) {   // (the same search as Ctrl+K, and it knows your own names too)
+      const hits = query === 'new' ? S.fresh.map(id => [S.pages.find(p => p[2] === id)]).filter(x => x[0]) : S.match(query, S.pages.filter(p => byId[p[2]]), p => look(byId[p[2]]).name);
+      html = grid(hits.near && hits.length ? 'Did you mean…?' : 'Results', 'results', hits.map(x => byId[x[0][2]]).filter(Boolean), 'Nothing matches that. Try another word.');
+    } else if (folders) {   // a folder per group: tap it to see what's inside
+      const all = sections('kinds');
+      html = `<section class="a-sec"><h2>Your folders</h2><div class="a-grid">${all.map(g => `<button type="button" class="a-tile a-fold" data-folder="${g.key}" aria-label="${esc(g.name)}, ${g.ids.length} inside"><span class="a-ico a-four" aria-hidden="true">${g.ids.slice(0, 4).map(id => iconHTML(byId[id])).join('')}</span>${g.ids.some(id => freshIds.has(id)) ? '<i class="a-new">New</i>' : ''}<span class="a-txt"><span class="a-lbl">${esc(g.name)}</span></span></button>`).join('')}</div></section>`;
+    } else html = sections().map(g => grid(esc(g.name), g.key, g.ids.map(id => byId[id]), g.empty)).join('');
+    const news = set.fresh && !query && !editing ? [...freshIds].filter(id => byId[id] && !L.hidden.includes(id)) : [];
+    $('#a-grids').innerHTML = (news.length ? grid('New', 'new', news.map(id => byId[id])) : '') + html;
     // recently opened (not while searching or editing)
     const rec = set.recent && !query && !editing ? S.recent().map(r => r && byId[r.p]).filter(a => a && !L.hidden.includes(a.id)).slice(0, 4) : [];
     $('#a-recent-sec').hidden = !rec.length; $('#a-recent').innerHTML = rec.map(a => tileHTML(a)).join('');
@@ -285,6 +356,10 @@
   }
 
   // ---------- editing: long-press (or ✏️) to edit, drag to move, ✕ to hide, tap to change one ----------
+  function openFolder(key) {
+    const g = sections('kinds').find(g => g.key === key); if (!g) return;
+    sheet(g.name, `<div class="a-open" data-icon="${esc(set.icon)}" data-shape="${esc(set.shape)}"><div class="a-grid">${g.ids.map(id => tileHTML(byId[id])).join('')}</div></div>`, () => {});
+  }
   function setEditing(on) {
     editing = on;
     $('#app-view').classList.toggle('editing', on);
@@ -308,12 +383,13 @@
         return;
       }
       const list = t.parentElement.dataset.list;
-      if (e.target.closest('.a-x') || !['app', 'game', 'all', 'dock'].includes(list)) return;
+      if (e.target.closest('.a-x') || !/^(app|game|all|dock|kind.*)$/.test(list || '')) return;
       drag = { id: t.dataset.id, list, x0: e.clientX, y0: e.clientY, on: false, el: t };
     });
     box.addEventListener('click', e => {
       const t = e.target.closest('.a-tile'); if (!t) return;
       if (pressed) { e.preventDefault(); pressed = false; return; }
+      if (t.dataset.folder) { openFolder(t.dataset.folder); return; }
       if (!editing) return;
       e.preventDefault();
       const id = t.dataset.id, x = e.target.closest('.a-x');
@@ -327,7 +403,7 @@
     if (!drag) return;
     if (!drag.on) {
       if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 7) return;
-      drag.on = true; pressed = true;
+      drag.on = true; pressed = true; keepGroups();
       ghost = drag.el.querySelector('.a-ico').cloneNode(true); ghost.classList.add('a-ghost'); document.body.appendChild(ghost);
       drag.el.classList.add('drag-src');
     }
@@ -407,8 +483,8 @@
         saveLayout(); drawGrids(); closeSheet();
       });
       const move = step => {   // one place earlier or later among the icons you can see in its section (for keyboards, or if dragging is fiddly)
-        const peers = L.order.filter(x => !L.hidden.includes(x) && (!set.group || byId[x].kind === a.kind)), k = peers.indexOf(id), other = peers[k + step];
-        if (!other) return;
+        keepGroups(); const peers = (sections().find(g => g.ids.includes(id)) || { ids: [] }).ids, k = peers.indexOf(id), other = peers[k + step];
+        if (k < 0 || !other) return;
         const i = L.order.indexOf(id), j = L.order.indexOf(other);
         L.order[i] = other; L.order[j] = id; saveLayout(); drawGrids();
       };
@@ -444,11 +520,12 @@
       <h3>🏠 Home screen</h3>
       <label class="a-field">Your name (for the greeting) <input type="text" id="s-name" maxlength="30" value="${esc(set.name)}" placeholder="Alex" autocomplete="off"></label>
       <div class="a-label">Show</div>
-      <div class="a-switches">${toggle('clock', '🕒 Clock')}${toggle('greeting', '👋 Greeting')}${toggle('search', '🔎 Search')}${toggle('cont', '⏯️ Jump back in')}${toggle('recent', '🕘 Recently opened')}${toggle('dock', '⚓ Dock')}</div>
+      <div class="a-switches">${toggle('clock', '🕒 Clock')}${toggle('greeting', '👋 Greeting')}${toggle('search', '🔎 Search')}${toggle('cont', '⏯️ Jump back in')}${toggle('recent', '🕘 Recently opened')}${toggle('fresh', '✨ New')}${toggle('dock', '⚓ Dock')}</div>
       <div class="a-label">Clock</div>${chips('hour', [['auto', 'Auto'], ['12', '12-hour'], ['24', '24-hour']])}<div class="a-switches">${toggle('seconds', 'Show seconds')}</div>
       <div class="a-label">Icons</div>${chips('icon', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']])}${chips('shape', [['rounded', 'Rounded'], ['circle', 'Circle'], ['square', 'Square']])}
-      <div class="a-switches">${toggle('labels', 'Names under the icons')}${toggle('group', 'Games in their own section')}</div>
-      <div class="a-label">Layout</div>${chips('layout', [['grid', '▦ Grid'], ['list', '☰ List']])}
+      <div class="a-switches">${toggle('labels', 'Names under the icons')}</div>
+      <div class="a-label">Layout</div>${chips('layout', [['grid', '▦ Grid'], ['list', '☰ List'], ['folders', '🗃 Folders']])}
+      ${set.layout === 'folders' ? '' : `<div class="a-label">Groups</div>${chips('groups', [['two', 'Apps and games'], ['kinds', 'By kind'], ['off', 'All together']], grouping())}`}
       <div class="a-actions"><button type="button" class="a-btn" id="s-edit">✏️ Move, hide or change apps</button></div>
       <div class="a-label">Home page</div>${chips('view', [['auto', 'Auto'], ['app', '📱 Home screen'], ['site', '🌐 Website']])}
       <p class="a-help">Auto shows this home screen in the installed app and the website in a browser.</p>
@@ -463,6 +540,9 @@
       <p class="a-help">Hold the home button to jump to any page.</p>
       <div class="a-switches" style="grid-template-columns:1fr">${toggle('calm', '🧘 Calm mode: no animations anywhere')}${'vibrate' in navigator ? toggle('buzz', '📳 Vibrate in games (on phones)') : ''}</div>
 
+      <h3>📴 Without internet</h3>
+      <div id="s-offline"></div>
+
       <h3>💾 Your stuff</h3>
       <p class="a-help">Everything you've saved here (scores, to-dos, tier lists, your tanks, these settings…) lives in this browser. Back it up to move it to another device. (Songs in the music player aren't included: they're too big.)</p>
       <div class="a-actions">
@@ -476,11 +556,12 @@
   }
   const nameGroups = body => body.querySelectorAll('.a-chips, .a-swatches').forEach(g => { let l = g.previousElementSibling; while (l && !l.matches('.a-label')) l = l.previousElementSibling; if (l) { g.setAttribute('role', 'group'); g.setAttribute('aria-label', l.textContent.trim()); } });
   function wireSettings(body) {
-    nameGroups(body);
+    const off = document.createElement('div'), offline = () => $('#s-offline', body).replaceWith(off);   // (made once, and kept when the rest is drawn again)
+    nameGroups(body); offline(); if (window.SiteData) SiteData.offlineBox(off, 'a-btn');
     const redraw = () => {   // (keeps your place, and keyboard focus on the same control)
       const top = $('.a-sheet', sheetBack).scrollTop, f = document.activeElement, key = f && f.closest && f.closest('[data-key]');
       const again = f && f.id ? '#' + f.id : key ? `[data-key="${key.dataset.key}"] ${f.dataset.v != null ? `[data-v="${f.dataset.v}"]` : f.dataset.c != null ? `[data-c="${f.dataset.c}"]` : ''}`.trim() : null;
-      body.innerHTML = settingsHTML(); nameGroups(body); $('.a-sheet', sheetBack).scrollTop = top;
+      body.innerHTML = settingsHTML(); nameGroups(body); offline(); $('.a-sheet', sheetBack).scrollTop = top;
       const el = again && body.querySelector(again); if (el) el.focus({ preventScroll: true });
     };
     body.addEventListener('click', e => {
@@ -498,7 +579,7 @@
       if (e.target.closest('#s-photo-del')) { try { localStorage.removeItem('app-wallpaper'); } catch (er) {} change('wall', 'blocks'); redraw(); return; }
       if (e.target.closest('#s-backup')) { SiteData.backup(); return; }
       if (e.target.closest('#s-wipe')) { SiteData.wipe(); return; }
-      if (e.target.closest('#s-reset-home') && confirm('Put every app back where it started, and undo your names, icons and colors?')) { try { localStorage.removeItem('app-home'); } catch (er) {} L = loadLayout(); drawHome(); S.toast('Home screen reset'); return; }
+      if (e.target.closest('#s-reset-home') && confirm('Put every app back where it started, and undo your names, icons and colors?')) { try { localStorage.removeItem('app-home'); } catch (er) {} L = loadLayout(); set.groups = 'auto'; S.saveSettings(set); drawHome(); redraw(); S.toast('Home screen reset'); return; }
       if (e.target.closest('#s-reset-look') && confirm('Reset all these settings (and remove your wallpaper photo)? Your home screen and everything else you saved stays.')) {
         set = { ...S.DEFAULTS }; S.saveSettings(set); try { localStorage.removeItem('app-wallpaper'); } catch (er) {}
         Look.setTheme('auto'); applyLook(); chooseView(); S.homeButton(set); drawHome(); redraw(); S.toast('Settings reset');

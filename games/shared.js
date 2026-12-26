@@ -81,7 +81,8 @@
   const dare = (() => { const m = /[?&]beat=([\w-]{1,40})\.(\d{1,9})(?:&|$)/.exec(location.search); return m && +m[2] > 0 ? { id: m[1], score: +m[2], beaten: false } : null; })();
   // ✏️ EDIT: how a score is written, for games where it isn't just a number of points
   const SHOW = { nightswarm: v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`, reaction: v => v + ' ms', aim: v => v + ' ms', memory: v => v + (v === 1 ? ' digit' : ' digits') };
-  const written = (id, v) => (SHOW[id] || (id.startsWith('typing') ? n => n + ' words a minute' : n => n.toLocaleString('en')))(v);
+  const line = id => (window.SiteJump ? SiteJump.games : []).find(g => g.id === id || (g.modes && id.startsWith(g.id + '-'))) || {};   // (a game's own line in GAMES, site.js, can say it too: fmt)
+  const written = (id, v) => (SHOW[id] || line(id).fmt || (id.startsWith('typing') ? n => n + ' words a minute' : n => n.toLocaleString('en')))(v);
   function dareBar() {
     if (!dare) return;
     const bar = document.createElement('p'), title = document.querySelector('.g-title'); if (!title) return;
@@ -92,7 +93,7 @@
   }
   function dared(id, score, less) {   // every finished game: did they do it?
     if (!dare || dare.beaten || id !== dare.id || !(less ? score < dare.score : score > dare.score)) return;
-    dare.beaten = true;
+    dare.beaten = true; store.set('games-dares', store.get('games-dares', 0) + 1); if (window.Goals) setTimeout(() => Goals.check(), 4200);
     const text = document.querySelector('.dare span'); if (text) text.textContent = `🏆 You beat your friend's ${written(id, dare.score)} with ${written(id, score)}!`;
     setTimeout(() => { sfx('win'); confetti(140); toast(`🏆 You beat your friend's ${written(id, dare.score)}!`, 3600); }, 500);
   }
@@ -126,7 +127,10 @@
     s[id] = (s[id] || 0) + 1;
     store.set('games-played', s);
     store.set('games-last', { id, at: Date.now() });
+    if (window.Goals) { Goals.playDay(); Goals.check(); }
   }
+  // For games where you build something: call this when a player saves something of their own (there's a trophy for it)
+  function made() { store.set('games-made', store.get('games-made', 0) + 1); if (window.Goals) Goals.check(); }
 
   // ---- Toast message ----
   let toastTimer;
@@ -207,12 +211,10 @@
     document.addEventListener('fullscreenchange', draw); draw();
   }
 
-  // ---- "Play next": four other games under the one you're in, the ones you never opened first ----
+  // ---- "Play next": four games like the one you're in, the ones you never opened first ----
   function playNext() {
     const S = window.SiteJump, main = document.querySelector('main'), me = S && S.here(); if (!me || me[4] !== 'game' || !main) return;
-    let seen = []; try { seen = JSON.parse(localStorage.getItem('site-visited')) || []; } catch (e) {}
-    const day = Math.floor(Date.now() / 864e5), mix = (p, i) => ((i + 1) * 7919 + day * 104729) % 101;   // (another order every day)
-    const list = S.pages.filter(p => p[4] === 'game' && p !== me).map((p, i) => [p, (seen.includes(p[2]) ? 200 : 0) + mix(p, i)]).sort((a, b) => a[1] - b[1]).slice(0, 4).map(x => x[0]);
+    const list = S.similar(me[2]); if (!list.length) return;
     const box = document.createElement('section'); box.className = 'play-next'; box.innerHTML = `<h2>Play next</h2><div class="doors">${list.map(p => S.door(p, { short: true })).join('')}</div>`;
     main.appendChild(box); S.hearts(box);
   }
@@ -246,7 +248,7 @@
     })();
   }
 
-  window.GS = { store, sfx, tone, buzz, best, played, result, share, shareText: null, dare, pack, unpack, copyLink, toast, say, popup, calm, onAway, leaving, onSwipe, confetti, setMuted, get muted() { return muted; } };
+  window.GS = { store, sfx, tone, buzz, best, played, made, result, share, shareText: null, dare, pack, unpack, copyLink, toast, say, popup, calm, onAway, leaving, onSwipe, confetti, setMuted, get muted() { return muted; } };
   setMuted(muted);
   addEventListener('DOMContentLoaded', () => {
     dareBar(); fullScreen(); playNext();

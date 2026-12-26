@@ -29,6 +29,7 @@
     .saved .e { font-size: 22px; text-align: center; } .saved b a, .who b a { color: var(--text); } .saved b a:hover, .who b a:hover { color: var(--link); }
     .saved p { color: var(--muted); font-size: 14.5px; line-height: 1.4; } .saved .size { color: var(--muted); font-size: 14.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .saved .btn { padding: 6px 12px; font-size: 14px; }
+    .off { margin-top: 12px; padding: 16px 18px; min-height: 172px; align-content: start; border-radius: 16px; background: var(--surface); } #offline { scroll-margin-top: 14px; }
     .who { list-style: none; margin-top: 14px; display: grid; gap: 10px; } .who li { padding: 14px 18px; border-radius: 14px; background: var(--surface); } .who p { color: var(--muted); font-size: 15px; }
     @media (max-width: 560px) { .saved li { grid-template-columns: 28px minmax(0, 1fr) auto; } .saved .size { grid-column: 2; grid-row: 2; } .saved .btn { grid-column: 3; grid-row: 1 / 3; } }
     main:has(#saved:empty) > #total, main:has(#saved:empty) > #total ~ * { visibility: hidden; }   /* (still counting: show it all at once, so nothing jumps) */
@@ -54,6 +55,9 @@
     </div>
     <p class="help" style="text-align:left">A backup is a file you keep. Use it to move everything to another device. Songs aren't in it, because they're too big.</p>
 
+    <h2 id="offline">Without internet</h2>
+    <div class="off" id="off"></div>
+
     <h2>What's saved here</h2>
     <ul class="saved" id="saved"></ul>
 
@@ -76,13 +80,14 @@
         db.close(); return n;
       } catch (e) { return 0; }
     }
+    let list = [];
     async function draw() {
-      const tunes = await songs(); let things = 0, total = 0;
-      const rows = [...D.GROUPS, null].map(g => {
+      const tunes = await songs(); let things = 0, total = 0; list = D.groups();
+      const rows = [...list, null].map(g => {
         const keys = D.keysOf(g), n = D.bytes(keys), extra = g && g[1] === 'Music Player' && tunes ? `${tunes} song${tunes === 1 ? '' : 's'}` : ''; things += keys.length; total += n;
         if (!keys.length && !extra) return '';
         const [e, name, page, , what] = g || ['📦', 'Other things', null, , 'Saved by something that isn\'t on this list'];
-        return `<li><span class="e" aria-hidden="true">${e}</span><div><b>${page === null ? name : `<a href="../${page}">${name}</a>`}</b><p>${esc(what)}</p></div><span class="size">${extra || size(n)}</span><button class="btn" data-i="${g ? D.GROUPS.indexOf(g) : -1}" aria-label="Delete what ${name} saved">Delete</button></li>`;
+        return `<li><span class="e" aria-hidden="true">${e}</span><div><b>${page === null ? name : `<a href="../${page}">${name}</a>`}</b><p>${esc(what)}</p></div><span class="size">${extra || size(n)}</span><button class="btn" data-i="${g ? list.indexOf(g) : -1}" aria-label="Delete what ${name} saved">Delete</button></li>`;
       }).join('');
       $('saved').innerHTML = rows || '<li style="display:block;color:var(--muted)">Nothing yet.</li>';
       $('total').textContent = things ? `Right now that's ${total < 1000 ? '' : 'about '}${size(total)}${tunes ? `, plus ${tunes} song${tunes === 1 ? '' : 's'}` : ''}.` : 'Right now, nothing is saved.';
@@ -91,12 +96,13 @@
     $('saved').addEventListener('click', e => {
       const b = e.target.closest('[data-i]'); if (!b) return;
       const at = [...$('saved').querySelectorAll('[data-i]')].indexOf(b);
-      D.forget(D.GROUPS[+b.dataset.i] || null, async () => { await draw(); const left = $('saved').querySelectorAll('[data-i]'); (left[Math.min(at, left.length - 1)] || $('backup')).focus({ preventScroll: true }); });
+      D.forget(list[+b.dataset.i] || null, async () => { await draw(); const left = $('saved').querySelectorAll('[data-i]'); (left[Math.min(at, left.length - 1)] || $('backup')).focus({ preventScroll: true }); });
     });
     $('backup').addEventListener('click', D.backup); $('wipe').addEventListener('click', D.wipe);
     $('restore').addEventListener('click', () => $('file').click());
     $('file').addEventListener('change', () => { if ($('file').files[0]) D.restore($('file').files[0]); $('file').value = ''; });
     addEventListener('storage', draw); addEventListener('pageshow', draw);
+    addEventListener('DOMContentLoaded', () => D.offlineBox($('off'), 'btn primary'));
   </script>
 </body>
 </html>
