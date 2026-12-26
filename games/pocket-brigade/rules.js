@@ -290,13 +290,13 @@ globalThis.PB = globalThis.PB || {};
       if (S(f, 'toxin')) { lose(F, f, S(f, 'toxin'), 'toxin'); if (!f.dead && !mod(F, 'toxinstay')) give(F, f, 'toxin', -1); if (f.dead) continue; }
       if (F.over) return;
       if (S(f, 'regen')) { OPS.heal(F, {}, c, S(f, 'regen')); give(F, f, 'regen', -1); }
-      if (S(f, 'stun')) { give(F, f, 'stun', -1); emit({ t: 'stunned', w: c.foe }); f.pi--; f.h1 = f.h2; }
+      if (S(f, 'stun')) { give(F, f, 'stun', -1); emit({ t: 'stunned', w: c.foe }); f.pi = Math.max(0, f.pi - 1); f.h1 = f.h2; }
       else { const m = PB.FOES[f.id].moves[f.plan]; if (m) { emit({ t: 'move', w: c.foe, name: m.name }); act(F, m.fx, c); } }
       c.foe = F.foes.indexOf(f); if (F.over) return; if (!f.dead) for (const k of ['weak', 'crack', 'ghost']) if (S(f, k) && !(k === 'ghost' && f.fresh)) give(F, f, k, -1);
       if (!f.dead) emit({ t: 'moved', ...show(F, f) });
     }
     if (F.over) return; for (const k in old) if (old[k]) give(F, me, k, -1);
-    for (const f of alive(F)) plan(F, f);
+    for (const f of alive(F)) { if (F.turn >= 14) give(F, f, 'power', 2); plan(F, f); }   // nobody waits forever
     startTurn(F);
   };
   // using a supply (one-time things): same words as cards
