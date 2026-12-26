@@ -90,11 +90,16 @@ const Crumbs = (() => {
     if (hand.erase) { if (rules) { if (rules.mine[i] !== t || !t) return; rules.left[MATS[t].key]++; rules.used--; rules.mine[i] = 0; } if (t || o.gate[i]) E.put(x, y, 0); return; }
     const m = hand.id, k = hand.m.kind; if (t === m && (k !== KIND.SOLID || hand.aux === undefined || o.aux[i] === hand.aux)) return;
     if (m === ID.fire && !E.open[t]) { if (!o.burn[i] && Math.random() < .3) E.ignite(i, t); return; }
-    if (!(S.over || E.open[t] || t === m || (k === KIND.SOLID && E.kind[t] === KIND.LIQUID && !rules))) return; if (!full && Math.random() > DENS[k]) return;
+    if (!(S.over || E.open[t] || t === m || (k === KIND.SOLID && E.kind[t] === KIND.LIQUID))) return; if (!full && Math.random() > DENS[k]) return;
     if (rules) { if (!here(x, y) || !spend(hand.m.key)) return; rules.mine[i] = m; } E.put(x, y, m, hand.aux);
+  }
+  function thin(x, y, u, v, fn) {                       // a line one block wide without gaps at the corners, so that electricity gets through and water does not
+    x = Math.floor(x); y = Math.floor(y); u = Math.floor(u); v = Math.floor(v); const dx = Math.abs(u - x), dy = Math.abs(v - y), a = u > x ? 1 : -1, b = v > y ? 1 : -1; let e = dx - dy; const put = () => { fn(x, y); if (S.mirror) fn(W - 1 - x, y); }; put();
+    while (x !== u || y !== v) { if (y === v || (x !== u && e >= 0)) { x += a; e -= 2 * dy; } else { y += b; e += 2 * dx; } put(); }
   }
   const snap = v => S.size & 1 ? Math.floor(v) + .5 : Math.round(v);
   function sweep(x0, y0, x1, y1, fn, r = S.size / 2, square = S.square) {      // every block the brush touches on its way
+    if (r <= .5) return thin(x0, y0, x1, y1, fn);
     x0 = snap(x0); y0 = snap(y0); x1 = snap(x1); y1 = snap(y1); const vx = x1 - x0, vy = y1 - y0, q = vx * vx + vy * vy, rr = r * r + .01;
     for (let y = Math.floor(Math.min(y0, y1) - r); y <= Math.max(y0, y1) + r; y++) for (let x = Math.floor(Math.min(x0, x1) - r); x <= Math.max(x0, x1) + r; x++) {
       const a = x + .5 - x0, b = y + .5 - y0, u = q ? clamp((a * vx + b * vy) / q, 0, 1) : 0, d = a - u * vx, e = b - u * vy;

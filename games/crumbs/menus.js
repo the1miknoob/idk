@@ -46,7 +46,7 @@ const Menus = (() => {
   }
   function worlds() {
     open('Worlds', 'wide', b => {
-      const r = el('div', 'line'), a = mine(); r.append(btn('btn primary', '➕ Empty world', '', () => { close(); empty(); }), btn('btn', '💾 Save this world', '', save), btn('btn', '🔗 Share this world', '', share)); b.append(r);
+      const r = el('div', 'line'), a = mine(); r.classList.add('three'); r.append(btn('btn primary', '➕ Empty', 'Empty world', () => { close(); empty(); }), btn('btn', '💾 Save', 'Save this world', save), btn('btn', '🔗 Share', 'Share this world', share)); b.append(r);
       if (a.length) { const g = el('div', 'cards'); g.append(...a.map(mineCard)); b.append(el('h3', 'sect', 'Your worlds'), g); }
       const g = el('div', 'cards'); Worlds.LIST.forEach((w, k) => { const c = btn('wcard', '', '', () => { close(); readyMade(w.id); }), p = el('i', 'pic'), t = el('span', '', w.name); c.removeAttribute('title'); p.style.backgroundPosition = `${k % 5 * 25}% ${(k / 5 | 0) * 100 / 3}%`; t.append(el('small', '', w.say)); c.append(p, t); g.append(c); }); b.append(el('h3', 'sect', 'Ready to play'), g);
     });
@@ -83,7 +83,7 @@ const Menus = (() => {
     const both = big(word(p.a)) + ' + ' + word(p.b), outs = p.out.map(word).join(' and ');
     if (C.found.has(p.key)) { const n = el('div', 'pg'), l = el('span'), r = el('span'); l.append(icon(p.a), icon(p.b)); r.append(el('b', '', both), [outs ? big(outs) + '.' : '', p.text].filter(Boolean).join(' ') || 'They change each other.'); n.append(l, r); return n; }
     const n = btn('pg no', '', '', () => { if (n.dataset.open) { close(); const k = [p.a, p.b].find(q => Stuff.TOOLS[q] || MATS[ID[q]] && C.can(MATS[ID[q]])); if (k) C.pick(k, true); return; } n.dataset.open = 1; l.textContent = ''; l.append(icon(p.a), icon(p.b)); r.textContent = ''; r.append(el('b', '', both), 'Tap again to try it'); }), l = el('span'), r = el('span'); n.removeAttribute('title'); n.removeAttribute('aria-label');
-    l.append(el('i', 'bit word', '?'), el('i', 'bit word', '?')); r.append(el('b', '', 'Not found yet'), 'Tap for a hint'); n.append(l, r); return n;
+    l.append(icon(p.a), el('i', 'bit word', '?')); r.append(el('b', '', big(word(p.a)) + ' + ?'), 'Tap for a hint'); n.append(l, r); return n;
   }
 
   /* ---- everything else ---- */
@@ -117,7 +117,7 @@ const Menus = (() => {
   }
   function play(k) {
     const d = LV[k]; hush(); if (!lv) before = C.dirty ? { s: E.snapshot(), n: C.name } : { id: ready }; if (!lv) lv = { size: S.size, tool: S.tool, mat: S.mat }; lv = { size: lv.size, tool: lv.tool, mat: lv.mat, k, d, t: 0, turns: 0, go: false, end: false }; C.level = lv; C.rules = null; C.pad = d.turns ? pad : null; C.block = d.turns ? () => true : null;
-    S.size = d.size || 2; S.tool = 'pen'; C.load(() => Levels.build(k), d.name, { counting: true, paused: !!d.wait }); lv.data = Levels.begin(d); if (!d.turns) C.rules = { left: { ...d.give }, used: 0, mine: new Uint8Array(E.W * E.H), area: d.area || null };
+    S.size = d.size || 2; S.tool = 'pen'; C.load(() => Levels.build(k), d.name, { counting: true, paused: !!(d.wait || d.hold) }); if (d.dir !== undefined) S.dir = d.dir; lv.data = Levels.begin(d); if (!d.turns) C.rules = { left: { ...d.give }, used: 0, mine: new Uint8Array(E.W * E.H), area: d.area || null };
     C.brush(); C.mats(); if (!d.turns) C.pick(Object.keys(d.give)[0]); goal(); C.over = zones; C.tick = tick; C.begun = () => { if (d.wait && !lv.go) { lv.go = true; C.pause(false); } }; GS.say(`Challenge ${k + 1}: ${d.name}. ${d.say}`);
   }
   function endLevel() { hush(); if (!lv) return; S.size = lv.size; S.tool = lv.tool; S.mat = lv.mat; C.keep(); lv = null; C.level = C.rules = C.over = C.tick = C.pad = C.block = C.begun = null; $('#goal').hidden = true; C.brush(); C.mats(); C.pick(S.mat); C.dirty = false; }
@@ -128,7 +128,7 @@ const Menus = (() => {
     h.append(el('b', '', `${k + 1}. ${d.name}`), btn('icon-btn', '💡', 'Hint', () => C.tip('Hint', d.hint, 7000)), btn('icon-btn', '↺', 'Start again', () => play(k)), btn('icon-btn', '✕', 'Leave the challenge', leave)); n.append(h, el('p', '', d.say), p, gText); n.hidden = false; show(Levels.check(lv));
   }
   const show = r => { gBar.style.width = Math.round(C.clamp(r.p, 0, 1) * 100) + '%'; const u = lv.d.turns ? `Turns: ${lv.turns}` : `Used: ${C.rules ? C.rules.used : 0}`, t = `${r.text} · ${u} · 3 stars: ${lv.d.stars[0]} or fewer`; if (gText.textContent !== t) gText.textContent = t; };
-  function tick() { if (!lv || lv.end) return; lv.t++; if (lv.t % 6) return; const r = Levels.check(lv); show(r); if (r.lost) finish(false); else if (r.done) finish(true); }
+  function tick() { if (!lv || lv.end) return; lv.t++; if (lv.t % 6) return; const r = Levels.check(lv); show(r); lv.ok = r.done ? (lv.ok || 0) + 1 : 0; if (r.lost) finish(false); else if (lv.ok > (lv.d.turns ? 5 : 0)) finish(true); }
   function finish(won) {
     lv.end = true; const { d, k } = lv, me = lv, n = d.turns ? lv.turns : C.rules.used, what = d.turns ? (n === 1 ? 'turn' : 'turns') : n === 1 ? 'block' : 'blocks', got = won ? n <= d.stars[0] ? 3 : n <= d.stars[1] ? 2 : 1 : 0, s = stars();
     if (won) { if (got > (s[d.id] || 0)) { s[d.id] = got; store.set('crumbs.stars', s); } $('#stars').textContent = total(s); GS.result('crumbs-stars', total(s)); GS.result('crumbs-won', Object.keys(s).length); GS.sfx('win'); if (got === 3) GS.confetti(); } else GS.sfx('lose');
