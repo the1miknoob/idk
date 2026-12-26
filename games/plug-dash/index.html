@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plug Dash · Mishmash</title>
+  <meta name="description" content="Run, jump and dash a tiny robot to its socket, then build your own levels.">
+  <link rel="icon" href="../../icons/plug-dash.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .game { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    /* the stage is as big as fits: --below is the room everything above and under it needs */
+    .stage { width: min(100%, calc((100dvh - var(--below, 212px)) * 1.72)); min-width: min(100%, 300px); aspect-ratio: 1.72; border-radius: 16px; box-shadow: 0 6px 0 var(--edge); }
+    .stage canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; outline-offset: 3px; }
+    :root.full { --below: 120px; }
+    /* what you see while playing: pause, level, time */
+    .bar { position: absolute; inset: 8px 8px auto; display: flex; gap: 6px; align-items: center; pointer-events: none; font-weight: 700; font-size: 15px; }
+    .bar > * { background: #171b34cc; color: #fff; border: 0; border-radius: 10px; min-height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+    .bar button { pointer-events: auto; min-width: 42px; min-height: 40px; justify-content: center; font: inherit; font-size: 18px; cursor: pointer; }
+    .bar button:hover { background: #171b34; } .bar .sp { flex: 1; background: none; } .bar [hidden] { display: none; }
+    .bar .got { color: #6ff0ff; }
+    #overlay .card { max-width: 440px; }
+    .marks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 12px; }
+    .marks div { background: var(--surface-2); border-radius: 12px; padding: 8px 4px; font-size: 12.5px; line-height: 1.25; color: var(--muted); }
+    .marks b { display: block; font-size: 24px; line-height: 1.2; opacity: .35; } .marks .on { color: var(--text); } .marks .on b { opacity: 1; color: var(--good); } .marks .on.st b { color: var(--gold-edge); }
+    :root[data-theme=dark] .marks .on.st b { color: var(--gold); }
+    /* thumbs */
+    .pad { display: none; width: 100%; max-width: 560px; justify-content: space-between; align-items: flex-end; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .pad div { display: flex; gap: 10px; align-items: flex-end; }
+    .pad button { width: 76px; height: 76px; border: 0; border-radius: 20px; background: var(--key, var(--surface)); color: var(--text); font: 700 26px Rubik, sans-serif; box-shadow: 0 6px 0 var(--edge); touch-action: none; padding: 0; line-height: 1.1; }
+    .pad button small { display: block; font-size: 13px; font-weight: 600; } .pad button.down { transform: translateY(4px); box-shadow: 0 2px 0 var(--edge); }
+    .pad .go { background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 0 var(--accent-edge); width: 88px; height: 88px; } .pad .go.down { box-shadow: 0 2px 0 var(--accent-edge); }
+    .pad .da { background: var(--gold); color: var(--on-gold); box-shadow: 0 6px 0 var(--gold-edge); } .pad .da.down { box-shadow: 0 2px 0 var(--gold-edge); }
+    body.nodash .pad .da { display: none; }
+    @media (pointer: coarse) { .pad { display: flex; } }
+    body.touch .pad { display: flex; }
+    body.edit .pad, body.menu .pad { display: none; }
+    /* levels */
+    dialog.big { width: min(720px, calc(100vw - 20px)); }
+    dialog h2 { margin: 0 0 10px; } dialog .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; } dialog .top h2 { margin: 0; }
+    .worlds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 12px; }
+    .worlds button { border: 0; border-radius: 12px; padding: 8px 2px; font: 600 13px Rubik, sans-serif; color: #fff; cursor: pointer; opacity: .82; min-height: 48px; box-shadow: 0 4px 0 #0005; }
+    .worlds button.on { opacity: 1; outline: 3px solid var(--text); outline-offset: 2px; } .worlds small { display: block; font-size: 12px; font-weight: 500; }
+    .lvls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .lvls button { border: 0; border-radius: 14px; background: var(--key, var(--surface-2)); color: var(--text); box-shadow: 0 5px 0 var(--edge); padding: 10px 6px 9px; font: 600 14px Rubik, sans-serif; cursor: pointer; min-height: 84px; }
+    .lvls button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--edge); } .lvls b { display: block; font-size: 21px; } .lvls i { font-style: normal; display: block; font-size: 15px; color: var(--muted); letter-spacing: 1px; } .lvls i em { font-style: normal; color: var(--gold-edge); } :root[data-theme=dark] .lvls i em { color: var(--gold); } .lvls i em.g { color: var(--accent); }
+    .lvls button[aria-disabled=true] { opacity: .55; box-shadow: none; }
+    .opt { display: grid; gap: 12px; } .opt .seg { margin-top: 5px; } .opt b.t { font-size: 15px; } .opt small { color: var(--muted); font-size: 13.5px; font-weight: 400; }
+    .looks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; } .looks button { border: 0; border-radius: 12px; background: var(--surface-2); padding: 4px; cursor: pointer; font: 500 12px Rubik, sans-serif; color: var(--muted); min-height: 64px; } .looks button.on { outline: 3px solid var(--accent); } .looks canvas { width: 46px; height: 46px; display: block; margin: 0 auto; }
+    /* phone upright: a high stage with the thumbs' buttons under it, everything on one screen */
+    @media (max-width: 700px) and (orientation: portrait) {
+      .stage { width: 100%; aspect-ratio: auto; height: calc(100dvh - var(--below, 300px)); min-height: 250px; }
+      body:not(.menu):not(.edit) .g-title, body:not(.menu) #tools, body:not(.menu) .help { display: none; }
+      body:not(.menu):not(.edit) .stage { height: calc(100dvh - 176px); }
+      .game { gap: 14px; } .worlds button { font-size: 12px; padding: 6px 0; } .worlds small { font-size: 11px; } dialog { padding: 16px; }
+      .bar { font-size: 14px; } .marks { gap: 5px; } .marks div { font-size: 11.5px; }
+    }
+    /* phone on its side: the game takes the whole screen, buttons lie on top of it */
+    @media (orientation: landscape) and (max-height: 520px) {
+      main > .game { display: block; }
+      main > .game > .stage { position: fixed; inset: 48px 0 0; width: auto; height: auto; aspect-ratio: auto; border-radius: 0; box-shadow: none; z-index: 20; } .stage canvas { border-radius: 0; }
+      body:not(.menu):not(.edit) .stage { inset: 0; } body.menu .g-title, #tools, .help { display: none; }
+      main > .game > .pad { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: none; padding: 0 max(14px, env(safe-area-inset-right)) 16px max(14px, env(safe-area-inset-left)); pointer-events: none; width: auto; }
+      .pad button { pointer-events: auto; opacity: .72; } .pad.off { display: none; }
+      .overlay { z-index: 22; }
+    }
+  </style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Plug Dash · Mishmash">
+  <meta property="og:description" content="Run, jump and dash a tiny robot to its socket, then build your own levels.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/plug-dash.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <script src="../../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
+      <a href="../">← Games</a>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title">
+      <h1><img class="h-ico" src="../../icons/plug-dash.svg" width="36" height="36" alt="">Plug Dash</h1>
+      <div class="hud">
+        <div class="chip"><small>Stars</small><b id="stars">0</b></div>
+        <div class="chip"><small>Gems</small><b id="gems">0</b></div>
+      </div>
+    </div>
+    <div class="game">
+      <div class="stage" id="stage">
+        <canvas id="c" tabindex="0" role="img" aria-label="Plug Dash: a little robot runs to its socket"></canvas>
+        <div class="bar" id="bar" hidden>
+          <button id="pauseB" aria-label="Pause">⏸</button><span id="lvl"></span><span class="sp"></span><span id="gemB" hidden>💎</span><span id="keyB" hidden></span><span id="fallB" title="Falls">💔 0</span><span id="tm">0.0</span>
+        </div>
+        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+      <div class="pad" id="pad">
+        <div><button data-k="l" aria-label="Left">◀</button><button data-k="r" aria-label="Right">▶</button></div>
+        <div><button data-k="d" class="da" aria-label="Dash">⚡<small>Dash</small></button><button data-k="j" class="go" aria-label="Jump">⬆<small>Jump</small></button></div>
+      </div>
+      <div class="row" id="tools"></div>
+      <p class="help"><span class="keys"><kbd>←</kbd> <kbd>→</kbd> run · <kbd>Space</kbd> jump · <kbd>X</kbd> or <kbd>Shift</kbd> dash · <kbd>R</kbd> back to the checkpoint · <kbd>P</kbd> pause. A gamepad works too.</span><span class="touch">Slide your left thumb between the arrows. Hold Jump to jump higher.</span></p>
+    </div>
+  </main>
+  <dialog id="levelsD" class="big" aria-label="Levels"></dialog>
+  <dialog id="optD" aria-label="Options"></dialog>
+
+  <script src="../shared.js"></script>
+  <script src="rules.js"></script>
+  <script src="robot.js"></script>
+  <script src="levels.js"></script>
+  <script src="ways.js"></script>
+  <script src="sound.js"></script>
+  <script src="art.js"></script>
+  <script src="scene.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
