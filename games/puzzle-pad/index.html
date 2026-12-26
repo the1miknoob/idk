@@ -47,7 +47,7 @@
     .tool:disabled { opacity: .45; cursor: default; }
     .tool.on, .npk.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); } .tool.on small, .npk.on small { color: inherit; }
     .numpad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 7px; }
-    .npk { min-height: 52px; } .npk b { font-size: 25px; font-weight: 700; line-height: 1.1; color: var(--accent); } .npk.on b, .npk.rub b { color: inherit; } .npk small { margin-top: -1px; }
+    .npk { min-height: clamp(52px, 8.2vh, 74px); } .npk b { font-size: 25px; font-weight: 700; line-height: 1.1; color: var(--accent); } .npk.on b, .npk.rub b { color: inherit; } .npk small { margin-top: -1px; }
     .npk.full b { color: var(--muted); opacity: .6; } .numpad.notes .npk:not(.rub) b { font-size: 19px; line-height: 1.45; }
     .tip, .fin { background: var(--surface); border-radius: 14px; box-shadow: 0 4px 0 var(--edge), inset 0 0 0 2px var(--gold); padding: 11px 14px 13px; }
     .tip b { display: block; font-size: 16.5px; } .tip p { font-size: 15.5px; line-height: 1.4; margin: 2px 0 9px; } .tip .row { gap: 8px; } .tip .btn { padding: 8px 14px; }
@@ -69,7 +69,7 @@
     .in { transform-box: fill-box; transform-origin: center; }
     @keyframes pp-pop { 40% { transform: scale(1.14); } }
     .tray { fill: var(--tray); } .c { fill: var(--cell); transition: fill .1s; }
-    .c.t0 { --tint: #ff8a3d; } .c.t1 { --tint: #2f9bff; } .c.t2 { --tint: #31b56a; } .c.t3 { --tint: #e25fc0; } .c.t4 { --tint: #e0b000; } .c[class*=" t"] { fill: color-mix(in srgb, var(--tint) 24%, var(--surface)); }
+    .t0 { --tint: #ff8a3d; } .t1 { --tint: #2f9bff; } .t2 { --tint: #31b56a; } .t3 { --tint: #e25fc0; } .t4 { --tint: #e0b000; } .c[class*=" t"] { fill: color-mix(in srgb, var(--tint) 24%, var(--surface)); }
     .c.peer { fill: var(--peer); } .c[class*=" t"].peer { fill: color-mix(in srgb, var(--tint) 24%, var(--same)); } .c.same { fill: var(--same) !important; }
     .c.sel, .c.at { fill: var(--gold) !important; } .c.sel + .num, .c.at + .num { fill: var(--on-gold); } .c.sel ~ .note, .c.at ~ .note { fill: var(--on-gold); }
     .c.see { fill: var(--see) !important; } .c.mid { fill: var(--mid) !important; } .c.dim { opacity: .5; } .c.bad { fill: color-mix(in srgb, var(--bad) 30%, var(--surface)) !important; }
@@ -80,6 +80,22 @@
     .ring { fill: none; stroke: var(--link); stroke-width: 3; pointer-events: none; }
     .fence { fill: none; stroke: color-mix(in srgb, var(--text) 62%, var(--surface)); stroke-width: 1.1; stroke-dasharray: 3.4 2.2; pointer-events: none; } #board .sum { font-size: 10px; font-weight: 700; text-anchor: start; fill: var(--text); pointer-events: none; } .sumbg { fill: color-mix(in srgb, var(--tint) 24%, var(--surface)); }
     .tag { fill: var(--text); } .tagtext { fill: var(--bg); font-size: 17px; font-weight: 700; }
+
+    .modes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 9px; } .modes .tool { min-height: 58px; font-size: 21px; } .dotic, .inkic { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: currentColor; margin: 6px; } .inkic { width: 20px; height: 20px; border-radius: 5px; margin: 2px; }
+    .count { text-align: center; color: var(--muted); font-size: 15px; padding: 6px 0; } .count b { color: var(--text); font-size: 18px; }
+    .ke { fill: color-mix(in srgb, var(--accent) 62%, #0b1020); } .kt { fill: color-mix(in srgb, var(--accent) 42%, var(--surface)); } .kt.at { fill: var(--gold) !important; } .ke.at { fill: var(--gold-edge) !important; } .kt.dim, .ke.dim { opacity: .55; } .kt.bad { fill: var(--bad); }
+    .mn { font-size: 27px; font-weight: 700; fill: color-mix(in srgb, var(--mc) 72%, var(--text)); } .m1 { --mc: #1f6bff; } .m2 { --mc: #0f9d58; } .m3 { --mc: #e0263f; } .m4 { --mc: #8a3ffc; } .m5 { --mc: #c25700; } .m6 { --mc: #008b96; } .m7, .m8 { --mc: var(--text); }
+    .pole { stroke: var(--text); stroke-width: 3; stroke-linecap: round; } .flag { fill: var(--bad); stroke: var(--surface); stroke-width: 1; } .bomb path { stroke: var(--text); stroke-width: 3; stroke-linecap: round; } .bomb circle { fill: var(--text); } .bomb .glint { fill: var(--surface); }
+    .wall { fill: color-mix(in srgb, var(--text) 78%, var(--surface)); } .wall.see { fill: var(--good) !important; } .wall.dim { opacity: .6; } .wn { font-size: 27px; font-weight: 700; fill: var(--surface); } .wn.ok { opacity: .55; } .wn.over { fill: #ff7584; }
+    .c.lit { fill: color-mix(in srgb, #ffc21a 34%, var(--surface)); } .c.clash { fill: color-mix(in srgb, var(--bad) 34%, var(--surface)) !important; } .bulb { fill: #ffc21a; stroke: #b36b00; stroke-width: 2.500; } .shine { fill: #fff; } .glow { stroke: #e09600; stroke-width: 3; stroke-linecap: round; } .dot { fill: var(--muted); }
+    .c.fix { fill: color-mix(in srgb, var(--text) 13%, var(--surface)); }
+    .ink { fill: color-mix(in srgb, var(--text) 84%, var(--accent)); } .cross { stroke: var(--muted); stroke-width: 3.500; stroke-linecap: round; opacity: .75; } .px { animation: pp-in .5s both; } @keyframes pp-in { from { fill: var(--text); } }
+    .cbg { fill: var(--surface); } .cbg.on { fill: var(--same); } .cl { font-size: 25px; font-weight: 600; fill: var(--text); } .cl.ok { opacity: .38; }
+    .sea { fill: color-mix(in srgb, #2aa6d8 24%, var(--surface)); } .way { stroke: color-mix(in srgb, var(--text) 13%, transparent); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; } .ile { fill: var(--surface); stroke: color-mix(in srgb, var(--text) 55%, var(--surface)); stroke-width: 1.500; } .ile-e { fill: color-mix(in srgb, var(--text) 45%, var(--surface)); } .ile.ok { fill: color-mix(in srgb, var(--good) 32%, var(--surface)); } .ile.over { fill: color-mix(in srgb, var(--bad) 40%, var(--surface)); } .ile.sel { stroke: var(--link); stroke-width: 4; } .ile.at { fill: var(--gold); } .in-t { font-size: 22px; font-weight: 700; fill: var(--text); pointer-events: none; } .ile.at + .in-t { fill: var(--on-gold); }
+    .br { stroke: color-mix(in srgb, #9a5b34 82%, var(--text)); stroke-width: 5; stroke-linecap: round; } .br.wrong { stroke: var(--bad); } .hintway { stroke: var(--gold); stroke-width: 20; opacity: .75; } .aim { stroke: var(--link); stroke-width: 9; opacity: .45; stroke-linecap: round; }
+    .pipe { transform-origin: 20px 20px; transition: transform .14s; } .pipe path { fill: none; } .p-out { stroke: color-mix(in srgb, var(--text) 62%, var(--surface)); stroke-width: 15; } .p-in { stroke: color-mix(in srgb, var(--text) 18%, var(--surface)); stroke-width: 9; transition: stroke .2s; } .p-oute { fill: color-mix(in srgb, var(--text) 62%, var(--surface)); } .p-ine { fill: color-mix(in srgb, var(--text) 18%, var(--surface)); transition: fill .2s; } .wet .p-in { stroke: #35b8f2; } .wet .p-ine { fill: #35b8f2; } .wet .p-out { stroke: #0d5f94; } .wet .p-oute { fill: #0d5f94; } .pump { fill: var(--gold); } .c.lock { fill: color-mix(in srgb, var(--text) 13%, var(--surface)); } .pin { fill: var(--muted); }
+    .cell .in { transition: transform .13s; } .glass { fill: color-mix(in srgb, var(--text) 9%, var(--surface)); stroke: color-mix(in srgb, var(--text) 42%, var(--surface)); stroke-width: 2.500; } .glass.at { stroke: var(--gold); stroke-width: 6; } .rim { stroke: color-mix(in srgb, var(--text) 50%, var(--surface)); stroke-width: 5; stroke-linecap: round; } .lt { font-size: 12.500px; font-weight: 700; fill: #fff; opacity: .72; } .cork { fill: var(--gold); } .corkv { fill: none; stroke: var(--on-gold); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .drop { animation: pp-drop .22s cubic-bezier(.3, 1.3, .5, 1) both; } @keyframes pp-drop { from { transform: translateY(-34px); opacity: 0; } }
+    .te { fill: color-mix(in srgb, var(--accent) 62%, #0b1020); } .tt { fill: color-mix(in srgb, var(--accent) 34%, var(--surface)); } .tile.home .tt { fill: color-mix(in srgb, var(--good) 38%, var(--surface)); } .tile.home .te { fill: color-mix(in srgb, var(--good) 72%, #0b1020); } .tile.at .tt { fill: var(--gold); } .tile.at .te { fill: var(--gold-edge); } .tn { font-size: 19px; font-weight: 700; fill: var(--text); } .tile.at .tn { fill: var(--on-gold); }
 
     /* ---- pop-ups ---- */
     dialog h2 { font-size: 23px; font-weight: 800; } dialog > p { color: var(--muted); margin: 3px 0 14px; } dialog .btn { width: 100%; } dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
@@ -149,6 +165,8 @@
   <script src="logic-more.js"></script>
   <script src="board.js"></script>
   <script src="views-numbers.js"></script>
+  <script src="views-grid.js"></script>
+  <script src="views-more.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -124,8 +124,8 @@ const B = (() => {
   box.addEventListener('wheel', e => { if (!G || !e.ctrlKey || top() <= 1) return; e.preventDefault(); const [x, y] = spot(e); zoomTo(z * Math.exp(-e.deltaY / 200), x, y); }, { passive: false });
 
   // ---- arrow keys ---- (the page calls this for every key while a puzzle is open)
-  function arrow(dx, dy) {
-    byKeys = true; const w = geo.X.length, h = geo.Y.length;
+  function arrow(dx, dy, shift) {
+    byKeys = true; if (V.steer) return V.steer(dx, dy, G); if (shift && V.shift) return V.shift(dx, dy, G); const w = geo.X.length, h = geo.Y.length;
     if (G.sel < 0) G.sel = V.start ? V.start(G) : 0; else if (V.arrow) V.arrow(dx, dy, G); else G.sel = ((G.sel / w | 0) + dy + h) % h * w + (G.sel % w + dx + w) % w;
     if (V.moved) V.moved(G); show(G.sel); draw(); GS.say(V.label(G.sel, G));
   }

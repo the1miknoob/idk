@@ -9,8 +9,8 @@ const PAGE = (() => {
 
   // ---- what's saved ---- (anything broken is left out, the rest stays)
   const saved = obj(store.get('puzzle-pad', {}));
-  const D = { seen: obj(saved.seen), level: obj(saved.level), stats: obj(saved.stats), days: obj(saved.days) };
-  const opts = { same: true, clean: true, show: false, clock: true, ...obj(saved.opts) };
+  const D = { seen: obj(saved.seen), level: obj(saved.level), stats: obj(saved.stats), days: obj(saved.days), album: obj(saved.album) };
+  const opts = { same: true, clean: true, show: false, clock: true, cross: true, ...obj(saved.opts) };
   const keep = () => store.set('puzzle-pad', { ...D, opts });
   const slots = { free: obj(store.get('puzzle-pad-now', {})), day: obj(store.get('puzzle-pad-day', {})) };
   const slotKey = m => m === 'day' ? 'puzzle-pad-day' : 'puzzle-pad-now';
@@ -37,8 +37,8 @@ const PAGE = (() => {
     const local = () => setTimeout(() => { try { ok(PP.make(k, l, s)); } catch (e) { fail(e); } }, 30);
     if (!worker) return local(); const id = ++jobId; jobs[id] = { ok, fail, local }; worker.postMessage({ id, k, l, s });
   });
-  const newSeed = () => 1 + Math.floor(Math.random() * 2e9);
-  const ahead = (k, l) => { const key = k + l; if (!ready[key]) { const s = newSeed(); ready[key] = make(k, l, s).catch(() => { delete ready[key]; return null; }); } };   // the next one is made while you play this one
+  const newSeed = (k, l) => VIEWS[k].seed ? VIEWS[k].seed(l) : 1 + Math.floor(Math.random() * 2e9);
+  const ahead = (k, l) => { const key = k + l; if (!ready[key]) { const s = newSeed(k, l); ready[key] = make(k, l, s).catch(() => { delete ready[key]; return null; }); } };   // the next one is made while you play this one
 
   // ---- playing ----
   let G = null, V = null, last = 0, wantOpen = 0;
@@ -51,7 +51,7 @@ const PAGE = (() => {
     let P = o.from && o.from.P; const slow = setTimeout(() => { $('wait').hidden = false; $('board').textContent = ''; }, P ? 9e9 : 120);
     try {
       if (!P && mode === 'free' && !o.seed && ready[k + l]) { P = await ready[k + l]; delete ready[k + l]; }
-      if (!P) P = await make(k, l, mode === 'learn' ? V.tiny || 1 : mode === 'day' ? daySeed(k, o.day) : o.seed || newSeed());
+      if (!P) P = await make(k, l, mode === 'learn' ? V.tiny || 1 : mode === 'day' ? daySeed(k, o.day) : o.seed || newSeed(k, l));
     } catch (e) { clearTimeout(slow); if (me === wantOpen) { toast('That puzzle could not be made. Try another one.'); leave(); } return; }
     clearTimeout(slow); if (me !== wantOpen) return; $('wait').hidden = true;
     const S = PP.fresh(P), f = o.from; if (f) ['v', 'n', 'x'].forEach(a => { if (Array.isArray(f[a]) && f[a].length === S[a].length) S[a] = f[a].slice(); });
@@ -91,16 +91,19 @@ const PAGE = (() => {
   }
   function after(cells, sound, at) {
     const kind = kindOf(), wrong = kind.wrong(G.P, G.S), learn = G.mode === 'learn', fresh = wrong.filter(i => cells.includes(i));
-    if (sound !== 'undo' && fresh.length) G.slips++;
-    G.hint = null; if (!learn) closeTip(); G.bad = opts.show || learn ? wrong : (G.bad || []).filter(i => wrong.includes(i) && !cells.includes(i)); if (!G.bad.length) G.bad = null;
-    if (sound === 'place') { GS.tone(392 + 40 * (G.undo.length % 5), .07, 'triangle', .08); GS.buzz(6); } else if (sound === 'off' || sound === 'undo') GS.tone(260, .06, 'triangle', .06); else if (sound === 'note') GS.tone(700, .03, 'triangle', .04); else if (sound) sfx(sound);
+    if (sound !== 'undo' && fresh.length && !V.cycle) G.slips++;
+    G.hint = null; if (!learn) closeTip(); clearTimeout(G.late); if (V.cycle && (opts.show || learn) && fresh.length) G.late = setTimeout(late, 1100, G);   // (one more tap may still make it right)
+    G.bad = (opts.show || learn) && !(V.cycle && fresh.length) ? wrong : (G.bad || []).filter(i => wrong.includes(i) && !cells.includes(i)); if (!G.bad.length) G.bad = null;
+    if (sound === 'place') { GS.tone(392 + 40 * (G.undo.length % 5), .07, 'triangle', .08); GS.buzz(6); } else if (sound === 'off' || sound === 'undo') GS.tone(260, .06, 'triangle', .06); else if (sound === 'note') GS.tone(700, .03, 'triangle', .04); else if (sound === 'turn') GS.tone(300 + 30 * (G.undo.length % 4), .05, 'square', .035); else if (sound) sfx(sound);
     if (kind.done(G.P, G.S)) { redraw(); finish(at >= 0 ? at : cells[0]); return; }
     const waves = at >= 0 && V.waves ? V.waves(at, G) : []; redraw();
     if (waves.length) { waves.forEach(w => B.wave(w, at)); GS.tone(660, .1, 'triangle', .07, .05); GS.tone(880, .14, 'triangle', .07, .13); }
-    if (learn) { if (fresh.length) { sfx('error'); G.frozen = true; tip({ title: 'Not there', text: 'That one doesn’t fit. Have another look at the yellow cell.', keys: [] }); setTimeout(() => { if (!G || G.mode !== 'learn') return; G.frozen = false; undo(); }, 1100); } else coach(); return; }
-    if (!wrong.length === false && V.full && V.full(G)) toast('The board is full, but something isn’t right yet. Check shows you where.');
+    if (learn) { if (fresh.length) { if (V.cycle) return; notThere(); } else coach(); return; }
+    if (wrong.length && V.full && V.full(G)) toast('Everything is filled in, but something isn’t right yet. Check shows you where.');
     save();
   }
+  function late(me) { if (G !== me || G.done) return; const wrong = kindOf().wrong(G.P, G.S); if (!wrong.length) return; G.bad = wrong; redraw(); if (G.mode === 'learn') notThere(); }
+  function notThere() { sfx('error'); G.frozen = true; tip({ title: 'Not there', text: 'That one doesn’t fit. Have another look at the yellow cell.', keys: [] }); setTimeout(() => { if (!G || G.mode !== 'learn') return; G.frozen = false; undo(); }, 1100); }
   function undo() { if (!G || G.done || G.frozen || !G.undo.length) return; const step = G.undo.pop(); for (const [i, v, n] of step.slice().reverse()) { G.S.v[i] = v; G.S.n[i] = n; } const redo = G.redo.concat([step]); after(step.map(s => s[0]), 'undo'); if (G) { G.redo = redo; side(); } }
   function redo() { if (!G || G.done || G.frozen || !G.redo.length) return; const step = G.redo.pop(), rest = G.redo; for (const [i, , , v, n] of step) { G.S.v[i] = v; G.S.n[i] = n; } G.undo.push(step); after(step.map(s => s[0]), 'place'); if (G) { G.redo = rest; side(); } }
   function toggleNotes() { if (!G || !V.notes) return; G.notes = !G.notes; sfx('click'); say(G.notes ? 'Notes on' : 'Notes off'); redraw(); }
@@ -115,8 +118,8 @@ const PAGE = (() => {
   function hint() {
     if (!G || G.done || G.frozen) return; const wrong = kindOf().wrong(G.P, G.S); G.many = null;
     if (wrong.length) { tip({ icon: '✋', title: 'Wait a moment', text: wrong.length > 1 ? 'A few things on the board aren’t right. Fix those first, then I can help.' : 'One thing on the board isn’t right. Fix that first, then I can help.', keys: [['showbad', 'Show me where', 1], ['closetip', 'I’ll find it']] }); return; }
-    const st = PP.step(G.P, G.S); if (!st) { toast('No hint for this one.'); return; }
-    G.hints++; sfx('click'); G.hint = dress(st); G.sel = -1; G.held = 0; redraw(); B.show(st.at[0]);
+    const st = PP.step(G.P, G.S); if (!st) { const n = V.stuck ? V.stuck(G) : 0; if (n) tip({ title: 'A dead end', text: `From here there’s no way to the end. Take back ${n} step${n > 1 ? 's' : ''}, then it works again.`, keys: [['back' + 'steps', 'Take them back', 1], ['closetip', 'Not yet']] }); else toast('No hint for this one.'); G.backSteps = n; return; }
+    G.hints++; sfx('click'); G.hint = dress(st); G.sel = -1; G.held = 0; redraw(); B.show(V.zoomAt ? V.zoomAt(st) : st.at[0]);
     tip({ title: st.t, text: st.why(), keys: [['doit', st.put ? 'Do it for me' : 'Next step', 1], ['closetip', 'Got it']] });
   }
   function doHint() {
@@ -128,7 +131,7 @@ const PAGE = (() => {
     const st = PP.step(G.P, G.S); if (!st) return; G.hint = dress(st); G.sel = V.ring && st.put ? st.put[0][0] : -1; redraw();
     tip({ title: st.t, text: st.why() + (V.tell ? ' ' + V.tell(st, G) : ''), keys: [['doit', 'Show me']] }); say(st.why());
   }
-  function check() { if (!G || G.done) return; const wrong = kindOf().wrong(G.P, G.S); G.bad = wrong.length ? wrong : null; redraw(); if (wrong.length) { sfx('error'); toast(wrong.length > 1 ? wrong.length + ' cells aren’t right. They’re marked red.' : 'One cell isn’t right. It’s marked red.'); } else { sfx('point'); toast('All good so far.'); } }
+  function check() { if (!G || G.done) return; const wrong = kindOf().wrong(G.P, G.S); G.bad = wrong.length ? wrong : null; redraw(); if (wrong.length) { G.slips++; sfx('error'); toast(wrong.length > 1 ? wrong.length + ' cells aren’t right. They’re marked red.' : 'One cell isn’t right. It’s marked red.'); } else { sfx('point'); toast('All good so far.'); } }
 
   // ---- the end ----
   function finish(at) {
@@ -190,14 +193,14 @@ const PAGE = (() => {
   }
   function options() {
     const o = (id, name, line) => `<label class="opt toggle"><span>${name}<small>${line}</small></span><input type="checkbox" data-o="${id}"${opts[id] ? ' checked' : ''}></label>`; pause(true); const b = (a, n) => `<button class="btn" data-a="${a}">${n}</button>`;
-    show(`<h2>Options</h2><p></p>${V.noCheck ? '' : o('show', 'Show mistakes', 'Wrong cells turn red at once')}${V.notes ? o('same', 'Light up same numbers', 'See where a number already is') + o('clean', 'Tidy up notes', 'A number takes its notes away around it') : ''}${o('clock', 'Show the clock', 'It still counts when it’s hidden')}<div class="two">${V.fillNotes ? b('fill', '✏ Fill in notes') : ''}${b('restart', '↺ Start again')}${b('learn', '❓ How it works')}${b('link', '🔗 Copy the link')}${V.print ? b('print', '📄 Print') : ''}</div>`);
+    show(`<h2>Options</h2><p></p>${V.noCheck ? '' : o('show', 'Show mistakes', 'Wrong cells turn red at once')}${V.notes ? o('same', 'Light up same numbers', 'See where a number already is') + o('clean', 'Tidy up notes', 'A number takes its notes away around it') : ''}${G.k === 'picture' ? o('cross', 'Cross out finished lines', 'The empty cells get their crosses by themselves') : ''}${o('clock', 'Show the clock', 'It still counts when it’s hidden')}<div class="two">${V.fillNotes ? b('fill', '✏ Fill in notes') : ''}${b('restart', '↺ Start again')}${b('learn', '❓ How it works')}${b('link', '🔗 Copy the link')}${V.print ? b('print', '📄 Print') : ''}</div>`);
   }
   dlg.addEventListener('close', () => { if (G && G.paused && !document.hidden) pause(false); });
   const link = beat => location.origin + location.pathname + `#${G.k}.${G.P.l}.${G.P.s}${beat ? '.' + Math.round(G.t) : ''}`;
 
   const act = {
     undo, redo, hint, check, notes: toggleNotes, zoom: () => { B.zoomTo(B.zoom > 1.02 ? 1 : Math.min(B.maxZoom, 2.2)); side(); }, doit: doHint, coach, close, pause: () => pause(!G.paused), back,
-    closetip: () => { closeTip(); if (B.keys) $('board').focus(); }, showbad: () => { closeTip(); check(); }, skip: () => { const k = G.k; D.seen[k] = 1; keep(); if (afterLearn) { const f = afterLearn; afterLearn = null; f(); } else sheet(k); },
+    backsteps: () => { closeTip(); for (let n = G.backSteps; n > 0; n--) undo(); }, closetip: () => { closeTip(); if (B.keys) $('board').focus(); }, showbad: () => { closeTip(); check(); }, skip: () => { const k = G.k; D.seen[k] = 1; keep(); if (afterLearn) { const f = afterLearn; afterLearn = null; f(); } else sheet(k); },
     easy: () => { if (afterLearn) { const f = afterLearn; afterLearn = null; f(); } else open(G.k, { level: 1 }); }, next: () => open(G.k, { level: G.P.l }), nextday: () => { const k = KINDS.find(j => didDay(j, G.day) == null); if (k) startDay(k, G.day); },
     resume: () => open(dk, { from: game(dk, 'free'), level: game(dk, 'free').P.l }), today: () => startDay(dk), learn: () => { afterLearn = null; open(G ? G.k : dk, { mode: 'learn' }); }, fill: () => { close(); V.fillNotes(G); },
     restart: () => { close(); const { P, mode, day, beat, t } = G; G.undo = []; delete slots[mode === 'day' ? 'day' : 'free'][G.k]; G.done = true; open(P.k, { mode, day, beat, from: { P, t } }); },
@@ -216,7 +219,7 @@ const PAGE = (() => {
     if (k === 'Escape') { if (!$('tip').hidden && G.mode !== 'learn') { G.hint = null; closeTip(); redraw(); } else if (G.paused) pause(false); else if (!document.fullscreenElement) back(); return; }
     if (k === 'p') return pause(); if (G.paused || G.done) return;
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
-    if (dir) { e.preventDefault(); if (document.activeElement !== $('board')) $('board').focus({ preventScroll: true }); B.arrow(dir[0], dir[1]); side(); return; }
+    if (dir) { e.preventDefault(); if (document.activeElement !== $('board')) $('board').focus({ preventScroll: true }); B.arrow(dir[0], dir[1], e.shiftKey); if (G) side(); return; }
     B.keys = true; if (V.key && V.key(k, G, e)) { e.preventDefault(); return; }
     if (k === 'h') hint(); else if (k === 'u') undo(); else if (k === 'c') check();
   });
@@ -224,7 +227,7 @@ const PAGE = (() => {
   function fromLink() {   // #sudoku.3.12345.252 = this puzzle, and the time to beat. Only numbers we know are let in
     const m = /^#([a-z]+)(?:\.(\d)\.(\d{1,10})(?:\.(\d{1,6}))?)?$/.exec(location.hash); if (!m || !VIEWS[m[1]] || !KINDS.includes(m[1])) return; const k = m[1]; history.replaceState(null, '', location.pathname);
     if (m[2] === undefined) return D.seen[k] ? sheet(k) : open(k, { mode: 'learn' });
-    const l = +m[2], s = +m[3]; if (l < 1 || l > 5 || s > 4294967295) return; const o = { mode: 'link', level: l, seed: s, beat: +m[4] || 0 }, day = today();
+    const l = +m[2], s = +m[3]; if (l < 1 || l > VIEWS[k].levels.length || s > 4294967295) return; const o = { mode: 'link', level: l, seed: s, beat: +m[4] || 0 }, day = today();
     const go = () => s === daySeed(k, day) && l === dayLevel(day) && didDay(k) == null ? open(k, { mode: 'day', day, level: l, beat: o.beat }) : open(k, o); if (D.seen[k]) go(); else { afterLearn = go; open(k, { mode: 'learn' }); }
   }
   document.querySelector('.g-title').id = 'title';
