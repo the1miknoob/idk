@@ -31,4 +31,5 @@ const daily = () => { const d = today(), o = BB.day(d), b = save.day && save.day
 BB.opened = (a, b) => names.filter(k => need(k) > a && need(k) <= b).map(k => BB.ARENAS[k].name); BB.MORE = [['🗺 Arenas', arenas], ['🚩 Missions', missions], ['⏱ Courses', courses], ['🎯 Targets', practice], ['📅 Today', daily]]; Object.assign(BB, { race, task$: task, aim$: aim, screens: { arenas, missions, courses, practice, daily } });
 // ---- A friend's ghost in the link (everything in it is checked) ----
 const h = /^#ghost=([\w-]{10,20000})$/.exec(location.hash); if (h) { const o = GS.unpack(h[1]); history.replaceState(null, '', location.pathname + location.search); if (o && Object.hasOwn(BB.COURSES, o.c) && o.t > 1 && o.t < 900 && Array.isArray(o.g) && o.g.length < 9000 && o.g.every(Number.isFinite)) { const g = o.g.slice(); for (let i = 3; i < g.length; i++) g[i] += g[i - 3]; BB.friend = () => race(o.c, { t: +o.t, g }); BB.MORE.unshift(['👋 Race your friend', BB.friend]); } else GS.toast('This link is broken'); }
+BB.go();
 })();

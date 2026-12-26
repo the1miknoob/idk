@@ -17,7 +17,7 @@
     .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; }
     #c { box-shadow: 0 6px 0 var(--edge); } #h { pointer-events: none; }
     @media (max-width: 640px) and (orientation: portrait) { .stage { aspect-ratio: auto; height: calc(100dvh - 215px); min-height: 430px; } }
-    @media (orientation: landscape) and (max-height: 520px) { main > .game { display: flex; } main > .game > .stage { width: 100%; height: calc(100dvh - 92px); min-height: 230px; aspect-ratio: auto; } main > .game > .help { display: none; } .modes { grid-template-columns: repeat(3, 1fr); } }
+    @media (orientation: landscape) and (max-height: 520px) { main > .game { display: flex; } main > .game > .stage { width: 100%; height: calc(100dvh - 92px); min-height: 230px; aspect-ratio: auto; } main > .game > .help, #card > .lead { display: none; } .modes { grid-template-columns: repeat(3, 1fr); } }
     /* while you play, the picture fills the whole window */
     body.on { overflow: hidden; } body.on .stage { position: fixed; inset: 0; width: auto; height: auto; min-height: 0; aspect-ratio: auto; border-radius: 0; z-index: 60; } body.on .stage canvas { border-radius: 0; box-shadow: none; }
     body.on .stage:not(.busy) { cursor: none; }
@@ -35,7 +35,7 @@
     .left #tF, .left #tJ { right: auto; left: 22px; } .left #tD, .left #tS, .left #tH { right: auto; left: 118px; }
     .fingers #slots button { width: 58px; font-size: 10.5px; padding: 3px 2px 10px; } @media (orientation: portrait) { .fingers #slots { bottom: 236px; left: 10px; transform: none; flex-direction: column-reverse; } #pts b { font-size: 16px; } #top { top: 66px; } #boss { width: 70vw; } }
     .stage .overlay { background: rgba(24,30,64,.28); } .stage .card { width: min(94%, 520px); max-height: calc(100% - 16px); overflow: auto; } body.on .stage .overlay { background: rgba(24,30,64,.55); }
-    .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; margin-top: 10px; } .modes .btn { padding: 9px 6px; min-height: 42px; font-size: 14px; } .picks3 { display: grid; gap: 8px; margin: 10px 0; text-align: left; } .picks3 .big-key { width: 100%; } .go { width: 100%; font-size: 20px; min-height: 52px; }
+    .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 8px; margin-top: 10px; } .modes .btn { padding: 9px 6px; min-height: 42px; font-size: 14px; } .picks3 { display: grid; gap: 8px; margin: 10px 0; text-align: left; } .picks3 .big-key { width: 100%; } .go { width: 100%; font-size: 20px; min-height: 52px; }
     .opts { display: grid; gap: 12px; text-align: left; } .opts label { display: grid; gap: 4px; font-weight: 600; } .opts input[type=range] { width: 100%; accent-color: var(--accent); min-height: 30px; } .rowk { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   </style>
   <meta name="theme-color" content="#f3f5fb">
