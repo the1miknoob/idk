@@ -26,6 +26,7 @@
     box.querySelectorAll('.up').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (!pay(COST[up[i]])) return; up[i]++; keep(); GS.sfx('level'); GS.say(`${UPS[i][1]}: step ${up[i]} of 5`); garage(); fresh(); const q = box.querySelectorAll('.up')[i]; if (q && !q.disabled) q.focus({ preventScroll: true }); });
     paints($('gpaint'), save.cars[key].c, (i, h) => { save.cars[key].c[i] = h; keep(); garageThumb(); fresh(); });
   }
+  R.canUpgrade = () => { const c = save.cars[save.car]; return !!c && c.up.some(u => u < 5 && save.bolts >= COST[u]); };
   const q0 = q => q.ok && save.cars[q.key] ? { ...q.car, c: save.cars[q.key].c } : q.car, garageThumb = () => { const b = $('cars').querySelector('.on canvas'); if (b) R.Art.still(b, shown()); };
   const pay = n => { if (save.bolts < n) { GS.sfx('error'); GS.toast(`🔩 ${n - save.bolts} more bolts needed. Medals and the endless road bring many.`, 3200); return false; } save.bolts -= n; return true; };
   const pick = k => { key = k; if (owned()) { save.car = k; keep(); } garage(true); fresh(); };

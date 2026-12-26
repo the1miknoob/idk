@@ -53,6 +53,6 @@
     card(`<h2>A friend built this</h2><p>${esc(c.n)}</p><div class="pickcar" style="grid-template-columns:1fr"><canvas id="cc"></canvas></div><div class="row"><button class="btn gold" data-do="go">▶ Drive it</button><button class="btn" data-do="keep">💾 Keep it</button><button class="btn" data-do="no">Back</button></div>`, { on: { no: closeCard, go: () => R.testCar(c, 'home'), keep: b => { save.mine.push(R.carJson(c)); save.car = 'm' + (save.mine.length - 1); keep(); b.disabled = true; b.textContent = '✓ Saved'; } } }); R.Art.still($('cc'), c);
   }
   $('goEndless').onclick = () => { GS.sfx('click'); A.endless(); }; $('goDay').onclick = () => { GS.sfx('click'); A.daily(); };
-  const home = R.onShow.home; R.onShow.home = () => { home(); $('farBest').textContent = save.far.m ? 'Best: ' + save.far.m + ' m' : ''; const b = mine(); $('dayBest').textContent = b ? 'Today: ' + fmt(b.n) : ''; }; R.onShow.home();
+  const home = R.onShow.home; R.onShow.home = () => { home(); $('farBest').textContent = save.far.m ? 'Best: ' + save.far.m + ' m' : ''; const b = mine(); $('dayBest').textContent = b ? 'Today: ' + fmt(b.n) : ''; const g = $('home').querySelector('[data-go=garage]'), hot = !!R.canUpgrade && R.canUpgrade(); g.classList.toggle('hot', hot); g.querySelector('small').textContent = hot ? 'New part for you' : ''; }; R.onShow.home();
   addEventListener('hashchange', openLink); setTimeout(openLink, 60); if (GS.dare && GS.dare.id === 'rattle-rally' && !location.hash) A.endless();   // (somebody sent how far they got: go and beat it)
 })(globalThis.RR);
