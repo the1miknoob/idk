@@ -22,6 +22,7 @@
       ['games/reaction-lab/', '🔢', 'Remember a 6-digit number', 'memory', 6, 0, v => v + ' digits'],
       ['games/reaction-lab/', '🎯', 'Hit targets in under 800 ms each', 'aim', 800, 'less', v => v + ' ms'],
       ['games/flaglands/', '⭐', 'Win a Flaglands mission with all 3 stars', 'flaglands-stars', 3],
+      ['evolve/', '🏆', 'Win a star in a Wobblings task', 'evolve-task', 1],
     ], [   // a round of a game
       ['games/snake/', '🐍', 'Score 12 in Snake', 'snake', 12],
       ['games/snake/', '⚔', 'Win an arena in Snake', 'snk-win', 1],
@@ -46,6 +47,7 @@
       ['games/blockwing/', '✈', 'Win a mission in Blockwing', 'blockwing-won', 1],
       ['rocket-yard/', '🚀', 'Win a mission in Rocket Yard', 'rocket-yard-won', 1],
       ['games/card-corner/', '🃏', 'Win any card game in Card Corner', 'card-won', 1],
+      ['evolve/', '🐾', 'Draw a creature in Wobblings and let it learn', 'evolve-draw', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/word-hunt/', '🔤', 'Finish 3 of today\'s word games', 'word-set', 3],
@@ -205,6 +207,8 @@
     ['blocktasks', '🎯', 'Busy blocks', 'Do 20 tasks in Block Pop', () => [(read('blockpop-tasks', {}) || {}).done || 0, 20], 'games/block-pop/'],
     ['cards10', '🃏', 'Good hands', 'Win 10 games in Card Corner', () => [num('game-best-card-corner'), 10], 'games/card-corner/'],
     ['cardweek', '📅', 'Daily dealer', 'Win the deal of the day on 7 days in Card Corner', () => [Object.keys(read('card-corner', {}).days || {}).length, 7], 'games/card-corner/'],
+    ['evolve12', '🐾', 'Fast learners', 'Win 12 stars in the tasks of Wobblings', () => [Object.values(read('evolve-tasks', {}) || {}).reduce((a, b) => a + (+b || 0), 0), 12], 'evolve/'],
+    ['evolve30', '🧬', 'Life finds a way', 'Win 30 stars in the tasks of Wobblings', () => [Object.values(read('evolve-tasks', {}) || {}).reduce((a, b) => a + (+b || 0), 0), 30], 'evolve/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
