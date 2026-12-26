@@ -115,7 +115,7 @@ const RoadData = (() => {
 
   // ✏️ EDIT: the maps, 16 tiles wide and 10 tall.
   // .ground  #road  S or 1 2 3 = start  B or a b = base  =bridge  D drawbridge  ~water  T tree  R rock  h hill (towers see farther)  i ice (enemies slide)  L lamp
-  // pool = which enemies come, and from which wave on. power = how big the waves are. gives = towers you get here.
+  // pool = which enemies come, and from which wave on. power = how big the waves are. pay = more coins for every enemy (1.3 = 30% more). gives = towers you get here.
   const maps = [
     { id: 'first', name: 'First road', line: 'A quiet road. Learn how it works.', land: 'grass', waves: 10, power: 6, coins: 210, gives: ['gun', 'cannon', 'freeze'], at: [1.4, 8.3],
       pool: { truck: 1, buggy: 3, tank: 5 }, script: ['truck*6', 'truck*9', 'buggy*8', 'truck*10 buggy*4', 'tank*3', 'truck*12 buggy*6', 'tank*4 truck*8', 'buggy*20', 'tank*5 truck*10 buggy*6', 'heavy*1 tank*4 truck*10'],
@@ -130,20 +130,20 @@ const RoadData = (() => {
     { id: 'field', name: 'Open field', line: 'No road at all. Build a maze and make them walk.', land: 'meadow', waves: 14, power: 6.7, coins: 340, gives: ['laser'], at: [10.2, 7.9], open: 1,
       pool: { truck: 1, buggy: 2, cube: 4, tank: 5, drone: 6, box: 8, mender: 9, heavy: 12 },
       rows: ['................', '...R........R...', '................', '......R..R......', 'S..............B', '................', '......R..R......', '................', '...R........R...', '................'] },
-    { id: 'night', name: 'Night shift', line: 'Towers only see what is in the light.', land: 'night', waves: 15, power: 7.8, coins: 270, gives: ['radar'], at: [13.4, 8.3], night: 1,
+    { id: 'night', name: 'Night shift', line: 'Towers only see what is in the light.', land: 'night', waves: 15, power: 7.1, pay: 1.1, coins: 270, gives: ['radar'], at: [13.4, 8.3], night: 1,
       pool: { truck: 1, buggy: 2, ghost: 3, tank: 4, drone: 5, box: 6, heli: 8, cube: 9, heavy: 11, mender: 12 },
       rows: ['................', 'S#######....T...', '..T....#........', '.......#..#####.', '.L.....#..#...#.', '.......####...#.', '..T......L....#.', '...############.', '...#.......T....', '...####B........'] },
     { id: 'bridge', name: 'Drawbridge', line: 'Tap the bridge to open it. Whoever is on it falls in.', land: 'grass', waves: 15, power: 9, coins: 280, gives: ['arty'], at: [14.4, 5.4], boss: { 15: 'stomper' },
       pool: { truck: 1, buggy: 2, tank: 3, box: 5, drone: 5, cube: 7, ghost: 8, heavy: 9, heli: 10, mender: 11 },
       rows: ['.......~~.......', '.T.####==#####..', '...#...~~....#..', 'S###...~~.T..#..', '...#...~~....#..', '...#.T.~~.####..', '...#...~~.#.....', '...####DD##..T..', '.T.....~~.#.....', '.......~~.####B.'] },
-    { id: 'hills', name: 'High ground', line: 'Towers on a hill see farther.', land: 'rocky', waves: 16, power: 8.2, coins: 280, gives: ['jam', 'knight'], at: [11.4, 5.2],
+    { id: 'hills', name: 'High ground', line: 'Towers on a hill see farther.', land: 'rocky', waves: 16, power: 11, coins: 280, gives: ['jam', 'knight'], at: [11.4, 5.2],
       pool: { truck: 1, buggy: 2, tank: 3, shield: 4, horn: 6, drone: 6, box: 8, heli: 9, heavy: 10, ghost: 11, cube: 12, mender: 13 },
       rows: ['...........RR...', 'S########.....R.', '..R.....#.......', '..hhh...#..hhh..', '..hhh...#..hhh..', '........#.......', '.########.......', '.#....R...R.....', '.#############B.', '................'] },
     { id: 'rails', name: 'Railway', line: 'Here comes the train.', land: 'plain', waves: 16, power: 8.2, coins: 300, gives: ['fix'], at: [8.6, 5.6], rail: '0,5 15,5', boss: { 5: 'engine', 10: 'engine', 16: 'engine*2' },
       pool: { truck: 1, buggy: 2, digger: 3, tank: 4, launcher: 6, drone: 7, shield: 8, box: 9, heli: 11, heavy: 12, cube: 13 },
       ways: ['0,1 5,1 5,8 9,8 9,1 13,1 13,5 15,5'],
       rows: ['................', 'S#####...#####..', '.....#...#...#..', '.T...#.T.#...#..', '.....#...#...#..', '.....#...#...##B', '.....#...#......', '.T...#...#..T...', '.....#####......', '................'] },
-    { id: 'river', name: 'Two rivers', line: 'Boats come too. The end of the river is your harbor.', land: 'grass', waves: 17, power: 7.8, coins: 340, gives: ['field'], at: [5.6, 5], water: '3.5,0 3.5,4 9.5,4 9.5,8 15,8', boss: { 17: 'stomper' },
+    { id: 'river', name: 'Two rivers', line: 'Boats come too. The end of the river is your harbor.', land: 'grass', waves: 17, power: 7.2, pay: 1.15, coins: 340, gives: ['field'], at: [5.6, 5], water: '3.5,0 3.5,4 9.5,4 9.5,8 15,8', boss: { 17: 'stomper' },
       pool: { truck: 1, boat: 2, buggy: 3, tank: 4, bomber: 6, drone: 6, box: 7, digger: 8, launcher: 9, heavy: 11, shield: 12, ghost: 13, cube: 14 },
       rows: ['...~~...........', '...~~..########.', 'S##==###......#.', '...~~...T.....#.', '...~~~~~~~~...#.', '.T.......~~...#.', '..#######==####.', '..#..T...~~.....', '..#......~~~~~~~', '..####B.........'] },
     { id: 'front', name: 'Moving front', line: 'A clean wave pushes the front back. Every leak brings it closer.', land: 'mud', waves: 18, power: 8, coins: 330, gives: ['pawn', 'rook'], at: [2.4, 5.4], front: [4, 1, 9],
@@ -155,17 +155,17 @@ const RoadData = (() => {
     { id: 'ice', name: 'Ice pass', line: 'On the ice they slide past you quickly.', land: 'snow', waves: 18, power: 8.6, coins: 310, gives: [], at: [4, 1.8], boss: { 10: 'stomper', 18: 'crab' },
       pool: { truck: 1, buggy: 2, tank: 3, drone: 4, cube: 5, mender: 6, box: 7, heli: 8, horn: 9, heavy: 10, digger: 12, shield: 13, bomber: 14, spark: 15 },
       rows: ['T..T......T...T.', 'S###iiii###.....', '..........#..T..', '.T...T....#.....', '...###iii##.....', '...#.......T....', 'T..#..T.........', '...###iiiii###B.', '..T.....T.......', 'T.....T.....T..T'] },
-    { id: 'two', name: 'Two bases', line: 'They come from the middle and go both ways.', land: 'city', waves: 18, power: 8, coins: 420, gives: ['queen'], at: [6.9, 2.5], boss: { 9: 'stomper', 18: 'whale' },
+    { id: 'two', name: 'Two bases', line: 'They come from the middle and go both ways.', land: 'city', waves: 18, power: 6, pay: 1.8, coins: 420, gives: ['queen'], at: [6.9, 2.5], boss: { 9: 'stomper', 18: 'whale' },
       pool: { truck: 1, buggy: 2, tank: 3, drone: 4, box: 5, ghost: 6, launcher: 7, heli: 8, shield: 9, spark: 10, heavy: 11, cube: 12, bomber: 13, horn: 14, digger: 15 },
       rows: ['.......1........', '.T.....#..#####b', '.#######..#.....', '.#........#...T.', '.#...R....#####.', '.#####....R...#.', '.T...#........#.', '.....#..#######.', 'a#####..#.....T.', '........2.......'] },
-    { id: 'chess', name: 'Chessboard', line: 'Only chess pieces can stand here.', land: 'chess', waves: 16, power: 7.6, coins: 330, gives: [], at: [9.6, 1.6], only: ['pawn', 'knight', 'rook', 'queen'], boss: { 16: 'stomper' },
+    { id: 'chess', name: 'Chessboard', line: 'Only chess pieces can stand here.', land: 'chess', waves: 16, power: 8.4, coins: 330, gives: [], at: [9.6, 1.6], only: ['pawn', 'knight', 'rook', 'queen'], boss: { 16: 'stomper' },
       pool: { truck: 1, buggy: 2, tank: 3, cube: 5, box: 7, mender: 8, heavy: 10, horn: 11, shield: 13 },
       rows: ['................', 'S######....####.', '......#....#..#.', '......#....#..#.', '..#####....#..#.', '..#........#..#.', '..#...######..#.', '..#...#.......#.', '..#####.......#B', '................'] },
-    { id: 'ring', name: 'Ring road', line: 'They drive around the lake almost twice.', land: 'autumn', waves: 20, power: 11.4, coins: 320, gives: [], at: [12.2, 2.4], boss: { 8: 'stomper', 14: 'crab', 20: 'ship' },
+    { id: 'ring', name: 'Ring road', line: 'They drive around the lake almost twice.', land: 'autumn', waves: 20, power: 10, pay: 1.3, coins: 320, gives: [], at: [12.2, 2.4], boss: { 8: 'stomper', 14: 'crab', 20: 'ship' },
       pool: { truck: 1, buggy: 2, tank: 2, drone: 3, box: 4, ghost: 5, horn: 6, shield: 7, heavy: 8, digger: 9, launcher: 10, heli: 11, cube: 12, spark: 13, mender: 14, bomber: 15 },
       ways: ['0,2 12,2 12,7 3,7 3,2 12,2 12,7 15,7'],
       rows: ['.T............T.', '................', 'S############...', '...#........#...', '...#..~~~~..#...', '...#..~~~~..#...', '...#........#...', '...############B', '................', '..T..........T..'] },
-    { id: 'last', name: 'Last stand', line: 'Three roads. Every boss. One base.', land: 'dark', waves: 25, power: 10.6, coins: 420, gives: [], at: [14.5, 1.7], boss: { 6: 'stomper', 11: 'ship', 16: 'crab', 21: 'whale', 25: 'stomper ship crab whale' },
+    { id: 'last', name: 'Last stand', line: 'Three roads. Every boss. One base.', land: 'dark', waves: 25, power: 9, pay: 1.3, coins: 420, gives: [], at: [14.5, 1.7], boss: { 6: 'stomper', 11: 'ship', 16: 'crab', 21: 'whale', 25: 'stomper ship crab whale' },
       pool: { truck: 1, buggy: 1, tank: 2, drone: 3, box: 4, ghost: 5, launcher: 6, shield: 7, heli: 8, heavy: 9, spark: 10, cube: 11, digger: 12, bomber: 13, mender: 14, horn: 15 },
       rows: ['1##.............', '..#....######...', '..######....#...', '....R...###.#...', '2#####..#.#.#...', '.....####.#####B', '....R.......#...', '..######....#...', '..#....######...', '3##.............'] }
   ];
