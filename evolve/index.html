@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wobblings · Mishmash</title>
+  <meta name="description" content="Little block creatures learn to walk by themselves. Watch evolution at work, draw your own creature, or run a whole living world.">
+  <link rel="icon" href="../icons/evolve.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../look.css">
+  <script src="../look.js"></script>
+  <link rel="stylesheet" href="../games/shared.css">
+  <style>
+    .wrap.wide { max-width: 1320px; }
+    .g-title { margin-bottom: 12px; }
+    .game { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 18px; }
+    .stage { width: 100%; height: clamp(250px, 44dvh, 420px); border-radius: 16px; }
+    canvas#c, canvas#w { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 16px; box-shadow: 0 6px 0 var(--edge); touch-action: pan-y; }
+    canvas:focus:not(:focus-visible) { outline: 0; }
+    .top { position: absolute; inset: 9px 9px auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+    .top > div { background: color-mix(in srgb, var(--surface) 93%, transparent); border-radius: 12px; padding: 7px 12px 8px; }
+    .now b { font-size: 16px; font-weight: 700; } .now span { display: block; font-size: 14px; line-height: 1.32; max-width: 46ch; }
+    .rec { text-align: center; flex: none; } .rec small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; line-height: 1.2; } .rec b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tools { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; padding-top: 3px; }
+    .tools .btn, .tools .icon-btn { min-height: 42px; }
+    .tools .seg button { min-height: 40px; }
+    .tools .right { margin-left: auto; }
+    [hidden] { display: none !important; } canvas#w { touch-action: none; cursor: grab; }
+    .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 0; } .facts dt { color: var(--muted); } .facts dd { margin: 0; font-weight: 500; } .bar { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--good); border-radius: 6px; }
+    .news { display: grid; gap: 6px; font-size: 14.5px; } .news b { font-weight: 600; margin-right: 6px; }
+    .side { min-width: 0; }
+    .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 4px; border-radius: 13px; background: var(--surface-2); }
+    .tabs button { min-width: 0; min-height: 50px; padding: 5px 0 4px; border: 0; border-radius: 9px; background: none; color: var(--text); font-size: 19px; line-height: 1.1; cursor: pointer; }
+    .tabs button span { display: block; font-size: 12px; font-weight: 500; margin-top: 3px; }
+    .tabs button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 0 var(--accent-edge); }
+    #panel { padding: 14px 2px 6px; display: grid; gap: 14px; align-content: start; }
+    #panel > * { min-width: 0; } #panel h2 { font-size: 15.5px; font-weight: 600; margin: 0 0 7px; letter-spacing: 0; } #panel p { margin: 0; line-height: 1.45; }
+    .keysrow { display: flex; flex-wrap: wrap; gap: 9px 7px; } .keysrow button { min-height: 40px; padding: 7px 12px; border: 0; border-radius: 10px; background: var(--key); color: var(--text); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); font-size: 15px; font-weight: 500; cursor: pointer; }
+    .keysrow button.on { background: var(--accent-soft); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 45%, var(--edge)), inset 0 0 0 2.5px var(--accent); }
+    .keysrow button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 1px var(--border); }
+    .keysrow button:disabled { opacity: .5; cursor: default; }
+    .bodies { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 11px 9px; } .bodies button { padding: 6px 4px 7px; border: 0; border-radius: 12px; background: var(--key); color: var(--text); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; font-size: 14px; font-weight: 500; }
+    .bodies button.on { background: var(--accent-soft); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 45%, var(--edge)), inset 0 0 0 2.5px var(--accent); } .bodies canvas { width: 100%; height: 56px; display: block; }
+    .toggle { display: flex; align-items: center; gap: 12px; justify-content: space-between; } .toggle small { display: block; color: var(--muted); font-size: 13.5px; }
+    .drawer { width: min(560px, 100vw - 12px); max-width: none; max-height: calc(100dvh - 12px); padding: 14px; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); } .drawer[open] { display: grid; gap: 10px; } .drawer::backdrop { background: rgba(10, 14, 30, .55); } .drawer p { margin: 0; min-height: 2.7em; line-height: 1.35; }
+    .drawer .head, .drawer .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .drawer h2 { margin: 0; font-size: 20px; } .drawer .btn { min-height: 42px; padding-left: 12px; padding-right: 12px; } .drawer select { min-height: 42px; }
+    .pad { width: 100%; height: clamp(170px, 46dvh, 400px); border-radius: 12px; touch-action: none; display: block; }
+    .item { background: var(--surface); border-radius: 13px; padding: 10px 12px 13px; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 11px; align-items: center; } .item canvas { width: 76px; height: 58px; } .item b { display: block; font-weight: 600; overflow-wrap: anywhere; } .item small { color: var(--muted); font-size: 13.5px; display: block; line-height: 1.35; } .item .keysrow { grid-column: 1 / -1; } .item.now-on { box-shadow: inset 0 0 0 2.5px var(--accent); }
+    .stars { color: var(--gold-edge); letter-spacing: 1px; white-space: nowrap; } .stars i { font-style: normal; color: var(--rim); } #panel .btn.gold { width: 100%; }
+    .legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin: 0 6px 0 0; } .legend i + i, .legend { white-space: pre-wrap; } .words { display: grid; gap: 9px; }
+    @media (min-width: 980px) {
+      .game { grid-template-columns: minmax(0, 1fr) 376px; grid-template-rows: auto auto 1fr; } .side { grid-column: 2; grid-row: 1 / span 3; }
+      .stage { height: calc(100dvh - 214px); min-height: 300px; max-height: 690px; }
+      #panel { max-height: calc(100dvh - 222px); min-height: 290px; overflow: auto; padding-right: 8px; }
+    }
+    @media (max-width: 979px) and (min-height: 600px) { .stage { position: sticky; top: 6px; z-index: 5; } }
+    @media (max-width: 480px) { .tools { gap: 7px; } .tools .seg button { padding: 7px 11px; } .tools .btn { padding-left: 13px; padding-right: 13px; } .g-title .h-ico { display: none; } .now span { font-size: 13.5px; } }
+    @media (orientation: landscape) and (max-height: 520px) {
+      main > .game { grid-template-columns: minmax(0, 1fr) 330px; justify-content: stretch; justify-items: stretch; gap: 10px 16px; }
+      .now span { font-size: 13px; line-height: 1.25; } .top { inset: 6px 6px auto; } .top > div { padding: 5px 10px 6px; } #card canvas { display: none !important; }
+      .stage { height: calc(100dvh - 118px); min-height: 230px; position: sticky; top: 6px; } main > .game > .tools { grid-row: 1; } main > .game > .side { grid-row: 2; } #panel { max-height: none; }
+    }
+  </style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Wobblings · Mishmash">
+  <meta property="og:description" content="Little block creatures learn to walk by themselves. Watch evolution at work, draw your own creature, or run a whole living world.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/evolve.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <script src="../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mishmash</a>
+      <div class="right">
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title">
+      <h1><img class="h-ico" src="../icons/evolve.svg" width="36" height="36" alt="">Wobblings</h1>
+      <div class="seg" id="mode" role="group" aria-label="What to watch"><button data-mode="walk" class="on">Learn</button><button data-mode="world">World</button></div>
+    </div>
+    <div class="game" id="lab">
+      <div class="stage" id="stage">
+        <canvas id="c" role="img" aria-label="A group of block creatures trying to walk"></canvas>
+        <canvas id="w" tabindex="0" hidden role="application" aria-label="The living world seen from above. Arrow keys move the view, Enter picks a creature, plus and minus zoom."></canvas>
+        <div class="top"><div class="now"><b id="gen">Generation 1</b><span id="say">Random brains. Nobody knows how to walk yet.</span></div><div class="rec"><small>Best</small><b id="best">0.0 m</b></div></div>
+        <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+      <div class="tools" id="tools">
+        <button class="btn" id="pause" aria-label="Pause">⏸</button>
+        <div class="seg" id="pace" role="group" aria-label="Speed"><button data-pace="slow" title="Watch every generation">Slow</button><button data-pace="normal" title="Skip a few generations each time">Normal</button><button data-pace="fast" title="As quick as this device can">Fast</button></div>
+        <button class="btn" id="fresh" aria-label="Start over with new creatures" title="Start over with new creatures">↺ <span class="long">Start over</span></button>
+      </div>
+      <div class="tools" id="wtools" hidden>
+        <button class="btn" id="wpause" aria-label="Pause">⏸</button>
+        <div class="seg" id="wspeed" role="group" aria-label="Speed of time"><button data-s="1" title="Normal speed">1×</button><button data-s="10" title="Ten times as fast">10×</button><button data-s="99" title="As quick as this device can">Max</button></div>
+        <button class="btn" id="wzoom" aria-label="Zoom" title="Closer or farther away">🔎</button>
+        <button class="btn" id="wfresh" aria-label="Make a new world" title="Make a new world">↺ <span class="long">New world</span></button>
+      </div>
+      <section class="side" aria-label="Lab">
+        <div class="tabs" id="tabs" role="group" aria-label="Lab pages"></div>
+        <div id="panel" tabindex="-1"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="../games/shared.js"></script>
+  <script src="phys.js"></script>
+  <script src="evo.js"></script>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+  <script src="panels.js"></script>
+  <script src="draw.js"></script>
+  <script src="saved.js"></script>
+  <script src="world.js"></script>
+  <script src="worldui.js"></script>
+</body>
+</html>
