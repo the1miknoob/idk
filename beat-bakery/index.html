@@ -52,20 +52,24 @@
     .under { display: flex; gap: 9px; align-items: center; justify-content: space-between; margin-top: 8px; flex-wrap: wrap; } .under .seg button { padding: 6px 11px; font-size: 14px; min-height: 34px; }
     #band { display: block; width: 100%; height: 122px; border-radius: 14px; background: var(--surface); cursor: pointer; touch-action: manipulation; } #band:focus:not(:focus-visible) { outline: 0; }
     .side { display: grid; gap: 12px; }
+    .top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 9px; } .top .who { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; margin-right: auto; } .top .who i { width: 15px; height: 15px; border-radius: 5px; background: var(--c); } .top .btn { padding: 7px 12px 9px; font-size: 14px; }
+    .roll { display: block; width: 100%; height: clamp(250px, calc(100dvh - 330px), 520px); touch-action: none; border-radius: 10px; cursor: crosshair; } .roll:focus:not(:focus-visible), .lane:focus:not(:focus-visible) { outline: 0; }
+    .lane { display: block; width: 100%; height: 58px; touch-action: none; border-radius: 10px; margin-top: 6px; cursor: ns-resize; } .laneRow { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; color: var(--muted); } .laneRow select { width: auto; padding: 6px 10px; min-height: 38px; }
     @media (min-width: 1000px) { .side .view { display: block; } }
     @media (max-width: 999px) { .cols { grid-template-columns: minmax(0, 1fr); } .tabs [data-v="sound"] { display: inline-flex; } .side { order: -1; } .side .view { display: none; } .side .view.show { display: block; } #band { height: 96px; } }
     /* an upright phone: the tabs move to the thumb */
     @media (max-width: 700px) {
       :root { --row: 34px; --name: 54px; } .wrap.wide { padding: 0 12px 84px; } .g-nav { height: 52px; } .g-title { display: block; } .g-title h1 { font-size: 23px; margin-bottom: 8px; }
       .files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .files .btn { padding: 6px 2px 8px; font-size: 13px; line-height: 1.25; display: grid; justify-items: center; }
-      .bar { flex-wrap: wrap; gap: 9px 7px; } .bar .gap { display: none; } #play { flex: 1; min-width: 92px; } .pats { order: 5; width: 100%; } .pats button { flex: 1; max-width: 58px; }
+      .bar { flex-wrap: wrap; gap: 9px 7px; } .bar .gap { display: none; } #play { flex: 1; min-width: 84px; padding-left: 8px; padding-right: 8px; } #bTempo { font-size: 13.5px; padding: 8px 9px 10px; } .pats { order: 5; width: 100%; } .pats button { flex: 1; max-width: 58px; }
       .halves { display: block; } .half + .half .name { display: flex; } .half + .half .ruler::before { display: block; } .half + .half { margin-top: 5px; }
       .name { font-size: 11px; padding: 0 2px 0 4px; gap: 0; box-shadow: inset 4px 0 0 var(--c); border-radius: 6px; background: var(--surface-2); padding-left: 8px; } .name i { display: none; } .name.on { box-shadow: inset 4px 0 0 var(--c), inset 0 0 0 2px var(--link); } .c { font-size: 11px; }
       .box { padding: 7px; } .under .seg { width: 100%; justify-content: space-between; } .under .seg button { flex: 1; padding: 6px 2px; min-height: 40px; }
       .tabs { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; border-radius: 16px 16px 0 0; justify-content: space-around; flex-wrap: nowrap; padding: 5px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -2px 0 var(--border); max-width: none; }
-      .tabs button { flex: 1; display: grid; justify-items: center; gap: 1px; padding: 5px 0; font-size: 12px; min-height: 48px; } #band { height: 84px; }
+      .tabs button, .tabs [data-v="sound"] { flex: 1; display: grid; justify-items: center; gap: 1px; padding: 5px 0; font-size: 12px; min-height: 48px; } #band { height: 84px; }
     }
     @media (max-height: 480px) and (min-width: 600px) {
+      main { position: relative; } .g-title { position: absolute; top: 4px; right: 142px; margin: 0; z-index: 2; } .g-title h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       :root { --row: 29px; --name: 92px; } .g-title h1 { font-size: 19px; } .files .btn { padding: 5px 10px 7px; font-size: 14px; } .tabs .w { display: none; } .bar { margin-bottom: 7px; gap: 6px; } #play { min-width: 86px; } .pats button { width: 36px; } .side #bandbox { display: none; } .cols { gap: 8px; } .name { font-size: 12.5px; } .box { padding: 6px 8px; }
     }
   </style>
@@ -141,6 +145,7 @@
   <script src="app.js"></script>
   <script src="band.js"></script>
   <script src="roll.js"></script>
+  <script src="panels.js"></script>
   <script src="more.js"></script>
 </body>
 </html>
