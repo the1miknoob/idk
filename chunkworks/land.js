@@ -64,10 +64,10 @@ const LANDS = Y.LANDS = {
   islands: { name: 'Islands', base: 2, up: 18, wide: 24, sea: 10, ground: [K.grass, K.soil, K.stone], shore: K.sand, trees: [['palm', 5], ['bush', 2]], thick: .016, beach: 2, things: [['light', 'land'], ['boat', 'sea']], folk: 2 },
   snow: { name: 'Snowy mountains', base: 6, up: 30, wide: 30, sea: 11, ice: true, sharp: 1.55, ground: [K.snow, K.snowgrass, K.stone], shore: K.pebbles, trees: [['pine', 1, true]], thick: .024, bare: 27, patch: 0, things: [['house', 'land']] },
   desert: { name: 'Desert', base: 8, up: 9, wide: 26, sea: 0, dunes: true, ground: [K.sand, K.sand, K.redrock], shore: K.sand, trees: [['cactus', 1]], thick: .008, mesa: true },
-  autumn: { name: 'Autumn forest', base: 8, up: 13, wide: 34, sea: 12, ground: [K.grass, K.soil, K.stone], shore: K.pebbles, trees: [['round', 3, K.autumn], ['round', 1, K.yellow], ['round', 1, K.leaves], ['bush', 1.5, K.autumn]], thick: .034, things: [['treehouse', 'land']], folk: 2, hour: 17.3 },
+  autumn: { name: 'Autumn forest', base: 8, up: 13, wide: 34, sea: 12, ground: [K.grass, K.soil, K.stone], shore: K.pebbles, trees: [['round', 3, K.autumn], ['round', 1, K.yellow], ['round', 1, K.leaves], ['bush', 1.5, K.autumn]], thick: .034, things: [['treehouse', 'land']], folk: 2, hour: 18.2 },
   spring: { name: 'Blossom valley', base: 7, up: 15, wide: 32, sea: 11, ground: [K.grass, K.soil, K.stone], shore: K.pebbles, trees: [['round', 4, K.blossom], ['tall', 1], ['bush', 2, K.blossom]], thick: .022, patch: K.meadow, things: [['boat', 'sea']], folk: 3 },
   canyon: { name: 'Canyon', base: 6, up: 26, wide: 26, sea: 8, steps: 5, ground: [K.redrock, K.redrock, K.redrock], shore: K.sand, trees: [['cactus', 2], ['bush', 1]], thick: .01, top: K.sand, bands: [0, 0, 0, K.sand, 0, 0, K.rust] },
-  moon: { name: 'The moon', base: 8, up: 7, wide: 28, sea: 0, holes: 11, ground: [K.moonrock, K.moonrock, K.rock], shore: K.moonrock, trees: [], thick: 0, crystals: true, dust: K.stone, things: [['rocket', 'land'], ['dome', 'land']], hour: 20.6 },
+  moon: { name: 'The moon', base: 8, up: 7, wide: 28, sea: 0, holes: 11, ground: [K.moonrock, K.moonrock, K.rock], shore: K.moonrock, trees: [], thick: 0, crystals: true, dust: K.stone, things: [['rocket', 'land'], ['dome', 'land']], hour: 20.5 },
 };
 Y.landscape = (kind, size, seed) => {
   const L = LANDS[kind], H = size > 64 ? 64 : 48, w = new World(size, H, size, L.ground[2]), p = new Pen(w), n = hills(seed), n2 = hills(seed + 99), r = random(seed), holes = [], top = new Int16Array(size * size), taken = [];
