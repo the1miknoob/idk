@@ -63,7 +63,7 @@ const Solo = (() => {
       F.put(id, x, y, a < C.spots ? a + 1 : i + 1, { down: hid, deep: !seen, delay: delay ? delay(id, a, i) : 0 });
       const t = seen && (!hid || (a === C.stock && i === q.length - 1)) ? label(a, i) : ''; if (e.told !== t) { e.told = t; if (t) { e.setAttribute('aria-label', t); e.removeAttribute('aria-hidden'); } else { e.removeAttribute('aria-label'); e.setAttribute('aria-hidden', 'true'); } }
     }));
-    slots.forEach((e, a) => { if (!e) return; e.style.transform = `translate(${spot[a][0]}px,${spot[a][1]}px)`; const none = !s.p[a].length; e.setAttribute('aria-hidden', String(!none)); if (none) e.setAttribute('aria-label', label(a, -1)); if (a === C.stock) e.textContent = C.again && s.pass < C.again ? '↻' : '✕'; });
+    slots.forEach((e, a) => { if (!e) return; e.style.transform = `translate(${spot[a][0]}px,${spot[a][1]}px)`; const none = !s.p[a].length; e.setAttribute('aria-hidden', String(!none)); e.setAttribute('aria-label', none ? label(a, -1) : colName(a)); if (a === C.stock) e.textContent = C.again && s.pass < C.again ? '↻' : '✕'; });
     if (C.stock !== undefined) { const k = s.p[C.stock].length; badge.hidden = !k; badge.textContent = s.g === 'spider' ? k / 10 + '×' : k; badge.style.transform = `translate(${spot[C.stock][0] + F.cw / 2}px,${spot[C.stock][1] + F.ch - 22}px) translateX(-50%)`; }
     F.settle(delay ? 1300 : 230);
   }

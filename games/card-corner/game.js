@@ -25,7 +25,7 @@ const data = (() => {
 const keep = () => GS.store.set('card-corner', data);
 const numbers = id => data.g[id] || (data.g[id] = { p: 0, w: 0, s: 0, b: 0, t: 0, m: 0 });
 const pack = list => list.map(m => m.map(x => x.toString(36)).join('')).join(''), unpack = t => typeof t === 'string' ? (t.match(/[0-9a-z]{3}/g) || []).map(x => [...x].map(c => parseInt(c, 36))) : [];
-const saves = (() => { const r = GS.store.get('card-corner-save', {}), o = {}; for (const g in ALL) if (r[g] && typeof r[g] === 'object') o[g] = r[g]; return o; })();
+const saves = (() => { const r = GS.store.get('card-corner-save', {}), o = {}; for (const g in ALL) if (r[g] && typeof r[g] === 'object') o[g] = r[g]; o.stash = {}; for (const g in MENU) if (r.stash && r.stash[g] && typeof r.stash[g] === 'object') o.stash[g] = r.stash[g]; return o; })();   // stash: your own game waits here while you play the deal of the day or a friend's cards
 let later = 0; const store = () => { clearTimeout(later); later = 0; GS.store.set('card-corner-save', saves); };
 function remember() {   // the running game, after every move
   const S = Solo; if (!S.on || !S.s) return; if (S.won) delete saves[S.s.g]; else saves[S.s.g] = { v: S.s.v, no: S.s.no, l: pack(S.list), t: S.t, at: Date.now(), day: S.info.day, rival: S.info.rival, helped: S.info.helped, c: S.info.c };
@@ -47,26 +47,29 @@ function lobby() {
     <div class="row"><button class="btn" data-do="looks">🎨 Looks of the cards</button><button class="btn" data-do="numbers">📊 Your numbers</button></div>`;
 }
 $('lobby').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; GS.sfx('click'); if (b.dataset.g) go(b.dataset.g); else if ('day' in b.dataset) playDay(); else if (b.dataset.do) DO[b.dataset.do](); });
-const playDay = () => { const d = Deals.daily(Deals.today()), s = saves[d.g]; go(d.g); if (!(s && s.day === d.day)) deal(d.g, d.v, d.no, { day: d.day }); };
+let want = null; const special = (g, w) => { const s = saves[g]; if (s && s.l && !s.day && !s.rival) saves.stash[g] = s; delete saves[g]; want = w; };
+const playDay = () => { const d = Deals.daily(Deals.today()), s = saves[d.g]; if (!(s && s.day === d.day)) special(d.g, { v: d.v, no: d.no, info: { day: d.day } }); go(d.g); };
 
 // ---- starting a game: the address says which one, so "back" on a phone goes to the menu ---------------------
 function go(g) { if (location.hash !== '#' + g) history.pushState(null, '', '#' + g); open(g); }
 function open(g) {
   if (Solo.on) { remember(); Solo.stop(); } if (typeof Duel !== 'undefined' && Duel.on) Duel.stop(); rest(); document.body.classList.add('playing'); $('play').hidden = false; $('overlay').classList.remove('show'); document.title = ALL[g][0] + ' · Card Corner'; scrollTo(0, 0);
   if (!isSolo(g)) { Duel.start(g); return; }
-  tools(); const s = saves[g], ok = s && GAMES[g].variants.includes(s.v) && num(s.no) >= 1; if (ok) begin(g, s.v, s.no, { list: unpack(s.l), t: num(s.t), info: { day: num(s.day) || undefined, rival: num(s.rival) || undefined, helped: !!s.helped, c: !!s.c } });
+  tools(); if (want) { const w = want; want = null; return deal(g, w.v, w.no, w.info); }
+  if (!saves[g] && saves.stash[g]) { saves[g] = saves.stash[g]; delete saves.stash[g]; }
+  const s = saves[g], ok = s && GAMES[g].variants.includes(s.v) && num(s.no) >= 1; if (ok) begin(g, s.v, s.no, { list: unpack(s.l), t: num(s.t), info: { day: num(s.day) || undefined, rival: num(s.rival) || undefined, helped: !!s.helped, c: !!s.c } });
   else deal(g, data.kind[g] || GAMES[g].variants[0]);
 }
 function pickNo(g, v) { const l = Deals.list(g + v), last = Solo.s && Solo.s.g === g ? Solo.s.no : 0; if (!data.sure || !l.length) return 1 + Math.floor(Math.random() * 99999); let n; do n = l[Math.floor(Math.random() * l.length)]; while (n === last && l.length > 1); return n; }
 function deal(g, v, no = pickNo(g, v), info = {}) {
   const old = saves[g]; if (old && old.c && !(old.no === no && old.v === v)) { const n = numbers(g + old.v); n.s = 0; }   // left without winning: the row of wins ends
-  data.kind[g] = v; keep(); begin(g, v, no, { info }); GS.played('card-corner');
+  if (!info.day && !info.rival) data.kind[g] = v; keep(); begin(g, v, no, { info }); GS.played('card-corner');
 }
 let tipT = 0;
 function begin(g, v, no, opt) {
   $('overlay').classList.remove('show'); rest(); way = null; const day = opt.info && opt.info.day, sure = Deals.has(g + v, no);
   $('gname').innerHTML = `${MENU[g][0]}<small>${day ? 'Deal of the day' : [kindName(g, v), 'deal ' + no].filter(Boolean).join(' · ')}</small>`; $('gname').title = sure ? 'This deal can be won' : 'Nobody knows if this deal can be won';
-  $('mlabel').textContent = 'Moves'; $('time').previousSibling.textContent = 'Time'; $('time').textContent = clock(opt.t || 0); Solo.start(g, v, no, opt);
+  $('play').classList.remove('duel'); $('mlabel').textContent = 'Moves'; $('time').previousSibling.textContent = 'Time'; $('time').textContent = clock(opt.t || 0); Solo.start(g, v, no, opt);
   clearTimeout(tipT); if (opt.info && opt.info.rival) tipT = setTimeout(() => Felt.line(`Your friend won this deal in ${clock(opt.info.rival)}. Can you be faster?`, 5200), 1300);
   else if (data.tips[g] < 2 && !(opt.list || []).length) { data.tips[g]++; keep(); tipT = setTimeout(() => { if (Solo.on && Solo.s.g === g && !Solo.list.length) { const h = Rules.hint(Solo.s); if (h && h[0] !== GAMES[g].stock) Solo.show(h, MENU[g][3]); else Felt.line(MENU[g][3], 5000); } }, 1500); }
 }
@@ -149,13 +152,13 @@ const DO = {
   rules: () => { const g = Solo.on ? Solo.s.g : Duel.g; dialog('How to play ' + ALL[g][0], `<ul class="rules">${ALL[g][4].map(t => `<li>${t}</li>`).join('')}</ul><p class="muted keys">Keys: ${isSolo(g) ? '<kbd>arrows</kbd> go around, <kbd>Enter</kbd> best place, <kbd>Space</kbd> pick up and put down, <kbd>D</kbd> new cards, <kbd>U</kbd> undo, <kbd>H</kbd> hint, <kbd>1</kbd> to <kbd>9</kbd> column, <kbd>P</kbd> pause.' : '<kbd>arrows</kbd> choose a card, <kbd>Enter</kbd> play it, <kbd>P</kbd> pause.'}</p>`); },
   looks: () => {
     const L = Felt.look, sw = { green: '#1d7a56', blue: '#1f5fb8', plum: '#7a3f9c', clay: '#a8512f', slate: '#44506b' };
-    dialog('Looks of the cards', `<div class="backs">${Object.entries(Art.BACKS).map(([k, b]) => `<button data-back="${k}" class="${L.back === k ? 'on' : ''}" ${data.wins < b[4] ? 'disabled' : ''} aria-label="${b[0]}${data.wins < b[4] ? ', opens after ' + b[4] + ' wins' : ''}">${Art.svg(Art.back(k))}<small>${data.wins < b[4] ? '🔒 ' + b[4] + ' wins' : b[0]}</small></button>`).join('')}</div>
+    dialog('Looks of the cards', `<div class="backs">${Object.entries(Art.BACKS).map(([k, b]) => `<button data-back="${k}" class="${L.back === k ? 'on' : ''}" ${data.wins < b[4] ? 'disabled' : ''} aria-label="${b[0]}${data.wins < b[4] ? ', opens after ' + b[4] + ' wins' : ''}">${Art.svg(Art.back(k))}<small>${data.wins < b[4] ? b[4] + ' wins' : b[0]}</small></button>`).join('')}</div>
       <div class="felts" role="group" aria-label="Color of the table">${Object.entries(sw).map(([k, c]) => `<button data-felt="${k}" class="${L.felt === k ? 'on' : ''}" aria-label="Table ${k}" style="background:${c}"></button>`).join('')}</div>
       ${[['four', 'Four colors', 'Clubs green, diamonds blue'], ['big', 'Extra big numbers', ''], ['dark', 'Dark cards', ''], ['left', 'Left-handed', 'New cards on the left side'], ['up', 'Safe cards go up by themselves', '']].map(([k, t, l]) => `<label class="toggle look"><input type="checkbox" data-look="${k}" ${L[k] ? 'checked' : ''}> <span><b>${t}</b>${l ? `<small>${l}</small>` : ''}</span></label>`).join('')}`);
   },
   numbers: () => {
     const rows = Object.keys(data.g).filter(k => data.g[k].p || data.g[k].w).map(k => { const n = data.g[k], g = k.slice(0, -1), v = +k.slice(-1); if (!ALL[g]) return ''; return `<tr><th>${ALL[g][0]}${kindName(g, v) ? `<small>${kindName(g, v)}</small>` : ''}</th><td>${n.w} of ${Math.max(n.p, n.w)}</td><td>${n.p ? Math.min(100, Math.round(n.w / Math.max(n.p, n.w) * 100)) : 0}%</td><td>${n.t ? clock(n.t) : '-'}</td><td>${n.b}</td></tr>`; }).join('');
-    dialog('Your numbers', rows ? `<div class="scroll"><table class="nums"><tr><td></td><td>Won</td><td>Part</td><td>Best time</td><td>In a row</td></tr>${rows}</table></div><p class="muted">${data.wins} wins in all. Daily deals: ${Object.keys(data.days).length}.</p>` : '<p>Play a game first, then you see your wins, best times and rows of wins here.</p>');
+    dialog('Your numbers', rows ? `<div class="scroll"><table class="nums"><tr><td></td><td>Won</td><td>Win rate</td><td>Best time</td><td>In a row</td></tr>${rows}</table></div><p class="muted">${data.wins} wins in all. Daily deals: ${Object.keys(data.days).length}.</p>` : '<p>Play a game first, then you see your wins, best times and rows of wins here.</p>');
   },
   pause: () => { if ($('overlay').classList.contains('show')) return; card('<h2>⏸ Paused</h2><p>The clock stands still.</p><div class="row"><button class="btn gold" data-do="resume">▶ Go on</button><button class="btn" data-do="menu">All games</button></div>'); }, resume: () => $('overlay').classList.remove('show'),
 };
@@ -181,7 +184,7 @@ addEventListener('keydown', e => {
 });
 function route() {
   if (dlg.open) dlg.close(); const h = location.hash.slice(1), m = /^([a-z]+)-(\d)-(\d{1,5})(?:-(\d{1,5}))?$/.exec(h);
-  if (m && GAMES[m[1]] && GAMES[m[1]].variants.includes(+m[2]) && +m[3] >= 1) { history.replaceState(null, '', '#' + m[1]); open(m[1]); if (!(Solo.s.no === +m[3] && Solo.s.v === +m[2])) deal(m[1], +m[2], +m[3], { rival: +m[4] || undefined }); return; }
+  if (m && GAMES[m[1]] && GAMES[m[1]].variants.includes(+m[2]) && +m[3] >= 1) { history.replaceState(null, '', '#' + m[1]); const s = saves[m[1]]; if (Solo.on) { remember(); Solo.stop(); } if (!(s && s.no === +m[3] && s.v === +m[2])) special(m[1], { v: +m[2], no: +m[3], info: { rival: +m[4] || undefined } }); open(m[1]); return; }
   if (ALL[h]) open(h); else lobby();
 }
 addEventListener('popstate', route); addEventListener('hashchange', () => { if (location.hash.includes('-')) route(); });

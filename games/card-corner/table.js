@@ -50,9 +50,9 @@ const Felt = (() => {
     (u, t, w, h) => { const a = 6.283 * u + t * .5, r = .62 + .38 * Math.cos(5 * (a - t * .5)); return [w * r * Math.cos(a), h * r * Math.sin(a), a * 57.3 + 90]; }];
   F.party = done => {
     const list = F.els.slice(0, 104), n = list.length, shape = SHAPES[Math.floor(Math.random() * SHAPES.length)], w = (F.W - F.cw) / 2.4, h = (F.H - F.ch) / 2.4, r = Math.min(w, h * 1.5), t0 = performance.now(); let told = false, raf = 0;
-    const from = list.map(e => [e.x, e.y]); list.forEach((e, i) => { e.style.transition = 'none'; e.classList.remove('deep', 'down'); e.style.zIndex = 500 + i; });
+    const from = list.map(e => [e.x, e.y]); el.classList.add('party'); list.forEach((e, i) => { e.style.transition = 'none'; e.classList.remove('deep', 'down'); e.style.zIndex = 500 + i; });
     const tell = () => { if (!told) { told = true; F.party.on = false; done(); } };
-    const frame = now => { const t = (now - t0) / 1000; if (!list[0].isConnected || t > 14) { cancelAnimationFrame(raf); return; }
+    const frame = now => { const t = (now - t0) / 1000; if (!list[0].isConnected || t > 14) { el.classList.remove('party'); cancelAnimationFrame(raf); return; }
       for (let i = 0; i < n; i++) { const k = Math.max(0, Math.min(1, (t - i * .008) / .75)), p = 1 - (1 - k) ** 3, [x, y, a] = shape(i / n, t, r, Math.min(h, r)); list[i].style.transform = `translate3d(${from[i][0] + (F.W / 2 - F.cw / 2 + x - from[i][0]) * p}px,${from[i][1] + (F.H / 2 - F.ch / 2 + y - from[i][1]) * p}px,0) rotate(${a * p}deg) scale(${1 - .25 * p})`; }
       if (t > 2.6) tell(); raf = requestAnimationFrame(frame); };
     F.party.on = true; F.party.skip = tell; raf = requestAnimationFrame(frame);
