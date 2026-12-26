@@ -71,6 +71,7 @@ const Crumbs = (() => {
   const mouse = { x: 0, y: 0, on: false, keys: false }, past = [], future = []; let hand = null;
   const DENS = { [KIND.POWDER]: .42, [KIND.LIQUID]: .55, [KIND.GAS]: .22, [KIND.FLAME]: .35, [KIND.SOLID]: 1 };
   const cell = e => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) * dpr - X) / K, ((e.clientY - r.top) * dpr - Y) / K]; };
+  const hideTip = () => { clearTimeout(tipT); delete $('#look').dataset.tip; $('#look').hidden = true; };
   const auxOf = m => m.turn === 'dir' ? S.dir : m.turn === 'side' ? S.dir === 3 ? 0 : 1 : m.turn === 'color' ? S.col : undefined;
   const shot = () => Object.assign(E.snapshot(), rules && { rules: { left: { ...rules.left }, used: rules.used, mine: rules.mine.slice() } });
   function remember() { past.push(shot()); if (past.length > 15) past.shift(); future.length = 0; bar(); }
@@ -120,7 +121,7 @@ const Crumbs = (() => {
     const { x0, y0, x, y } = hand, T = S.tool, put = (a, b) => { dab(a, b, true); if (S.mirror) dab(W - 1 - a, b, true); };
     if (T === 'line') sweep(x0, y0, x, y, (a, b) => dab(a, b, true));
     if (T === 'box') for (const [a, b, c, d] of [[x0, y0, x, y0], [x, y0, x, y], [x, y, x0, y], [x0, y, x0, y0]]) sweep(a, b, c, d, (u, v) => dab(u, v, true), S.size / 2, true);
-    if (T === 'block') for (let b = Math.round(Math.min(y0, y)); b <= Math.max(y0, y); b++) for (let a = Math.round(Math.min(x0, x)); a <= Math.max(x0, x); a++) put(a, b);
+    if (T === 'block') for (let b = Math.floor(Math.min(y0, y)); b <= Math.max(y0, y); b++) for (let a = Math.floor(Math.min(x0, x)); a <= Math.max(x0, x); a++) put(a, b);
     if (T === 'ring' || T === 'disc') { const r = Math.hypot(x - x0, y - y0), t = S.size / 2; for (let b = Math.floor(y0 - r - t); b <= y0 + r + t; b++) for (let a = Math.floor(x0 - r - t); a <= x0 + r + t; a++) { const d = Math.hypot(a + .5 - x0, b + .5 - y0); if (T === 'disc' ? d <= r : Math.abs(d - r) <= t) put(a, b); } }
   }
   function tapOn(x, y) {                                // switches, and turning fans or changing lamps
@@ -230,13 +231,13 @@ const Crumbs = (() => {
   function makeBar() {
     const b = $('#bar'); b.textContent = '';
     for (const q of [['play', '⏸', 'Pause', () => pause()], ['step', '⏭', 'One step', step, 'big'], ['speed', '1×', 'Speed', () => setSpeed(SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length]), 'big'], 0, ['undo', '↶', 'Undo', () => jump(past, future)], ['redo', '', 'Redo', () => jump(future, past), 'big'], 0, ['erase', '🧽', 'Eraser', () => setErase(!erase)], ['brush', '✏', 'Brush and shapes', () => { const n = $('#brush').classList.toggle('open'); press(keys.brush, n); }, 'only-small'], ['clear', '🗑', 'Empty the world', () => wipe(), 'big'], 0,
-      ['view', '👁', 'See heat, air or electricity', () => setView(VIEWS[(VIEWS.findIndex(v => v[0] === view) + 1) % 4][0])], ['grav', '⬇', 'Gravity', b2 => popup(b2, gravityBox())], ['zoom', '🔎', 'Zoom', () => zoom(eye.z > 3.9 ? 1 : eye.z * 2), 'big'], 0, ['photo', '📷', 'Take a picture', () => api.photo && api.photo(), 'big'], ['more', '☰', 'More', () => api.more && api.more()]]) {
+      ['view', '👁', 'See heat, air or electricity', () => setView(VIEWS[(VIEWS.findIndex(v => v[0] === view) + 1) % 4][0])], ['grav', '↓', 'Gravity', b2 => popup(b2, gravityBox())], ['zoom', '🔎', 'Zoom', () => zoom(eye.z > 3.9 ? 1 : eye.z * 2), 'big'], 0, ['photo', '📷', 'Take a picture', () => api.photo && api.photo(), 'big'], ['more', '☰', 'More', () => api.more && api.more()]]) {
       if (!q) { b.append(el('span', 'gap big')); continue; } const [id, s, title, fn, cls = ''] = q; keys[id] = btn('icon-btn ' + cls, s, title, fn); if (id === 'redo') keys[id].append(redoGlyph()); b.append(keys[id]);
     } bar();
   }
   function bar() {
     if (!keys.play) return; keys.play.textContent = paused ? '▶' : '⏸'; keys.play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); keys.play.title = paused ? 'Play' : 'Pause'; press(keys.play, paused); keys.speed.textContent = SPEEDNAMES[SPEEDS.indexOf(S.speed)]; press(keys.speed, S.speed !== 1); keys.undo.disabled = !past.length; keys.redo.disabled = !future.length; press(keys.erase, erase); press(keys.view, !!view); press(keys.zoom, eye.z > 1.01); keys.clear.disabled = keys.grav.disabled = !!api.level;
-    const a = Math.round(Math.atan2(o ? o.gy : 1, o ? o.gx : 0) / .7854); keys.grav.textContent = tilt ? '📱' : o && !o.gx && !o.gy ? '✕' : ['→', '↘', '⬇', '↙', '←', '↖', '⬆', '↗'][a + 8 & 7]; press(keys.grav, o && (tilt || o.gx !== 0 || o.gy !== 1));
+    const a = Math.round(Math.atan2(o ? o.gy : 1, o ? o.gx : 0) / .7854); keys.grav.textContent = tilt ? '📱' : o && !o.gx && !o.gy ? '✕' : ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][a + 8 & 7]; press(keys.grav, o && (tilt || o.gx !== 0 || o.gy !== 1));
   }
   /* ---- gravity in any direction, or by tilting the phone ---- */
   let tilt = false; const setG = (x, y) => { E.setGravity(x, y); dirty = true; bar(); };
@@ -246,7 +247,7 @@ const Crumbs = (() => {
     removeEventListener('deviceorientation', onTilt); tilt = v; if (v) { addEventListener('deviceorientation', onTilt); GS.toast('Now tilt your phone. Lay it flat to float.'); } else setG(0, 1); bar();
   }
   function gravityBox() {
-    const n = el('div'), r = el('div', 'rose'); for (const [s, x, y, t] of [['↖', -.7, -.7, 'Up left'], ['⬆', 0, -1, 'Up'], ['↗', .7, -.7, 'Up right'], ['←', -1, 0, 'Left'], ['✕', 0, 0, 'No gravity'], ['→', 1, 0, 'Right'], ['↙', -.7, .7, 'Down left'], ['⬇', 0, 1, 'Down'], ['↘', .7, .7, 'Down right']]) { const b = btn('icon-btn', s, t, () => { if (tilt) setTilt(false); setG(x, y); shut(); tip('Gravity', t.toLowerCase()); }); press(b, !tilt && o.gx === x && o.gy === y); r.append(b); }
+    const n = el('div'), r = el('div', 'rose'); for (const [s, x, y, t] of [['↖', -.7, -.7, 'Up left'], ['↑', 0, -1, 'Up'], ['↗', .7, -.7, 'Up right'], ['←', -1, 0, 'Left'], ['✕', 0, 0, 'No gravity'], ['→', 1, 0, 'Right'], ['↙', -.7, .7, 'Down left'], ['↓', 0, 1, 'Down'], ['↘', .7, .7, 'Down right']]) { const b = btn('icon-btn', s, t, () => { if (tilt) setTilt(false); setG(x, y); shut(); tip('Gravity', t.toLowerCase()); }); press(b, !tilt && o.gx === x && o.gy === y); r.append(b); }
     n.append(r); if (rough && 'DeviceOrientationEvent' in window) { const b = btn('btn', tilt ? 'Stop tilting' : '📱 Tilt the phone', '', () => { shut(); setTilt(!tilt); }); b.style.cssText = 'width:100%;margin-top:11px'; n.append(b); } return n;
   }
   let popFor = null; function shut() { $('#pop').hidden = true; popFor = null; if (small.matches) { $('#brush').classList.remove('open'); keys.brush && press(keys.brush, false); } }
@@ -296,7 +297,7 @@ const Crumbs = (() => {
     if (!opts.keep) { past.length = future.length = 0; } make(); name = title || ''; setup(); hand = null; view = ''; dirty = false; party = null; if (tilt) setTilt(false); paused = !!opts.paused; o.counting = !!opts.counting; E.news.length = 0; stage.classList.remove('drawing'); bar(); idea(); owed = 0;
   }
   const small = matchMedia('(max-width: 820px) and (orientation: portrait), (max-width: 620px), (orientation: landscape) and (max-height: 520px)'), home = () => { (small.matches ? stage : $('#side')).append($('#brush')); $('#brush').classList.remove('open'); };
-  const api = { E, S, el, btn, icon, word, big, press, keep, found, known, unlock, can, pick, load, picture, remember, pause, step, setSpeed, setView, setG, setTilt, zoom, roomFor, tip, bar, mats, tabs, about, idea, shut, paintSky, fit, turner, SPEEDS, SPEEDNAMES, VIEWS, canvas, clamp, rand, Snd, small, rough, setErase, tapOn, wipe, brush, redo: () => jump(future, past), pad: null, begun: null, keys: null,
+  const api = { E, S, el, btn, icon, word, big, press, keep, found, known, unlock, can, pick, load, picture, remember, pause, step, setSpeed, setView, setG, setTilt, zoom, roomFor, tip, bar, mats, tabs, about, idea, shut, paintSky, fit, turner, SPEEDS, SPEEDNAMES, VIEWS, canvas, clamp, rand, Snd, small, rough, setErase, tapOn, hideTip, wipe, brush, redo: () => jump(future, past), pad: null, begun: null, keys: null,
     over: null, block: null, tick: null, level: null, frozen: false, get o() { return o; }, get name() { return name; }, set name(v) { name = v; }, get dirty() { return dirty; }, set dirty(v) { dirty = v; }, get paused() { return paused; }, get cell() { return [X, Y, K, dpr]; }, get rules() { return rules; }, set rules(v) { rules = v; }, get view() { return view; }, get tired() { return tired; }, get eye() { return eye; }, get cv() { return cv; }, map: (x, y) => [(X + x * K) / dpr, (Y + y * K) / dpr],
     party() { if (!GS.calm()) party = { at: performance.now() + 700, n: 0 }; }, start() { requestAnimationFrame(frame); } };
   home(); small.addEventListener('change', () => { home(); }); makeBar(); tabs(); brush(); mats(); about(); turner(); $('#found').textContent = found.size;

@@ -19,7 +19,7 @@ const Menus = (() => {
 
   /* ---- going to another world ---- */
   let mineId = 0, ready = 'valley', lv = null, before = null;
-  function go(make, title, opts = {}) { endLevel(); const keep = C.dirty; if (keep) C.remember(); C.load(make, title, { ...opts, keep }); mineId = opts.mine || 0; ready = opts.id || ''; if (keep) GS.toast('↶ brings your last world back', 2600); }
+  function go(make, title, opts = {}) { if (lv && before && before.s) leave(); else endLevel(); const keep = C.dirty; if (keep) C.remember(); C.load(make, title, { ...opts, keep }); mineId = opts.mine || 0; ready = opts.id || ''; if (keep) GS.toast('↶ brings your last world back', 2600); }
   function readyMade(id) { const w = Worlds.LIST.find(q => q.id === id) || Worlds.LIST[0]; go(() => Worlds.build(w.id, ...C.roomFor()), w.name, { id: w.id }); C.tip(w.name, w.say, 6000); if (w.id === 'valley' || w.id === 'fireworks') C.party(); }
   function empty() { go(() => { const o = E.make(...C.roomFor()); o.sky = S.sky || 'day'; E.use(o); }, '', { counting: true }); C.tip('An empty world', 'pick something and draw'); }
   const read = c => { try { const b = Squeeze.unpack(c); return b && E.decode(b); } catch { return null; } };
@@ -27,7 +27,11 @@ const Menus = (() => {
   /* ---- keeping worlds on this device ---- */
   const mine = () => { const a = store.get('crumbs.mine', []); return Array.isArray(a) ? a.filter(w => w && typeof w.c === 'string' && typeof w.n === 'string') : []; };
   const keepMine = a => { store.set('crumbs.mine', a); const b = store.get('crumbs.mine', []); return Array.isArray(b) && b.length === a.length && (!a.length || b[0].c === a[0].c); };
-  const pack = () => Squeeze.pack(E.encode(1));
+  const pack = () => Squeeze.pack(E.encode(1)), keepNow = () => store.set('crumbs.now', C.dirty ? { c: pack(), n: C.name, t: mineId } : null);
+  function rescue() {                                   // a link from a friend must not push out the world you were building
+    const now = store.get('crumbs.now', null), a = mine(); if (!now || typeof now.c !== 'string' || a.length >= MANY || a.some(w => w.c === now.c)) return; const o = read(now.c); if (!o) return;
+    C.load(() => E.use(o), ''); if (keepMine([{ t: Date.now(), n: String(now.n || 'My last world').slice(0, 30), c: now.c, p: thumb() }, ...a])) store.set('crumbs.now', null);
+  }
   function thumb(w = 208, h = 134) { const p = C.picture(1), c = C.canvas(w, h), x = c.getContext('2d'), k = Math.max(w / p.width, h / p.height); x.drawImage(p, (w - p.width * k) / 2, (h - p.height * k) / 2, p.width * k, p.height * k); return c.toDataURL('image/jpeg', .72); }
   function save() {
     const pic = thumb(), c = pack(); open('Save this world', 'mid', b => {
@@ -116,12 +120,12 @@ const Menus = (() => {
     });
   }
   function play(k) {
-    const d = LV[k]; hush(); if (!lv) before = C.dirty ? { s: E.snapshot(), n: C.name } : { id: ready }; if (!lv) lv = { size: S.size, tool: S.tool, mat: S.mat }; lv = { size: lv.size, tool: lv.tool, mat: lv.mat, k, d, t: 0, turns: 0, go: false, end: false }; C.level = lv; C.rules = null; C.pad = d.turns ? pad : null; C.block = d.turns ? () => true : null;
+    const d = LV[k]; hush(); if (!lv) { keepNow(); before = C.dirty ? { s: E.snapshot(), n: C.name, m: mineId } : { id: ready }; } if (!lv) lv = { size: S.size, tool: S.tool, mat: S.mat }; lv = { size: lv.size, tool: lv.tool, mat: lv.mat, k, d, t: 0, turns: 0, go: false, end: false }; C.level = lv; C.rules = null; C.pad = d.turns ? pad : null; C.block = d.turns ? () => true : null;
     S.size = d.size || 2; S.tool = 'pen'; C.load(() => Levels.build(k), d.name, { counting: true, paused: !!(d.wait || d.hold) }); if (d.dir !== undefined) S.dir = d.dir; lv.data = Levels.begin(d); if (!d.turns) C.rules = { left: { ...d.give }, used: 0, mine: new Uint8Array(E.W * E.H), area: d.area || null };
-    C.brush(); C.mats(); if (!d.turns) C.pick(Object.keys(d.give)[0]); goal(); C.over = zones; C.tick = tick; C.begun = () => { if (d.wait && !lv.go) { lv.go = true; C.pause(false); } }; GS.say(`Challenge ${k + 1}: ${d.name}. ${d.say}`);
+    C.brush(); C.mats(); if (!d.turns) C.pick(Object.keys(d.give)[0]); C.hideTip(); goal(); C.over = zones; C.tick = tick; C.begun = () => { if (d.wait && !lv.go) { lv.go = true; C.pause(false); } }; GS.say(`Challenge ${k + 1}: ${d.name}. ${d.say}`);
   }
   function endLevel() { hush(); if (!lv) return; S.size = lv.size; S.tool = lv.tool; S.mat = lv.mat; C.keep(); lv = null; C.level = C.rules = C.over = C.tick = C.pad = C.block = C.begun = null; $('#goal').hidden = true; C.brush(); C.mats(); C.pick(S.mat); C.dirty = false; }
-  function leave() { const b = before; endLevel(); if (b && b.s) { C.load(() => { const s = b.s; E.use(E.make(s.w, s.h, s.room)); E.restore(s); }, b.n, { counting: true }); C.dirty = true; } else readyMade(b && b.id || 'valley'); }
+  function leave() { const b = before; endLevel(); if (b && b.s) { C.load(() => { const s = b.s; E.use(E.make(s.w, s.h, s.room)); E.restore(s); }, b.n, { counting: true }); C.dirty = true; mineId = b.m; } else readyMade(b && b.id || 'valley'); }
   let gBar, gText;
   function goal() {
     const n = $('#goal'), { d, k } = lv, h = el('div', 'gh'), p = el('div', 'prog'); n.textContent = ''; gBar = el('i'); gText = el('small'); p.append(gBar);
@@ -140,6 +144,7 @@ const Menus = (() => {
   function zones(g, X, Y, K, dpr) {                     // where things have to go, and where you may draw
     const d = lv.d, box = (z, c, text) => { const [a, b, u, v] = z, r = 4 * dpr; g.save(); g.lineWidth = 2.5 * dpr; g.setLineDash([7 * dpr, 6 * dpr]); g.lineDashOffset = GS.calm() ? 0 : -performance.now() / 45 % 13 * dpr; g.strokeStyle = 'rgba(10,14,30,.6)'; g.strokeRect(X + a * K + r / 3, Y + b * K + r / 3, (u - a + 1) * K, (v - b + 1) * K); g.strokeStyle = c; g.strokeRect(X + a * K, Y + b * K, (u - a + 1) * K, (v - b + 1) * K); if (text) { g.font = `600 ${13 * dpr}px Rubik, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top'; const w = g.measureText(text).width; g.setLineDash([]); g.fillStyle = 'rgba(16,22,43,.82)'; g.fillRect(X + a * K + 3 * dpr, Y + b * K + 3 * dpr, w + 12 * dpr, 21 * dpr); g.fillStyle = c; g.fillText(text, X + a * K + 9 * dpr, Y + b * K + 7 * dpr); } g.restore(); };
     for (const q of d.goals) if (q.in && !q.hide) box(q.in, '#ffd23e'); if (d.area) box(d.area, '#8fd0ff', 'Draw in here');
+    if (d.ghost && C.rules && !C.rules.used) { const [a, b, u, v] = d.ghost, f = GS.calm() ? 1 : Math.min(1, performance.now() % 2400 / 1500), x = X + a * K, y = Y + b * K, x1 = X + (a + (u - a) * f) * K, y1 = Y + (b + (v - b) * f) * K; g.save(); g.lineCap = 'round'; for (const [w, c] of [[7, 'rgba(10,14,30,.45)'], [4, '#fff']]) { g.lineWidth = w * dpr; g.strokeStyle = c; g.setLineDash([1, 9 * dpr]); g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y1); g.stroke(); } g.fillStyle = '#fff'; g.beginPath(); g.arc(x1, y1, 8 * dpr, 0, 7); g.fill(); g.lineWidth = 2 * dpr; g.setLineDash([]); g.strokeStyle = 'rgba(10,14,30,.6)'; g.stroke(); g.restore(); }
   }
   const WAY = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   function turn(dir) { const q = WAY[dir], o = E.cur; if (!lv || lv.end || !lv.d.turns || !q || (o.gx === q[0] && o.gy === q[1])) return; lv.turns++; C.setG(...q); GS.sfx('click'); show(Levels.check(lv)); for (const b of document.querySelectorAll('.dirs button')) C.press(b, b.dataset.d === dir); }
@@ -150,7 +155,7 @@ const Menus = (() => {
   $('#bWorlds').onclick = worlds; $('#bLevels').onclick = levels; $('#bBook').onclick = book; C.more = more; C.photo = photo; $('#bLevels').hidden = !LV.length; $('#stars').textContent = total(stars());
   function friend() {                                   // somebody sent a world
     const q = new URLSearchParams(location.hash.slice(1)), w = q.get('w'); if (!w) return false; const o = read(w), n = (q.get('n') || '').slice(0, 40); try { history.replaceState(null, '', location.pathname + location.search); } catch { /* fine */ }
-    if (!o) { GS.toast('This link is broken. Maybe a part of it is missing.', 4200); return false; } endLevel(); C.load(() => E.use(o), n, { counting: true, paused: true }); C.dirty = true; mineId = 0; ready = '';
+    if (!o) { GS.toast('This link is broken. Maybe a part of it is missing.', 4200); return false; } if (C.o && !lv) keepNow(); endLevel(); rescue(); C.load(() => E.use(o), n, { counting: true, paused: true }); C.dirty = true; mineId = 0; ready = '';
     say('A world for you', [n ? `Somebody made “${n}” and sent it to you.` : 'Somebody made this world and sent it to you.', 'Look at it, play with it, blow it up. The original stays safe.'], btn('btn gold', '▶ Play', '', () => { hush(); C.pause(false); C.cv.focus({ preventScroll: true }); })); return true;
   }
   addEventListener('hashchange', friend);
@@ -158,7 +163,7 @@ const Menus = (() => {
     const now = store.get('crumbs.now', null), o = now && typeof now.c === 'string' ? read(now.c) : null;
     if (o) { C.load(() => E.use(o), String(now.n || '').slice(0, 40), { counting: true }); C.dirty = true; mineId = +now.t || 0; C.tip('Welcome back', 'here is your world from last time', 4200); } else { const [w, h] = C.roomFor(); C.load(() => Worlds.build('valley', w, h), 'Little valley'); C.party(); }
   }
-  GS.leaving(() => { if (lv) { if (before && before.s) return; store.set('crumbs.now', null); } else store.set('crumbs.now', C.dirty ? { c: pack(), n: C.name, t: mineId } : null); });
+  GS.leaving(() => { if (lv) { if (!before || !before.s) store.set('crumbs.now', null); } else keepNow(); });
   C.start(); window.__t = { C, E, play, levels, worlds, book, more, share, save, turn, get lv() { return lv; } };
   return { open, close, worlds, book, levels, play, leave };
 })();
