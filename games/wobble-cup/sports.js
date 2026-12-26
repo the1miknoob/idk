@@ -43,6 +43,8 @@
   function goalSeek(w) {
     for (const m of w.men) { const b = near(w, m.x, m.y); if (!b) continue; const own = mine(w, m.team, b.x); m.want = m.i === 0 && w.men.length > 2 && own > 330 ? m.home : clamp(b.x + b.vx * .22, 20, w.W - 20) - m.f * 16; }
   }
+  // whoever touches the ball sends it forward rather than into the own goal: own goals stay possible, but rare
+  function forward(w, b, m, part) { if (b.vx * m.f < 0) b.vx *= .35; if (part === 'limb' && m.key) b.vx += m.f * 80; }
   function goalValue(w, side) {
     if (w.win >= 0) return w.win === side ? 900 : -900; const f = side ? -1 : 1; let v = 0;
     for (const b of w.balls) {
@@ -56,14 +58,14 @@
   S.soccer = {
     name: 'Soccer', how: 'Hop and kick the ball into the other goal.', time: 28, arena: 'grass', twists: 'moon huge tiny low high ice three fog night heads giants minis wind rubber iron air long hill egg crowd alone power fast slow dizzy springs',
     make(w, o) { goals(w, clamp(124 * (o.goal || 1), 60, 230), 52); teams(w, o, { 1: [200], 2: [84, 262], 3: [70, 180, 290] }, { limb: 'leg', walk: 55 }); balls(w, o, { r: 17, look: 'soccer' }, 120); },
-    tick(w, dt) { goalTick(w, dt, 28); goalSeek(w); }, value: goalValue,
+    touch: forward, tick(w, dt) { goalTick(w, dt, 28); goalSeek(w); }, value: goalValue,
   };
 
   // ---------- 2 ice hockey: they slide, the puck is flat and hardly bounces ----------
   S.hockey = {
     name: 'Ice hockey', how: 'Push off and swing your stick. The puck goes into the other goal.', time: 28, arena: 'ice', shove: .5, glide: .75, twists: 'low high three fog night heads giants minis rubber long crowd alone power fast slow two huge springs',
     make(w, o) { w.mu = .035; goals(w, clamp(96 * (o.goal || 1), 52, 200), 50); teams(w, o, { 1: [190], 2: [78, 250], 3: [66, 170, 285] }, { limb: 'stick', hop: 'dash', lean: .2, per: 1.2, walk: 120 }); balls(w, o, { r: 13, m: .22, e: .4, g: 1.5, mu: .1, roll: .02, drag: .12, look: 'puck' }, 250); },
-    tick(w, dt) { goalTick(w, dt, 28); goalSeek(w); for (const m of w.men) m.vx -= m.vx * .5 * dt; }, value: goalValue,
+    touch: forward, tick(w, dt) { goalTick(w, dt, 28); goalSeek(w); for (const m of w.men) m.vx -= m.vx * .5 * dt; }, value: goalValue,
   };
 
   // ---------- 3 basketball: touch the ball to hold it, press to lift it, let go to throw ----------

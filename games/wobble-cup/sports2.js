@@ -27,7 +27,7 @@
 
   // ---------- 9 penalties: one shoots, one keeps the goal, then they swap ----------
   S.penalty = {
-    name: 'Penalties', how: 'Shooter: tap when the arrow is right. Keeper: tap to jump, hold to jump higher.', time: 8, arena: 'grass', twists: 'moon huge tiny low high fog night heads giants minis wind iron air egg fast slow power', cam: 0,
+    name: 'Penalties', soft: 4, how: 'Shooter: tap when the arrow is right. Keeper: tap to jump, hold to jump higher.', time: 8, arena: 'grass', twists: 'moon huge tiny low high fog night heads giants minis wind iron air egg fast slow power', cam: 0,
     make(w, o) {
       const s = w.s, A = s.sh = o.round ? 1 - (o.round & 1) : w.seed & 1, D = 1 - A; s.gh = clamp(216 * Math.sqrt(o.goal || 1), 150, 270); s.gd = 54; s.one = D; s.shot = 0; s.a = rnd(w) * 6; bar(w, mine(w, D, -8), GY - s.gh - 20, mine(w, D, s.gd), GY - s.gh, 5, { k: 'post', goal: D });
       const q = { size: o.size, head: o.head }; const m = man(w, A, mine(w, A, 150), Object.assign({ limb: 'leg', long: o.long }, q)), e = man(w, D, mine(w, D, 92), Object.assign({ limb: 'arms', jump: 565, run: .25, lean: .16 }, q)); m.i = e.i = 0;

@@ -50,7 +50,7 @@ const GAME = (() => {
       events(); for (const s of [0, 1]) if (fx.keys && fx.keys[s] !== w.keys[s]) { const p = $('pads').children[s]; p.classList.toggle('on', !!w.keys[s]); } fx.keys = w.keys.slice();
       if (G.phase === 'point' && G.pt > (c.demo ? 1.4 : 2)) { if (over()) { if (c.replay !== 'off' && !c.demo && !G.sp.scene) replay(true); else finish(); } else if (c.replay === 'all' && !c.demo && !G.sp.scene) replay(true); else next(); }
     }
-    const v = G.show || w; v.men.forEach((m, i) => ART.loosen(G.vis[i], m, dt)); ART.moveBits(dt); for (const s of [0, 1]) { fx.net[s] *= 1 - 2.6 * dt; fx.joy[s] = Math.max(0, fx.joy[s] - dt); } fx.shake = Math.max(0, fx.shake - dt * 22);
+    const v = G.show || G.w; v.men.forEach((m, i) => ART.loosen(G.vis[i], m, dt)); ART.moveBits(dt); for (const s of [0, 1]) { fx.net[s] *= 1 - 2.6 * dt; fx.joy[s] = Math.max(0, fx.joy[s] - dt); } fx.shake = Math.max(0, fx.shake - dt * 22);
     const b = v.balls.find(q => !q.dead); if (b) { fx.trail.push(b.x, b.y); if (fx.trail.length > 24) fx.trail.splice(0, 2); }
     camera(v, dt);
   }
@@ -127,11 +127,13 @@ const GAME = (() => {
   }
   finger($('game')); [...$('pads').children].forEach((p, i) => { p.onclick = e => { if (!e.detail && live()) { held.set('pad', i); sync(); setTimeout(() => { held.delete('pad'); sync(); }, 160); } }; });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (held.delete(e.pointerId)) sync(); });
+  let padOn = 0; function gamepads() { if (!navigator.getGamepads || !padOn) return; const o = one(); [...navigator.getGamepads()].filter(Boolean).slice(0, 2).forEach((p, i) => { const id = 'gp' + i, on = p.buttons.some(b => b.pressed); if (on !== held.has(id)) { on ? held.set(id, o >= 0 ? o : i) : held.delete(id); sync(); if (on && G.phase === 'replay' && G.pt > .4) replay(false); } }); }
+  addEventListener('gamepadconnected', () => { padOn = 1; });
   function pads() { const o = one(); [...$('pads').children].forEach((p, i) => { p.style.setProperty('--c', fx.cols[o >= 0 ? o : i]); p.style.setProperty('--d', ART.dark(fx.cols[o >= 0 ? o : i], .4)); p.hidden = false; p.innerHTML = ''; const b = document.createElement('span'), s = document.createElement('small'); b.textContent = o >= 0 ? 'Hop!' : G.cfg.sides[i].name; s.textContent = o >= 0 ? 'Tap or hold' : 'Tap or hold here'; p.append(b, s); p.style.display = o >= 0 && i !== o ? 'none' : ''; }); }
 
   // ---------- the loop ----------
   function loop() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); $('pause').hidden = !!G.cfg.demo; }
-  function frame(now) { raf = 0; if (G.paused || G.phase === 'idle') return; const t0 = performance.now(), dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (document.hidden) return; tick(dt); draw(); G.ms = (G.ms || 1) * .95 + (performance.now() - t0) * .05; if (G.ms > 9) ART.few = true; if (G.phase === 'over' && !G.cfg.demo) return; raf = requestAnimationFrame(frame); }
+  function frame(now) { raf = 0; if (G.paused || G.phase === 'idle') return; const t0 = performance.now(), dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (document.hidden) return; gamepads(); tick(dt); draw(); G.ms = (G.ms || 1) * .95 + (performance.now() - t0) * .05; if (G.ms > 9) ART.few = true; if (G.phase === 'over' && !G.cfg.demo) return; raf = requestAnimationFrame(frame); }
   function pause() { if (!live()) return; G.paused = true; held.clear(); sync(); $('pause').hidden = true; MENU.pause(); }
   function resume() { G.paused = false; loop(); cv.focus({ preventScroll: true }); }
   function stop() { G.phase = 'idle'; G.paused = false; $('skip').hidden = true; $('pause').hidden = true; }

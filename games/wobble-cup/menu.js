@@ -72,7 +72,7 @@ const MENU = (() => {
       point(G, s) { rounds.n++; if (s === 0) { const quickB = Math.max(0, 50 - Math.round(G.w.t * 2)), add = 100 + quickB + Math.round(side.lvl * 40); pts += add; G.plus = '+' + add; } else { lives--; G.plus = lives ? (lives === 1 ? 'Last life!' : lives + ' lives left') : 'The end'; } side.lvl = Math.min(3, rounds.n * .13); side.looks = team(CAREER[rounds.n % 20].look, rounds.n); },
       done(r) {
         const b = GS.best('wobble-cup', pts), n = count(Object.assign({}, r, { win: -1 }), false); st.runs++; save('stats', st); GS.shareText = () => `I got ${pts} points with three lives in Wobble Cup`; GS.sfx(b.isNew ? 'win' : 'lose'); if (b.isNew && pts && !GS.calm()) GS.confetti();
-        show('menu', h('h2', {}, b.isNew && pts ? 'New best!' : 'Good run!'), h('div', { class: 'big' }, pts), h('p', {}, `${r.score[0]} ${r.score[0] === 1 ? 'round' : 'rounds'} won. Your best: ${Math.max(b.best || 0, pts)}.`), starLine(n), row(btn('↻ Again', run, 'gold'), btn('🏠 Menu', home)));
+        show('menu', h('h2', {}, (b.isNew || b.first) && pts ? 'New best!' : 'Good run!'), h('div', { class: 'big' }, pts), h('p', {}, `${r.score[0]} ${r.score[0] === 1 ? 'round' : 'rounds'} won. Your best: ${Math.max(b.best || 0, pts)}.`), starLine(n), row(btn('↻ Again', run, 'gold'), btn('🏠 Menu', home)));
       } });
   }
 
