@@ -64,7 +64,7 @@ const Train = (() => {
       <button class="big-key ${mode === 'fit' && !rush ? 'on' : ''}" data-pz="fit"><span class="ic">🎯</span><span><b>Just right for you</b><small>They get harder when you get better</small></span></button>
       <button class="big-key ${rush ? 'on' : ''}" data-pz="rush"><span class="ic">⏱</span><span><b>Rush</b><small>3 minutes, 3 mistakes. Best: ${best}</small></span></button>
       ${l ? `<button class="big-key ${mode === 'late' ? 'on' : ''}" data-pz="late"><span class="ic">↺</span><span><b>Try again: ${l}</b><small>Puzzles you missed come back here</small></span></button>` : ''}
-      <div class="label">Practice one trick</div><div class="pz-themes">${THEMES.filter(([t]) => all.some(p => is(p, t))).map(([t, n]) => `<button class="lesson ${mode === 'theme' && theme === t ? 'on' : ''}" data-pz="${t}"><b>${n}</b></button>`).join('')}</div>`;
+      <div class="label">Practice one trick</div><div class="pz-themes">${THEMES.filter(([t]) => all.filter(p => is(p, t)).length > 5).map(([t, n]) => `<button class="lesson ${mode === 'theme' && theme === t ? 'on' : ''}" data-pz="${t}"><b>${n}</b></button>`).join('')}</div>`;
   }
   $('train-side').addEventListener('click', e => { const b = e.target.closest('[data-pz]'); if (!b) return; const k = b.dataset.pz; quit(); if (k === 'rush') startRush(); else { mode = k === 'fit' || k === 'late' ? k : 'theme'; theme = k; next(); } seeBoard(); });
   return { start: how => { quit(); mode = how === 'daily' ? 'daily' : 'fit'; if (how === 'rush') startRush(); else next(); }, next, quit, get rush() { return rush; } };
