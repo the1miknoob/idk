@@ -134,8 +134,10 @@ BB.player = {
 };
 
 /** The whole song as sound, faster than listening: for files and tests. */
-BB.offline = async (s, order = s.ord, tail = 2.5, tell) => {
+BB.offline = async (s, order = s.ord, tail = 2.5, tell, progress) => {
   await bank.prepare(s, [...new Set(order)]); const len = STEP(s), steps = order.reduce((a, i) => a + s.pt[i].bars * 16, 0), ctx = new OfflineAudioContext(2, Math.ceil((steps * len + tail) * BB.SR), BB.SR), m = new Mixer(ctx, s); m.wobble(0);
-  let t = 0; for (const pi of order) for (let i = 0; i < s.pt[pi].bars * 16; i++) { m.step(s, pi, i, t, tell); t += len; } return ctx.startRendering();
+  const plan = []; for (const pi of order) for (let i = 0; i < s.pt[pi].bars * 16; i++) plan.push([pi, i]); const PART = 48, part = k => { for (let i = k * PART; i < Math.min(plan.length, (k + 1) * PART); i++) m.step(s, plan[i][0], plan[i][1], i * len, tell); };
+  part(0); const parts = Math.ceil(plan.length / PART); if (ctx.suspend) for (let k = 1; k < parts; k++) ctx.suspend(k * PART * len - .06).then(() => { part(k); if (progress) progress(k / parts); ctx.resume(); }); else for (let k = 1; k < parts; k++) part(k);   // (bit by bit: thousands of waiting notes at once would make it very slow)
+  return ctx.startRendering();
 };
 }
