@@ -25,12 +25,13 @@ const App = (() => {
   function drawFace(mood) { face.setTransform(1, 0, 0, 1, 0, 0); face.clearRect(0, 0, 88, 96); face.translate(44, 88); face.scale(112, 112); Art.bix(face, .25, { mood }); }
   function talk(text, tip, kind = '') { const t = $('talk'); t.className = 'talk ' + kind; const p = h('p'); Words.fill(p, text); const kids = [p]; if (tip) { const q = h('p', 'more'); Words.fill(q, tip); kids.push(q); } $('say').replaceChildren(...kids); drawFace(kind === 'bad' ? 'sad' : kind === 'good' ? 'happy' : ''); }
   let level = LEVELS[0], kind = 'blocks', hintNo = 0, fails = 0, cur = null, timer = 0, stopAt = -1;
-  const editor = Editor.make({ tools: $('tools'), prog: $('prog'), changed }), code = CodeBox.make($('codebox'), { changed });
+  const thaw = () => { if (cur) { show(); $('overlay').classList.remove('show'); } };      // whoever wants to change the program while it runs just does it
+  const editor = Editor.make({ tools: $('tools'), prog: $('prog'), changed, thaw }), code = CodeBox.make($('codebox'), { changed, thaw });
   const program = () => kind === 'blocks' ? Blocks.toJS(editor.list) : { src: code.get(), at: null };
-  function changed() { stopPlay(); const src = program().src; if (level.shop) { shop.saved(src); return info(src); } save.prog[level.id] = kind === 'blocks' ? { b: editor.list } : { s: src }; keep(); info(src); }
+  function changed() { if (cur) show(); const src = program().src; if (level.shop) { shop.saved(src); return info(src); } save.prog[level.id] = kind === 'blocks' ? { b: editor.list } : { s: src }; keep(); info(src); }
   function info(src) {
     let n = 0; try { n = Lang.size(Lang.parse(src)); } catch (e) { n = -1; }
-    $('par').textContent = n < 0 || level.shop ? '' : `${n} ${kind === 'blocks' ? 'block' : 'command'}${n === 1 ? '' : 's'} · ⭐⭐⭐ up to ${level.par}`; $('undo').disabled = kind === 'blocks' && !editor.canUndo; $('run').classList.toggle('pulse', false);
+    $('par').textContent = n < 0 || level.shop ? '' : `${n} ${kind === 'blocks' ? 'block' : 'command'}${n === 1 ? '' : 's'} · ⭐⭐⭐ up to ${level.par}`; $('undo').disabled = kind === 'blocks' && !editor.canUndo; $('run').classList.toggle('pulse', level.no === 1 && !save.done.a1 && n >= 3); if (n > 0) $('tools').classList.remove('first');
   }
 
   // ---- playing back what the program did ----
@@ -38,7 +39,7 @@ const App = (() => {
   function show(k = 0) { stopPlay(); $('log').replaceChildren(); pads(''); if (level.pic || level.live) { pic.reset(); return vars([]); } art.load(world(k), CHAPTERS[level.ch].theme); worlds(k); vars([]); }
   function worlds(k, done = 0) { const w = $('worlds'); w.replaceChildren(...(level.maps.length < 2 ? [] : level.maps.map((_, i) => { const b = h('button', (i === k ? 'on' : '') + (i < done ? ' ok' : ''), String(i + 1)); b.setAttribute('aria-label', `World ${i + 1}`); b.onclick = () => { show(i); }; return b; }))); }
   function vars(frames) { const el = $('vars'), old = new Map([...el.children].map(e => [e.dataset.n, e.dataset.v])); el.replaceChildren(...frames.flatMap(f => [...f.v].map(([n, v]) => { const e = h('span', old.has(n) && old.get(n) !== v ? 'new' : '', n + ' = ', h('b', '', v)); e.dataset.n = n; e.dataset.v = v; return e; }))); }
-  function stopPlay() { clearTimeout(timer); if (!cur) return; cur = null; art.say(null); editor.freeze(false); code.freeze(false); editor.mark(null); code.mark(0); $('time').disabled = true; $('time').value = 0; buttons(); }
+  function stopPlay() { clearTimeout(timer); if (!cur) return; cur = null; art.say(null); editor.freeze(false); code.freeze(false); editor.mark(null); for (const b of $('prog').querySelectorAll('.badge')) b.remove(); code.mark(0); $('time').disabled = true; $('time').value = 0; buttons(); }
   function buttons() { const on = !!cur && cur.go; $('stage').classList.toggle('running', on); $('run').textContent = on ? '⏸ Pause' : cur ? '▶ Go on' : '▶ Run'; $('run').classList.toggle('gold', !on); }
   function line(l) { cur.line = l; if (cur.at) editor.mark(cur.at.get(l) || null); else code.mark(l); }
   function apply(e, ms) {      // one thing that happened
@@ -47,10 +48,12 @@ const App = (() => {
     else if (e[0] === 'a') { if (!e[3]) c.W.act(e[1], e[2]); if (ms) { art.step(e[1], e[3], ms); if (e[1] === 'say') art.say(e[2]); sound(e); } }
     else if (e[0] === 'q') { if (ms) art.say(e[1] === 'read' ? 'Number ' + e[2] : `${Blocks.SENSE[e[1]] || 'this color'}? ${e[2] ? 'yes' : 'no'}`); }
     else if (e[0] === 'd') paint(e[1], ms);
-    else if (e[0] === 'v') { const f = c.frames[Math.min(e[3], c.frames.length - 1)]; if (!(c.hide && /^[ijkmpq]$/.test(e[1]) && !c.shown.has(e[1]))) f.v.set(e[1], e[2]); if (ms) vars(c.frames); }
+    else if (e[0] === 'v') { if (ms && c.hide && c.at) round(c, e); const f = c.frames[Math.min(e[3], c.frames.length - 1)]; if (!(c.hide && /^[ijkmpq]$/.test(e[1]) && !c.shown.has(e[1]))) f.v.set(e[1], e[2]); if (ms) vars(c.frames); }
     else if (e[0] === 'in') { c.frames.push({ n: e[1], v: new Map(e[2]) }); if (ms) vars(c.frames); } else if (e[0] === 'out') { if (c.frames.length > 1) c.frames.pop(); if (ms) vars(c.frames); }
     void top;
   }
+  /** Shows on a repeat block which round it's in. */
+  function round(c, e) { const b = c.at.get(e[4]); if (!b || b.t !== 'repeat' || !/^\d+$/.test(e[2]) || (b.v && b.v !== e[1])) return; const f = c.frames[c.frames.length - 1].v, g = c.frames[0].v, n = Number(b.n) || Number(f.get(b.n) ?? g.get(b.n)) || 0, i = +e[2]; editor.badge(b, n && i < n ? `${i + 1} of ${n}` : ''); }
   const TONES = { move: [330, .05], turnLeft: [262, .05], turnRight: [294, .05], take: [880, .12], place: [196, .09], paint: [520, .08], say: [600, .07] };
   function sound(e) { if (e[3]) return GS.sfx('error'); const t = TONES[e[1]]; if (t) GS.tone(t[0], t[1], e[1] === 'take' ? 'square' : 'triangle', .05, 0, e[1] === 'take' ? 1320 : 0); }
   const wait = (e, n) => { if (cur.per) return e[0] === 'd' && e[1][0] !== 't' || e[0] === 'l' ? cur.per / cur.speed : 0; const v = cur.speed * Math.min(6, 1 + cur.acts / 45); return e[0] === 'a' ? (e[1] === 'say' ? 800 : e[1].startsWith('turn') ? 330 : 420) / v : e[0] === 'q' ? 380 / v : e[0] === 'l' && !(n && n[0] === 'a') ? 190 / v : 0; };
@@ -65,10 +68,10 @@ const App = (() => {
   function seek(n) { const c = cur; if (!c) return; clearTimeout(timer); c.go = false; buttons(); const to = n >= c.stops.length ? c.end : c.stops[n]; c.passed = n; c.owed = 0; if (c.per) pic.reset(); else c.W = world(c.k); $('log').replaceChildren(); c.frames = [{ v: new Map() }]; c.line = 0; for (c.pos = 0; c.pos < to; c.pos++) apply(c.ev[c.pos], 0); if (c.per) pic.show(); else { art.mood(''); art.set(c.W); } vars(c.frames); const nx = c.ev[c.pos]; line(nx && nx[0] === 'l' ? nx[1] : c.line); }
   function begin(k, go) { const c = cur, r = c.res.runs[k]; const pc = !!level.pic; Object.assign(c, { k, ev: r.ev, pos: 0, acts: 0, passed: 0, owed: 0, per: pc ? Math.max(.4, Math.min(150, 5500 / Math.max(1, r.ev.filter(e => e[0] === 'l' || e[0] === 'd' && e[1][0] !== 't').length))) : 0, W: pc ? null : world(k), frames: [{ v: new Map() }], go, end: r.err && r.err.kind === 'endless' ? Math.min(140, r.ev.length) : r.ev.length }); c.stops = r.ev.slice(0, c.end).map((e, i) => e[0] === 'l' ? i : -1).filter(i => i >= 0); if (pc) { pic.reset(); $('log').replaceChildren(); } else { art.load(c.W, CHAPTERS[level.ch].theme); worlds(k, k); } vars([]); const t = $('time'); t.max = c.stops.length; t.value = 0; t.disabled = false; buttons(); }
   async function run(go = true) {
-    if (cur) { cur.go = go; if (cur.pos >= cur.end && go) { stopPlay(); return run(); } buttons(); if (cur.live) return requestAnimationFrame(t => beat(cur, t)); return tick(); }
+    if (cur) { cur.go = go; if (cur.pos >= cur.end && go) { stopPlay(); return run(); } buttons(); if (cur.live) return go ? requestAnimationFrame(t => beat(cur, t)) : beat(cur, 1e12, true); return tick(); }
     const p = program(); if (!p.src.trim()) return talk('The program is still empty.', kind === 'blocks' ? 'Tap a block to put it in.' : 'Write a command, for example `move();`');
     editor.wrong(null); code.wrong(0); $('overlay').classList.remove('show'); GS.sfx('click'); const at = $('stage').getBoundingClientRect(); if (at.top < 0 || at.bottom > innerHeight) $('talk').scrollIntoView({ block: 'start', behavior: GS.calm() ? 'auto' : 'smooth' });
-    const lv = level; if (isLive(p.src)) return liveRun(p); const res = await ask({ job: level.pic ? 'paint' : 'robot', src: p.src, level: level.id }); if (lv !== level || cur) return;
+    const lv = level; if (lv.shop && shop.mine()) GS.result('code-own', 1); if (isLive(p.src)) return liveRun(p); const res = await ask({ job: level.pic ? 'paint' : 'robot', src: p.src, level: level.id }); if (lv !== level || cur) return;
     if (res.err) return oops(res.err, p);
     cur = { res, at: p.at, src: p.src, speed: save.speed, hide: kind === 'blocks', shown: new Set(Blocks.names(editor.list, 'repeat')) }; editor.freeze(true); code.freeze(true); if (level.shop) shop.head(); else task(); begin(0, go); GS.played('code'); timer = setTimeout(tick, 120);
   }
@@ -83,23 +86,23 @@ const App = (() => {
     pic.reset(); $('log').replaceChildren(); pads(p.src); editor.freeze(true); code.freeze(true); buttons(); if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') document.activeElement.blur(); (res.cmds || []).forEach(m => paint(m, 1)); pic.show(); vars([{ v: new Map(res.vars || []) }]); GS.played('code');
     if (res.err) { stopPlay(); return oops(res.err, p); } if (lv.shop) shop.head(); else { const q = check.runs[0]; if (q && q.err) { stopPlay(); return oops(q.err, p); } if (check.ok) win(Object.assign(c, { res: check })); else { const m = Words.missing(q.miss); talk(m.text, m.tip, 'bad'); fail(); } } requestAnimationFrame(t => beat(c, t));
   }
-  function beat(c, t) {
-    if (cur !== c || !c.go) return; requestAnimationFrame(u => beat(c, u)); if (c.busy || t - c.last < 14.5 || document.hidden) return; c.last = t; c.busy = true;
-    ask({ job: 'tick', input: { keys: [...held], mouse: { ...mouse }, vars: c.n++ % 8 === 0 } }).then(r => { c.busy = false; if (cur !== c) return; for (const m of r.cmds || []) if (m[0] !== 't') paint(m, 1); pic.bix(r.pen || null); pic.show(); if (r.vars) vars([{ v: new Map(r.vars) }]); if (r.err) { stopPlay(); return oops(r.err, c); } if (r.over) { c.go = false; c.end = 0; buttons(); } });
+  function beat(c, t, one) {
+    if (cur !== c || !c.go && !one) return; if (!one) requestAnimationFrame(u => beat(c, u)); if (c.busy || !one && t - c.last < 14.5 || document.hidden) return; if (!one) c.last = t; c.busy = true;
+    ask({ job: 'tick', input: { keys: [...held], mouse: { ...mouse }, vars: one || c.n++ % 8 === 0 } }).then(r => { c.busy = false; if (cur !== c) return; for (const m of r.cmds || []) if (m[0] !== 't') paint(m, 1); pic.bix(r.pen || null); pic.show(); if (r.vars) vars([{ v: new Map(r.vars) }]); if (r.err) { stopPlay(); return oops(r.err, c); } if (r.over) { c.go = false; c.end = 0; buttons(); } });
   }
   for (const [ev, on] of [['keydown', 1], ['keyup', 0]]) addEventListener(ev, e => { if (!cur || !cur.live || !cur.go || /INPUT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]')) return; const k = KEYS[e.key] || e.key.toLowerCase(); if (k === 'escape') return; if (on) held.add(k); else held.delete(k); if (KEYS[e.key]) { e.preventDefault(); e.stopImmediatePropagation(); } else if (on && k.length === 1) e.stopImmediatePropagation(); }, true);
   { const p = $('p'), mv = e => { const w = pic.where(e); mouse.x = w.x; mouse.y = w.y; }; p.addEventListener('pointermove', mv); p.addEventListener('pointerdown', e => { mv(e); mouse.down = true; try { p.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } }); for (const z of ['pointerup', 'pointercancel']) p.addEventListener(z, () => { mouse.down = false; }); addEventListener('blur', () => held.clear()); }
   function oops(err, p) { const e = Words.explain(err, p.src); talk((e.line && kind === 'js' ? `Line ${e.line}: ` : '') + e.text, e.tip, 'bad'); if (p.at) editor.wrong(p.at.get(e.line)); else code.wrong(e.line); GS.sfx('error'); fail(); }
   function fail() { fails++; if (fails >= 2 && hintNo < level.hints.length) $('hint').classList.add('pulse'); }
   function over() {
-    const c = cur, r = c.res.runs[c.k]; if (c.done) return;
+    const c = cur, r = c.res.runs[c.k]; if (c.done) return; editor.freeze(false); code.freeze(false);
     if (r.err || r.miss) { c.done = true; c.go = false; if (!c.per) art.mood('sad'); buttons(); if (r.err) return oops(r.err, c); const m = Words.missing(r.miss); talk((level.maps.length > 1 && c.k ? `World ${c.k + 1}: ` : '') + m.text, m.tip, 'bad'); GS.sfx('error'); return fail(); }
     if (c.k + 1 < c.res.runs.length) { const go = c.go; timer = setTimeout(() => { if (cur === c) { begin(c.k + 1, go); timer = setTimeout(tick, 200); } }, 450 / c.speed); return; }
     c.done = true; if (c.per) { pic.bix(null); pic.show(); } if (level.shop) { c.go = false; return buttons(); } win(c);
   }
   function win(c) {
     const stars = World.starsFor(c.res.size, level.par), before = save.done[level.id] || 0, first = !before; save.done[level.id] = Math.max(before, stars); if (!c.per && !c.live) { art.mood('happy'); worlds(c.k, level.maps.length); }
-    if (first) { const d = new Date().toDateString(); save.day = { d, n: (save.day.d === d ? save.day.n || 0 : 0) + 1 }; GS.result('code-day', save.day.n); GS.result('code-levels', Object.keys(save.done).length); } keep();
+    { const d = new Date().toDateString(), ids = save.day.d === d && Array.isArray(save.day.ids) ? save.day.ids : []; if (!ids.includes(level.id)) ids.push(level.id); save.day = { d, ids }; GS.result('code-day', ids.length); } keep();
     GS.sfx('win'); if (c.live) { talk('That works! Play as long as you like.', level.fact || '', 'good'); if (first || stars > before) GS.confetti(); const nx = LEVELS[level.no], g = h('button', 'btn gold', nx ? 'Next level ▶' : 'Make it your own ▶'); g.onclick = () => { if (nx) open(nx); else { const s = program().src; shop.fresh('My first game', s); } }; $('say').append(g); return; } talk('Done!', '', 'good'); if (first || stars > before) GS.confetti(); const next = LEVELS[level.no], card = $('card'), num = c.res.size;
     timer = setTimeout(() => {
       if (cur !== c) return; const st = h('p', 'stars'); for (let i = 0; i < 3; i++) st.append(h('span', i < stars ? 'got' : '', '⭐')); st.setAttribute('aria-label', `${stars} of 3 stars`); st.setAttribute('role', 'img');

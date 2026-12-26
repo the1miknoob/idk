@@ -15,7 +15,7 @@ const CodeBox = (() => {
     for (const m of src.matchAll(RE)) { const c = m[1] ? 'co' : m[2] ? 'st' : m[3] ? 'nu' : Lang.WORDS.has(m[4]) ? 'kw' : known.has(m[4]) ? 'fn' : ''; if (!c) continue; out.append(src.slice(at, m.index)); out.append(h('span', c, m[0])); at = m.index + m[0].length; }
     out.append(src.slice(at) + '\n '); return out;
   }
-  function make(el, { changed }) {
+  function make(el, { changed, thaw }) {
     const bar = h('div', 'snips'), nums = h('div', 'nums'), pre = h('pre'), t = h('textarea'), hl = h('div', 'hl'), area = h('div', 'area', hl, pre, t), ed = h('div', 'ed', nums, area); let known = new Set(), chips = [], esc = false, bad = 0, now = 0;
     t.spellcheck = false; t.wrap = 'off'; t.setAttribute('autocapitalize', 'off'); t.setAttribute('autocomplete', 'off'); t.setAttribute('autocorrect', 'off'); t.setAttribute('aria-label', 'Your JavaScript program. Press Escape and then Tab to leave.'); nums.setAttribute('aria-hidden', 'true'); pre.setAttribute('aria-hidden', 'true'); el.append(bar, ed);
     const lh = () => parseFloat(getComputedStyle(t).lineHeight) || 23;
@@ -23,7 +23,7 @@ const CodeBox = (() => {
       const v = t.value, n = v.split('\n').length; pre.replaceChildren(colors(v, known)); if (nums.children.length !== n) nums.replaceChildren(...Array.from({ length: n }, (_, i) => h('span', '', String(i + 1))));
       [...nums.children].forEach((s, i) => { s.className = i + 1 === bad ? 'bad' : i + 1 === now ? 'now' : ''; }); const l = now || bad; hl.hidden = !l || l > n; hl.className = 'hl' + (now ? ' now' : ' bad'); hl.style.top = 10 + (l - 1) * lh() + 'px';
     }
-    function write(s, a = t.selectionStart, b = t.selectionEnd) { t.focus({ preventScroll: true }); t.setSelectionRange(a, b); let ok = false; try { ok = document.execCommand(s ? 'insertText' : 'delete', false, s); } catch (e) { /* old way */ } if (!ok) { t.setRangeText(s, a, b, 'end'); edited(); } }
+    function write(s, a = t.selectionStart, b = t.selectionEnd) { if (t.readOnly) thaw(); t.focus({ preventScroll: true }); t.setSelectionRange(a, b); let ok = false; try { ok = document.execCommand(s ? 'insertText' : 'delete', false, s); } catch (e) { /* old way */ } if (!ok) { t.setRangeText(s, a, b, 'end'); edited(); } }
     function edited() { bad = 0; draw(); suggest(); changed(); }
     const lineAt = p => { const v = t.value, a = v.lastIndexOf('\n', p - 1) + 1; return v.slice(a, p); };
     function insert(s) {      // a command from the buttons: gets its own line where it needs one
@@ -45,6 +45,7 @@ const CodeBox = (() => {
       if (e.key === 'Escape') { esc = true; return; } if (e.key === 'Tab' && !esc && !e.ctrlKey && !e.altKey) { e.preventDefault(); const m = matches(); if (e.shiftKey) { const p = t.selectionStart, c = lineAt(p); if (/^ {2}/.test(c)) { const a = p - c.length; write('', a, a + 2); t.setSelectionRange(p - 2, p - 2); } } else if (m.length) complete(m[0]); else write('  '); }
       else if (e.key === '}' && /^ +$/.test(lineAt(t.selectionStart))) { e.preventDefault(); const p = t.selectionStart, c = lineAt(p); write(c.slice(2) + '}', p - c.length, p); } esc = false;
     });
+    for (const ev of ['pointerdown', 'keydown']) t.addEventListener(ev, e => { if (t.readOnly && !['Tab', 'Escape', 'Control', 'Shift', 'Alt', 'Meta'].includes(e.key) && !(e.ctrlKey && e.key !== 'v')) thaw(); }, true);
     t.addEventListener('input', edited); t.addEventListener('focus', suggest); t.addEventListener('blur', () => setTimeout(suggest, 150)); t.addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) suggest(); }); t.addEventListener('click', suggest);
     return {
       set(s, soft) { if (soft) { write(s, 0, t.value.length); return; } t.value = s; bad = now = 0; draw(); }, get: () => t.value,

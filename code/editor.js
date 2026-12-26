@@ -53,7 +53,7 @@ const Editor = (() => {
     if (matchMedia('(hover: hover)').matches && dlg.contains(inp)) { inp.focus(); inp.select(); }
   }
 
-  function make({ tools, prog, changed }) {
+  function make({ tools, prog, changed, thaw }) {
     let list = [], allowed = [], senses = [], cur = { ls: list, i: 0 }, sel = null, past = [], later = [], els = new Map(), now = null, frozen = false;
     const snap = () => JSON.stringify(list);
     const save = () => { past.push(snap()); if (past.length > 80) past.shift(); later = []; };
@@ -127,7 +127,7 @@ const Editor = (() => {
       if ('c' in b && senses.length) b.c = senses[0].includes('(') ? senses[0] : senses[0] + '()'; return b;
     }
     function renderTools() {
-      tools.replaceChildren(...items().map((t, i) => { const b = h('button', 'tool g-' + t.group, t.label); b._make = t.make; b.setAttribute('aria-label', 'Add: ' + t.label.replace(/^\S+ /, '')); if (i < 9) b.title = `Key ${i + 1}`; b.onclick = () => { if (!frozen) put(t.make(), cur.ls, cur.i); }; return b; }), h('div', 'binword', '🗑 Drop here to remove'));
+      tools.replaceChildren(...items().map((t, i) => { const b = h('button', 'tool g-' + t.group, t.label); b._make = t.make; b.setAttribute('aria-label', 'Add: ' + t.label.replace(/^\S+ /, '')); if (i < 9) b.title = `Key ${i + 1}`; b.onclick = () => { if (frozen) thaw(); put(t.make(), cur.ls, cur.i); }; return b; }), h('div', 'binword', '🗑 Drop here to remove'));
     }
 
     // ---- dragging ----
@@ -141,8 +141,8 @@ const Editor = (() => {
       return { out, box };
     };
     function down(e) {
-      if (e.button || frozen && !e.target.closest('.tool')) return; const t = e.target.closest('.tool, .blk > .hd'); if (!t || e.target.closest('.mini')) { if (!t && e.currentTarget === prog && !e.target.closest('.blk')) { cur = { ls: list, i: list.length }; sel = null; draw(); } return; }
-      if (frozen) return; const src = t.classList.contains('tool') ? null : t.parentElement; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, src, t, on: false };
+      if (e.button) return; if (frozen) thaw(); const t = e.target.closest('.tool, .blk > .hd'); if (!t || e.target.closest('.mini')) { if (!t && e.currentTarget === prog && !e.target.closest('.blk')) { cur = { ls: list, i: list.length }; sel = null; draw(); } return; }
+      const src = t.classList.contains('tool') ? null : t.parentElement; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, src, t, on: false };
     }
     function move(e) {
       if (!drag || e.pointerId !== drag.id) return;
@@ -172,7 +172,7 @@ const Editor = (() => {
     // ---- keys ----
     prog.addEventListener('focusin', e => { const hd = e.target; if (hd.classList.contains('hd') && !drag) { const b = hd.parentElement._b, ls = hd.parentElement._ls; if (sel !== b) select(b); cur = { ls, i: ls.indexOf(b) + 1 }; prog.querySelectorAll('.cur').forEach(x => x.remove()); hd.parentElement.after(h('div', 'cur')); } });
     prog.addEventListener('keydown', e => {
-      const hd = e.target; if (!hd.classList.contains('hd') || frozen) return; const el = hd.parentElement, b = el._b, ls = el._ls, i = ls.indexOf(b), hds = [...prog.querySelectorAll('.hd')], k = e.key;
+      const hd = e.target; if (!hd.classList.contains('hd')) return; if (frozen && e.key !== 'Tab') thaw(); const el = hd.parentElement, b = el._b, ls = el._ls, i = ls.indexOf(b), hds = [...prog.querySelectorAll('.hd')], k = e.key;
       const shift = (to, j) => { save(); past.pop(); const before = snap(); ls.splice(i, 1); to.splice(j, 0, b); past.push(before); later = []; sel = b; cur = { ls: to, i: j + 1 }; done(); els.get(b).firstChild.focus(); };
       if (e.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) {
         const d = k === 'ArrowUp' ? -1 : 1, n = ls[i + d], par = el.parentElement.closest('.blk');
