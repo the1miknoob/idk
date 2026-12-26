@@ -44,7 +44,7 @@ const GAME = (() => {
     if (G.phase === 'replay') playBack(dt); else if (G.phase !== 'over' && G.phase !== 'idle') {
       let speed = w.speed; if (G.phase === 'point') speed *= G.pt < .5 && !c.demo ? .22 : 1; G.acc = Math.min(G.acc + dt * speed, .05); const lock = G.phase === 'intro' && !w.balls.length;
       while (G.acc >= P.DT) {
-        G.acc -= P.DT; if (w.n % 4 === 0) { for (const s of [0, 1]) { const b = G.bots[s]; w.keys[s] = lock ? 0 : b ? (G.phase === 'play' ? BOTS.drive(b, w, 1 / 60) : G.phase === 'point' && w.win === s && fx.t * 3 % 1 < .3 ? 1 : 0) : G.down[s]; } if (G.phase !== 'intro') keep(); }
+        G.acc -= P.DT; if (w.n % 4 === 0) { for (const s of [0, 1]) { const b = G.bots[s]; if (b) b.steps = G.ms > 7 ? 26 : 60; w.keys[s] = lock ? 0 : b ? (G.phase === 'play' ? BOTS.drive(b, w, 1 / 60) : G.phase === 'point' && w.win === s && fx.t * 3 % 1 < .3 ? 1 : 0) : G.down[s]; } if (G.phase !== 'intro') keep(); }
         P.step(w, P.DT, sp); if (G.phase === 'intro') { w.t = 0; continue; } sp.tick(w, P.DT); if (w.win >= 0 && G.phase === 'play') { G.st.time += w.t; events(); point(); break; }
       }
       events(); for (const s of [0, 1]) if (fx.keys && fx.keys[s] !== w.keys[s]) { const p = $('pads').children[s]; p.classList.toggle('on', !!w.keys[s]); } fx.keys = w.keys.slice();

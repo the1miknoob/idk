@@ -35,7 +35,7 @@
   function man(w, team, x, o = {}) {
     const s = o.size || 1, f = team ? -1 : 1, L = LIMBS[o.limb || 'leg'], hd = o.head || 1, wide = o.wide || 1;
     const m = { man: true, team, f, x, y: 0, vx: 0, vy: 0, a: 0, w: 0, im: 1 / (s * s * (o.heavy || 1)), ii: 1 / (1150 * s * s * s * s * (o.heavy || 1)), size: s, wide, head: hd, limb: o.limb || 'leg', q: L.q0, dq: 0,
-      ph: o.ph || 0, per: o.per || 1.45, lean: o.lean || .34, bias: 0, want: x, home: x, x1: -1e4, x2: 1e4, walk: o.walk || 0, jump: o.jump || 445, run: o.run || 1.55, hop: o.hop || 'hop', key: 0, buf: 0, held: 0, air: 1, cool: 0, ko: 0, out: 0, have: -1, wait: 0, e: 0, flash: 0, c: [] };
+      ph: o.ph || 0, per: o.per || 1.45, lean: o.lean || .34, bias: 0, want: x, home: x, x1: -1e4, x2: 1e4, walk: o.walk || 0, low: 0, jump: o.jump || 445, run: o.run || 1.55, hop: o.hop || 'hop', key: 0, buf: 0, held: 0, air: 1, cool: 0, ko: 0, out: 0, have: -1, wait: 0, e: 0, flash: 0, c: [] };
     m.c.push({ x: 0, y: -40 * s - (hd - 1) * 18, r: 20 * s * hd, k: 'head' }, { x: 0, y: -4 * s, r: 19 * s * wide, k: 'body' }, { x: 0, y: 36 * s, r: 14 * s * (wide > 1 ? 1.25 : 1), k: 'foot' });
     if (o.limb !== 'none') for (const k of L.c) m.c.push({ x: 0, y: 0, r: k.r * s * (o.big || 1), l: k.l * s * (o.long || 1), k: 'limb', vx: 0, vy: 0 });
     for (const c of m.c) { c.ox = c.x; c.oy = c.y; c.vx = c.vy = 0; }
@@ -62,7 +62,7 @@
   function say(w, k, x, y, v, o) { if (!w.quiet) w.ev.push({ k, x, y, v: v || 0, o }); }
 
   // ---------- one figure, one tiny step ----------
-  function manStep(w, m, dt) {
+  function manStep(w, m, dt, sport) {
     const key = w.keys[m.team] && !m.out ? 1 : 0; m.air += dt; if (m.cool > 0) m.cool -= dt; if (m.wait > 0) m.wait -= dt; if (m.flash > 0) m.flash -= dt;
     if (key && !m.key) m.buf = .13; else if (m.buf > 0) m.buf -= dt;          // a press just before landing still counts
     m.key = key; m.held = key ? m.held + dt : 0; m.ph += dt * TAU / m.per; swing(m, dt);
@@ -70,9 +70,10 @@
     m.bias += (near * .2 - m.bias) * Math.min(1, dt * 6);                      // everybody leans a little to where they want to go
     if (m.ko > 0) { m.ko -= dt; m.w -= m.w * 1.5 * dt; }
     else if (!m.out) { const d = Math.atan2(Math.sin(m.a - m.f * m.lean * Math.sin(m.ph) - m.bias), Math.cos(m.a - m.f * m.lean * Math.sin(m.ph) - m.bias)); m.w += (-d * (on ? 105 : 30) - m.w * (on ? 8 : 2.6)) * dt; }
+    if (m.buf > 0 && m.low && sport.boot && m.cool <= 0 && m.ko <= 0) { boot(w, m, w.balls[m.low - 1], sport.boot); m.short = 1; if (!on) { m.buf = 0; m.cool = .22; } } else m.short = 0;   // (works in the air, too)
     if (m.buf > 0 && on && m.cool <= 0 && m.ko <= 0 && !m.out) {
-      m.buf = 0; m.cool = .16; const a = clamp(m.a, -.62, .62), J = m.jump * Math.sqrt(w.g / 900) * (w.g < 700 ? 1.12 : 1);
-      if (m.hop === 'dash') { const d = Math.abs(m.want - m.x) > 8 ? Math.sign(m.want - m.x) : m.f, k = 1 + d * Math.sin(a) * 1.1; m.vx = m.vx * .55 + d * J * .72 * k; m.vy = Math.min(m.vy, 0) - J * .4; m.w += d * 1.6; }
+      m.buf = 0; m.cool = .16; const a = clamp(m.a, -.62, .62), J = m.jump * Math.sqrt(w.g / 900) * (w.g < 700 ? 1.12 : 1) * (m.short ? .45 : 1);
+      if (m.hop === 'dash') { const d = Math.abs(m.want - m.x) > 8 ? Math.sign(m.want - m.x) : m.f, k = 1 + d * Math.sin(a) * 1.1; m.vx = m.vx * .55 + d * J * .72 * k; m.vy = Math.min(m.vy, 0) - J * (m.short ? .2 : .4); m.w += d * 1.6; }
       else { m.vx = m.vx * .35 + Math.sin(a) * J * m.run; m.vy = -Math.cos(a) * J; m.w += Math.sin(a) * 2.2; }
       m.air = 1; say(w, 'hop', m.x, m.y + 48 * m.size, J, m.team);
     }
@@ -82,6 +83,10 @@
     m.x += m.vx * dt; m.y += m.vy * dt; m.a += m.w * dt; if (m.a > Math.PI) m.a -= TAU; else if (m.a < -Math.PI) m.a += TAU;
   }
 
+  // a ball right at the feet when you press: a real kick. Leaning forward makes it flat and hard, leaning back makes it high.
+  function boot(w, m, b, o) {
+    const a = clamp(m.a * m.f, -.5, .5), up = o.up - a * o.tilt, v = o.v * w.kick * clamp(Math.sqrt(b.im * o.m), .55, 1.15) * Math.sqrt(w.g / 900) ** .5 * (1 + a * .35) * (.94 + rnd(w) * .12); b.vx = m.f * Math.cos(up) * v + m.vx * .3; b.vy = -Math.sin(up) * v; b.w = m.f * 12; b.cool = .16; b.who = w.men.indexOf(m); b.last = w.touch = m.team; m.low = 0; say(w, 'kick', b.x, b.y, v, m.team);
+  }
   function ballStep(w, b, dt) {
     b.t += dt; if (b.cool > 0) b.cool -= dt;
     if (b.by >= 0) {                                                            // in somebody's hand: it's pulled there, but walls still count
@@ -127,10 +132,10 @@
     }
   }
   // two things made of circles bump into each other
-  function bump(w, A, B, e, mu, i0) {
+  function bump(w, A, B, e, mu, skip) {
     const reach = 82 * (A.size || 1) + (B.man ? 82 * B.size : B.r + 6), ddx = B.x - A.x, ddy = B.y - A.y; if (ddx * ddx + ddy * ddy > reach * reach * 1.25) return -1; let hit = -1;
-    for (let i = i0 || 0; i < A.c.length; i++) for (let j = 0; j < B.c.length; j++) {
-      const c = A.c[i], d = B.c[j]; if (c.l && d.l) continue;
+    for (let i = 0; i < A.c.length; i++) for (let j = 0; j < B.c.length; j++) {
+      const c = A.c[i], d = B.c[j]; if (c.l && d.l || skip && c.k === skip) continue;
       const dx = B.x + d.ox - A.x - c.ox, dy = B.y + d.oy - A.y - c.oy, R = c.r + d.r, q = dx * dx + dy * dy; if (q >= R * R) continue;
       const D = Math.sqrt(q) || .001, nx = q ? dx / D : 0, ny = q ? dy / D : -1, ax = c.ox + nx * c.r, ay = c.oy + ny * c.r, bx = d.ox - nx * d.r, by = d.oy - ny * d.r;
       const q1 = c.l ? (B.man ? .42 : 1) : 0, q2 = d.l ? .42 : 0, vx = B.vx - B.w * by + q2 * d.vx - A.vx + A.w * ay - q1 * c.vx, vy = B.vy + B.w * bx + q2 * d.vy - A.vy - A.w * ax - q1 * c.vy, vn = vx * nx + vy * ny;
@@ -148,7 +153,7 @@
 
   function step(w, dt, sport) {
     dt = dt || DT; w.t += dt; w.n++; const M = w.men, O = w.balls, back = w.n & 1;       // every second step goes backwards through the lists: fair for both sides
-    for (const m of M) manStep(w, m, dt);
+    for (const m of M) manStep(w, m, dt, sport);
     for (const b of O) if (!b.dead) ballStep(w, b, dt);
     for (const m of M) turn(m); for (const b of O) turn(b);
     for (let k = 0; k < O.length; k++) {
@@ -157,7 +162,7 @@
       if (!sport.free) for (let j = 0; j < M.length; j++) {
         const i = back ? M.length - 1 - j : j, m = M[i]; if (m.out || b.by === i || (b.cool > 0 && b.who === i)) continue;
         if (b.by >= 0) { if (sport.steal && m.team !== w.men[b.by].team && m.wait <= 0 && m.have < 0 && Math.hypot(b.x - handX(m), b.y - handY(m)) < b.r + 15 * m.size) take(w, b, m); continue; }
-        w.hard = 0; const h = bump(w, m, b, .42, .35); if (h < 0) continue;
+        w.hard = 0; const h = bump(w, m, b, .42, .35, sport.through); if (h < 0) continue;
         const limb = m.c[h].k === 'limb', v = -w.hard; b.last = w.touch = m.team; b.who = i;
         if (sport.touch) sport.touch(w, b, m, m.c[h].k, v);
         if (sport.carry && !m.out && b.by < 0 && m.have < 0 && m.wait <= 0) take(w, b, m);

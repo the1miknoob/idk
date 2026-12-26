@@ -18,10 +18,12 @@
   // easy ones are also a bit slower on their feet
   function ready(w, side, n) { const k = Math.min(1, .4 + n * .6); for (const m of w.men) if (m.team === side) { m.walk *= k; m.jump *= Math.min(1, .93 + n * .07); m.slow = k; } }
 
-  function dream(w, sp, side, hold, wait, ahead) {       // the future if I press for `hold` seconds now
-    const c = P.copy(w), dt = 1 / 120, n = Math.round(ahead / dt); let used = 0;
-    for (let i = 0; i < n && c.win < 0; i++) { const t = i * dt; c.keys[side] = t >= wait && t < wait + hold ? 1 : 0; P.step(c, dt, sp); sp.tick(c, dt); used = t; }
-    const v = sp.value(c, side); return c.win === side ? v + (ahead - used) * 60 : v;
+  // the future if I press for some seconds now: a copy of the world runs on, a few steps per picture, so that slow phones keep up
+  const STEP = 1 / 90;
+  function dream(j, sp, side, L, steps) {
+    if (!j.c) { j.c = P.copy(j.from); j.k = 0; j.hold = j.opts[j.i]; j.end = Math.round((L.ahead + (j.hold > .3 ? .15 : 0)) / STEP); j.wait = Math.min(L.late, .06); }
+    const c = j.c; for (; steps > 0 && j.k < j.end && c.win < 0; steps--, j.k++) { const t = j.k * STEP; c.keys[side] = t >= j.wait && t < j.wait + j.hold ? 1 : 0; P.step(c, STEP, sp); sp.tick(c, STEP); }
+    if (j.k < j.end && c.win < 0) return null; const v = sp.value(c, side); j.c = null; j.left = steps; return c.win === side ? v + (j.end - j.k) * .7 : v;
   }
   // called once per picture; gives back 1 while the computer holds its key
   function drive(b, w, dt) {
@@ -29,10 +31,10 @@
     while (b.plan.length && b.plan[0].t <= b.clock) b.key = b.plan.shift().k;
     if (w.win >= 0) { b.plan.length = 0; b.job = null; return b.key = 0; }
     if (sp.brain) { const k = sp.brain(b, w, dt, L); if (k !== undefined) return b.key = k; }
-    if (b.job) {                                            // one thought per picture, so that slow phones keep up
-      const j = b.job, hold = j.opts[j.i], v = dream(w, sp, b.side, hold, Math.min(L.late, .06), L.ahead + (hold > .3 ? .15 : 0)) + (P.rnd(b) - .5) * L.noise * (b.n < 1 && sp.soft || 1) + (hold ? 0 : 6);
-      if (v > j.v) { j.v = v; j.best = hold; }
-      if (++j.i >= j.opts.length) {
+    if (b.job) {
+      const j = b.job; j.left = b.steps || 60;
+      while (j.left > 0 && j.i < j.opts.length) { const hold = j.opts[j.i]; let v = dream(j, sp, b.side, L, j.left); if (v === null) return b.key; v += (P.rnd(b) - .5) * L.noise * (b.n < 1 && sp.soft || 1) + (hold ? 0 : 6); if (v > j.v) { j.v = v; j.best = hold; } j.i++; }
+      if (j.i >= j.opts.length) {
         b.job = null; if (j.best) { const t = b.clock + L.late * (.6 + P.rnd(b) * .8); b.plan.push({ t, k: 1 }, { t: t + j.best * (1 + (P.rnd(b) - .5) * L.late * 1.6), k: 0 }); b.next = Math.max(b.next, t + j.best + .05); }
       }
       return b.key;
@@ -41,7 +43,7 @@
       b.next = b.clock + L.think * (.6 + P.rnd(b) * .8);
       if (P.rnd(b) < L.nap + (b.n < 1 && sp.touch && !sp.carry ? .1 : 0)) { b.next += .3; return b.key; }
       let have = false; for (const m of w.men) if (m.team === b.side && m.have >= 0) have = true;
-      b.job = { i: 0, v: -1e9, best: 0, opts: have ? (b.n > 1.4 ? [0, .1, .19, .28, .37, .48] : [0, .15, .32]) : sp.opts || [0, .14, .4] };
+      b.job = { i: 0, v: -1e9, best: 0, from: P.copy(w), opts: have ? (b.n > 1.4 ? [0, .1, .19, .28, .37, .48] : [0, .15, .32]) : sp.opts || [0, .14, .4] };
     }
     return b.key;
   }
