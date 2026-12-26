@@ -64,7 +64,9 @@
   const bag = s => new Set(K.toks(s).filter(w => w.length > 2));
   const same = (a, b) => { const m = Math.min(a.size, b.size); if (m < 3) return false; let n = 0; for (const w of a) if (b.has(w)) n++; return n / m > .74; };
   // sentences that talk to the reader or point at a picture: fine to read, no good as a fact
-  const CHAT = /\b(?:[Ww]e|[Ww]e[’'](?:ll|ve|re)|[Uu]s|[Oo]ur|[Yy]ou|[Yy]ou[’'](?:ll|ve|re)|[Yy]our|[Ll]et[’']s|I|my)\b|\b[Tt]h(?:is|ese) (?:section|chapter|module|unit|figure|table|exercise|example|feature|book|text|problem|lesson|image|picture|map|graph|diagram|photo|page|equation|video)s?\b|\b(?:next|previous|last|following) (?:section|chapter|module|example)\b|\b[Ff]igures?\b|\b[Rr]ecall\b|\bearlier in\b|\bsee (?:Chapter|Section|Appendix|above|below)\b|\(credit|\?$|[\u0001\u0002]/;
+  // wrong answers for "was born in ___": real cities, never a random word
+  const CITIES = 'London,Paris,Vienna,Berlin,Rome,Madrid,Prague,Budapest,Moscow,New York City,Boston,Chicago,Dublin,Edinburgh,Amsterdam,Brussels,Stockholm,Athens,Cairo,Istanbul,Tokyo,Beijing,Mexico City,Buenos Aires,Toronto'.split(',');
+  const CHAT = /\b[Ww]ith apologies\b|\b(?:[Ww]e|[Ww]e[’'](?:ll|ve|re)|[Uu]s|[Oo]ur|[Yy]ou|[Yy]ou[’'](?:ll|ve|re)|[Yy]our|[Ll]et[’']s|I|my)\b|\b[Tt]h(?:is|ese) (?:section|chapter|module|unit|figure|table|exercise|example|feature|book|text|problem|lesson|image|picture|map|graph|diagram|photo|page|equation|video)s?\b|\b(?:next|previous|last|following) (?:section|chapter|module|example)\b|\b[Ff]igures?\b|\b[Rr]ecall\b|\bearlier in\b|\bsee (?:Chapter|Section|Appendix|above|below)\b|\(credit|\?$|[\u0001\u0002]/;
 
   // ---------- what kind of topic is it? (from Wikipedia's one-line description and the start of the article) ----------
   const JOB = /\b(?:physicist|chemist|biologist|scientist|naturalist|mathematician|astronomer|engineer|inventor|philosopher|writer|author|novelist|poet|playwright|dramatist|painter|sculptor|artist|composer|musician|singer|rapper|actor|actress|politician|president|prime minister|king|queen|emperor|empress|pharaoh|statesman|stateswoman|general|commander|explorer|navigator|nurse|physician|surgeon|psychologist|economist|historian|activist|leader|lawyer|judge|journalist|footballer|athlete|player|astronaut|cosmonaut|aviator|pilot|business(?:man|woman)|entrepreneur|theologian|saint|pope|monk|prophet|dictator|revolutionary|conqueror|diarist|architect|photographer|director|filmmaker|founder|monarch|slave|abolitionist|suffragette)\b/i;
@@ -135,7 +137,7 @@
   const titleCase = s => (s && s === s.toUpperCase() && /[A-Z]{4}/.test(s) ? s.toLowerCase().replace(/(^|[\s:–—-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (Of|And|The|In|To|For|A|An|On|By|With|From|At|Or) /g, x => x.toLowerCase()).replace(/ (Of|And|The|In|To|For|A|An|On|By|With|From|At|Or) /g, x => x.toLowerCase()) : s);
 
   // Words everybody knows already, and countries that are only mentioned: they go to the end of the list, and out when there are enough others
-  const EVERYDAY = /^(?:american|british|english|french|german|russian|chinese|japanese|european|examples?|television|radio|newspaper|hour|minute|second|day|week|month|year|century|quarter|half|people|person|human|man|woman|child|family|friend|house|home|money|name|word|language|number|book|film|movie|music|song|school|website|internet|colou?r|north|south|east|west|world|thing|union|state|city|country|town|village|road|car|train|ship|boat|airplane|summer|winter|spring|autumn)s?$/i;
+  const EVERYDAY = /^(?:american|british|english|french|german|russian|chinese|japanese|european|examples?|television|radio|newspaper|hour|minute|second|day|week|month|year|century|quarter|half|people|person|human|man|woman|child|family|friend|house|home|money|name|word|language|number|book|film|movie|music|song|school|website|internet|colou?r|north|south|east|west|world|thing|union|state|city|country|town|village|road|car|train|ship|boat|airplane|summer|winter|spring|autumn|accident|hospital|service|professor|teacher|student|universit(?:y|ie)|college|surface|football|sport|game|doctor|police|story|letter|picture|photograph|size|table|door|street|building|shop|job|eagle)s?$/i;
   const MENTIONED = /^(?:the |an? )?(?:\w+ )?(?:country|sovereign state|island country|nation|city|capital|continent|demonym|nationality|language|unit of time|natural number)\b|^(?:used to mean|people (?:of|from)) /i;
 
   // --- Wikipedia: the article, its links and their one-line meanings
@@ -146,10 +148,10 @@
     let linked = [];
     try { const j = await ctx.net.get(api(B.HOST[art.lang], { action: 'parse', page: art.title, prop: 'links', redirects: 1 }), { ms: 5000 }); linked = ((j.parse && j.parse.links) || []).filter(l => l.ns === 0 && l.exists !== false).map(l => l.title || l['*']).filter(Boolean); } catch (e) {}
     if (!linked.length) linked = await B.links(art.title, art.lang, f).catch(() => []);
-    const cands = B.candidates(art, R, linked), defs = cands.length ? await B.definitions(cands.map(c => c.link), art.lang, f).catch(() => ({})) : {};
+    const cands = B.candidates(art, R, linked).filter((c, i) => c.score > 1.5 || i < 14), defs = cands.length ? await B.definitions(cands.map(c => c.link), art.lang, f).catch(() => ({})) : {};
     const dull = t => !t.main && !/country|place/.test(ctx.kind || '') && (EVERYDAY.test(t.term) || MENTIONED.test(t.def)), all = B.terms(cands, defs, art), good1 = all.filter(t => !dull(t)), T = good1.concat(all.filter(dull).slice(0, Math.max(0, 12 - good1.length)));
     const F = B.blanks(R, T, art), N = B.notes(art, R, T, F), s = 'wiki', tag = x => ({ ...x, s });
-    return { place: 'wiki', srcs: [src('wiki', art.title, art.url, art.lang === 'simple' ? { name: 'Simple English Wikipedia' } : null)], summary: N.summary, keyFacts: N.keyFacts.map(t => ({ t, s })), outline: N.outline.map(tag), timeline: N.timeline.map(tag),
+    return { place: 'wiki', srcs: [src('wiki', art.title, art.url, art.lang === 'simple' ? { name: 'Simple English Wikipedia' } : null)], summary: N.summary, keyFacts: N.keyFacts.filter(t => !/^(?:(?:It|This|That) (?:means?|is why)|These|Those|Such|As such|So|But|And|Then|Here|There|Also)\b/.test(t)).map(t => ({ t, s })), outline: N.outline.map(tag), timeline: N.timeline.map(tag),
       terms: T.map(tag), facts: F.map(tag), sections: R.secs.map(x => ({ title: x.title, level: x.level, text: x.text })), words: R.all.reduce((a, x) => a + x.n, 0), note: art.title };
   }
 
@@ -282,8 +284,8 @@
       const t = /^P(569|570|1082|2046|2044|2043|2048|2049|4511|571|580|582|585|577|575|2120|2146|225|246|1086|141|2250|2067)$/.test(p) ? v[0].t + (p === 'P1082' && v[0].when ? ` (${v[0].when.slice(0, 4)})` : '') : list3([...new Set(v.map(y => y.t))]);
       table.push([props[p], ctx.kind === 'person' && p === 'P106' ? cap(t) : t, s]);
     }
-    const add = (p, text, a, type) => { if (a && !facts.some(f => f.text === text)) { const f = fact('w:' + p, text, a, type, s); if (f) facts.push(f); } };
-    if (ctx.kind === 'person') { if (year('P569')) add('P569', `${name} was born in ${year('P569')}.`, year('P569'), 'year'); if (year('P570')) add('P570', `${name} died in ${year('P570')}.`, year('P570'), 'year'); if (one('P19')) add('P19', `${name} was born in ${one('P19')}.`, one('P19'), 'name'); }
+    const add = (p, text, a, type, wrong) => { if (a && !facts.some(f => f.text === text)) { const f = fact('w:' + p, text, a, type, s); if (f) facts.push(wrong ? { ...f, wrong } : f); } };
+    if (ctx.kind === 'person') { if (year('P569')) add('P569', `${name} was born in ${year('P569')}.`, year('P569'), 'year'); if (year('P570')) add('P570', `${name} died in ${year('P570')}.`, year('P570'), 'year'); if (one('P19')) add('P19', `${name} was born in ${one('P19')}.`, one('P19'), 'name', CITIES.filter(c => c !== one('P19'))); }
     if (ctx.kind === 'book' || ctx.kind === 'poem') { if (one('P50')) add('P50', `${name} was written by ${one('P50')}.`, one('P50'), 'name'); if (year('P577')) add('P577', `${name} was first published in ${year('P577')}.`, year('P577'), 'year'); }
     if (/place|country/.test(ctx.kind) && one('P36')) add('P36', `The capital of ${name} is ${one('P36')}.`, one('P36'), 'name');
     if (ctx.kind === 'art' && one('P170')) add('P170', `${name} was made by ${one('P170')}.`, one('P170'), 'name');
@@ -495,7 +497,7 @@
       return art ? { art: { ...art, lang }, found, choose: art.disambiguation } : { none: true };
     })();
     if (on('wiki')) step('wiki', 'ask');
-    let h = await Promise.race([head.catch(e => ({ err: e })), nap(o.headWait || 5000).then(() => ({ late: true }))]);
+    let h = await Promise.race([head.catch(e => ({ err: e })), nap(o.headWait || 3500).then(() => ({ late: true }))]);
     if (h.err) step('wiki', 'fail');
     if (h.choose && o.extra) h = { none: true };   // (with your own text there's something to study either way)
     if (h.choose) return { choose: true, query, options: h.found.results.filter(r => r.title !== h.art.title).slice(0, 8), lang };
@@ -512,14 +514,14 @@
         step(id, state, p ? p.note : ''); return p;
       })(); jobs.push(j); return j;
     };
-    const wiki = h.art ? job('wiki', () => askWiki(ctx, h.art)) : h.late ? job('wiki', async () => { const x = await Promise.race([head, nap(9000).then(() => { throw new Error('too slow'); })]); if (!x.art || x.choose || K.toks(bare(x.art.title)).join() !== K.toks(bare(ctx.topic)).join()) return null; h = x; ctx.text = ctx.text || x.art.text; const p = await askWiki(ctx, x.art); if (set) { if (!set.image) set.image = x.art.image; if (!set.description) set.description = x.art.description; if (!set.url) set.url = x.art.url; } return p; }) : null;
+    const wiki = h.art ? job('wiki', () => askWiki(ctx, h.art)) : h.late ? job('wiki', async () => { const x = await Promise.race([head, nap(7000).then(() => { throw new Error('too slow'); })]); if (!x.art || x.choose || K.toks(bare(x.art.title)).join() !== K.toks(bare(ctx.topic)).join()) return null; h = x; ctx.text = ctx.text || x.art.text; const p = await askWiki(ctx, x.art); if (set) { if (!set.image) set.image = x.art.image; if (!set.description) set.description = x.art.description; if (!set.url) set.url = x.art.url; } return p; }) : null;
     if (h.none) { tried.push(['wiki', 'none']); step('wiki', 'none'); } if (h.err) tried.push(['wiki', 'fail']);
     const book = on('book') ? job('book', () => askBooks(ctx)) : null;
     for (const [id, when, run] of WHO) if (on(id) && when(ctx)) job(id, () => run(ctx));
     // 3. as soon as there's something good, the others get a moment more, then the set opens. Whoever is later still joins in
     const never = new Promise(() => {}), ok = j => (j ? j.then(p => (full(p) ? p : never)) : never), all = Promise.all(jobs);
     await Promise.race([ok(wiki), ok(book), all]);
-    await Promise.race([all, nap(o.grace == null ? 1500 : o.grace)]);
+    await Promise.race([all, nap(o.grace == null ? (h.late ? 600 : 1500) : o.grace)]);
     if (!pieces.some(full)) await all;
     if (!pieces.length) { if (tried.length && tried.every(t => t[1] === 'fail') || h.err && !tried.some(t => t[1] === 'ok')) throw (h.err || new Error('nobody answered')); return { notFound: true, query }; }
     set = compose(info(), pieces); set.tried = tried.slice(); set.asked = net.count.wiki;

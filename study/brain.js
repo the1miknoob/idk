@@ -95,7 +95,7 @@
     return s.replace(/[{}]/g, '').replace(/\\[,;:! ]/g, ' ').replace(/\s+/g, ' ').replace(/([±√]) /g, '$1').trim();
   }
   function clean(text) {
-    return latex(text).replace(/\[\/?[bi]\]/g, '')
+    return latex(text).replace(/\[\/?[bi]\]/g, '').replace(/\s*\((?:see|See)(?: also)? [^()\n]{2,120}\)/g, '')   // left-over marks and "(see …)"
       .replace(/\(\s*(?:[^()]*[ˈˌəɪʊæɒʌɛɔː][^()]*|listen|[;,\s]*)\)/g, '')   // pronunciations and empty brackets
       .replace(/\(\s*[;,]\s*/g, '(').replace(/\s*[;,]\s*\)/g, ')')
       .replace(/[ \t]{2,}/g, ' ').replace(/ ([,.;:])/g, '$1');
@@ -168,6 +168,7 @@
     for (const L of linkTitles) {
       if (JUNK.test(L) || DATEISH.test(L)) continue;
       const name = L.replace(/\s*\([^)]*\)$/, '').trim(), key = name.toLowerCase();
+      if (STOP.has(key) || /^(?:examples?|things?|ideas?|people|persons?|travel|years?|days?|names?)$/.test(key)) continue;   // (nobody needs a card for "after" or "example")
       if (!name || seen.has(key) || key === self || name.length < 3 || name.length > 48) continue;
       seen.add(key);
       const re = new RegExp(`(^|[^a-z0-9])${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(e?s)?(?=$|[^a-z0-9])`, 'g');
@@ -188,7 +189,7 @@
       const more = (sentences(clean(d.extract).split('\n')[0] || '')[0] || '').trim();   // its first sentence, for "more"
       let def = d.description && d.description.split(' ').length >= 3 && !GENERIC.test(d.description) ? d.description : '';
       if (!def) def = more.replace(/^.*?\b(is|are|was|were)\s+(an?|the)?\s*/i, '').replace(/\.$/, '');   // or what the first sentence says it is
-      if (!def || def.split(' ').length < 2) continue;
+      if (!def || def.split(' ').length < 2 || /^["“(]?(?:for|see|not to be confused|this (?:article|page))\b/i.test(def)) continue;   // ("For the film, see …" isn't a meaning)
       def = def.charAt(0).toUpperCase() + def.slice(1);
       const masked = mask(def, c.name);
       if ((masked.match(/___/g) || []).length > 1 || masked.replace(/___/g, '').trim().length < 8) continue;
@@ -244,7 +245,7 @@
       const alt = opts.find((o, k) => k > 0 && !opts[0].answer.toLowerCase().includes(o.answer.toLowerCase()) && !o.answer.toLowerCase().includes(opts[0].answer.toLowerCase()));
       const pick = s.i % 3 === 2 && alt ? alt : opts[0];   // (now and then a year or a name instead, for variety)
       const at = t.indexOf(pick.answer, Math.max(0, pick.at - 1));
-      if (at < 0) continue;
+      if (at < 0 || /[\w–-]$/.test(t.slice(0, at)) || /^(?:\w|[–-]\w)/.test(t.slice(at + pick.answer.length)) || /[–-]$/.test(pick.answer)) continue;   // (only whole words: not the "East-" of "East-West")
       if (pick.type === 'year' && /[A-Z][\w’'-]+(?:,? (?:and|&) [A-Z][\w’'-]+| et al\.)? \($/.test(t.slice(0, at)) && /^\)(?: \w+ly)? \w+(?:ed|nd|ote|ew|aid|ade|ught|ok|s)\b/.test(t.slice(at + pick.answer.length))) continue;   // ("Baddeley and Hitch (1974) proposed": nobody has to learn that year)
       if (new RegExp(`\\b${pick.answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/e?s$/, '')}`, 'i').test(t.slice(0, at) + ' ' + t.slice(at + pick.answer.length))) continue;   // (the answer is still somewhere else in the sentence)
       facts.push({ id: 'f' + s.i, text: t, answer: pick.answer, type: pick.type, before: t.slice(0, at), after: t.slice(at + pick.answer.length), sec: s.sec, score: s.score, i: s.i });
@@ -317,6 +318,7 @@
   const shuffle = (arr, r) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const yearVal = y => (/B\.?C/.test(y) ? -1 : 1) * parseInt(y, 10);
   const PERSON = /\(\s*(c\.\s*)?\d{3,4}\s*(BC)?\s*[–-]\s*(c\.\s*)?\d{3,4}\s*(BC)?\s*\)|\b(king|queen|emperor|empress|scientist|chemist|physicist|biologist|philosopher|mathematician|lawyer|leader|president|writer|poet|artist|painter|politician|explorer|general|inventor|pope|prophet|composer|singer|actor|actress)\b/i;
+  const SOMEBODY = /\b(person|physicist|chemist|scientist|writer|author|poet|king|queen|emperor|pharaoh|president|politician|leader|ruler|philosopher|artist|painter|composer|musician|explorer|general|mathematician|astronomer|biologist|inventor|god|goddess|born|died)\b/i;
   const PLACE = /\b(city|country|capital|town|village|region|river|mountain|island|province|county|continent|sea|ocean|lake|state in|located)\b/i;
   function similar(t, list, r, n = 3) {   // the terms most like this one (same kind of thing, shared words), with a little chance mixed in
     const tw = new Set(content(t.def)), kind = x => (PERSON.test(x.def) ? 2 : 0) + (PLACE.test(x.def) ? 1 : 0);
@@ -354,7 +356,7 @@
     } else if (f.type === 'name') {
       const names = new Map(), place = placeish(f.text, f.answer), words = f.answer.split(' ').length;
       for (const x of set.facts) for (const p of properNouns(x.text)) if (!names.has(p)) names.set(p, placeish(x.text, p));
-      for (const t of set.terms) if (/^[A-Z]/.test(t.term) && !names.has(t.term)) names.set(t.term, PLACE.test(t.def));
+      for (const t of set.terms) if (/^[A-Z]/.test(t.term) && !t.lc && (PLACE.test(t.def) || SOMEBODY.test(t.def)) && !names.has(t.term)) names.set(t.term, PLACE.test(t.def));
       const ranked = shuffle([...names.keys()], r).map(p => ({ p, s: (names.get(p) === place ? 2 : 0) + (p.split(' ').length === words ? 1 : 0) + r() })).sort((a, b) => b.s - a.s);
       for (const { p } of ranked) if (out.length < n && !p.toLowerCase().includes(ans) && !ans.includes(p.toLowerCase())) add(p);
     } else {
@@ -379,8 +381,9 @@
     // questions teachers wrote for a real textbook: the best ones there are, so up to half of the quiz
     const asks = shuffle((set.asks || []).filter(q => kinds.includes(q.o.length === 2 ? 'tf' : 'mc')), r), gaps = kinds.includes('type') ? shuffle((set.open || []).filter(q => q.blank && q.a.split(' ').length <= 3), r) : [];
     const share = Math.max(Math.ceil(n / 2) - Math.min(4, T.filter(t => t.own).length), Math.ceil(n * .3), n - Math.floor(pool.length * .6));
-    for (const q of asks.concat(gaps)) {
+    for (const q0 of asks.concat(gaps)) {
       if (qs.length >= share) break;
+      const q = { ...q0, q: q0.q.replace(/(\w)(_{3,})/g, '$1 $2') };
       if (q.blank) qs.push({ kind: 'type', prompt: 'Fill in the blank', quote: q.q, answer: q.a, explain: q.q.replace('_____', q.a), s: q.s });
       else if (q.o.length === 2) qs.push({ kind: 'tf', prompt: 'True or false?', quote: q.q, answer: q.o[q.a], options: q.o, explain: q.why || '', s: q.s });
       else qs.push({ kind: 'mc', prompt: q.q, answer: q.o[q.a], keep: q.o.some(o => /\b(?:above|both|neither|all of|none of|[a-d] and [a-d])\b/i.test(o)), options: q.o.some(o => /\b(?:above|both|neither|all of|none of|[a-d] and [a-d])\b/i.test(o)) ? q.o : shuffle(q.o, r), explain: q.why || '', s: q.s });   // ("all of the above" has to stay at the bottom)
