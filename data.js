@@ -6,7 +6,7 @@
   // A new page doesn't need a line here, as long as its saved names start with its own address (sky-hop-…). Add one if it keeps a database or talks to a service.
   const GROUPS = [
     ['📊', 'Dashboard', 'dashboard/', /^dash-/, 'To-dos, notes, links, countdowns, focus time, your weather place and settings', [], 'Open-Meteo, for the weather, once you pick a place.'],
-    ['📚', 'Study Buddy', 'study/', /^study-/, 'Your topics, your own cards, notes, scores and review days', [], 'Wikipedia, for the topics you look up.'],
+    ['📚', 'Study Buddy', 'study/', /^study-/, 'Your topics, your own cards, notes, scores and review days', [], 'Wikipedia, free school textbooks, NASA and other free places, for the topics you look up. They get the topic, nothing else. Your own texts and files stay on your device.'],
     ['🎵', 'Music Player', 'music-player/', /^mp-/, 'Your songs, their covers and order, and the player\'s look', ['music-player'], ''],
     ['🎮', 'Games and trophies', 'games/', /^(game-best-(?!armor)|games?-|goals|trophies|chess-|cvt-|wordhunt-|blockpop-|merge|swarm-|skyhop-|snake-|2048-|lab-)/, 'Best scores, trophies, streaks, saved games and settings', [], ''],
     ['🏆', 'Tier List Maker', 'tier-list/', /^tierlist/, 'Your lists and the pictures in them', [], ''],

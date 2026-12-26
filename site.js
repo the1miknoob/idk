@@ -12,7 +12,7 @@
     ['🏠', 'Home', '', 'start main about projects', 'home', '#1557ff', 'Back to the start'],
     ['🎵', 'Music Player', 'music-player/', 'songs audio play skins stickers', 'app', '#f2356f', 'Your songs, with skins, visualizers and stickers'],
     ['📊', 'Dashboard', 'dashboard/', 'clock weather todo notes timer countdown', 'app', '#1557ff', 'Clock, weather, to-dos, notes and a focus timer'],
-    ['📚', 'Study Buddy', 'study/', 'study learn flashcards quiz notes homework revise revision school test exam math maths history science geography practice research wikipedia', 'app', '#0f9f94', 'Type any topic: notes, flashcards, a quiz and more'],
+    ['📚', 'Study Buddy', 'study/', 'study learn flashcards quiz notes homework revise revision school test exam math maths history science geography practice research wikipedia sources textbook textbooks openstax essay notes pdf word powerpoint summary', 'app', '#0f9f94', 'Type any topic: notes, flashcards, a quiz and more'],
     ['🌐', 'Browser', 'browser/', 'web browser internet proxy surf tabs bookmarks history search websites sites', 'app', '#16a7c9', 'Browse the web through a proxy, with tabs and bookmarks'],
     ['🔎', 'Seek', 'search/', 'search engine find look up web results images pictures videos news google duckduckgo bing define calculator', 'app', '#1577f2', 'The Mishmash search engine: web, images, videos and news'],
     ['☢️', 'Nuke Sim', 'nuke-sim/', 'nuclear war simulation missile icbm nuke bomb blast map world fallout nukemap simulator', 'app', '#2b2f3d', 'A nuclear war simulation on a world map'],

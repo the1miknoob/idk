@@ -16,6 +16,7 @@ const FILES = {
   'games/word-hunt/': ['words.js'],
   'world-watch/': ['../lib/countries-110m.json'],
   'nuke-sim/': ['../lib/countries-110m.json'],
+  'study/': ['books.json', 'own.js'],
 };
 // ✏️ EDIT: pages that can't do much without internet. They don't count for "38 of 47 pages work without internet"
 const ONLINE = ['browser/', 'search/', 'world-watch/'];
