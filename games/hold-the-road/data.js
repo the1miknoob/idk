@@ -136,7 +136,7 @@ const RoadData = (() => {
     { id: 'bridge', name: 'Drawbridge', line: 'Tap the bridge to open it. Whoever is on it falls in.', land: 'grass', waves: 15, power: 9, coins: 280, gives: ['arty'], at: [14.4, 5.4], boss: { 15: 'stomper' },
       pool: { truck: 1, buggy: 2, tank: 3, box: 5, drone: 5, cube: 7, ghost: 8, heavy: 9, heli: 10, mender: 11 },
       rows: ['.......~~.......', '.T.####==#####..', '...#...~~....#..', 'S###...~~.T..#..', '...#...~~....#..', '...#.T.~~.####..', '...#...~~.#.....', '...####DD##..T..', '.T.....~~.#.....', '.......~~.####B.'] },
-    { id: 'hills', name: 'High ground', line: 'Towers on a hill see farther.', land: 'rocky', waves: 16, power: 14.5, coins: 280, gives: ['jam', 'knight'], at: [11.4, 5.2],
+    { id: 'hills', name: 'High ground', line: 'Towers on a hill see farther.', land: 'rocky', waves: 16, power: 17, coins: 280, gives: ['jam', 'knight'], at: [11.4, 5.2],
       pool: { truck: 1, buggy: 2, tank: 3, shield: 4, horn: 6, drone: 6, box: 8, heli: 9, heavy: 10, ghost: 11, cube: 12, mender: 13 },
       rows: ['...........RR...', 'S########.....R.', '..R.....#.......', '..hhh...#..hhh..', '..hhh...#..hhh..', '........#.......', '.########.......', '.#....R...R.....', '.#############B.', '................'] },
     { id: 'rails', name: 'Railway', line: 'Here comes the train.', land: 'plain', waves: 16, power: 8.2, coins: 300, gives: ['fix'], at: [8.6, 5.6], rail: '0,5 15,5', boss: { 5: 'engine', 10: 'engine', 16: 'engine*2' },

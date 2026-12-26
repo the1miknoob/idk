@@ -97,7 +97,7 @@ const Road = (() => {
 
   // ---- What comes in wave n? Always the same for the same seed. ----
   const swell = n => 1 + .2 * (n - 1) + .012 * (n - 1) * (n - 1);
-  const hpAt = (S, n) => (1 + .045 * (n - 1)) * (S.total === Infinity && n > S.map.waves ? Math.pow(1.085, n - S.map.waves) : 1);
+  const hpAt = (S, n) => (1 + .045 * (n - 1)) * (S.total === Infinity && n > S.map.waves ? Math.pow(1.135, n - S.map.waves) : 1);
   function groups(S, n) {
     const map = S.map, r = rng(S.seed * 31 + n * 7919), out = [], endless = S.total === Infinity, ways = S.ways.length || 1; let at = 0;
     const add = (k, c, way, when) => { const f = D.foes[k]; c = Math.max(1, Math.round(c)); let gap = f.gap * Math.max(.5, 1 - n * .018); if (!f.boss && c * gap > 17) gap = 17 / c; out.push({ k, n: c, gap, at: when === undefined ? at : when, way }); if (when === undefined) at += c * gap * (.45 + r() * .3) + .8; };
