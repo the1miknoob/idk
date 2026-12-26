@@ -115,6 +115,8 @@ addEventListener('keydown', e => {
   else if (k === ' ') { e.preventDefault(); if (!e.repeat) ui.toggle(); } else if (ui.key) ui.key(e, k);
 });
 
+addEventListener('hashchange', () => { if (location.hash.length > 8) location.reload(); });   // a link pasted while the page is open
+
 // ---- Start: a link, the beat from last time, or a first one ----
 ui.boot = () => {
   document.documentElement.classList.toggle('calm', GS.calm()); const link = location.hash.length > 8 ? BB.unpack(location.hash.slice(1)) : null, old = BB.unpack(store.get('beat-bakery-now', ''));
