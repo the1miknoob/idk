@@ -55,14 +55,15 @@
     .lvls button { border: 0; border-radius: 14px; background: var(--key, var(--surface-2)); color: var(--text); box-shadow: 0 5px 0 var(--edge); padding: 10px 6px 9px; font: 600 14px Rubik, sans-serif; cursor: pointer; min-height: 84px; }
     .lvls button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--edge); } .lvls b { display: block; font-size: 21px; } .lvls i { font-style: normal; display: block; font-size: 15px; color: var(--muted); letter-spacing: 1px; } .lvls i em { font-style: normal; color: var(--gold-edge); } :root[data-theme=dark] .lvls i em { color: var(--gold); } .lvls i em.g { color: var(--accent); }
     .lvls button[aria-disabled=true] { opacity: .55; box-shadow: none; }
-    .opt { display: grid; gap: 12px; } .opt .seg { margin-top: 5px; } .opt b.t { font-size: 15px; } .opt small { color: var(--muted); font-size: 13.5px; font-weight: 400; }
+    .opt { display: grid; gap: 12px; } .opt .seg { margin-top: 5px; } .opt b.t { font-size: 15px; } .opt small { display: block; line-height: 1.35; } .opt .seg { width: fit-content; max-width: 100%; } .opt .toggle { display: flex; align-items: center; gap: 12px; line-height: 1.3; } .opt .toggle input { flex: none; }
+    .opt small { color: var(--muted); font-size: 13.5px; font-weight: 400; }
     .looks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; } .looks button { border: 0; border-radius: 12px; background: var(--surface-2); padding: 4px; cursor: pointer; font: 500 12px Rubik, sans-serif; color: var(--muted); min-height: 64px; } .looks button.on { outline: 3px solid var(--accent); } .looks canvas { width: 46px; height: 46px; display: block; margin: 0 auto; }
     /* phone upright: a high stage with the thumbs' buttons under it, everything on one screen */
     @media (max-width: 700px) and (orientation: portrait) {
       .stage { width: 100%; aspect-ratio: auto; height: calc(100dvh - var(--below, 300px)); min-height: 250px; }
       body:not(.menu):not(.edit) .g-title, body:not(.menu) #tools, body:not(.menu) .help { display: none; }
       body:not(.menu):not(.edit) .stage { height: min(calc(100dvh - 190px), 155vw); } .pad { gap: 8px; } .pad button { width: min(84px, 19.5vw); height: 88px; } .pad .go { width: min(96px, 23vw); height: 96px; }
-      body.edit .stage { height: calc(100dvh - 372px); min-height: 220px; } #edit { padding: 8px; } #edit .seg button { padding: 8px 9px; font-size: 14px; } #edit .row { gap: 7px; margin-top: 6px; } #edit .row .btn { padding: 6px 10px; font-size: 14px; }
+      body.edit .stage { height: calc(100dvh - 406px); min-height: 220px; } #edit { padding: 8px; } #edit .seg button { padding: 8px 9px; font-size: 14px; } #edit .row { gap: 7px; margin-top: 6px; } #edit .row .btn { padding: 6px 10px; font-size: 14px; }
       .game { gap: 14px; } .worlds button { font-size: 12px; padding: 6px 0; } .worlds small { font-size: 11px; } dialog { padding: 16px; }
       .bar { font-size: 14px; } .marks { gap: 5px; } .marks div { font-size: 11.5px; }
     }

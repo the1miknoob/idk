@@ -172,7 +172,7 @@
     card(el('h2', {}, 'Paused'), el('p', { className: 'muted' }, lev.name + ' · ' + run.falls + (run.falls === 1 ? ' fall' : ' falls')), el('div', { className: 'row' }, btn('▶ Go on', resume, 'gold'), btn('↺ Start over', () => play(lev, mode)),
       canShow && btn(way ? '💡 Hide the way' : '💡 Show me the way', () => { if (way) way = null; else showWay(); resume(); }), nx && run.falls >= 5 && !done(lev.id) && btn('⏭ Skip', () => { save.lv[lev.id] = Object.assign(rec(lev.id), { skip: 1 }); keep(); play(nx); }),
       btn('⚙ Options', options), mode === 'story' ? btn('☰ Levels', levels) : btn('🏠 Menu', () => window.Extra && mode === 'test' ? Extra.back() : home()))); }
-  function resume() { if (state !== 'pause') return; hideCard(); state = before; last = performance.now(); acc = 0; help = { air: save.opt.air, safe: !!save.opt.safe, inf: !!save.opt.inf }; }
+  function resume() { if (state !== 'pause') return; hideCard(); state = before; last = performance.now(); acc = 0; if (state === 'play') Sound.go(); help = { air: save.opt.air, safe: !!save.opt.safe, inf: !!save.opt.inf }; }
   GS.onAway(() => { if (state === 'play' || state === 'dead') pause(); }); $('pauseB').onclick = pause;
 
   // --- the start: the helper robot plays in the background
@@ -197,10 +197,10 @@
   function options() {
     const d = $('optD'), o = save.opt, g = count(8), redo = () => { keep(); options(); };
     const seg = (key, list) => el('div', { className: 'seg', role: 'group' }, ...list.map(([v, t]) => el('button', { type: 'button', className: o[key] === v ? 'on' : '', 'aria-pressed': String(o[key] === v), onclick: () => { o[key] = v; redo(); } }, t)));
-    const tog = (key, name, line) => el('label', { className: 'toggle' }, el('input', { type: 'checkbox', checked: !!o[key], onchange: e => { o[key] = e.target.checked ? 1 : 0; keep(); if (key === 'music' && !o.music) Sound.hush(); } }), el('span', {}, name, line && el('br', {}), line && el('small', {}, line)));
+    const tog = (key, name, line) => el('label', { className: 'toggle' }, el('input', { type: 'checkbox', checked: !!o[key], onchange: e => { o[key] = e.target.checked ? 1 : 0; keep(); if (key === 'music' && !o.music) Sound.hush(); } }), el('span', {}, name, line && el('small', {}, line)));
     const looks = el('div', { className: 'looks' }, ...LOOKS.map(([n, need], i) => { const c = el('canvas', { width: 92, height: 92 }), ok = g >= need || o.all; Art.portrait(c, i, !ok); return el('button', { type: 'button', className: (save.look | 0) === i ? 'on' : '', 'aria-label': n + (ok ? '' : ', needs ' + need + ' gems'), onclick: () => { if (!ok) return GS.toast('💎 Find ' + need + ' gems to get this look'); save.look = i; redo(); } }, c, ok ? n : '💎 ' + need); }));
     d.replaceChildren(el('div', { className: 'top' }, el('h2', {}, 'Options'), btn('✓ Done', () => d.close(), 'primary')), el('div', { className: 'opt' },
-      el('div', {}, el('b', { className: 't' }, 'Your robot'), looks), el('div', {}, el('b', { className: 't' }, 'Game speed'), el('br', {}), el('small', {}, 'Slower is easier. Only the time star needs full speed.'), seg('speed', [[100, 'Full'], [85, '85%'], [70, '70%'], [50, 'Half']])),
+      el('div', {}, el('b', { className: 't' }, 'Your robot'), looks), el('div', {}, el('b', { className: 't' }, 'Game speed'), el('small', {}, 'Slower is easier. Only the time star needs full speed.'), seg('speed', [[100, 'Full'], [85, '85%'], [70, '70%'], [50, 'Half']])),
       el('div', {}, el('b', { className: 't' }, 'Extra jumps in the air'), seg('air', [[0, 'None'], [1, 'One'], [2, 'Two'], [99, 'Endless']])), tog('safe', 'Nothing can hurt you', 'Only falling down still counts.'), tog('inf', 'Endless dash'), tog('ghost', 'Race against your best run'), tog('music', 'Music'), tog('all', 'Open everything', 'All levels and looks, right now.'))); if (!d.open) d.showModal();
   }
   for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });

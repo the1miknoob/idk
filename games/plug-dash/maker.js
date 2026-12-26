@@ -45,7 +45,7 @@ const Maker = (() => {
     const pool = PIECES.filter(p => (p.w === '*' || p.w.includes(w)) && p.d <= hard), n = 5 + hard, used = []; flat(5, '.S');
     for (let i = 0; i < n; i++) { let p, k = 0; do p = pick(pool); while ((used.slice(-4).includes(p) || p.d < Math.min(hard, 1 + Math.floor(i / 3)) && r() < .6) && ++k < 30); used.push(p); add(r() < .5 && !p.rows.some(q => q.includes('c')) ? flip(p.rows) : p.rows); if (i === Math.floor(n / 2)) flat(4, '..C'); else flat(1 + Math.floor(r() * 2)); }
     flat(6, '...E'); let gems = 0; const map = out.map(q => q.replace(/G/g, () => gems++ ? '.' : 'G'));
-    return { id: 'made-' + seed, name: pick(NAMES[0]) + ' ' + pick(NAMES[1]), theme, dash: 1, beat: 1.6, dark: theme === 'cellar' && r() < .35 ? 1 : 0, map, hard };
+    return { id: 'made-' + seed, name: pick(NAMES[0]) + ' ' + pick(NAMES[1]), theme, dash: 1, beat: 1.6, dark: theme === 'cellar' && hard > 2 && r() < .5 ? 1 : 0, map, hard };
   }
   return { make, PIECES, dice };
 })();
