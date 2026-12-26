@@ -23,7 +23,7 @@ const WAYS = {
   night: ['🌙', 'Night', 'You only see what is close to your head.', 'modes.js'],
   party: ['🎉', 'Party', 'Power-ups everywhere. Try them all!', 'modes.js'],
   tiny: ['🐜', 'Tiny', 'A very small board. Can you fill all of it?', 'modes.js'],
-  own: ['🔨', 'Build', 'Make your own level and send it to a friend.', 'modes.js', 'puzzle.js', 'editor.js'],
+  own: ['🔨', 'Build', 'Make your own level and send it to a friend.', 'modes.js', 'puzzle.js', 'levels.js', 'puzzles.js', 'editor.js'],
 };
 const pick = (v, list, d) => list.includes(v) ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 const saved = obj(GS.store.get('snake-opts', {}));
@@ -54,6 +54,7 @@ function build() {
   else if (mode === 'arena') { const cast = Bot.cast(opts.rivals, +opts.many, opts.skin); w = Rules.make('arena', { n: +opts.many, cast: [{ ...me, tag: 'You' }, ...cast], respawn: opts.goal === 'points', time: opts.goal === 'points' ? 120 : 0 }); w.think = Bot.think; w.hold = 14; }
   else if (mode === 'boss') { w = Rules.make('boss', { stage: +opts.stage }); w.think = Bot.think; w.hold = 14; }
   else if (mode === 'duo') { w = Rules.make('duo', { trail: opts.tails === 'endless', apples: opts.tails === 'endless' ? 0 : 4, gifts: opts.gifts === 'on' }); w.hold = 16; Object.assign(w.snakes[1], { skin: opts.skin === 'red' ? 'orange' : 'red', hat: '' }); }
+  else if (mode === 'own') w = Rules.make('own', Editor.make());
   else w = Rules.make(mode, {});
   w.id = ++worldId; Object.assign(w.snakes[0], me); W = w; acc = 0; score = 0; still = true; Draw.clear(); run = { mode: today ? today.m : mode, daily: !!today, apples: 0, gold: 0, powers: 0, snips: 0, kills: 0, big: 0, at: 0, crashes: 0 }; showScore();
 }
@@ -63,7 +64,7 @@ function start(d) {
   if (typeof d === 'number') Rules.turn(W.snakes[0], d); if (cv.getBoundingClientRect().top < 0) scrollTo(0, 0);
 }
 function pause() {
-  if (state === 'playing') { state = 'paused'; card(`<h2>Paused</h2><p>Take your time.</p><div class="row"><button class="btn primary" id="go">Resume</button>${mode === 'classic' ? '' : '<button class="btn" id="quit">Stop</button>'}</div>`); $('go').onclick = pause; if ($('quit')) $('quit').onclick = () => { keep(); ready(); }; }
+  if (state === 'playing') { state = 'paused'; card(`<h2>Paused</h2><p>Take your time.</p><div class="row"><button class="btn primary" id="go">Resume</button>${mode === 'classic' ? '' : '<button class="btn" id="quit">Stop</button>'}</div>`); $('go').onclick = pause; if ($('quit')) $('quit').onclick = () => { keep(); state = 'ready'; ready(); }; }
   else if (state === 'paused') { state = 'playing'; lastT = performance.now(); $('overlay').classList.remove('show'); look(); }
 }
 const WHY = { wall: 'You hit the wall', tail: 'You hit your tail', stone: 'You hit a stone', hole: 'You fell into a hole', squeeze: 'The walls caught you', snake: 'You hit another snake' };
@@ -77,7 +78,7 @@ function die() {   // the game is over: work out what it was worth, then show th
   else if (mode === 'arena') { title = won ? 'You win!' : title; big = won ? '1st' : ['', '1st', '2nd', '3rd', '4th', '5th', '6th'][W.place] || W.place; text = won ? `The last of ${opts.many} snakes` : `of ${opts.many} snakes`; if (won) GS.result('snk-win', 1); }
   else if (mode === 'boss') { const n = +opts.stage; title = won ? `${W.B.name} is beaten!` : title; big = `${s.score} ⚡`; text = won ? (n < 4 ? 'The next one is waiting.' : 'You beat them all!') : 'So close! Try again.'; if (won) { stats.boss = Math.max(stats.boss, n + 1); GS.best('snk-boss', stats.boss); if (n < 4) extra = '<button class="btn gold" id="next">▶ Next boss</button>'; } }
   else if (mode === 'duo') { const r = W.winner; if (r >= 0) rounds[r]++; const top = Math.max(...rounds) >= 3; title = r < 0 ? 'Both crashed!' : `${r ? 'Red' : 'Blue'} wins ${top ? 'the match!' : 'the round'}`; big = `${rounds[0]} : ${rounds[1]}`; text = top ? 'What a match!' : 'First to 3 wins the match'; if (top) rounds = [0, 0]; }
-  else if (mode === 'own') { title = won ? 'Level done!' : title; }
+  else if (mode === 'own') { title = won ? 'Level done!' : title; extra = '<button class="btn" id="build">🔨 Build</button>'; }
   stats.games++; stats.apples += run.apples; stats.gold += run.gold; stats.powers += run.powers; stats.time += run.time; stats.kills += run.kills; stats.snips += run.snips; stats.longest = Math.max(stats.longest, run.len); stats.plays[run.mode] = (stats.plays[run.mode] || 0) + 1; if (!won && s.why) stats.why[s.why] = (stats.why[s.why] || 0) + 1; if (won || (mode === 'arena' && opts.goal === 'points' && W.snakes.every(o => o.score <= score))) stats.wins[mode === 'arena' ? 'arena-' + opts.rivals : mode] = (stats.wins[mode === 'arena' ? 'arena-' + opts.rivals : mode] || 0) + 1;
   GS.store.set('snake-stats', stats); GS.shareText = () => state === 'over' && share ? share : null;
   if ((res && res.isNew) || won) { GS.confetti(); GS.sfx('win'); } else GS.sfx('hit'); GS.say(`${title}. ${big}`);
@@ -85,7 +86,7 @@ function die() {   // the game is over: work out what it was worth, then show th
   const over = W.id; setTimeout(() => {
     if (state !== 'over' || W.id !== over) return;
     card(`<h2></h2><p></p><div class="big">${big}</div>${!res ? '' : res.isNew ? '<div class="new-best">🏆 New best!</div>' : `<p>Best: ${res.best}</p>`}<div class="news" id="news"></div><div class="row" style="margin-top:12px"><button class="btn primary" id="go">${mode === 'duo' ? 'Next round' : 'Play again'}</button>${extra}</div>`, title, text);
-    $('go').onclick = () => start(); if ($('next')) $('next').onclick = () => { opts.stage = String(+opts.stage + 1); keepOpts(); options(); start(); };
+    $('go').onclick = () => start(); if ($('build')) $('build').onclick = () => Editor.open(); if ($('next')) $('next').onclick = () => { opts.stage = String(+opts.stage + 1); keepOpts(); options(); start(); };
   }, calm() ? 120 : 420);
   need('extras.js').then(() => Extras.after(run)).catch(() => {});
 }

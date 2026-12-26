@@ -41,7 +41,7 @@ const Bot = (() => {
   // A boss goes for the place where you'll be in a moment, and gets distracted now and then
   function boss(w, s) {
     const me = w.snakes[0], h = s.body[0], N = w.W * w.H, shut = new Uint8Array(N); for (let i = 0; i < N; i++) shut[i] = solid(w.tiles[i]) ? 1 : 0;
-    const t = (w.beat + s.id * 60) % 170, p = me.alive ? me.body[0] : { x: w.W >> 1, y: w.H >> 1 }, ahead = s.id % 2 ? 4 : -2; let x = p.x + DX[me.d] * ahead, y = p.y + DY[me.d] * ahead; if (t > 112) { x = (h.x * 7 + s.id * 5 + (w.beat >> 6) * 11) % w.W; y = (h.y * 5 + (w.beat >> 6) * 7) % w.H; }
+    const t = (w.beat + s.id * 60) % 170, p = me.alive ? me.body[0] : { x: w.W >> 1, y: w.H >> 1 }, ahead = s.id % 2 ? 4 : -2; let x = p.x + DX[me.d] * ahead, y = p.y + DY[me.d] * ahead; if (t > 170 - ((w.B && w.B.rest) || 58)) { x = (h.x * 7 + s.id * 5 + (w.beat >> 6) * 11) % w.W; y = (h.y * 5 + (w.beat >> 6) * 7) % w.H; }
     x = Math.max(0, Math.min(w.W - 1, x)); y = Math.max(0, Math.min(w.H - 1, y)); const D = far(w, [[y * w.W + x, 0]], shut); let best = s.d, low = 1e9;
     for (let d = 0; d < 4; d++) { if ((d + 2) % 4 === s.d) continue; const a = h.x + DX[d], b = h.y + DY[d]; if (!inside(w, a, b) || shut[b * w.W + a]) continue; const v = D[b * w.W + a] + (d === s.d ? -.5 : 0) + (s.body.some(q => q.x === a && q.y === b) ? 2 : 0); if (v < low) { low = v; best = d; } } return best;
   }

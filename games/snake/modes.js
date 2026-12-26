@@ -105,17 +105,17 @@
     beat(w) { if (w.R.gifts) gifts(w, 6, 2); }, end(w) { const up = w.snakes.filter(s => s.alive); if (up.length < 2) { w.winner = up.length ? up[0].id : -1; finish(w, true); } } };
 
   // ---- Bosses: grab the bolts, every bolt takes pieces off the big snake. You have 3 hearts ----
-  /* ✏️ EDIT: the bosses. len: how long, pace: beats for one cell (you need 2, so 4 is half as fast), stones: drops one every … seconds, dig: goes under the ground every … seconds, two: a pair */
+  /* ✏️ EDIT: the bosses. len: how long, pace: beats for one cell (you need 2, so 4 is half as fast), stones: drops one every … seconds, dig: goes under the ground every … seconds, two: a pair, rest: how long it forgets about you now and then */
   const BOSSES = [
     { name: 'Grumble', len: 16, pace: 4, skin: 'moss', line: 'Slow and sleepy. Stay away from his body.' },
-    { name: 'Pebble', len: 20, pace: 4, skin: 'sand', stones: 4, line: 'Drops stones wherever she goes.' },
-    { name: 'The twins', len: 14, pace: 4, skin: 'plum', two: true, line: 'Two at once, from two sides.' },
-    { name: 'Mole', len: 24, pace: 3, skin: 'ash', dig: 8, line: 'Goes under the ground and comes up near you.' },
-    { name: 'The old king', len: 36, pace: 3, skin: 'ember', stones: 5, dig: 12, angry: true, line: 'Has seen it all. Gets faster when he is angry.' },
+    { name: 'Pebble', len: 24, pace: 4, skin: 'sand', stones: 4, rest: 50, line: 'Drops stones wherever she goes.' },
+    { name: 'The twins', len: 16, pace: 3, skin: 'plum', two: true, rest: 45, line: 'Two at once, from two sides.' },
+    { name: 'Mole', len: 32, pace: 3, skin: 'ash', dig: 8, rest: 25, line: 'Goes under the ground and comes up near you.' },
+    { name: 'The old king', len: 48, pace: 3, skin: 'ember', stones: 5, dig: 12, angry: true, rest: 10, line: 'Has seen it all. Gets faster when he is angry.' },
   ];
   M.boss = { w: 24, h: 24, apples: 0, ms: 125, stage: 0, start(w) {
     const B = w.B = BOSSES[w.R.stage] || BOSSES[0]; me(w, 6, 20); w.snakes[0].lives = 3; w.snakes[0].team = 0; w.stones = [];
-    for (let i = 0; i < (B.two ? 2 : 1); i++) addSnake(w, { x: i ? 8 : 15, y: i ? 6 : 3, d: i ? 1 : 3, len: 4, grow: B.len - 4, boss: 1, team: 1, bot: 'boss', name: B.name, skin: B.skin, base: B.pace, lives: 1 }); spawn(w, 'bolt', { far: 5 });
+    for (let i = 0; i < (B.two ? 2 : 1); i++) addSnake(w, { x: i ? 8 : 15, y: i ? 6 : 3, d: i ? 1 : 3, len: 4, boss: 1, team: 1, bot: 'boss', name: B.name, skin: B.skin, base: B.pace, lives: 1 }).grow = B.len - 4; spawn(w, 'bolt', { far: 5 });
     w.full = B.len * (B.two ? 2 : 1); w.drop = sec(w, 6); w.dig = sec(w, 7);
   },
   eat(w, s, f) {
@@ -123,7 +123,7 @@
     if (f.k === 'heart') { s.lives = Math.min(3, s.lives + 1); return; } if (f.k !== 'bolt') return;
     const b = w.snakes.filter(o => o.boss && o.alive).sort((p, q) => q.body.length + q.grow - p.body.length - p.grow)[0]; if (!b) return; s.score++;
     const tail = b.body[b.body.length - 1]; ev(w, 'zap', { x: f.x, y: f.y, x2: tail.x, y2: tail.y }); const rest = b.body.length + b.grow - 4; if (w.hole) w.hole.n -= 4; else { cut(w, b, Math.max(1, Math.min(b.body.length, rest))); b.grow = Math.max(0, rest - b.body.length); }
-    if (rest <= 2 && !w.hole) { b.alive = false; b.lives = 0; ev(w, 'die', { s: b.id, why: 'bolt', by: 0, x: b.body[0].x, y: b.body[0].y }); } else if (w.B.angry && rest < 17) b.base = 2;
+    if (rest <= 2 && !w.hole) { b.alive = false; b.lives = 0; ev(w, 'die', { s: b.id, why: 'bolt', by: 0, x: b.body[0].x, y: b.body[0].y }); } else if (w.B.angry && rest < 26) b.base = 2;
     if (w.snakes.some(o => o.boss && o.alive)) spawn(w, 'bolt', { far: 7 }); if (s.score % 4 === 0) spawn(w, 'heart');
   },
   hit(w, s, why) { if (!s.boss) return false; s.d = (s.d + 1) % 4; s.next = w.beat + 1; return true; },   // (a boss never dies from a bump: it turns)

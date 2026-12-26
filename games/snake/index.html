@@ -17,12 +17,12 @@
     .stage { --s: min(100vw - 32px, 480px, max(230px, 100dvh - 262px)); width: var(--s); height: var(--s); border-radius: 16px; justify-self: center; margin-bottom: 18px; }
     canvas#c { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); }
     .pause { position: absolute; z-index: 5; top: 10px; right: 10px; width: 42px; height: 42px; border: 0; border-radius: 12px; background: rgba(8, 12, 30, .55); color: #fff; font-size: 17px; cursor: pointer; }
-    main[data-mode="arena"] .pause { top: auto; bottom: 10px; }
     .side { display: grid; gap: 12px; } .opts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } .opts .seg button { min-height: 40px; }
     .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 8px; }
     .mode { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 12px; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); font-size: 15px; font-weight: 600; text-align: left; line-height: 1.15; cursor: pointer; transition: transform .08s, box-shadow .08s; } .mode span { font-size: 19px; line-height: 1; font-weight: 400; color: var(--link); }
     .mode:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 1px var(--border); } .mode.on { background: var(--accent-soft); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 45%, var(--edge)), inset 0 0 0 2.5px var(--accent); } @media (hover: hover) { .mode:hover { background: color-mix(in srgb, var(--key) 90%, var(--accent)); } }
     .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .tools .btn { padding: 9px 6px; font-size: 14.5px; gap: 6px; }
+    .pz { justify-content: center; margin-bottom: 14px; gap: 8px; } .pz .btn { padding: 10px 11px; font-size: 14.5px; gap: 6px; } .pzch { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; } .pzl { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px 6px; width: 100%; } .pzl .mode { flex-direction: column; justify-content: center; gap: 1px; padding: 4px 0; font-size: 17px; } .pzl small { font-size: 9.5px; min-height: 11px; letter-spacing: -1px; color: #b07400; } :root[data-theme="dark"] .pzl small { color: var(--gold); }
     .dpad { display: none; grid-template-columns: repeat(3, 74px); grid-template-rows: repeat(2, 56px); gap: 9px 8px; justify-content: center; touch-action: none; }
     .dpad button { border: 0; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; transition: transform .08s, box-shadow .08s, background .12s; border-radius: 14px; font-size: 22px; touch-action: none; } .dpad button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 1px var(--border); }
     .dpad .up { grid-column: 2; } .dpad .left { grid-column: 1; grid-row: 2; } .dpad .down { grid-column: 2; grid-row: 2; } .dpad .right { grid-column: 3; grid-row: 2; }
@@ -30,10 +30,11 @@
     .play-next, .dare { grid-column: 1 / -1; } .help { margin-top: 12px; }
     @media (hover: none) { main.pad[data-state="playing"] .dpad, main.pad[data-state="paused"] .dpad { display: grid; } main:is([data-state="playing"], [data-state="paused"]) :is(.side, .help) { display: none; } }
     @media (min-width: 900px) and (min-height: 521px) {
-      main.wrap { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 26px; } .g-nav { grid-column: 1 / -1; }
-      .stage { --s: min(100dvh - 92px, 640px, 100vw - 420px); grid-column: 1; grid-row: 2 / span 3; } main:has(.dare) .stage { grid-row: 3 / span 3; } .g-title, .side, .help { grid-column: 2; } .opts { justify-content: flex-start; } .help { text-align: left; }
+      main.wrap { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 26px; } .g-nav { grid-column: 1 / -1; }
+      .stage { --s: min(100dvh - 92px, 640px, 100vw - 420px); grid-column: 1; grid-row: 2 / span 4; } main:has(.dare) .stage { grid-row: 3 / span 4; } .g-title, .side, .pz, .help { grid-column: 2; } .pz { justify-content: flex-start; } .opts { justify-content: flex-start; } .help { text-align: left; }
       :root.full .stage { --s: min(100dvh - 84px, 100vw - 420px); } :root.full main.wrap { max-width: 1500px; }
     }
+    @media (max-width: 480px) { .pzl { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pz .btn { padding: 10px 8px; font-size: 14px; } }
     @media (min-width: 900px) and (min-height: 521px) and (max-height: 700px) { .g-title { margin-bottom: 8px; } .side { gap: 9px; } .mode { min-height: 40px; } .help { margin-top: 8px; font-size: 13.5px; } }
     @media (orientation: landscape) and (max-height: 520px) {
       main > .game { display: contents; } main > .game > .stage { grid-column: 1; grid-row: 2 / span 2; } main > .game > :not(.stage) { grid-column: 2; }
@@ -77,6 +78,9 @@
         <canvas id="c" width="720" height="720" role="img" aria-label="Snake game"></canvas>
         <button class="pause" id="pause" type="button" aria-label="Pause" title="Pause" hidden>⏸</button>
         <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+      <div class="row pz" id="pz" hidden>
+        <button class="btn" type="button" id="undo">↶ Undo</button><button class="btn" type="button" id="redo">↺ Again</button><button class="btn" type="button" id="hint">💡 Hint</button><button class="btn" type="button" id="list">▦ Levels</button>
       </div>
       <div class="side">
         <div class="opts" id="opts"></div>
