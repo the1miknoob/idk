@@ -18,7 +18,7 @@ var RY = globalThis.RY || (globalThis.RY = {});
     f4: { n: 'Giant tank', cat: 'fuel', k: 'tank', w: 4, h: 4, m: 2.5, fuel: 24, tough: 7, hot: .6, price: 170, line: 'For trips to other planets.' },
 
     spark: { n: 'Spark', cat: 'engines', k: 'engine', w: 2, h: 1, m: .3, F: 42, ve: [1250, 1950], gim: .08, tough: 7, hot: 1, price: 40, line: 'Small. Good for the upper part of a rocket.' },
-    thump: { n: 'Thumper', cat: 'engines', k: 'engine', w: 2, h: 2, m: .95, F: 215, ve: [1450, 1620], gim: .1, tough: 7, hot: 1.2, price: 70, line: 'Strong at the ground. Your first launch engine.' },
+    thump: { n: 'Thumper', cat: 'engines', k: 'engine', w: 2, h: 2, m: .95, F: 215, ve: [1450, 1620], gim: .1, tough: 10, hot: 1.2, price: 70, line: 'Strong at the ground. Your first launch engine.' },
     bell: { n: 'Longbell', cat: 'engines', k: 'engine', w: 2, h: 2, m: .6, F: 105, ve: [650, 2400], gim: .06, tough: 7, hot: 1, price: 110, line: 'Its long bell saves fuel, but only works well in space.' },
     whale: { n: 'Whale', cat: 'engines', k: 'engine', w: 4, h: 3, m: 4, F: 950, ve: [1500, 1700], gim: .09, tough: 8, hot: 1.3, price: 240, line: 'Lifts giants. Very loud.' },
     atom: { n: 'Kettle', cat: 'engines', k: 'engine', w: 2, h: 3, m: 1.7, F: 75, ve: [500, 3800], gim: .05, tough: 6, hot: 1, price: 300, line: 'An atomic kettle: goes far on little fuel. Space only.' },
@@ -29,7 +29,7 @@ var RY = globalThis.RY || (globalThis.RY = {});
     nose: { n: 'Nose cone', cat: 'body', k: 'body', w: 2, h: 1, m: .06, tough: 6, hot: 1.3, cap: .12, price: 8, line: 'Cuts through the air.' },
     tip: { n: 'Small tip', cat: 'body', k: 'body', w: 1, h: 1, m: .03, tough: 6, hot: 1.3, cap: .12, price: 4, line: 'A hat for side tanks.' },
     dome: { n: 'Big nose', cat: 'body', k: 'body', w: 4, h: 2, m: .3, tough: 6, hot: 1.3, cap: .12, price: 20, line: 'For wide rockets.' },
-    fin: { n: 'Fin', cat: 'body', k: 'fin', root: 1, w: 1, h: 2, m: .05, tough: 7, hot: 1.2, price: 8, line: 'At the bottom it keeps your rocket pointing forward.' },
+    fin: { n: 'Fin', cat: 'body', k: 'fin', root: 1, w: 1, h: 2, m: .05, tough: 10, hot: 1.2, price: 8, line: 'At the bottom it keeps your rocket pointing forward.' },
     wing: { n: 'Wing', cat: 'body', k: 'fin', root: 1, w: 2, h: 3, m: .16, tough: 7, hot: 1.2, price: 18, line: 'A fin for giants.' },
     sep: { n: 'Splitter', cat: 'body', k: 'sep', w: 2, h: 1, m: .05, tough: 7, hot: 1, price: 12, line: 'Lets go of everything below it when that is empty.' },
     sep4: { n: 'Big splitter', cat: 'body', k: 'sep', w: 4, h: 1, m: .16, tough: 7, hot: 1, price: 26, line: 'The same, for wide rockets.' },
@@ -38,8 +38,8 @@ var RY = globalThis.RY || (globalThis.RY = {});
     beam: { n: 'Beam', cat: 'body', k: 'body', w: 1, h: 1, m: .04, tough: 9, hot: 1, price: 3, line: 'For anything you can think of.' },
     beam2: { n: 'Frame', cat: 'body', k: 'body', w: 2, h: 1, m: .07, tough: 9, hot: 1, price: 5, line: 'Light and strong.' },
 
-    chute: { n: 'Parachute', cat: 'land', k: 'chute', w: 2, h: 1, m: .1, A: 330, tough: 9, hot: 1.2, cap: .3, price: 20, line: 'Opens by itself when it is safe. Needs air.' },
-    pack: { n: 'Side parachute', cat: 'land', k: 'chute', root: 1, w: 1, h: 1, m: .07, A: 230, tough: 9, hot: 1.1, price: 16, line: 'For the side. Heavy things need a few.' },
+    chute: { n: 'Parachute', cat: 'land', k: 'chute', w: 2, h: 1, m: .1, A: 480, tough: 10, hot: 1.2, cap: .3, price: 20, line: 'Opens by itself when it is safe. Needs air.' },
+    pack: { n: 'Side parachute', cat: 'land', k: 'chute', root: 1, w: 1, h: 1, m: .07, A: 330, tough: 10, hot: 1.1, price: 16, line: 'For the side. Heavy things need a few.' },
     shield: { n: 'Heat shield', cat: 'land', k: 'shield', w: 2, h: 1, m: .22, tough: 14, hot: 30, price: 30, line: 'Goes under the capsule. Fall with this side first.' },
     shield4: { n: 'Big heat shield', cat: 'land', k: 'shield', w: 4, h: 1, m: .8, tough: 14, hot: 30, price: 60, line: 'For the big capsule.' },
     leg: { n: 'Leg', cat: 'land', k: 'leg', root: 1, w: 1, h: 2, m: .06, tough: 13, hot: 1, price: 14, line: 'Folds out before you land.' },
@@ -77,11 +77,11 @@ var RY = globalThis.RY || (globalThis.RY = {});
     spider: tower('Spider', ['probe', 't2', 'spark', 'sep', 't2', 'bell', 'sep', 't4', 't4', 'thump'], [['fin', 0], ['clip', 3], ['log', 1, 1], ['nose', 7, 1], ['clip', 6], ['leg', 16]], 'A robot with long legs for the moon.'),
     mole: tower('Mole', ['rover', 'probe', 't2', 'spark', 'sep', 't2', 'bell', 'sep', 't4', 't4', 'thump'], [['fin', 0], ['clip', 3], ['log', 1, 1], ['nose', 7, 1], ['clip', 6], ['leg', 16]], 'Brings a rover to the moon.'),
     stork: tower('Stork', ['sat', 'sep', 'probe', 't2', 'bell', 'sep', 't4', 't4', 'thump'], [['fin', 0], ['clip', 3], ['log', 1, 1], ['nose', 7, 1], ['clip', 6]], 'Delivers a satellite to the moon.'),
-    bigstep: tower('Big step', ['chute', 'pod', 'shield', 'sep', 't2', 't1', 'bell', 'sep', 'adapt', 'f2', 'adapt', 'bell', 'sep', 'adapt', 'f4', 'f4', 'whale'], [['wing', 0], ['leg', 21], ['clip', 6, 0, 2], ['log', 4, 1, 2], ['nose', 10, 1, 2]], 'Lands people on the moon and brings them home.'),
-    comet: tower('Comet', ['probe', 'lab', 't2', 't1', 'bell', 'sep', 't4', 't2', 'bell', 'sep', 'adapt', 'f4', 'f2', 'whale'], [['wing', 0], ['leg', 19]], 'For long trips to other planets.'),
-    redfox: tower('Red fox', ['chute', 'probe', 't2', 't1', 'bell', 'sep', 't4', 't2', 'bell', 'sep', 'adapt', 'f4', 'f2', 'whale'], [['wing', 0], ['leg', 19], ['pack', 21]], 'Parachutes and an engine: the way to land on Rust.'),
+    bigstep: tower('Big step', ['chute', 'pod', 'shield', 'sep', 't2', 't1', 'bell', 'sep', 'adapt', 'f2', 'adapt', 'bell', 'sep', 'adapt', 'f4', 'f4', 'whale'], [['wing', 0], ['leg', 14, 0, 2], ['clip', 6, 0, 2], ['log', 4, 1, 2], ['nose', 10, 1, 2]], 'Lands people on the moon and brings them home.'),
+    comet: tower('Comet', ['probe', 'lab', 't2', 't1', 'bell', 'sep', 't4', 't2', 'bell', 'sep', 'adapt', 'f4', 'f2', 'whale'], [['wing', 0], ['leg', 20]], 'For long trips to other planets.'),
+    redfox: tower('Red fox', ['chute', 'probe', 't2', 't1', 'bell', 'sep', 't4', 't2', 'bell', 'sep', 'adapt', 'f4', 'f2', 'whale'], [['wing', 0], ['leg', 20], ['pack', 22]], 'Parachutes and an engine: the way to land on Rust.'),
     ember: tower('Ember', ['chute', 'probe', 'lab', 'shield', 'sep', 't4', 't1', 'bell', 'sep', 'adapt', 'f4', 'whale'], [['wing', 0]], 'A heat shield and a parachute for hot Cinder.'),
-marathon: tower('Marathon', ['probe', 't2', 'bell', 'sep', 't4', 't2', 'atom', 'sep', 'adapt', 'f4', 'f2', 'whale'], [['wing', 0], ['clip', 6, 0, 2], ['log', 4, 1, 2], ['nose', 10, 1, 2], ['leg', 22]], 'Goes further than anything else here.'),
+marathon: tower('Marathon', ['probe', 't2', 'bell', 'sep', 't4', 't2', 'atom', 'sep', 'adapt', 'f4', 'f2', 'whale'], [['wing', 0], ['clip', 6, 0, 2], ['log', 4, 1, 2], ['nose', 10, 1, 2], ['leg', 21]], 'Goes further than anything else here.'),
     whoops: tower('Whoops', ['pod', 't1', 'log', 'nose'], [['cracker', 2], ['wing', 5]], 'Built on a Monday. Please stand back.')
   };
 
