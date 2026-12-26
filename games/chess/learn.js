@@ -71,11 +71,12 @@ const Learn = (() => {
   const all = [], saved = () => { const s = store.get('chess-learn', {}); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; }; let at = null;
   const STEP = l => { const [kind, fen, goal, text, good] = l.split('|').map(x => x.trim()); return { kind, fen, goal, text, good }; };
   function load() { if (!all.length) LESSONS.forEach(([chapter, list]) => list.forEach(([name, steps]) => all.push({ id: name.toLowerCase().replace(/[^a-z]+/g, '-'), name, chapter, steps: steps.split('\n').map(STEP) }))); }
+  const tabs = on => `<div class="seg learn-tabs"><button data-lt="lessons" class="${on === 'lessons' ? 'on' : ''}" aria-pressed="${on === 'lessons'}">Lessons</button><button data-lt="openings" class="${on === 'openings' ? 'on' : ''}" aria-pressed="${on === 'openings'}">Openings</button></div>`;
   const starsOf = n => '★'.repeat(n) + '☆'.repeat(3 - n);
   function drawSide() {
     load(); const s = saved(), done = all.filter(l => s[l.id]).length, next = all.find(l => !s[l.id]); let h = '', chapter = '';
     for (const l of all) { if (l.chapter !== chapter) { chapter = l.chapter; h += `<div class="label">${chapter}</div>`; } h += `<button class="lesson ${at && at.l === l ? 'on' : ''}" data-lesson="${l.id}"><b>${l.name}</b><span class="stars ${s[l.id] ? 'got' : ''}" aria-label="${s[l.id] || 0} of 3 stars">${starsOf(Math.min(3, s[l.id] | 0))}</span></button>`; }
-    $('learn-side').innerHTML = `<div class="status">Lessons</div><p class="moves-empty">${done} of ${all.length} done${next ? '' : '. You know it all!'}</p>${h}`;
+    $('learn-side').innerHTML = `${tabs('lessons')}<p class="moves-empty">${done} of ${all.length} done${next ? '' : '. You know it all!'}</p>${h}`;
   }
   function start() { load(); const s = saved(), l = all.find(x => !s[x.id]) || all[0]; open(l, 0, 0); }
   function open(l, i, slips) {
@@ -87,7 +88,7 @@ const Learn = (() => {
     GS.result('chess-lesson', 1); if (first) GS.result('chess-lessons', Object.keys(s).length); GS.confetti(70); const t = $('task-text'), e = document.createElement('small'); e.textContent = `Lesson done: ${n} of 3 stars ${starsOf(n)}`; t.append(e); drawSide();
   }
   function next() { const { l, i, slips } = at; if (i < l.steps.length - 1) return open(l, i + 1, slips); const s = saved(), k = all.indexOf(l), n = all.slice(k + 1).find(x => !s[x.id]) || all.find(x => !s[x.id]) || all[(k + 1) % all.length]; open(n, 0, 0); }
-  return { start, next, drawSide, pick: id => { load(); const l = all.find(x => x.id === id); if (l) { open(l, 0, 0); seeBoard(); } }, all: () => { load(); return all; } };
+  return { tabs, start, next, drawSide, pick: id => { load(); const l = all.find(x => x.id === id); if (l) { open(l, 0, 0); seeBoard(); } }, all: () => { load(); return all; } };
 })();
 
 // ---------- The three tabs: Play, Learn, Puzzles ----------
@@ -98,12 +99,14 @@ const Tabs = (() => {
     Train.quit(); $('overlay').classList.remove('show'); if (tab === 'play') { if (was !== 'play' || puzzle) { Task.close(); leavePuzzles(false); } return; }
     if (was === 'play' && !puzzle) save(); thinking = false;
     try { await need(tab === 'learn' ? 'lessons.js' : 'tactics.js'); } catch (e) { GS.toast('That did not load. Are you offline?'); return go('play'); }
-    if (document.body.dataset.tab !== tab) return; if (tab === 'learn') Learn.start(); else Train.start(how);
+    if (document.body.dataset.tab !== tab) return; if (tab === 'learn') { if (how === undefined || how === null) return Learn.start(); openings(how); } else Train.start(how);
   }
+  function openings(sans) { need('openings.js').then(() => { if (document.body.dataset.tab === 'learn') Array.isArray(sans) ? Openings.explore(sans) : Openings.start(); }, () => GS.toast('That did not load. Are you offline?')); }
+  const mark = tab => $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', b.dataset.tab === tab); });
   function start() {
     $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); });
     $('task-row').addEventListener('click', e => { const b = e.target.closest('[data-task]'); if (!b) return; const k = b.dataset.task; if (k === 'hint') Task.help(); else if (k === 'again') Task.again(); else if (k === 'next') document.body.dataset.tab === 'learn' ? Learn.next() : Train.next(); });
-    $('learn-side').addEventListener('click', e => { const b = e.target.closest('[data-lesson]'); if (b) Learn.pick(b.dataset.lesson); });
+    $('learn-side').addEventListener('click', e => { const t = e.target.closest('[data-lt]'); if (t) return t.dataset.lt === 'lessons' ? Learn.start() : openings(true); const b = e.target.closest('[data-lesson]'); if (b) Learn.pick(b.dataset.lesson); });
   }
-  return { go, start };
+  return { go, start, mark, now: () => document.body.dataset.tab };
 })();

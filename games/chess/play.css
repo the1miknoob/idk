@@ -41,3 +41,41 @@ body[data-task] .player-bar { display: none; } body[data-task] .board-wrap { wid
 .opening { font-weight: 700; font-size: 14.5px; margin: -2px 0 5px; } .opening:empty { display: none; }
 @media (max-width: 480px) { #ladder-list .no small { display: none; } }
 @media (max-height: 480px) and (min-width: 640px) { .player-bar.top .turn { display: none; } }
+
+/* Playing by link: the card under the board and the list of games */
+.far-card { margin-top: 8px; padding: 11px 13px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); font-size: 15.5px; line-height: 1.35; }
+.far-card:empty { display: none; } .far-card p { margin: 0; } .far-card .btns { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 9px; } .far-card .btn { flex: 1 1 auto; min-height: 44px; } .far-card .btn.gold { flex: 1 1 100%; font-size: 17px; }
+.far-card .toggle { flex: 1 1 100%; margin: 0; font-size: 14.5px; } .far-nm { display: flex; align-items: center; gap: 9px; margin-top: 8px; font-size: 14.5px; font-weight: 600; } .far-nm input { flex: 1; min-width: 0; min-height: 40px; padding: 6px 11px; border: 2px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text); font: inherit; font-weight: 500; font-size: 16px; }
+.far-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .far-row > button:first-child { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 50px; padding: 6px 12px; border: 0; border-radius: 12px; background: var(--key); box-shadow: 0 3px 0 var(--edge); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.far-row > button:first-child:active { transform: translateY(3px); box-shadow: none; } .far-row.on > button:first-child { box-shadow: 0 3px 0 var(--edge), inset 0 0 0 2.5px var(--accent); } .far-row em { font-style: normal; font-weight: 600; font-size: 13.5px; color: var(--muted); white-space: nowrap; } .far-row em.go { padding: 3px 9px; border-radius: 99px; background: var(--gold); color: var(--on-gold); }
+.ways-btn { width: 100%; margin-top: 10px; }
+
+/* Clocks, and the card with all the ways to play */
+.clk { flex: none; min-width: 94px; height: 40px; padding: 0 10px; border: 0; border-radius: 11px; background: var(--surface-2); color: var(--text); font: 700 24px/1 Rubik, sans-serif; font-variant-numeric: tabular-nums; text-align: center; cursor: pointer; box-shadow: inset 0 0 0 1.5px var(--rim); }
+.clk[hidden] { display: none; } .clk.run { background: var(--accent); color: var(--on-accent); box-shadow: none; } .clk.low { color: var(--bad); } .clk.run.low { background: #c62a2f; color: #fff; } .clk.paused { opacity: .6; }
+.clocks .player-bar.bottom { height: 48px; } .clocks .player-bar { height: 50px; } .table .player-bar.top { rotate: 180deg; } .table .sq.far-side .pc { rotate: 180deg; }
+.kind-line { display: flex; align-items: center; gap: 10px; margin: -2px 0 9px; font-size: 15px; color: var(--muted); } .kind-line[hidden] { display: none; } .kind-line .btn { min-height: 40px; padding: 5px 12px; font-size: 14px; }
+#ways { width: min(620px, calc(100% - 16px)); max-height: calc(100dvh - 20px); overflow: hidden; } #ways[open] { display: flex; flex-direction: column; } #ways-body { overflow: auto; margin: 0 -8px; padding: 0 8px 10px; } #ways-go { flex: none; min-height: 50px; font-size: 18px; margin-top: 10px; } #ways .label:first-child { margin-top: 2px; }
+.ways-clk { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 9px 8px; } .ways-clk button { min-height: 42px; margin: 0; } .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .step { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .step b { text-align: center; line-height: 1.1; } .step b small { display: block; color: var(--muted); font-weight: 500; font-size: 13px; } .step .btn { min-width: 44px; min-height: 42px; padding: 6px; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 9px; } .kinds .big-key { width: 100%; margin: 0; text-align: left; }
+#ways .seg, .seg[data-seg=mode], .seg[data-seg=side] { display: grid; grid-template-columns: repeat(3, 1fr); } #ways .seg button, .seg[data-seg=mode] button, .seg[data-seg=side] button { padding: 7px 3px; font-size: 14.5px; white-space: nowrap; justify-content: center; text-align: center; }
+@media (max-height: 480px) and (min-width: 640px) { .clocks .player-bar.top { height: 46px; } .clocks .player-bar.bottom { height: 38px; } .clk { height: 34px; min-width: 80px; font-size: 20px; } .far-card { margin: 0 0 10px; } }
+@media (min-width: 861px) { #coach-slot .far-card { margin-top: 12px; } }
+
+/* Looking back */
+.coach.long { flex-wrap: wrap; } .coach.long p { flex: 1 1 68%; margin: 0; line-height: 1.35; } .coach.long .btn { flex: 1 1 38%; min-height: 42px; padding: 7px 8px; font-size: 15px; }
+.moment small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.35; color: var(--text); font-weight: 400; } #graph { height: 104px; cursor: pointer; } #an-sum { margin: 0 0 2px; font-size: 15px; color: var(--text); }
+.ways-clk button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); }
+.board-wrap > .coach.long { position: static; margin-top: 8px; }
+/* The opening trainer */
+.learn-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 8px; } .learn-tabs button { justify-content: center; text-align: center; min-height: 40px; }
+.lesson.op { min-height: 52px; } .lesson.op small { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.3; font-weight: 400; } .lesson.op.on small { color: inherit; } .lesson.op > span:first-child { flex: 1; min-width: 0; text-align: left; } .often { flex: none; width: 54px; height: 9px; border-radius: 5px; background: linear-gradient(var(--accent), var(--accent)) 0 / var(--n) 100% no-repeat, var(--rim); }
+.opening .btn { min-height: 40px; padding: 4px 12px; font-size: 14px; margin-left: 6px; }
+
+/* The fun kinds: goal squares, the pocket, small signs */
+.sq.goal::after { content: ''; position: absolute; inset: 5%; border-radius: 22%; box-shadow: inset 0 0 0 3px var(--gold); pointer-events: none; } .sign { margin-left: 4px; font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.pocket { display: flex; gap: 5px; } .pk { position: relative; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; background: var(--key); box-shadow: 0 2px 0 var(--edge); cursor: pointer; } .pk[disabled] { cursor: default; background: var(--surface-2); box-shadow: none; } .pk.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2.5px var(--accent); }
+.pk .pc { position: static; display: block; width: 32px !important; height: 32px !important; margin: 3px auto 0 !important; font-size: 26px; line-height: 32px; } .pk i { position: absolute; right: -4px; top: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font: 700 12px/18px Rubik, sans-serif; letter-spacing: 0; text-align: center; } .caps:has(.pocket) { overflow: visible; }
+.rules { text-align: left; margin: 8px 0 14px; padding-left: 20px; line-height: 1.4; } .rules li { margin: 6px 0; }
+.sq.pre { box-shadow: inset 0 0 0 100px rgba(60, 120, 255, .42); }
+.sq.fog { background: #7d8797; } .sq.dark.fog { background: #6d7788; } .sq.fog::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 30% 60%, rgba(255, 255, 255, .22) 0 26%, transparent 27%), radial-gradient(circle at 58% 48%, rgba(255, 255, 255, .22) 0 30%, transparent 31%), radial-gradient(circle at 76% 64%, rgba(255, 255, 255, .22) 0 20%, transparent 21%); } .sq.fog .coord { color: #fff; }
