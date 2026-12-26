@@ -235,7 +235,7 @@
     <div class="layout">
       <div class="board-wrap" id="board-wrap">
         <div class="task"><span class="face" id="task-face"></span><div class="txt" id="task-text" role="status"></div></div>
-        <div class="player-bar top"><div class="who" id="top-who"></div><div class="caps" id="top-caps"></div><div class="say" id="say"></div></div>
+        <div class="player-bar top"><div class="who" id="top-who"></div><div class="caps" id="top-caps"></div><button class="clk" id="top-clk" hidden></button><div class="say" id="say"></div></div>
         <div class="board-row">
           <div class="evalbar" id="evalbar" hidden title="Who's winning"><div class="fill" id="eval-fill"></div><span class="ev" id="eval-txt"></span></div>
           <div class="board-box">
@@ -245,7 +245,7 @@
           </div>
         </div>
         <div class="task-row" id="task-row"></div>
-        <div class="player-bar bottom"><div class="who" id="bottom-who"></div><div class="caps" id="bottom-caps"></div></div>
+        <div class="player-bar bottom"><div class="who" id="bottom-who"></div><div class="caps" id="bottom-caps"></div><button class="clk" id="bottom-clk" hidden></button></div>
         <div class="far-card" id="far-card" role="status" hidden></div>
         <div class="coach" id="coach" role="status"></div>
         <div class="overlay" id="overlay"><div class="box" id="overlay-box"></div></div>
@@ -256,11 +256,14 @@
         <div class="panel only-train" id="train-side"></div>
         <div class="panel only-play">
           <div class="status"><span class="thinking" id="thinking"></span><span id="status">White to move</span></div>
+          <div class="kind-line" id="kind-line" hidden></div>
           <div class="btns">
             <button class="btn primary" id="new-game">＋ New game</button>
             <button class="btn" id="undo">↶ Take back</button>
             <button class="btn" id="hint">💡 Hint</button>
             <button class="btn" id="flip">⇅ Flip board</button>
+            <button class="btn" id="draw-offer">🤝 Offer a draw</button>
+            <button class="btn" id="give-up">🚩 Give up</button>
           </div>
           <button class="btn ways-btn" id="ways-btn">🎲 More ways to play</button>
           <div id="coach-slot"></div>
@@ -356,6 +359,7 @@
 
   <dialog id="ladder"><div class="dlg-top"><h2>Who do you want to play?</h2><button class="icon-btn" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div><p id="ladder-sum"></p><ol id="ladder-list"></ol></dialog>
 
+  <dialog id="ways"><div class="dlg-top"><h2>Ways to play</h2><button class="icon-btn" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div><div id="ways-body"></div><button class="btn gold" id="ways-go">▶ Play</button></dialog>
   <dialog id="load">
     <h2>Load a game or position</h2>
     <p>Paste a game (PGN, or just the moves like <i>1. e4 e5 2. Nf3</i>) or a position (FEN).</p>
@@ -396,10 +400,11 @@
       classic: ['#f0d9b5', '#b58863'], green: ['#eeeed2', '#769656'], blue: ['#dee3e6', '#8ca2ad'], purple: ['#e8e0f5', '#8e6fc1'],
       coffee: ['#e3d0b0', '#7a5a3a'], pink: ['#ffe4ef', '#e58fb4'], ice: ['#e8f7ff', '#6fb3d9'], night: ['#4a4a5e', '#2a2a38'],
     };
-    const DEF = { kind: '', mode: 'ai', level: 'easy', side: 'w', theme: 'green', pieces: 'classic', tanks: 'off', showMoves: true, coords: true, sound: true, autoFlip: false, evalBar: false, arrows: true, tips: true };
+    const DEF = { kind: '', clock: '', table: false, mode: 'ai', level: 'easy', side: 'w', theme: 'green', pieces: 'classic', tanks: 'off', showMoves: true, coords: true, sound: true, autoFlip: false, evalBar: false, arrows: true, tips: true };
     let S = { ...DEF, ...store.get('chess-settings', {}) };
     const saveS = () => store.set('chess-settings', S);
     if (S.sound === false) { GS.setMuted(true); S.sound = true; saveS(); }   // (chess used to have its own sound switch; now it's the 🔊 at the top, like in every game)
+    if (typeof S.kind !== 'string' || !/^[a-z]?$/.test(S.kind)) S.kind = ''; if (!/^(\d{1,3}(\.5)?\+\d{1,2})?$/.test(S.clock)) S.clock = ''; if (!['ai', 'friend', 'far'].includes(S.mode)) S.mode = 'ai';
     S.level = ChessPeople.idOf(S.level);   // (there used to be four levels; now there are opponents)
     let stats = store.get('chess-stats', {});
 
@@ -484,13 +489,15 @@
 
     function newGame(fromSave) {
       const human = S.side === 'random' ? (Math.random() < .5 ? 'w' : 'b') : S.side, kind = fromSave ? (window.Kinds && Kinds.LIST[fromSave.kind] ? fromSave.kind : '') : S.kind;   // (kind: '' is normal chess, a letter one of the fun kinds in kinds.js)
-      if (kind && !window.Kinds) { need('kinds.js').then(() => newGame(), () => { S.kind = ''; GS.toast('That kind of chess didn\'t load. Here\'s a normal game.', 3000); newGame(); }); return; }
+      const miss = fromSave ? [] : missing(S);
+      if (miss.length) { newGame({ wait: 1, moves: [] }); return Promise.all(miss.map(need)).then(() => newGame(), () => { S.kind = S.clock = ''; GS.toast('That way to play didn\'t load. Here\'s a normal game.', 3000); newGame(); }); }
       const nr = fromSave ? fromSave.n | 0 : Math.floor(Math.random() * 960), start = kind ? Kinds.start(kind, nr) : fromSave && fromSave.fen ? fromFEN(fromSave.fen) : null;
       game = { positions: [start || startPosition()], fen: start && !kind ? fromSave.fen : '', kind, n: nr, moves: [], mode: S.mode, level: S.level, human, over: false, result: null, counted: !!(fromSave && fromSave.counted), helped: !!(fromSave && fromSave.helped) };
       if (fromSave) {
         if (['ai', 'friend'].includes(fromSave.mode) || (fromSave.mode === 'far' && fromSave.far)) game.mode = fromSave.mode;
         if (fromSave.wait) { game.wait = true; game.mode = 'friend'; }   // (an empty board until the real game has loaded)
         game.far = fromSave.far || '';
+        if (fromSave.clock && window.Ways) game.clock = Ways.make(fromSave.clock.t, fromSave.clock);
         if (typeof fromSave.level === 'string') game.level = ChessPeople.idOf(fromSave.level);
         if (/^[wb]$/.test(fromSave.human)) game.human = fromSave.human;
         for (const sm of fromSave.moves) {
@@ -503,6 +510,7 @@
           game.positions.push(makeMove(pos, m));
         }
       }
+      if (!fromSave && S.clock && S.mode !== 'far') game.clock = Ways.make(S.clock);
       selected = -1; targets = []; hintMove = null; thinking = false;
       viewIndex = null; review = null; analysisRun++;
       flipped = game.mode !== 'friend' ? game.human === 'b' : false;
@@ -512,9 +520,10 @@
       checkEnd(true);
       render();
       save();
-      Play.started();
+      Play.started(); if (window.Ways) Ways.begin();
       maybeComputer();
     }
+    const missing = o => [o.kind && !window.Kinds && 'kinds.js', o.clock && !window.Ways && 'ways.js'].filter(Boolean);   // (files this game still needs)
     const cur = () => game.positions[game.positions.length - 1];
     const lastMove = () => game.moves.length ? game.moves[game.moves.length - 1].m : null;
     const humanTurn = () => !game.over && !game.wait && !thinking && !firing && (game.mode === 'friend' || cur().turn === game.human) && !(puzzle && puzzle.done);
@@ -523,7 +532,7 @@
       if (puzzle || game.wait) return;   // (your game waits while you do puzzles)
       if (game.mode === 'far') return Far.save();   // (games by link have their own list, so your game against the computer stays where it is)
       store.set('chess-game', {
-        mode: game.mode, level: game.level, human: game.human, over: game.over, result: game.result, fen: game.fen, kind: game.kind, n: game.n, counted: game.counted, helped: game.helped,
+        mode: game.mode, level: game.level, human: game.human, over: game.over, result: game.result, fen: game.fen, kind: game.kind, n: game.n, clock: game.clock ? Ways.snap() : null, counted: game.counted, helped: game.helped,
         moves: game.moves.map(({ m }) => ({ from: m.from, to: m.to, promo: m.promo || null })),
         status: $('status').textContent, at: Date.now(),
       });
@@ -552,7 +561,7 @@
       else if (m.captured && isTank(m.captured)) { sound('boom', check); }
       else if (isTank(m.piece)) sound('tank', check);
       else sound(m.captured ? 'capture' : 'move', check);
-      checkEnd(false);
+      checkEnd(false); if (game.clock) Ways.moved(colorOf(m.piece));
       GS.say(`${colorOf(m.piece) === 'w' ? 'White' : 'Black'}: ${spoken(m, san)}`);
       if (game.mode === 'friend' && S.autoFlip && !game.over && !puzzle) flipped = cur().turn === 'b';
       render();
@@ -569,7 +578,7 @@
       thinking = true; render();
       const g = game, pos = cur();
       setTimeout(() => Play.think().then(found => {
-        if (game !== g || cur() !== pos) return;   // (you started something else meanwhile)
+        if (game !== g || cur() !== pos || game.over) return;   // (you started something else meanwhile, or the time is up)
         thinking = false;
         const m = found && legalMoves(pos).find(x => x.from === found.from && x.to === found.to && (x.promo || null) === (found.promo || null));
         if (m) play(m);
@@ -657,7 +666,7 @@
 
     function render() {
       const ply = shownPly(), pos = game.positions[ply], board = $('board');
-      document.body.className = 'pset-' + S.pieces;
+      document.body.className = 'pset-' + S.pieces + (S.table && game.mode === 'friend' && !puzzle ? ' table' : '') + (game.clock && !puzzle ? ' clocks' : '');
       const [light, dark] = THEMES[S.theme] || THEMES.green;
       root.style.setProperty('--light', light);
       root.style.setProperty('--dark', dark);
@@ -677,6 +686,7 @@
         if (i === checkSq) cls.push('check');
         if (canMove && colorOf(pos.b[i]) === pos.turn) cls.push('mine');
         if (drag && drag.on && drag.from === i) cls.push('lifted');
+        if (pos.b[i] && colorOf(pos.b[i]) === (flipped ? 'w' : 'b')) cls.push('far-side');   // (turned around when the phone lies between two players)
         const t = targets.find(m => m.to === i);
         let inner = pos.b[i] ? pieceHTML(pos.b[i]) : '';
         inner += Task.extra(i); if (Task.tapped(i)) cls.push('tapped');
@@ -731,6 +741,9 @@
       }
 
       $('opening').textContent = game.fen || !game.moves.length ? '' : ChessBook.nameOf(game.moves.slice(0, 24).map(x => x.san));
+      const kl = [game.kind && Kinds.LIST[game.kind].name, game.clock && Ways.label(game.clock.t)].filter(Boolean).join(', '), kh = kl && !puzzle ? `<b>${kl}</b>${game.kind ? '<button class="btn" data-rules>❓ Rules</button>' : ''}` : '', ke = $('kind-line');
+      if (ke.shows !== kh) { ke.innerHTML = kh; ke.shows = kh; ke.hidden = !kh; }
+      $('draw-offer').disabled = $('give-up').disabled = game.over || !game.moves.length || !!puzzle; if (window.Ways) Ways.draw();
       $('undo').disabled = !game.moves.length || thinking || !!puzzle;
       $('hint').disabled = !humanTurn() || reviewing() || game.mode === 'far';   // (no hints against a friend)
       $('nav-first').disabled = $('nav-prev').disabled = ply === 0;
@@ -936,6 +949,8 @@
       Play.hint();
     });
     $('flip').addEventListener('click', () => { flipped = !flipped; render(); });
+    const ways = f => need('ways.js').then(f, () => GS.toast('That didn\'t load. Check your internet.'));   // (clocks, draws and the fun kinds are in a file of their own)
+    $('ways-btn').addEventListener('click', () => ways(() => Ways.open())); $('give-up').addEventListener('click', () => ways(() => Ways.giveUp())); $('draw-offer').addEventListener('click', () => ways(() => Ways.offer()));
 
     document.querySelectorAll('[data-seg]').forEach(seg => seg.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -1261,8 +1276,8 @@
     const asked = {}, need = f => asked[f] || (asked[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = e => { delete asked[f]; no(e); }; document.head.append(s); }));
     function resume(fresh) {   // back to the game you were playing (or a new one)
       if (S.mode === 'far') { newGame({ wait: 1, moves: [] }); return need('far.js').then(() => S.mode === 'far' && !puzzle && Far.back(), () => { S.mode = 'ai'; GS.toast('Playing by link needs the internet the first time', 3200); resume(); }); }
-      const g = fresh ? null : store.get('chess-game', null), ok = g && Array.isArray(g.moves) && !g.over;
-      if (ok && g.kind && !window.Kinds) { newGame({ wait: 1, moves: [] }); return need('kinds.js').then(() => resume(), () => { S.kind = ''; newGame(); }); }
+      const g = fresh ? null : store.get('chess-game', null), ok = g && Array.isArray(g.moves) && !g.over, miss = ok ? missing(g) : [];
+      if (miss.length) { newGame({ wait: 1, moves: [] }); return Promise.all(miss.map(need)).then(() => resume(), () => { S.kind = S.clock = ''; newGame(); }); }
       newGame(ok ? g : null);
     }
 

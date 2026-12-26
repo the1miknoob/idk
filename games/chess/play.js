@@ -17,14 +17,15 @@ const Play = (() => {
     return { from: game.positions[k], moves: mv.slice(k, ply), pos, sans: game.fen || ply > 30 ? null : game.moves.slice(0, ply).map(x => x.san), last: mv[ply - 1], mine: mv[ply - 2] };
   }
   async function think() {   // the opponent's move
-    const p = foe() || Pe.LIST[1], t = performance.now(), slow = setTimeout(() => { if (!$('say').classList.contains('show')) setMood('think'); }, 350), m = await ask('pick', lineOf(), p.id), wait = (game.moves.length < 4 ? .5 : 1) * p.pace * (.6 + Math.random() * .8) - (performance.now() - t);
+    const p = foe() || Pe.LIST[1], t = performance.now(), slow = setTimeout(() => { if (!$('say').classList.contains('show')) setMood('think'); }, 350), room = game.clock ? Ways.spare(cur().turn) : 1e9, { id, depth, nodes, see, find, noise, like, margin, book, open } = p, m = await ask('pick', lineOf(), room < 1e9 ? { id, depth, nodes, see, find, noise, like, margin, book, open, ms: Math.min(p.ms || 1e9, Math.max(40, room)) } : p.id), wait = Math.min(room, (game.moves.length < 4 ? .5 : 1) * p.pace * (.6 + Math.random() * .8)) - (performance.now() - t);
     if (wait > 0) await new Promise(done => setTimeout(done, wait)); clearTimeout(slow); if (mood === 'think' && !$('say').classList.contains('show')) setMood('ok'); return m;
   }
 
   // ---------- Faces and words ----------
   function setMood(m) { mood = m; const f = $('foe-face'); if (f) f.innerHTML = Pe.face(game.level, m); }
   function say(text, m = 'ok', ms = 4600) {
-    const p = foe(); if (!p || !text || puzzle) return; const s = $('say'); s.textContent = text; s.classList.add('show'); setMood(m); quiet = 3; GS.say(`${p.name} says: ${text}`);
+    const p = foe(); if (!p || !text || puzzle || game.clock) return;   // (with clocks everybody keeps quiet)
+    const s = $('say'); s.textContent = text; s.classList.add('show'); setMood(m); quiet = 3; GS.say(`${p.name} says: ${text}`);
     clearTimeout(talkTimer); talkTimer = setTimeout(hush, ms);
   }
   function hush() { clearTimeout(talkTimer); $('say').classList.remove('show'); if (game && foe()) setMood('ok'); }
@@ -118,7 +119,7 @@ const Play = (() => {
       else if (f) { if (!puzzle && game.mode === 'ai' && game.moves.length > 1 && !game.over && !confirm(leaveText())) return; if (!puzzle) gaveUp(); choose(f.dataset.foe); }
     });
     $('say').addEventListener('click', hush);
-    const wide = matchMedia('(min-width: 861px), (max-height: 480px) and (min-width: 640px)'), place = () => { const c = $('coach'); if (wide.matches) $('coach-slot').append(c); else $('overlay').before(c); }; place(); wide.addEventListener('change', place);   // (next to the board when there's room, else over the bottom bar)
+    const wide = matchMedia('(min-width: 861px), (max-height: 480px) and (min-width: 640px)'), place = () => { const c = $('coach'), f = $('far-card'); if (wide.matches) $('coach-slot').append(f, c); else $('overlay').before(f, c); }; place(); wide.addEventListener('change', place);   // (next to the board when there's room, else over the bottom bar)
   }
   // Leaving a real game in the middle is a loss (or nobody would ever lose), but only after ten moves of your own
   const real = () => foe() && !game.fen && !game.counted && !game.over && game.moves.length >= 20;
