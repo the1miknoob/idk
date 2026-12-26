@@ -45,7 +45,7 @@ const Solo = (() => {
     const s = S.s, C = G(), [x, y] = spot[a], m = s.p[a].length, { cw, ch } = F;
     if (a < C.cols) { const [fd, fo] = fans[a], dn = s.d[a]; return [x, y + Math.min(i, dn) * fd + Math.max(0, i - dn) * fo]; }
     if (a === C.waste && s.g === 'klondike' && s.v === 3) { const n = Math.min(3, m), k = Math.max(0, i - m + n); return side ? [x, y + k * ch * .37] : [F.look.left ? x + k * cw * .46 : x - (n - 1 - k) * cw * .46, y]; }
-    if (a === C.stock) return s.g === 'spider' ? [x + (F.look.left ? 1 : -1) * (i / 10 | 0) * cw * .13, y] : [x, y - Math.min(4, i >> 3) * 1.5];
+    if (a === C.stock) return s.g === 'spider' ? side ? [x, y + (i / 10 | 0) * ch * .11] : [x + (F.look.left ? 1 : -1) * (i / 10 | 0) * cw * .13, y] : [x, y - Math.min(4, i >> 3) * 1.5];
     return [x, y];
   }
   const tops = (a, i, m) => { const g = S.s.g; return a < G().cols || a < G().spots ? true : a === G().stock ? (g === 'spider' ? i % 10 === 9 : i > m - 3) : i > m - (g === 'klondike' && S.s.v === 3 && a === 12 ? 5 : 3); };
@@ -64,7 +64,7 @@ const Solo = (() => {
       const t = seen && (!hid || (a === C.stock && i === q.length - 1)) ? label(a, i) : ''; if (e.told !== t) { e.told = t; if (t) { e.setAttribute('aria-label', t); e.removeAttribute('aria-hidden'); } else { e.removeAttribute('aria-label'); e.setAttribute('aria-hidden', 'true'); } }
     }));
     slots.forEach((e, a) => { if (!e) return; e.style.transform = `translate(${spot[a][0]}px,${spot[a][1]}px)`; const none = !s.p[a].length; e.setAttribute('aria-hidden', String(!none)); e.setAttribute('aria-label', none ? label(a, -1) : colName(a)); if (a === C.stock) e.textContent = C.again && s.pass < C.again ? '↻' : '✕'; });
-    if (C.stock !== undefined) { const k = s.p[C.stock].length; badge.hidden = !k; badge.textContent = s.g === 'spider' ? k / 10 + '×' : k; badge.style.transform = `translate(${spot[C.stock][0] + F.cw / 2}px,${spot[C.stock][1] + F.ch - 22}px) translateX(-50%)`; }
+    if (C.stock !== undefined) { const k = s.p[C.stock].length; badge.hidden = !k; badge.textContent = s.g === 'spider' ? k / 10 + '×' : k; badge.style.transform = `translate(${(k ? pos(C.stock, k - 1)[0] : spot[C.stock][0]) + F.cw / 2}px,${(k ? pos(C.stock, k - 1)[1] : spot[C.stock][1]) + F.ch - 22}px) translateX(-50%)`; }
     F.settle(delay ? 1300 : 230);
   }
   function makeSlots() {
