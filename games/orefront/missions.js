@@ -21,7 +21,8 @@ const WAVES = [
 ];
 const waveKind = (s, n) => { if (n % 10 === 0) return { name: 'a giant', w: [2, 0, 1, 3, 0, 1, 0, 1, 0, 0], giant: 1 }; const l = WAVES.filter(w => w.from <= n); return n < 2 ? WAVES[0] : l[Math.floor(OF.hash(n, s.cfg.seed | 0, 17) * l.length)]; };
 const send = (s, n) => {
-  const k = waveKind(s, n), side = s.cfg.players[1].side, dirs = Math.min(s.ms.from.length, 1 + Math.floor(n / 5)); let left = (200 + 185 * n + 13 * n * n) * (s.cfg.hard || 1), sum = k.w.reduce((a, b) => a + b, 0), all = []; const at = []; for (let d = 0; d < dirs; d++) at.push(s.ms.from[(n * 3 + d * 2 + (s.rnd() * 2 | 0)) % s.ms.from.length]);
+  const k = waveKind(s, n), side = s.cfg.players[1].side, dirs = Math.min(s.ms.from.length, 1 + Math.floor(n / 5)); let left = (200 + 190 * n + 18 * n * n) * (s.cfg.hard || 1), sum = k.w.reduce((a, b) => a + b, 0), all = []; const at = []; for (let d = 0; d < dirs; d++) at.push(s.ms.from[(n * 3 + d * 2 + (s.rnd() * 2 | 0)) % s.ms.from.length]);
+  s.P[1].mods.dmg = s.P[1].mods.arm = 1 + .05 * Math.max(0, n - 8);   // from wave 9 on they also get tougher, so every match ends some day
   let guard = 0; if (k.giant) { const [x, y] = at[0], g = put(s, 1, x, y, KINDS[9][side]); all.push(...g); left -= 1500; } while (left > 0 && all.length < 46 && guard++ < 200) { let r = s.rnd() * sum, q = 0; for (; q < k.w.length - 1; q++) { r -= k.w[q]; if (r <= 0) break; } const key = KINDS[q][side]; if (n < T[I[key]].cost / 150) { left -= 25; continue; } const [x, y] = at[all.length % dirs]; all.push(...put(s, 1, x, y, key)); left -= T[I[key]].cost; }
   for (const i of all) s.grp[i] = 7; for (const a of at) { const l = all.filter(i => Math.abs(s.x[i] - a[0]) + Math.abs(s.y[i] - a[1]) < 14), h = home(s, 0); if (l.length) s.go(1, l, h[0], h[1], ORD.FIGHT); } s.emit({ e: 'wave', text: 'Wave ' + n + ': ' + k.name + '!', x: at[0][0], y: at[0][1] }); s.emit({ e: 'say2' });
 };
