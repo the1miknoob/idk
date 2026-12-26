@@ -202,7 +202,7 @@ canvas.addEventListener('pointermove', e => {
 const up = (e, ok) => {
   if (!P.delete(e.pointerId) || !g) return; const k = g, fast = performance.now() - k.t < 700; clearTimeout(k.hold); canvas.classList.remove('turning');
   if (k.kind === 'two') { if (P.size === 1) { const p = [...P.values()][0]; g = { kind: 'turn', x: p.x, y: p.y, x0: p.x, y0: p.y, trail: [], t: 0 }; } else if (!P.size) g = null; turning = false; return; } if (P.size) return; g = null; turning = false;
-  if (k.kind === 'turn' && ok && !calm()) { const now = performance.now(), l = k.trail.filter(t => now - t[0] < 90); if (l.length > 1) { const s = Math.max(16, now - l[0][0]) / 1000; spin[0] = -l.reduce((a, t) => a + t[1], 0) * FEEL.turn / s; spin[1] = l.reduce((a, t) => a + t[2], 0) * FEEL.turn / s; } }
+  if (k.kind === 'turn' && ok && !calm()) { const now = performance.now(), T = k.trail, i = T.findIndex(t => now - t[0] < 130), l = i < 0 ? [] : T.slice(i); if (l.length) { const s = Math.max(16, now - (i ? T[i - 1][0] : Math.max(k.t, l[0][0] - 60))) / 1000; spin[0] = -l.reduce((a, t) => a + t[1], 0) * FEEL.turn / s; spin[1] = l.reduce((a, t) => a + t[2], 0) * FEEL.turn / s; } }
   if (k.kind === 'stroke') endStroke(ok); if (e.pointerType !== 'mouse') hover = null; if (ok && k.kind === 'maybe' && (fast || e.pointerType === 'mouse')) tap(rayAt(e.clientX, e.clientY), e.clientX, e.clientY); if (ok && k.kind === 'right') { if (A.stamp) useStamp(null); else if (!A.hook) tap(rayAt(e.clientX, e.clientY), e.clientX, e.clientY, 'remove'); } need();
 };
 canvas.addEventListener('pointerup', e => up(e, true)); canvas.addEventListener('pointercancel', e => up(e, false)); canvas.addEventListener('contextmenu', e => e.preventDefault());

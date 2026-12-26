@@ -79,6 +79,8 @@
     }
     @media (max-width: 480px) { .g-nav { gap: 6px; } .g-nav h1 { font-size: 17px; } .g-nav h1 .h-ico { display: none; } .g-nav .home { padding-right: 8px !important; } #name { display: none; } }
     @media (max-width: 400px) { .g-nav [data-full] { display: none; } }
+      /* a card with only one extra key: it gets the whole width */
+    #start .more > :only-child { grid-column: 1 / -1; flex-direction: row; justify-content: center; text-align: left; gap: 10px; }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Chunkworks · Mishmash">
