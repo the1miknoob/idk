@@ -388,7 +388,7 @@
     const loaded = {};
     WH.load = (...files) => Promise.all(files.map(f => loaded[f] = loaded[f] || new Promise((ok, no) => {
       const css = f.endsWith('.css'), el = document.createElement(css ? 'link' : 'script');
-      if (css) { el.rel = 'stylesheet'; el.href = f; } else el.src = f;
+      if (css) { el.rel = 'stylesheet'; el.href = f; } else { el.async = false; el.src = f; }   // (in this order, please)
       el.onload = ok; el.onerror = () => { delete loaded[f]; el.remove(); no(Error(f)); }; document.head.append(el);
     })));
     // what you finished, day by day: { 359: { word: [stars, '4/6'], twins: … } }
