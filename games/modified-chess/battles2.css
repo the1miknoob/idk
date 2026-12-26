@@ -29,7 +29,7 @@
 .under .ties { stroke: #5a4433; stroke-width: 46; stroke-dasharray: 9 16; } .under .ties.in { stroke-width: 25; }
 .under .rail { stroke: #cdd2d6; stroke-width: 34; }
 .lever .lb { fill: #3b4048; stroke: #17191d; stroke-width: 3; } .lever .lp { fill: #6d747f; stroke: #17191d; stroke-width: 3; } .lever .lh { fill: none; stroke: #c9ced6; stroke-width: 7; stroke-linecap: round; } .lever .lk { fill: #ff5a3d; stroke: #17191d; stroke-width: 3; }
-.unit svg.tk.flat { transform: rotate(var(--rot, 0deg)); transition: transform .3s; }
+.unit svg.tk.flat { transform: rotate(var(--rot, 0deg)); }
 .board[data-army="train"] .unit.tank { transition-duration: .24s; transition-timing-function: linear; }
 .fx .steam { border-radius: 50%; background: radial-gradient(circle, #fff 0, rgba(255, 255, 255, .75) 45%, rgba(255, 255, 255, 0) 70%); }
 
@@ -72,6 +72,9 @@
 .board.sealed .unit { --seal: 1; }
 .board.stomping .unit.plate svg.tk { animation: stomping .26s ease-in-out infinite; }
 @keyframes stomping { 50% { transform: rotate(var(--rot, 0deg)) translateY(-3%) rotate(1.2deg); } }
+.board.new .unit.tank svg.tk { transition: transform .3s, filter .5s .5s; }
+.board.wrecked .unit.tank svg.tk { filter: grayscale(1) brightness(.5); } .board.wrecked .unit.tank .hp, .board.wrecked .unit.tank .reload { visibility: hidden; }
+.board.wrecked .unit.plate:nth-child(odd) svg.tk { transform: rotate(-7deg) scale(.94); } .board.wrecked .unit.plate:nth-child(even) svg.tk { transform: translate(3%, 5%) rotate(9deg) scale(.9); }
 .unit.plate { z-index: 0; } .board[data-army="fortress"] .unit.chess { z-index: 1; }
 
 /* the ambush */

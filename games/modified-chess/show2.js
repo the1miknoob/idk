@@ -50,7 +50,7 @@
     },
     mechs: st => each(st, B.EMPTY, (i, g) => { const [x, y] = XY(i); return `<circle class="free" cx="${x}" cy="${y}" r="44"/><svg class="tk" x="${x - 48}" y="${y - 48}" width="96" height="96" viewBox="0 0 100 100" style="${EMPTY_PAINT}"><use href="#t-${NEWS.LOOK[B.EMPTY[g]].draw}"/></svg>`; }),
     fortress(st) {
-      if (!st.cells.some(u => u && u.k === 'fcore')) return '';
+      if (!st.cells.some(u => u && u.s === 't')) return '';
       const [x, y] = R.xy(st.x.at);
       return `<g class="deck" style="transform:translate(${y * 100}px,${(5 - x) * 100}px)"><rect x="3" y="3" width="294" height="294" rx="34"/><path d="M100 12 V288 M200 12 V288 M12 100 H288 M12 200 H288"/><path class="z" d="M22 50 H78 M22 66 H78 M222 50 H278 M222 66 H278 M22 234 H78 M22 250 H78 M222 234 H278 M222 250 H278 M122 42 H178 M122 58 H178 M122 242 H178 M122 258 H178 M22 142 H78 M22 158 H78 M222 142 H278 M222 158 H278"/></g>`;
     },
@@ -87,6 +87,8 @@
       }
       if (on) [...squares.children].forEach((sq, k) => { zones.children[k].className = ['dk', 'danger', 'from', 'to', 'sel'].filter(c => sq.classList.contains(c)).join(' '); });
       board.classList.toggle('sealed', st.army === 'fortress' && B.fortress.sealed(st));
+      const heart = { fortress: 'fcore', laser: 'emitter' }[st.army];   // without its reactor the fortress is a wreck, and without the cannon the robots are switched off
+      board.classList.toggle('wrecked', !!(st.over && heart && !st.cells.some(u => u && u.k === heart)));
     }
 
     // ---------- the pieces and units ----------
@@ -218,8 +220,15 @@
         if (!ev.destroyed.length) floatText(a.to, '−' + ev.damaged[0].dmg); else await wait(160);
       },
     };
+    // walk up to a mech (or knock it out first), and only then climb in
+    async function climb({ a, ev }) {
+      const el = elOn(a.from), won = ev.destroyed.length > 0;
+      if (won) await charge(a.from, a.to, true); else sound('step');
+      if (el) el.style.zIndex = 3; place(el, a.to, 300); await wait(310); if (el) el.style.zIndex = '';
+    }
     function play(ctx) {
-      const { a, u, before } = ctx, f = (PLAY[before.army] || {})[a.kind] || (typeof PLAY[a.kind] === 'function' ? PLAY[a.kind] : null);
+      const { a, u, before, ev } = ctx, f = (PLAY[before.army] || {})[a.kind] || (typeof PLAY[a.kind] === 'function' ? PLAY[a.kind] : null);
+      if (ev.took && (a.kind === 'move' || a.kind === 'attack')) return climb(ctx);
       if (a.kind === 'fire' && T(u).fx === 'boulder') return PLAY.boulder(ctx);
       return f ? f(ctx) : null;
     }
