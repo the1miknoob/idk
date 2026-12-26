@@ -17,7 +17,7 @@ G.start = (cfg, o = {}) => {
   G.view.cam.z = o.demo ? 30 : G.watch ? 9 : G.tall ? 31 : Math.max(27, Math.min(40, stage.clientHeight / 17)); if (o.demo) { G.look = [s.w / 2, s.h / 2, 4]; G.view.cam.x = s.w / 2 - (G.tall ? 0 : 4); G.view.cam.y = s.h / 2 + (G.tall ? 4 : 0); } if (o.cam) Object.assign(G.view.cam, o.cam); else if (G.watch && !o.demo) { G.view.look(s.w / 2, s.h / 2); G.view.zoom(.01, ...G.view.mid); } else if (c >= 0) G.view.look(s.x[c], s.y[c] + 1); G.view.hold(); hud(true); if (G.live) { canvas.focus({ preventScroll: true }); if (!o.saved && !G.watch) GS.played('orefront'); }
 };
 G.stop = () => { G.live = false; G.sim = null; document.body.classList.remove('playing'); UI.hidden = true; };
-G.pause = on => { if (!G.live || G.paused === on) return; G.paused = on; if (on) { cancelMode(); G.save(); OF.Menu.pause(); } else { overlay.classList.remove('show'); G.speed = G.watch ? G.speed : set.speed; last = performance.now(); canvas.focus({ preventScroll: true }); } };
+G.pause = on => { if (!G.live || G.paused === on || (on && G.sim.over)) return; G.paused = on; if (on) { cancelMode(); G.save(); OF.Menu.pause(); } else { overlay.classList.remove('show'); G.speed = G.watch ? G.speed : set.speed; last = performance.now(); canvas.focus({ preventScroll: true }); } };
 G.save = () => { if (!G.live || !G.sim || G.watch || G.sim.over || G.sim.tick < 40) return; try { const c = G.view.cam; localStorage.setItem('orefront-save', JSON.stringify({ v: 1, at: Date.now(), cfg: G.sim.cfg, snap: G.sim.snap(), cam: { x: c.x, y: c.y, z: c.z }, info: G.opts.info || null })); } catch (e) {} };
 GS.leaving(() => G.save()); GS.onAway(() => { if (G.live && !G.watch && !G.over) G.pause(true); });
 

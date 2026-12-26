@@ -1,2 +1,50 @@
 'use strict';
-OF.boot = () => OF.Menu.home();
+// The map editor: paint land with your finger, play on it, send it to a friend. A map is kept as one line of text (see mapText in maps.js).
+{
+const OF = globalThis.OF, M = OF.Menu, el = OF.el, { card, btn, add, seg, label, focus, get, put } = M, W = 1, ROCK = 2, TREE = 3, RAMP = 4;
+// ✏️ EDIT: the tools: name, icon and what one tile becomes
+const TOOLS = [['ground', '🧽', 'Ground'], ['hill', '⛰', 'Hill'], ['peak', '🏔', 'High hill'], ['ramp', '🛣', 'Ramp'], ['water', '🌊', 'Water'], ['tree', '🌲', 'Trees'], ['rock', '🪨', 'Rocks'], ['ore', '🪙', 'Ore'], ['gem', '💎', 'Gems'], ['start', '🏠', 'Bases'], ['pump', '🔩', 'Pump'], ['tower', '👁', 'Tower']], ICON = { peak: '▲', rock: '⬡' };
+const list = () => (get('maps', { l: [] }).l || []).filter(m => m && typeof m.text === 'string' && typeof m.name === 'string').slice(0, 12), keep = l => put('maps', { l });
+let L = null, tool = 'hill', size = 3, sym = 'rot', name = '', undo = [], pic = null, cur = null, dirty = false;
+const copy = () => ({ g: L.g.slice(), lv: L.lv.slice(), ore: L.ore.slice(), gem: L.gem.slice(), starts: L.starts.map(p => [...p]), pumps: L.pumps.map(p => [...p]), towers: L.towers.map(p => [...p]), theme: L.theme, w: L.w, h: L.h });
+const back = o => { L = Object.assign(new OF.Land(o.w, o.h, o.theme), o); }, remember = () => { undo.push(copy()); if (undo.length > 40) undo.shift(); dirty = true; };
+const fresh = (s = 56) => { L = new OF.Land(s, s, 'meadow', 'rot', 5).start(10, s - 11).field(19, s - 9, 2.8).field(7, s - 24, 2.6); L.keep.fill(0); };
+const twins = (x, y) => sym === 'rot' ? [[x, y], [L.w - 1 - x, L.h - 1 - y]] : sym === 'x' ? [[x, y], [L.w - 1 - x, y]] : [[x, y]];
+const draw = () => { OF.mapPic(L, pic, 10); if (cur) { const g = pic.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect((cur[0] - (size >> 1)) * 10, (cur[1] - (size >> 1)) * 10, size * 10, size * 10); } };
+function tile(x, y) {
+  if (x < 0 || y < 0 || x >= L.w || y >= L.h) return; const n = y * L.w + x, near = (l, r) => l.findIndex(p => Math.hypot(p[0] - x, p[1] - y) < r); if (tool !== 'start' && near(L.starts, 3.6) >= 0) return; const set = (g, lv) => { L.g[n] = g; if (lv !== undefined) L.lv[n] = lv; if (g) L.ore[n] = L.gem[n] = 0; };
+  if (tool === 'ground') { set(0, 0); L.ore[n] = L.gem[n] = 0; for (const l of [L.pumps, L.towers]) { const k = near(l, 1.6); if (k >= 0) l.splice(k, 1); } } if (tool === 'hill') set(0, 1); if (tool === 'peak') set(0, 2); if (tool === 'water') set(W, 0); if (tool === 'rock' && !L.g[n]) set(ROCK); if (tool === 'tree' && !L.g[n]) set(TREE);
+  if (tool === 'ramp') { let lo = L.lv[n]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < L.w && Y < L.h && L.g[Y * L.w + X] !== RAMP) lo = Math.min(lo, L.lv[Y * L.w + X]); } set(RAMP, lo); }
+  if ((tool === 'ore' || tool === 'gem') && L.g[n] !== W && L.g[n] !== RAMP) { L.g[n] = 0; L.ore[n] = tool === 'gem' ? 1100 : 700; L.gem[n] = tool === 'gem' ? 1 : 0; }
+}
+function place(x, y) {   // bases, pumps and towers: one at a time
+  const pad = tool === 'start' ? 5 : 3, cx = Math.max(pad, Math.min(L.w - 1 - pad, x)), cy = Math.max(pad, Math.min(L.h - 1 - pad, y)), all = twins(cx, cy);
+  if (tool === 'start') { if (all.length > 1) { if (Math.hypot(all[0][0] - all[1][0], all[0][1] - all[1][1]) < 20) return GS.toast('Too close to the other base'); L.starts = all; } else { const k = undo.length % 2; L.starts[k] = all[0]; } for (const [a, b] of L.starts) { const lv = L.lv[b * L.w + a]; for (let q = -5; q <= 5; q++) for (let p = -5; p <= 5; p++) if (p * p + q * q < 28) { const n = (b + q) * L.w + a + p; if (n >= 0 && n < L.w * L.h) { L.g[n] = 0; L.lv[n] = lv; L.ore[n] = 0; } } } return; }
+  const l = tool === 'pump' ? L.pumps : L.towers; for (const [a, b] of all) { if (l.length > 9 || l.some(p => Math.hypot(p[0] - a, p[1] - b) < 3) || L.starts.some(p => Math.hypot(p[0] - a, p[1] - b) < 6)) continue; l.push([a, b]); const lv = L.lv[b * L.w + a]; for (let q = -1; q < 3; q++) for (let p = -1; p < 3; p++) { const n = (b + q) * L.w + a + p; L.g[n] = 0; L.lv[n] = lv; L.ore[n] = 0; } }
+}
+const big = () => ['start', 'pump', 'tower'].includes(tool), brush = (x, y) => { const h = size >> 1; for (let b = -h; b <= h; b++) for (let a = -h; a <= h; a++) if (size < 5 || a * a + b * b < 7) for (const [p, q] of twins(x + a, y + b)) tile(p, q); };
+function ready() { if (L.starts.length < 2) return 'Place two bases first'; const c = new OF.Sim({ land: L, players: [] }).comps(0), at = L.starts.map(([x, y]) => c[y * L.w + x]); if (!at[0] || at.some(i => i !== at[0])) return 'The bases can’t reach each other. Paint a ramp or some ground between them'; return L.starts.some(([x, y]) => !L.ore.some((o, n) => o && Math.hypot(n % L.w - x, (n / L.w | 0) - y) < 17)) ? 'Every base needs ore close to it' : ''; }
+const text = () => OF.mapText(L), title = () => (name || 'My land').slice(0, 24);
+function save() { const l = list().filter(m => m.name !== title()); l.unshift({ name: title(), text: text() }); keep(l.slice(0, 12)); dirty = false; }
+function open(m) {
+  if (m) { const l = OF.textMap(m.text); if (l) { L = l; name = m.name || ''; undo = []; } } else if (!L) { const d = get('draft', {}), l = d.text && OF.textMap(d.text); if (l) { L = l; name = String(d.name || '').slice(0, 24); } else fresh(); }
+  const c = card('wide edit-card', 'Map editor', () => { put('draft', { text: text(), name }); M.home(); }), box = el('div', 'edit'), side = el('div', 'side'), hold = el('div', 'hold'); pic = el('canvas', 'land'); pic.tabIndex = 0; pic.setAttribute('role', 'application'); pic.setAttribute('aria-label', 'Your map. Arrow keys move the brush, Enter paints'); hold.append(pic);
+  const tools = el('div', 'tools'); for (const [k, ic, t] of TOOLS) { const b = btn(k === tool ? 'on' : '', '', () => { tool = k; for (const o of tools.children) o.classList.toggle('on', o === b); }); add(b, el('span', '', ICON[k] || ic), el('small', '', t)); tools.append(b); }
+  const looks = el('div', 'looks'); OF.THEMES.forEach(t => { const b = btn(t === L.theme ? 'on' : '', '', () => { remember(); L.theme = t; for (const o of looks.children) o.classList.toggle('on', o === b); draw(); }); b.style.background = OF.LOOKS[t].ground[1]; b.setAttribute('aria-label', 'Land: ' + t); looks.append(b); });
+  const field = el('input', 'field'); field.maxLength = 24; field.value = name; field.placeholder = 'Name of your land'; field.setAttribute('aria-label', 'Name of your land'); field.oninput = () => { name = field.value; dirty = true; };
+  const go = btn('btn gold', '▶ Play', () => { const w = ready(); if (w) return GS.toast(w, 3600); save(); M.setup('quick', { text: text(), name: title() }); }), share = btn('btn', '🔗 Share', () => { const w = ready(); if (w) return GS.toast(w, 3600); save(); GS.copyLink(location.origin + location.pathname + '#map=' + GS.pack({ n: title(), m: text() }), '🔗 Link copied! Whoever opens it can play on your land'); });
+  add(side, tools, add(el('div', 'row'), seg('Size of the brush', [[1, 'Small'], [3, 'Medium'], [5, 'Large']], size, v => { size = v; })), add(el('div', 'row'), seg('Paint on both sides', [['rot', 'Turned'], ['x', 'Mirror'], ['', 'One side']], sym, v => { sym = v; })), looks, add(el('div', 'row small-row'), btn('btn', '↶ Undo', () => { const o = undo.pop(); if (!o) return GS.toast('Nothing to undo'); back(o); draw(); }), btn('btn', '🎲 Surprise', () => { remember(); const n = OF.makeMap(1 + Math.floor(Math.random() * 1e6), 2); back({ g: n.g, lv: n.lv, ore: n.ore, gem: n.gem, starts: n.starts, pumps: n.pumps.map(p => p.map(Math.round)), towers: n.towers.map(p => p.map(Math.round)), theme: n.theme, w: n.w, h: n.h }); draw(); }), btn('btn', '🗑 Empty', () => { remember(); fresh([44, 56, 68][(++fresh.n) % 3]); GS.toast('Empty land, ' + L.w + ' × ' + L.h); draw(); })), field);
+  const old = list(); if (old.length) { const s = el('div', 'picks'); old.forEach(m => { const b = btn('', m.name, () => { if (dirty) save(); open(m); }); s.append(b); }); side.append(label('Your lands', s)); }
+  add(box, hold, side); c.append(box, add(el('div', 'row foot'), btn('btn', '💾 Save', () => { save(); GS.toast('Saved: ' + title()); }), share, go)); draw(); focus(go);
+  let on = false, last = null; const at = e => { const r = pic.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * L.w), Math.floor((e.clientY - r.top) / r.height * L.h)]; };
+  const line = p => { const [a, b] = last || p, n = Math.max(Math.abs(p[0] - a), Math.abs(p[1] - b), 1); for (let i = 0; i <= n; i++) brush(Math.round(a + (p[0] - a) * i / n), Math.round(b + (p[1] - b) * i / n)); last = p; };
+  pic.onpointerdown = e => { e.preventDefault(); try { pic.setPointerCapture(e.pointerId); } catch (x) {} remember(); cur = null; const p = at(e); if (big()) { place(...p); GS.sfx('place'); } else { on = true; last = null; line(p); } draw(); }; pic.onpointermove = e => { if (on) { line(at(e)); draw(); } }; pic.onpointerup = pic.onpointercancel = () => { on = false; put('draft', { text: text(), name }); };
+  pic.onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; cur = cur || [L.w >> 1, L.h >> 1]; if (d) cur = [Math.max(0, Math.min(L.w - 1, cur[0] + d[0])), Math.max(0, Math.min(L.h - 1, cur[1] + d[1]))]; else if (e.key === 'Enter' || e.key === ' ') { remember(); if (big()) place(...cur); else brush(...cur); } else return; e.preventDefault(); draw(); };
+}
+fresh.n = 0; OF.Edit = { open, list, state: () => ({ L, ready: ready() }) };
+OF.boot = () => {
+  M.home(); if (GS.dare && GS.dare.id === 'orefront-wave') M.setup('waves');   // somebody came with a challenge link
+  const m = /#map=([\w-]{20,60000})/.exec(location.hash), o = m && GS.unpack(m[1]); if (m) history.replaceState(null, '', location.pathname + location.search); if (!m) return;
+  if (o && typeof o.m === 'string' && OF.textMap(o.m)) { M.setup('quick', { text: o.m, name: String(o.n || 'Map from a friend').slice(0, 24) }); GS.toast('A land made by a friend. Have fun!', 3200); } else GS.toast('This map link is broken, sorry');
+};
+}
