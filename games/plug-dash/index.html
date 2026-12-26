@@ -77,6 +77,7 @@
       .pad button { pointer-events: auto; opacity: .72; } .pad.off { display: none; }
       .overlay { z-index: 22; }
     }
+    @media (pointer: coarse) { canvas:focus-visible, .stage:focus-visible { outline: none; } }   /* no blue ring around the game on a phone */
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Plug Dash · Mishmash">
