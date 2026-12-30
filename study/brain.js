@@ -89,7 +89,7 @@
       was = s;
       s = s.replace(/\^\{([^{}]{1,4})\}|\^([0-9n+-])/g, (m, a, b) => { const x = a != null ? a : b; return [...x].every(c => SUP[c]) ? [...x].map(c => SUP[c]).join('') : '^(' + x + ')'; })
         .replace(/_\{([^{}]*)\}/g, '$1').replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (m, a, b) => `${wrap(a)}/${wrap(b)} `).replace(/\\sqrt\s*\{([^{}]*)\}/g, (m, a) => '√' + wrap(a))
-        .replace(/(?<!(?:frac|sqrt)\s*|\}\s*)\{([^{}]*)\}/g, '$1');   // (plain brackets, but not a fraction's or root's own)
+        .replace(/\{([^{}]*)\}/g, (m, x, at, all) => /(?:frac|sqrt|\})\s*$/.test(all.slice(Math.max(0, at - 40), at)) ? m : x);   // (plain brackets, but not a fraction's or root's own)
     }
     s = s.replace(/\\([A-Za-z]+)/g, (m, w) => TEX[w] != null ? TEX[w] : '');
     return s.replace(/[{}]/g, '').replace(/\\[,;:! ]/g, ' ').replace(/\s+/g, ' ').replace(/([±√]) /g, '$1').trim();
@@ -123,7 +123,7 @@
         const prev = str.slice(0, off).match(/(\S+)$/);
         return nextInitial || !prev || /^[A-Z]/.test(prev[1]) ? sp + L + '\u0000' : m;
       });
-    return s.split(/(?<=[.!?]["”’)]?)\s+(?=["“(]?[A-Z0-9])/).map(x => x.replace(/\u0000/g, '.').trim()).filter(x => x.length > 2);
+    return s.replace(/([.!?]["”’)]?)\s+(?=["“(]?[A-Z0-9])/g, '$1\u0001').split('\u0001').map(x => x.replace(/\u0000/g, '.').trim()).filter(x => x.length > 2);
   }
   const STOP = new Set(('a about above after again against all also although am among an and any are around as at be because been before being below between both but by can could did do does doing down during each either else ever few '
     + 'for from further had has have having he her here hers herself him himself his how however i if in into is it its itself just known later like made make many may me might more most much must my no nor not now of off often on once one only or other '

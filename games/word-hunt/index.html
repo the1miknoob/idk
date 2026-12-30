@@ -30,7 +30,7 @@
     @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
     .tile {
       aspect-ratio: 1; display: grid; place-items: center; font-size: 26px; font-size: min(33px, 9.8cqw); font-weight: 800; text-transform: uppercase; line-height: 1; font-style: normal;
-      border-radius: 10px; background: var(--surface); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 20%, var(--surface)); user-select: none;
+      border-radius: 10px; background: var(--surface); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 20%, var(--surface)); -webkit-user-select: none; user-select: none;
     }
     .tile.typed { box-shadow: inset 0 0 0 2.5px var(--rim); animation: tap .1s; }
     @keyframes tap { 50% { transform: scale(1.1); } }
@@ -43,7 +43,7 @@
     .tip { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; min-height: 24px; color: var(--muted); font-size: 15px; text-align: center; } .tip[hidden] { display: none; }
     .tip span { display: inline-flex; align-items: center; gap: 7px; } .tip .tile { width: 20px; border-radius: 6px; padding: 0; } .tip .tile.hit, .tip .tile.near, .tip .tile.miss { box-shadow: inset 0 -3px 0 rgba(8, 12, 30, .22); }
 
-    .keyboard { display: flex; flex-direction: column; gap: 9px; width: min(100%, 500px); user-select: none; }
+    .keyboard { display: flex; flex-direction: column; gap: 9px; width: min(100%, 500px); -webkit-user-select: none; user-select: none; }
     .krow { display: flex; gap: 5px; justify-content: center; }
     .key { flex: 1; height: 52px; padding: 0; border: 0; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; transition: transform .08s, box-shadow .08s, background .12s; border-radius: 9px; font-weight: 600; font-size: 17px; text-transform: uppercase; max-width: 44px; touch-action: manipulation; }
     .key:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }

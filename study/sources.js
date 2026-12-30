@@ -87,7 +87,7 @@
   ];
   const headOf = d => d.replace(/^(?:an?|the) /i, '').split(/\s(?:in|on|from|that|which|who|where|when|with|for|to|used|between|at|as|whose|concerning|occurring|following|located|along)\s|[,;:]/)[0];
   function kindOf(desc, text, title) {
-    const lead = String(text || '').slice(0, 1600), first = lead.split(/(?<=\w{3}[.!?])\s/)[0] || '', d = String(desc || ''), t = String(title || '');
+    const lead = String(text || '').slice(0, 1600), first = (/^[^]*?\w{3}[.!?](?=\s)/.exec(lead) || [lead])[0], d = String(desc || ''), t = String(title || '');
     if (landOf(t)) return 'country';
     const he = (lead.match(/\b(?:he|she|his|her|him)\b/gi) || []).length, dated = /\((?:[^()]*\bborn\b|[^()]*\d{1,4}[^()]*[–-][^()]*\d{1,4})[^()]*\)/.test(first.slice(0, 220)) || /\((?:born|c\.|\d)[^)]*\)|\bfrom \d{3,4}\b/.test(d);
     if ((JOB.test(headOf(d)) || JOB.test(first)) && (he >= 2 || dated && /\(/.test(d)) && !/^(?:\d+[–-]\d+|war|battle|list|position|title|head of|period|revolution|tragedy|play|novel|poem|sonnet)\b/i.test(d) && !/\b(?:war|revolution|empire|dynasty|battle)\b/i.test(t)) return 'person';

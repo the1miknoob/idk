@@ -21,12 +21,21 @@
   <style>
     h2 { font-size: 22px; margin: 40px 0 14px; }
     #today h2 { margin: 0; } #today { scroll-margin-top: 20px; }
-    .total { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin: 0 0 34px; }
+    .total { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin: 0 0 30px; }
     .total p { font-size: 17px; color: var(--muted); } .total b { display: block; font-size: 46px; line-height: 1.05; color: var(--text); font-variant-numeric: tabular-nums; }
     /* one block for every trophy: gold once you've won it */
-    .wall { flex: 1; min-width: 240px; display: flex; flex-wrap: wrap; gap: 6px; }
-    .wall i { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font: inherit; font-size: 18px; color: transparent; box-shadow: inset 0 0 0 2.5px var(--border); }
-    .wall .on { background: var(--gold); color: var(--on-gold); box-shadow: inset 0 -4px 0 var(--gold-edge); padding-bottom: 3px; }
+    .wall { flex: 1 1 420px; display: flex; flex-wrap: wrap; gap: 5px; }
+    .wall i { width: 22px; height: 22px; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--border); }
+    .wall .on { background: var(--gold); box-shadow: inset 0 -3px 0 var(--gold-edge); }
+    @media (max-width: 560px) { .total { gap: 12px; } .total p { display: flex; align-items: baseline; gap: 8px; } .wall { flex-basis: 100%; gap: 4px; } .wall i { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--border); } .wall .on { box-shadow: inset 0 -2px 0 var(--gold-edge); } }
+    /* all trophies, one box for every page */
+    .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 11px; align-items: start; }
+    .pages details { border-radius: 14px; background: var(--surface); } .pages details[open] { grid-column: 1 / -1; background: none; }
+    .pages summary { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 3px 0 var(--edge); cursor: pointer; list-style: none; } .pages summary::-webkit-details-marker { display: none; }
+    .pages summary img { flex: none; } .pages summary b { flex: 1; min-width: 0; font-weight: 600; font-size: 16px; line-height: 1.25; } .pages summary span { color: var(--muted); font-size: 14.5px; font-variant-numeric: tabular-nums; white-space: nowrap; } .pages .full span { color: var(--good); font-weight: 600; }
+    @media (hover: hover) { .pages summary:hover { background: color-mix(in srgb, var(--surface) 92%, var(--accent)); } }
+    .pages .shelf { margin: 13px 0 12px; }
+    .more { margin-top: 14px; }
     .shelf { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 13px; }
     .shelf li > * { display: flex; align-items: center; gap: 14px; height: 100%; padding: 13px 15px; border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; }
     .shelf a { box-shadow: 0 3px 0 var(--edge); transition: transform .08s, box-shadow .08s, background .12s; } .shelf a:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
@@ -46,7 +55,7 @@
     td.n { font-weight: 400; color: var(--muted); }
     tbody th a { display: inline-flex; align-items: center; gap: 12px; min-height: 36px; color: var(--text); font-weight: 500; text-decoration: none; } tbody th img { flex: none; } tbody th a:hover { color: var(--link); }
     #open { margin-top: 12px; font-weight: 600; } #open:empty { display: none; }
-    main:has(#scores:empty) > .total ~ * { visibility: hidden; }   /* (still loading: nothing jumps) */
+    html.filling main > .total ~ * { visibility: hidden; }   /* (still loading: nothing jumps) */
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <link rel="manifest" href="../../manifest.webmanifest">
@@ -62,8 +71,10 @@
     <div class="g-title"><h1><img class="h-ico" src="../../icons/trophies.svg" width="36" height="36" alt="">Trophies</h1></div>
     <div class="total"><p><b id="have"></b><span id="of"></span></p><div class="wall" id="wall" aria-hidden="true"></div></div>
     <section id="today" aria-label="Today's goals"></section>
-    <section id="won" hidden><h2>Won</h2><ul class="shelf"></ul></section>
-    <section id="left" hidden><h2>Still to win</h2><ul class="shelf"></ul></section>
+    <section id="won" hidden><h2>Won</h2><ul class="shelf"></ul><button class="btn more" id="all-won" hidden></button></section>
+    <section id="near" hidden><h2>Nearly there</h2><ul class="shelf"></ul></section>
+    <h2>All trophies</h2>
+    <div class="pages" id="pages"></div>
     <h2>Your best scores</h2>
     <table><thead><tr><th scope="col">Game</th><th scope="col">Best</th><th scope="col">Played</th></tr></thead><tbody id="scores"></tbody></table>
     <p id="open"></p>
@@ -78,11 +89,18 @@
     const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
     const card = t => t.since ? `<li class="got"><div><span class="cup" aria-hidden="true">${t.emoji}</span><div><h3>${t.name}</h3><p>${t.how}</p><p class="when">✓ ${/\d/.test(t.since) ? day(t.since) : 'Won'}</p></div></div></li>`
       : `<li><a href="${t.page.startsWith('games/trophies/') ? '#today' : Goals.root + t.page}"><span class="cup" aria-hidden="true">${t.emoji}</span><div><h3>${t.name}</h3><p>${t.how}</p>${t.need > 1 && t.have ? `<p class="so"><i style="--w:${t.have / t.need * 100}%"></i>${t.have.toLocaleString('en')} of ${t.need.toLocaleString('en')}</p>` : ''}</div></a></li>`;
+    let wonAll = false; $('all-won').onclick = () => { wonAll = true; draw(); $('won').querySelectorAll('li')[6].scrollIntoView({ block: 'nearest' }); };
     function draw() {
       const all = Goals.trophies(), won = all.filter(t => t.since).sort((a, b) => b.since.localeCompare(a.since)), left = all.filter(t => !t.since).sort((a, b) => b.have / b.need - a.have / a.need);   // (the newest first, and the ones you've nearly got)
+      const near = left.filter(t => t.have).slice(0, 6); if (!near.length) near.push(...left.slice(0, 3));
       $('have').textContent = won.length; $('of').textContent = `of ${all.length} won`;
-      $('wall').innerHTML = [...won, ...left].map(t => `<i class="${t.since ? 'on' : ''}">${t.since ? t.emoji : ''}</i>`).join('');
-      for (const [id, list] of [['won', won], ['left', left]]) { $(id).hidden = !list.length; $(id).querySelector('ul').innerHTML = list.map(card).join(''); }
+      $('wall').innerHTML = [...won, ...left].map(t => `<i class="${t.since ? 'on' : ''}"></i>`).join('');
+      for (const [id, list] of [['won', won], ['near', near]]) { $(id).hidden = !list.length; $(id).querySelector('ul').innerHTML = list.slice(0, wonAll || id === 'near' ? 999 : 6).map(card).join(''); }
+      $('all-won').hidden = wonAll || won.length <= 6; $('all-won').textContent = `Show all ${won.length}`;
+      // one box for every page that has trophies, in the order of the menus
+      const open = new Set([...$('pages').querySelectorAll('details[open]')].map(d => d.dataset.p)), groups = new Map([['', []], ...S.pages.filter(p => p[2]).map(p => [p[2], []])]);
+      for (const t of all) { const p = t.page.split('#')[0]; groups.get(groups.has(p) && p !== 'games/' && p !== 'games/trophies/' ? p : '').push(t); }
+      $('pages').innerHTML = [...groups].filter(g => g[1].length).map(([p, list]) => { const n = list.filter(t => t.since).length; return `<details data-p="${p}"${open.has(p) ? ' open' : ''}><summary${n === list.length ? ' class="full"' : ''}><img src="${S.icon(p)}" width="34" height="34" alt="" loading="lazy"><b>${p ? S.pages.find(x => x[2] === p)[1] : 'All around the site'}</b><span>${n === list.length ? '✓ ' : ''}${n} of ${list.length}</span></summary><ul class="shelf">${list.map(card).join('')}</ul></details>`; }).join('');
     }
     // Your best scores: every game in GAMES (site.js) you've played, and the Typing Test
     const LINES = [...S.games, { id: 'typing', page: 'typing-test/', fmt: v => v + ' words a minute' }], pageOf = g => S.pages.find(p => p[2] === g.page), mine = LINES.filter(g => pageOf(g) && (Goals.plays(g) || Goals.score(g))), open = LINES.length - mine.length;
