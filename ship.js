@@ -30,6 +30,11 @@ for (const a of all) if (a && there(a + 'index.html') && !files.ONLY[a]) {
   for (const [, n] of code.matchAll(/indexedDB\.open\((?:'([\w-]+)')?/g)) { const name = n || (/\bKEY = '([\w-]+)'/.exec(code) || [])[1]; if (name && !new RegExp(`\\[[^\\]]*'${name}'[^\\]]*\\], '`).test(read('data.js'))) wrong.push(`${a} keeps a database "${name}": give it a line in GROUPS in data.js, or "Delete everything" forgets it`); }
   for (const [, f] of code.matchAll(/(?:new (?:Shared)?Worker\(|importScripts\(|fetch\(|import\()\s*(?:new URL\(\s*)?["'`]([\w./-]+\.(?:js|json|txt|csv|bin|wasm))["'`]/g)) if (there(path.join(a, f)) && !html.includes(`src="${f}"`) && !(files.FILES[a] || []).includes(f)) maybe.push(`${a} loads ${f} from a script: add it to FILES in sw.js, or it won't work offline`);
 }
+// does every link and picture in the pages lead somewhere?
+for (const a of all) if (there(a + 'index.html')) for (const [, kind, u] of read(a + 'index.html').replace(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, '').matchAll(/\s(href|src|data-heart)="([^"$#{]*)(?:#[^"]*)?"/g)) {
+  const f = u.split('?')[0], to = path.join(a, f); if (!f || /^([a-z]+:|\/\/)/i.test(f)) continue;
+  if (kind === 'data-heart') say(all.includes(f), wrong, `${a || 'The home page'} has a heart for ${f}, but that page isn't in PAGES`); else say(there(/\/$|^\.$/.test(to) ? path.join(to, 'index.html') : to), wrong, `${a || 'The home page'} points to ${f}, but there's nothing there`);
+}
 // can the browser read every script? (a missing comma would stop a whole page. Scripts inside the pages count too)
 const vm = require('vm'), scripts = (d = '') => fs.readdirSync(root + (d || '.'), { withFileTypes: true }).flatMap(f => f.isDirectory() ? (/^(\.|node_modules|uv$|scramjet$|epoxy$)/.test(f.name) ? [] : scripts(d + f.name + '/')) : /\.(js|html)$/.test(f.name) ? [d + f.name] : []);
 for (const f of scripts()) {

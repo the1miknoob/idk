@@ -16,6 +16,7 @@
   // [game page, emoji, what to do, result it looks at (the id in GS.best() or GS.result()), how much, 'less' if lower is better, how to show it]
   const POOL = [
     [   // quick ones
+      ['dashboard/', '✅', 'Tick off 3 tasks on your Dashboard', 'dash-ticked', 3],
       ['pencil-case/', '🧮', 'Work something out with the calculator in Pencil Case', 'pencil-case-calc', 1],
       ['music-player/', '🌧', 'Listen to rain or calm music for 5 minutes', 'music-sounds', 5],
       ['games/reaction-lab/', '⚡', 'Average under 350 ms in the reaction test', 'reaction', 350, 'less', v => v + ' ms'],
@@ -30,7 +31,9 @@
       ['circuits/', '💡', 'Solve a level in Lamp to Laptop', 'circuits-won', 1],
       ['games/songfall/', '🎵', 'Play a song to the end in Songfall', 'songfall-done', 1],
       ['teach-nib/', '🤖', 'Teach Nib two things, and let it guess your drawing right', 'teach-nib-right', 1],
+      ['games/blocktrack/', '🎯', 'Do 3 tasks on the range in Blocktrack', 'blocktrack-range', 3],
     ], [   // a round of a game
+      ['dashboard/', '🕒', 'Plan 3 blocks of time in the day plan of your Dashboard', 'dash-planned', 3],
       ['games/2048/', '🗺', 'Win a level in 2048', '2048-level', 1],
       ['games/2048/', '📅', 'Finish the daily board in 2048', '2048-daily', 1],
       ['games/merge-drop/', '🗺', 'Win a level in Merge Drop', 'mergedrop-level', 1],
@@ -70,6 +73,7 @@
       ['pixel-patch/', '🎨', 'Finish a picture by numbers in Pixel Patch', 'pixel-patch-number', 1],
       ['games/quizberry/', '🧠', 'Get 7 of 10 right in Quizberry', 'quizberry-ten', 7],
       ['games/golfloat/', '🚩', 'Get a hole in one in Golfloat', 'golfloat-ace', 1],
+      ['games/blocktrack/', '🪖', 'Win a battle in Blocktrack', 'blocktrack-won', 1],
     ], [   // something to think about, or a bit longer
       ['pencil-case/', '⚖', 'Type an equation in Pencil Case and see the steps', 'pencil-case-solve', 1],
       ['games/board-bench/#daily', '🧩', 'Solve "Win in 3" in Board Bench', 'bench-daily', 1],
@@ -274,6 +278,10 @@
     ['golfloatace20', '🎯', 'Straight in', 'Make 20 holes in one in Golfloat', () => [(read('golfloat', {}).n || {}).aces || 0, 20], 'games/golfloat/'],
     ['nib12', '⭐', 'Good teacher', 'Get 12 stars in Teach Nib', () => [Object.keys((read('teach-nib', {}) || {}).stars || {}).length, 12], 'teach-nib/'],
     ['nibrace', '✏', 'Fast hand', 'Get 10 drawings recognized in one race in Teach Nib', () => [num('game-best-teach-nib'), 10], 'teach-nib/'],
+    ['blocktrack8', '🪖', 'Tank crew', 'Finish 8 missions in Blocktrack', () => [Object.keys(read('blocktrack', {}).m || {}).length, 8], 'games/blocktrack/'],
+    ['blocktrackw', '🧱', 'Rock solid', 'Hold 10 waves in Blocktrack', () => [num('game-best-blocktrack'), 10], 'games/blocktrack/'],
+    ['dash100', '✅', 'Getting things done', 'Tick off 100 tasks on your Dashboard', () => [Object.values(read('dash-done-log', {})).reduce((a, b) => a + (+b || 0), 0), 100], 'dashboard/'],
+    ['dashhabit', '🔥', 'Good habit', 'Keep one habit on 14 days on your Dashboard', () => [Math.max(0, ...read('dash-habits', []).map(h => Object.keys((h && h.log) || {}).length)), 14], 'dashboard/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

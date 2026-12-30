@@ -11,7 +11,7 @@
   const PAGES = [
     ['🏠', 'Home', '', 'start main about projects', 'home', '#1557ff', 'Back to the start'],
     ['🎵', 'Music Player', 'music-player/', 'songs audio play skins stickers equalizer eq lyrics karaoke dj mix deck scratch playlist albums rain waves noise sleep calm focus visualizer bpm', 'app', '#f2356f', 'Your songs, their words, rain sounds and a DJ table'],
-    ['📊', 'Dashboard', 'dashboard/', 'clock weather todo notes timer countdown', 'app', '#1557ff', 'Clock, weather, to-dos, notes and a focus timer'],
+    ['📊', 'Dashboard', 'dashboard/', 'clock weather todo to-do list tasks homework notes timer pomodoro focus countdown calendar ics events planner day plan timetable school schedule habits streak goals journal diary mood reminder start page kanban task board', 'app', '#1557ff', 'Your start page: calendar, to-dos, day plan, timetable and habits'],
     ['📚', 'Study Buddy', 'study/', 'study learn flashcards quiz notes plan planner practice test mind map listen anki print brain dump tower duel homework revise revision school test exam math maths history science geography practice research wikipedia sources textbook textbooks openstax essay notes pdf word powerpoint summary', 'app', '#0f9f94', 'Type any topic: notes, flashcards, a quiz and more'],
     ['🌐', 'Browser', 'browser/', 'web browser internet proxy surf tabs bookmarks history search websites sites', 'app', '#16a7c9', 'Browse the web through a proxy, with tabs and bookmarks'],
     ['🔎', 'Seek', 'search/', 'search engine find look up web results images pictures videos news google duckduckgo bing define calculator', 'app', '#1577f2', 'The Mishmash search engine: web, images, videos and news'],
@@ -51,6 +51,7 @@
     ['🎵', 'Songfall', 'games/songfall/', 'songfall rhythm music song beat tap lanes notes own song mp3 blocks fall keys drum dance runner map maker editor level daily', 'game', '#6d4cf0', 'Blocks fall in time with the music, even with your own songs'],
     ['🧠', 'Quizberry', 'games/quizberry/', 'quiz trivia questions flags capitals countries map geography tower daily learn knowledge buzzer party teacher class host quiz night', 'game', '#6a54e0', 'A big quiz with 4,200 questions and a tower'],
     ['🚩', 'Golfloat', 'games/golfloat/', 'mini golf minigolf putt putting crazy golf 3d ball hole in one loop windmill cannon portal magnet island sky course of the day daily build builder editor level maker party friends 2 player 4 players turns ghost replay film', 'game', '#1f7fc4', 'Mini golf on little islands in the sky'],
+    ['🪖', 'Blocktrack', 'games/blocktrack/', 'tank tanks battle war armor armour 3d drive shoot tiger panther sherman t-34 abrams leopard maus campaign missions two players split screen', 'game', '#66733a', 'Drive 27 real tanks through a world of blocks'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -102,6 +103,7 @@
     { id: 'songfall', page: 'games/songfall/', tags: ['Action', 'Quick'] },
     { id: 'quizberry', page: 'games/quizberry/', tags: ['Brain', 'Quick', '2 players'] },
     { id: 'golfloat', page: 'games/golfloat/', tags: ['Relaxing', 'Building', '2 players'] },
+    { id: 'blocktrack', page: 'games/blocktrack/', tags: ['Action', 'Strategy', '2 players'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -116,6 +118,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/blocktrack/',
     'teach-nib/',
     'games/golfloat/',
     'games/quizberry/',
@@ -123,7 +126,6 @@
     'pencil-case/',
     'games/songfall/',
     'games/board-bench/',
-    'games/pocket-brigade/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
