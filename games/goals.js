@@ -30,6 +30,8 @@
       ['circuits/', '💡', 'Solve a level in Lamp to Laptop', 'circuits-won', 1],
       ['games/songfall/', '🎵', 'Play a song to the end in Songfall', 'songfall-done', 1],
     ], [   // a round of a game
+      ['games/merge-drop/', '🗺', 'Win a level in Merge Drop', 'mergedrop-level', 1],
+      ['games/merge-drop/', '📅', 'Play the daily drop in Merge Drop', 'mergedrop-daily', 1],
       ['games/flipway/', '🌀', 'Win a level in Flipway', 'flipway-won', 1],
       ['games/board-bench/', '🎲', 'Win a game in Board Bench', 'bench-won', 1],
       ['games/pocket-brigade/', '🃏', 'Beat an elite in Pocket Brigade', 'pocket-brigade-elite', 1],
@@ -63,8 +65,6 @@
       ['games/flipway/', '🌀', 'Get 300 m far on the Flipway road of the day', 'flipway-day', 300],
       ['games/songfall/', '⭐', 'Get 3 stars for a song in Songfall', 'songfall-three', 1],
     ], [   // something to think about, or a bit longer
-      ['games/merge-drop/', '🗺', 'Win a level in Merge Drop', 'mergedrop-level', 1],
-      ['games/merge-drop/', '📅', 'Play the daily drop in Merge Drop', 'mergedrop-daily', 1],
       ['pencil-case/', '⚖', 'Type an equation in Pencil Case and see the steps', 'pencil-case-solve', 1],
       ['games/board-bench/#daily', '🧩', 'Solve "Win in 3" in Board Bench', 'bench-daily', 1],
       ['circuits/', '🧩', 'Make your own chip in Lamp to Laptop', 'circuits-chip', 1],
