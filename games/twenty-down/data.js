@@ -76,7 +76,7 @@
 
   /* ✏️ EDIT: the heroes. kit = what they start with, skill = their own key, cd = steps until it is ready again */
   TD.HEROES = {
-    guard: { n: 'Bruno', job: 'the guard', hp: 26, kits: [['club', 'coat', 'bread'], ['pan', 'coat', 'p_stone']], skill: 'Shove', cd: 7, aim: 'dir', r: 1,
+    guard: { n: 'Bruno', job: 'the guard', hp: 32, kits: [['club', 'coat', 'bread'], ['pan', 'coat', 'p_stone']], skill: 'Shove', cd: 5, aim: 'dir', r: 1,
       t: 'Strong and easy. Shoves monsters into walls, fire and holes.', s: 'Pushes the monster next to you 3 tiles. If it hits something, that hurts. Waiting a step puts the shield up: 2 damage less.', mod: { block: 2, hold: 1 } },
     sneak: { n: 'Tilly', job: 'the sneak', hp: 17, kits: [['dagger', 'cloak', 'p_smoke'], ['knives:4', 'coat', 's_hush']], skill: 'Dash', cd: 6, aim: 'dir', r: 3,
       t: 'Quick and quiet. Hits three times as hard when a monster does not see it coming.', s: 'Runs 3 tiles in one step, right through monsters, and cuts them on the way.', mod: { back: 3, quiet: 1 }, need: '' },
