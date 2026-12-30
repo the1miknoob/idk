@@ -30,6 +30,7 @@
     .sheet .here { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 10px 16px 6px; scrollbar-width: thin; } .pill { flex: none; border: 0; font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 13px; border-radius: 11px; background: var(--key, var(--surface-2)); color: var(--text); box-shadow: inset 0 -3px 0 var(--rim); cursor: pointer; } .pill.on { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 -3px 0 var(--accent-edge); }
     .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 7px; margin: 12px 0 0; } .facts div { background: var(--surface-2); border-radius: 10px; padding: 7px 10px; min-width: 0; } .facts small { display: block; font-size: 12px; color: var(--muted); } .facts b { font-size: 15px; overflow-wrap: anywhere; line-height: 1.2; display: block; }
     .sheet .row, .doc .row { justify-content: flex-start; margin-top: 12px; gap: 8px; flex-wrap: wrap; display: flex; } .sheet .btn { min-height: 42px; }
+    .hint { position: absolute; z-index: 5; left: 50%; bottom: 14px; transform: translate(-50%, 20px); opacity: 0; transition: .25s; background: rgba(16, 22, 43, .88); color: #fff; font-size: 14.5px; font-weight: 500; padding: 9px 14px; border-radius: 11px; pointer-events: none; width: max-content; max-width: calc(100% - 24px); text-align: center; } .hint.on { opacity: 1; transform: translate(-50%, 0); } .sheet:not([hidden]) ~ .hint { opacity: 0; }
     .flagrow { display: flex; gap: 12px; align-items: center; margin-top: 10px; border: 0; background: none; padding: 0; font: inherit; font-size: 14.5px; font-weight: 500; color: var(--link, var(--accent)); text-align: left; cursor: pointer; } .flag { border-radius: 5px; box-shadow: 0 0 0 1.5px var(--rim); flex: none; display: block; } .sheet > .flag { margin-top: 10px; }
     .busy { position: absolute; z-index: 8; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--surface); color: var(--text); border-radius: 12px; padding: 9px 16px 13px; font-weight: 600; font-size: 15px; min-width: 210px; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; } .busy.on { opacity: 1; } .busy i { display: block; height: 6px; margin-top: 7px; border-radius: 3px; background: var(--surface-2); overflow: hidden; } .busy i::after { content: ''; display: block; height: 100%; width: var(--p, 10%); background: var(--gold); border-radius: 3px; transition: width .35s; }
     @media (max-width: 760px) {
@@ -69,6 +70,7 @@
         <button class="icon-btn zoom" id="zin" aria-label="Closer">➕</button><button class="icon-btn zoom" id="zout" aria-label="Farther away">➖</button>
       </div>
       <section class="sheet" id="sheet" aria-label="About this place" hidden></section>
+      <div class="hint" id="hint" role="status"></div>
       <div class="busy" id="busy" role="status"><span id="busyText"></span><i></i></div>
     </div>
     <div class="dock">
@@ -90,5 +92,6 @@
   <script src="paper.js"></script>
   <script src="app.js"></script>
   <script src="panels.js"></script>
+  <script src="gl.js"></script>
 </body>
 </html>
