@@ -35,7 +35,10 @@
   function keysMove(dt) {
     const k = G.keys, u = (k.right ? 1 : 0) - (k.left ? 1 : 0), v = (k.down ? 1 : 0) - (k.up ? 1 : 0); if (!u && !v) return false; const l = Math.hypot(u, v), sp = speed() * dt; let dx = (u + v) / l * .7071 * sp, dy = (v - u) / l * .7071 * sp; if (u && v) { const q = Math.SQRT2 * .72; dx *= q; dy *= q; }
     const m = G.me, s = G.s, ok = (x, y) => { const h = R.step(s, ...tileOf(m)); for (const [a, b] of [[.28, .28], [.72, .28], [.28, .72], [.72, .72]]) { const i = Math.floor(x + a), j = Math.floor(y + b); if (!R.canWalk(s, i, j) || Math.abs(R.step(s, i, j) - h) > 1) return false; } return true; };
-    G.way = null; m.pose = ''; const x0 = m.x, y0 = m.y, stuck = !ok(m.x, m.y); if (stuck || ok(m.x + dx, m.y)) m.x += dx; if (stuck || ok(m.x, m.y + dy)) m.y += dy; if (stuck && !R.canWalk(s, ...tileOf(m))) { m.x = x0; m.y = y0; } m.dir = dirOf(dx, dy, m.dir); if (m.x !== x0 || m.y !== y0) m.w = Math.sin((m.step = (m.step || 0) + dt * 12)); else m.w = 0; return true;
+    G.way = null; m.pose = ''; const x0 = m.x, y0 = m.y, stuck = !ok(m.x, m.y); if (stuck || ok(m.x + dx, m.y)) m.x += dx; if (stuck || ok(m.x, m.y + dy)) m.y += dy;
+    // caught on a corner: slide around it
+    if (m.x === x0 && m.y === y0) { const q = sp * .7, i = Math.round(m.x), j = Math.round(m.y); if (Math.abs(dx) > 1e-4 && ok(m.x + dx, j)) m.y += R.clamp(j - m.y, -q, q); else if (Math.abs(dy) > 1e-4 && ok(i, m.y + dy)) m.x += R.clamp(i - m.x, -q, q); }
+    if (stuck && !R.canWalk(s, ...tileOf(m))) { m.x = x0; m.y = y0; } m.dir = dirOf(dx, dy, m.dir); if (m.x !== x0 || m.y !== y0) m.w = Math.sin((m.step = (m.step || 0) + dt * 12)); else m.w = 0; return true;
   }
   const speed = () => 4 * (G.s.luck && G.s.luck.k === 'fast' && G.now() < G.s.luck.until ? 1.45 : 1);
 

@@ -102,7 +102,7 @@
   const hide = (s, k, v) => Object.defineProperty(s, k, { value: v, writable: true, configurable: true, enumerable: false });
   function trickle(s, now, rnd) {
     // on the first day a new visitor or surprise comes a few minutes after the last one
-    if (s.days < 2 && s.goals.g6 && s.wonder && s.wonder.done && (s.st.wonder || 0) < 7) { if (!s._w || now < s._w) hide(s, '_w', now); else if (now - s._w > 5 * R.MIN) { hide(s, '_w', 0); newWonder(s, rnd); return 'wonder'; } }
+    if (s.days < 2 && s.goals.g6 && !wonder(s) && (s.st.wonder || 0) < 8) { if (!s._w || now < s._w) hide(s, '_w', now); else if (now - s._w > 5 * R.MIN) { hide(s, '_w', 0); newWonder(s, rnd); return 'wonder'; } }
     if (now - (s._tr || 0) < 4 * R.MIN && now >= (s._tr || 0)) return false; Object.defineProperty(s, '_tr', { value: now, writable: true, configurable: true, enumerable: false }); const n = s.it.length, c = s.it.filter(o => o.i === '+branch').length; wash(s, now, rnd, 5, Math.min(6, c + 2)); return s.it.length > n; }
 
   // ---- Where the arrow of the first goals points. Nobody has to guess. ----
