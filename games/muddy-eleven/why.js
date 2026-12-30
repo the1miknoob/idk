@@ -3,7 +3,7 @@
 (function (root) {
   const M = typeof module !== 'undefined' && module.exports ? require('./match.js') : root.MATCH, N = typeof module !== 'undefined' && module.exports ? require('./names.js') : root.NAMES;
   // ✏️ EDIT: what helps against a plan: what Pip says, and the plan he offers
-  const against = { hunt: ['hunt the ball high up. Long balls into the space behind them could hurt.', 'wait'], wait: ['stand deep and wait for a mistake. Let\'s keep the ball and be patient.', 'short'], wings: ['play over the wings. If we win the ball early, no cross will come.', 'hunt'], short: ['like short, safe passes. Let\'s hunt them!', 'hunt'], wall: ['put everybody in front of their goal. We can attack without fear.', 'storm'], storm: ['throw everybody forward. There will be space behind them.', 'wait'] };
+  const against = { even: ['play a bit of everything. Let\'s keep the ball better than they do.', 'short'], hunt: ['hunt the ball high up. Quick, safe passes run them tired.', 'short'], wait: ['stand deep and wait for a mistake. Let\'s win the ball early.', 'hunt'], wings: ['play over the wings. If we win the ball early, no cross will come.', 'hunt'], short: ['like short, safe passes.', 'even'], wall: ['put everybody in front of their goal. Let\'s keep them busy.', 'hunt'], storm: ['throw everybody forward. A brick wall will drive them crazy.', 'wall'] };
   const last = (m, t, i) => i < 0 ? 'somebody' : N.person(m.teams[t].d.players[i].n).l, pick = (l, k) => l[k % l.length];
   // one line for the ticker
   function line(m, e) {

@@ -11,7 +11,7 @@ const MATCHDAY = (() => {
   // ---- a match starts. g: { h, a, seed, weather, home, late, big, k }, sides: [home team, away team], done(m, pen) ----
   function begin(g, sides, o) {
     $('app').hidden = true; $('game').hidden = false; document.body.classList.add('playing'); document.querySelector('main').classList.remove('with-tabs'); clear(); scrollTo(0, 0); $('dlg').open && $('dlg').close(); if (!V) V = PITCH.make($('c'));
-    const me = g.home ? 0 : 1, m = MATCH.create({ seed: g.seed, home: sides[0], away: sides[1], weather: g.weather, grass: GRASS[o.grass], big: g.big, neutral: o.neutral, rec: true, auto: o.watch ? [true, true] : [me === 1, me === 0] }), [ka, kb] = o.clubs, kits = PITCH.kits(ka, kb);
+    const me = g.home ? 0 : 1, m = MATCH.create({ seed: g.seed, home: sides[0], away: sides[1], weather: g.weather, grass: GRASS[o.grass], big: g.big, neutral: o.neutral, rec: true, auto: o.watch ? [true, true] : [me === 1 || !!o.helper, me === 0 || !!o.helper], soft: [me === 0, me === 1] }), [ka, kb] = o.clubs, kits = PITCH.kits(ka, kb);
     if (o.help) m.teams[me].lift = o.help; M = { m, g, me, o, kits, cur: 0, paused: false, told: 0, score: [0, 0], lines: [], clubs: o.clubs, replay: null, hintAt: 0, first: o.first }; V.flip = me === 1; V.quiet(); V.exc = .3; V.parts = [];
     V.scene({ kits, grass: o.grass, stands: o.stands, full: o.full, late: g.late, weather: g.weather, color: ka.a, color2: ka.b }); $('words').replaceChildren(); mode(); board(); tools(); GS.shareText = null; SND.start(); SND.whistle(1); GS.played('muddy-eleven');
     tick(o.first ? 'You are the team in ' + colorName(kits[me].a) + '. You always play ' + (vertical() ? 'up' : 'to the right') + '.' : W.nm && g.k === 'C' ? N.CUP + ': win, or you\'re out!' : A.SKY[g.weather][1] + ' weather, ' + (o.people ? o.people.toLocaleString('en') + ' people. ' : '') + 'Here we go!'); if (!raf) { before = performance.now(); raf = requestAnimationFrame(frame); }
@@ -64,7 +64,7 @@ const MATCHDAY = (() => {
     if (!t) return; tick(e.min + '\' ' + t); const p = h('p' + (e.res === 'goal' ? '.goal' : ''), {}, h('b', {}, e.min + '\''), t); $('words').append(p); $('words').scrollTop = 1e6;
   }
   function hint(min) {   // Pip sees tired legs before you do
-    const T = M.m.teams[M.me], old = $('tools').querySelector('.hint'); if (old) old.remove(); if (T.subs >= 5 || M.rush || M.o.watch) return; const p = T.P.filter(q => q.on && (q.hurt || (min > 52 && q.slot && q.e < 46))).sort((a, b) => (b.hurt > 0) - (a.hurt > 0) || a.e - b.e)[0]; if (!p) return; const id = M.m.swap(M.me, p.slot); if (id < 0) return;
+    const T = M.m.teams[M.me], old = $('tools').querySelector('.hint'); if (old) old.remove(); if (T.subs >= 5 || M.rush || M.o.watch || M.o.helper) return; const p = T.P.filter(q => q.on && (q.hurt || (min > 52 && q.slot && q.e < 46))).sort((a, b) => (b.hurt > 0) - (a.hurt > 0) || a.e - b.e)[0]; if (!p) return; const id = M.m.swap(M.me, p.slot); if (id < 0) return;
     const b = btn((p.hurt ? '⚠ ' + last(p.id) + ' is hurt: ' : '💡 ' + last(p.id) + ' is tired: ') + last(id) + ' in?', () => { M.m.sub(M.me, p.slot, id); GS.sfx('place'); b.remove(); }, '.hint'); $('tools').append(b);
   }
 
@@ -89,8 +89,8 @@ const MATCHDAY = (() => {
 
   // ---- your next match ----
   function start() {
-    const S = A.S; W.skip(S); const g = W.next(S); if (!g) return A.show('home'); const news = W.auto(S, true); if (news.length) GS.toast(news.length + (news.length > 1 ? ' players' : ' player') + ' can\'t play. Pip put others in.'); const H = S.clubs[g.h], T = S.clubs[g.a], lg = H.lg, people = g.home ? W.crowd(S, g) : 0;
-    begin(g, [W.side(S, g.h), W.side(S, g.a)], { clubs: [H, T], grass: g.home ? S.build.grass : 4 - lg, stands: g.home ? [S.build.south, S.build.north, S.build.west, S.build.east] : AWAY[lg], full: g.home ? Math.max(.15, people / W.seats(S)) : .8, people, neutral: g.final, first: S.played === 0, help: S.played === 0 ? 6 : S.played < 4 ? 1.5 : 0, done(m, pen, d, why) {
+    const S = A.S; W.skip(S); const g = W.next(S); if (!g) return A.show('home'); const news = W.auto(S, true); if (S.helper !== 0) W.auto(S); if (news.length) GS.toast(news.length + (news.length > 1 ? ' players' : ' player') + ' can\'t play. Pip put others in.'); const H = S.clubs[g.h], T = S.clubs[g.a], lg = H.lg, people = g.home ? W.crowd(S, g) : 0;
+    begin(g, [W.side(S, g.h), W.side(S, g.a)], { clubs: [H, T], grass: g.home ? S.build.grass : 4 - lg, stands: g.home ? [S.build.south, S.build.north, S.build.west, S.build.east] : AWAY[lg], full: g.home ? Math.max(.15, people / W.seats(S)) : .8, people, neutral: g.final, helper: S.helper !== 0, first: S.played === 0, help: S.played === 0 ? 6 : S.season === 1 && S.day < 8 ? 2.5 : 0, done(m, pen, d, why) {
       const r = W.played(S, g, m, pen), before = W.place(S), c = S.clubs[0]; W.finish(S, r); S.log = [{ t: H.name + ' ' + r.hg + ' : ' + r.ag + ' ' + T.name, why: why.map(x => x.t) }]; if (d > 0) GS.result('muddy-win', S.won); GS.best('muddy-eleven', S.won); if (window.LETTERS) LETTERS.daily(S); W.skip(S); if (window.LETTERS) LETTERS.daily(S, true); A.save();
       const now = W.place(S), day = S.res[S.day - 1] || []; void day; return { extra: h('p.small', {}, g.k === 'L' ? 'You are ' + A.th(now) + ' in the ' + N.LEAGUES[c.lg] + (S.day < 4 ? '' : now < before ? ' (up from ' + A.th(before) + ')' : now > before ? ' (down from ' + A.th(before) + ')' : '') + '.' : d > 0 ? 'You\'re in the next round and get ' + money(W.CUPPAY[g.rd] * 1000) + '.' : 'The cup is over for this year.', g.home ? ' ' + S.crowd.toLocaleString('en') + ' people came.' : ''), go: () => { leave(); A.show('home'); } };
     } });

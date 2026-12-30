@@ -46,7 +46,7 @@
     const PN = 42, qx = new Float64Array(PN + 1), qy = new Float64Array(PN + 1), qz = new Float64Array(PN + 1), wxs = new Float64Array(PN + 1), wys = new Float64Array(PN + 1), wzs = new Float64Array(PN + 1);
     const m = { o, all, b, t: 0, n: 0, half: 0, th: 0, min: 0, over: false, wait: false, dead: null, shot: null, pass: null, last: 0, ev: [], frames: o.rec ? [] : null, added: 0, kicks: 0, wind };
     const stat = () => ({ shots: 0, on: 0, xg: 0, poss: 0, pass: 0, ok: 0, corner: 0, foul: 0, yellow: 0, red: 0, high: 0, tack: 0, side: [0, 0, 0], long: 0, off: 0, save: 0 });
-    const teams = m.teams = [o.home, o.away].map((d, t) => ({ t, d, name: d.name, tac: { ...PLANS.even, ...d.tac }, form: d.form.map(s => ({ ...s })), bench: d.bench.slice(), P: [], flow: t ? 0 : 1, off: 60, goals: 0, subs: 0, st: stat(), ch: -1, ct: 9, cx: 0, cy: 0, start: { t: 0, u: 50, how: 'kick' }, press: [-1, -1], shout: null, cheer: 0, lift: 0, auto: !o.auto || o.auto[t], used: new Set(d.xi) }));
+    const teams = m.teams = [o.home, o.away].map((d, t) => ({ t, d, name: d.name, tac: { ...PLANS.even, ...d.tac }, form: d.form.map(s => ({ ...s })), bench: d.bench.slice(), P: [], flow: t ? 0 : 1, off: 60, goals: 0, subs: 0, st: stat(), ch: -1, ct: 9, cx: 0, cy: 0, start: { t: 0, u: 50, how: 'kick' }, press: [-1, -1], shout: null, cheer: 0, lift: 0, auto: !o.auto || o.auto[t], soft: !!(o.soft && o.soft[t]), used: new Set(d.xi) }));
     const say = (type, t, p, more) => { const e = { n: m.n, f: m.frames ? m.frames.length : m.n, min: clock(), type, t, p: p ? p.id : -1, k: p ? p.i : -1, x: b.x, y: b.y, ...more }; m.ev.push(e); return e; };
     const clock = () => Math.min(45, Math.floor(m.th / MIN) + 1) + (m.half ? 45 : 0);
     let mean = 0;
@@ -333,7 +333,7 @@
       const lead = T.goals - teams[1 - T.t].goals, mn = clock();
       for (const p of T.P) if (p.on && p.hurt && m.t > p.wait) { const id = swap(T, p); if (id >= 0) m.sub(T.t, p.slot, id); else p.wait = 1e9; }
       if (!T.auto) return; if (mn >= 56 && T.subs < 4) { const p = T.P.filter(q => q.on && q.slot && q.e < 47 + (mn - 56) * .3).sort((a, c) => a.e - c.e)[0]; if (p) { const id = swap(T, p); if (id >= 0 && rating(T.d.players[id].a, p.role) - lost(T.d.players[id].pos, p.role) > rating(p.a, p.role) - lost(p.pos, p.role) - (66 - p.e) * .2) m.sub(T.t, p.slot, id); } }
-      if (mn >= 68 && !T.turn && lead) { T.turn = true; const c = T.tac; if (lead < 0) { c.mind = Math.min(95, c.mind + 26); c.high = Math.min(88, c.high + 16); } else if (lead === 1) { c.mind = Math.max(12, c.mind - 18); c.high = Math.max(12, c.high - 12); } keys(T); }
+      if (mn >= 68 && !T.turn && lead && !T.soft) { T.turn = true; const c = T.tac; if (lead < 0) { c.mind = Math.min(95, c.mind + 26); c.high = Math.min(88, c.high + 16); } else if (lead === 1) { c.mind = Math.max(12, c.mind - 18); c.high = Math.max(12, c.high - 12); } keys(T); }
     }
     const swap = (T, p) => { let bs = -99, id = -1; for (const i of T.bench) { const d = T.d.players[i]; if ((d.pos === 'GK') !== (p.role === 'GK')) continue; const s = rating(d.a, p.role) - lost(d.pos, p.role) - (100 - d.fit) * .1; if (s > bs) { bs = s; id = i; } } return id; };
     m.swap = (t, slot) => swap(teams[t], teams[t].P[slot]);
