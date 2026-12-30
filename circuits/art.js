@@ -76,7 +76,7 @@ const Art = (() => {
   const block = (W, H, [c, e]) => { box(4, 6, W - 8, H - 4, 9); fill(e); box(4, 2, W - 8, H - 5, 9); fill(c); };
   const plain = (p, W, H, s) => {   // all other parts: a colored block with a sign, and a little window when it remembers something
     const d = Sim.P[p.t]; block(W, H, FACE[d.group]); const w = W / 2;
-    if (d.group === 'Memory') { const thick = ['reg', 'cnt', 'pc'].includes(p.t); if (thick) { screen(w - 17 + (p.t === 'cnt' ? 0 : 1), H / 2 - 12, 36, 24, 5); wordIn('' + s.mem, w + 1.5, H / 2 + 1, 15, '#ffd467', 32); } else { disc(w + 3, H / 2, 10, '#743403'); disc(w + 3, H / 2, 7, s.mem ? '#ffd467' : '#4b2200'); if (s.mem) glow(w + 3, H / 2, 20, '#ffd467', .8); } return; }
+    if (d.group === 'Memory') { const thick = ['reg', 'cnt', 'pc'].includes(p.t); if (thick) { const q = w + (p.t === 'cnt' ? -5 : 1); screen(q - 18, H / 2 - 12, 36, 24, 5); wordIn('' + s.mem, q, H / 2 + 1, 15, '#ffd467', 32); } else { disc(w + 3, H / 2, 10, '#743403'); disc(w + 3, H / 2, 7, s.mem ? '#ffd467' : '#4b2200'); if (s.mem) glow(w + 3, H / 2, 20, '#ffd467', .8); } return; }
     if (p.t === 'pick' || p.t === 'pick1') { const b = s.in[2], a = H / 2; x.beginPath(); x.moveTo(W - 26, a); x.lineTo(30, b ? a : a - 32); x.lineCap = 'round'; line('#fff', 4); x.lineCap = 'butt'; return; }
     const g = SIGN[p.t]; if (g) word(g, w + (p.t === 'add' || p.t === 'half' || p.t === 'full' ? -2 : 0), H / 2 + 1, g.length > 2 ? 12 : 22, '#fff', 'center', 700);
   };

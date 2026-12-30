@@ -66,7 +66,7 @@ const Sim = (() => {
   part('dff', 'Memory bit', 'Memory', 6, 'in clock', 'out', 'Takes over in at the moment the clock turns on.', slow);
   part('flip', 'Flip', 'Memory', 5, 'press', 'out', 'Changes over each time it is turned on.', slow);
   part('reg', 'Number memory', 'Memory', 7, 'in* save clock', 'out*', 'When save is on, it takes over the number at the next clock.', slow);
-  part('cnt', 'Counter', 'Memory', 6, 'up down zero', 'number*', 'Counts up or down each time. Zero sets it back to 0.', slow);
+  part('cnt', 'Counter', 'Memory', 8, 'up down zero', 'number*', 'Counts up or down each time. Zero sets it back to 0.', slow);
   part('pc', 'Line counter', 'Memory', 7, 'to* jump clock', 'line*', 'One more at each clock. When jump is on, it jumps to a number.', slow);
   part('ram', 'Boxes', 'Memory', 8, 'where* in* save clock', 'out*', '256 numbered boxes, each holds one number.', slow);
   part('rom', 'List', 'Memory', 8, 'where*', 'out*', 'A list of numbers that you write yourself.', { h: 6, wait: 2, set: { d: 'list' } });

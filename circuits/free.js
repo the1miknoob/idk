@@ -30,7 +30,7 @@
   /* ---------- Opening and saving boards ---------- */
   function openFree(id) {
     if (id) F.now = id; if (!F.boards[F.now]) F.now = Object.keys(F.boards).sort((a, b) => F.boards[b].at - F.boards[a].at)[0] || ''; if (!F.boards[F.now]) { F.now = newKey(); F.boards[F.now] = { n: 'My first board', b: Sim.save(build(START)), at: Date.now(), t: 'Press the switches. Then pull more parts onto the board and wire them up.' }; }
-    S.mode = 'free'; edit = null; look = []; board.tps = SPEED[speed][1]; board.paused = false; board.guide = null; board.tool = false; $('overlay').classList.remove('show'); $('tip').classList.remove('show'); $('lab').dataset.mode = 'free'; $('mon').hidden = true; board.show(Sim.load(F.boards[F.now].b, lib), lib); screen(); Lab.saveAll(); GS.played('circuits');
+    S.mode = 'free'; edit = null; look = []; board.tps = SPEED[speed][1]; board.paused = false; board.guide = null; board.tool = false; $('overlay').classList.remove('show'); $('tip').classList.remove('show'); $('lab').dataset.mode = 'free'; $('mon').hidden = true; board.inset.b = 0; board.show(Sim.load(F.boards[F.now].b, lib), lib); screen(); Lab.saveAll(); GS.played('circuits');
   }
   function screen() { Lab.tray(); $('tools').dataset.key = ''; Lab.tools(); side(); showPanel(panel); }
   function add(n, circ, t) { const id = newKey(); F.boards[id] = { n, b: Sim.save(circ), at: Date.now(), t: t || '' }; store(); openFree(id); }
@@ -72,6 +72,8 @@
       store(); Lab.freeTray(); tip(joins ? 'Packed! You find it under “Your chips” too.' : `“${lib[k].n}” is ready. You find it below under “Your chips”.`); }, isNew = q => !ids.has(q.id);
     const f = el('form', 'opt', undefined, { onsubmit: e => { e.preventDefault(); make(); } }); f.append(show, el('b', '', 'Name'), name, el('b', '', 'Color'), sw, el('p', 'muted', `Goes in: ${io.ins.map((q, i) => q.n || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i % 26]).join(', ') || 'nothing'}. Comes out: ${io.outs.map((q, i) => q.n || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i % 26]).join(', ')}.`), el('button', 'btn primary', 'Make it', { type: 'submit' })); d.append(f); d.showModal(); name.focus();
   }
+  /* a solved level becomes a chip for the free board */
+  Lab.keepChip = (L, c) => { const q = Sim.load(Sim.save(c), {}); q.parts.forEach(p => { delete p.f; }); lib[newKey()] = { n: Sim.clip(L.name, 20), k: 1 + Object.keys(lib).length % 7, c: q }; F.tab = 'Chips'; store(); GS.sfx('level'); GS.result('circuits-chip', 1); GS.toast('Kept! You find it on the free board under “Your chips”.'); };
   function editChip(k) { const back = F.now; Lab.keep(); look = []; edit = { key: k, back }; board.show(Sim.load(Sim.save(lib[k].c), lib), lib); screen(); }
   function doneEdit() { const q = Sim.chipPins(board.c), e = edit; if (!q.outs.length) { tip('A chip needs at least one lamp or screen: that is what comes out of it', true); return; } lib[e.key].c = Sim.load(Sim.save(board.c), lib); Object.keys(lib).forEach(k => Sim.fresh(lib[k].c)); edit = null; store(); openFree(e.back); tip('Saved. All copies of this chip work like this now.'); }
   /* look into a running chip: you see the current inside, live */
@@ -90,7 +92,7 @@
   /* the computer levels: a line at the bottom says what it does right now, and what the screen has shown so far */
   let monKey = '', shown = [];
   Lab.monitor = again => {
-    const L = Lab.L, m = $('mon'), use = S.mode === 'level' && L && (L.prog || L.goal) && !board.only; m.hidden = !use; if (!use) return; if (again) { shown = []; monKey = ''; } const c = board.c, M = board.m, f = n => c.parts.find(p => p.f && p.n === n), p = f('program'), l = f('line'), A = f('A'), s = f('screen'); if (!p || !l) return;
+    const L = Lab.L, m = $('mon'), use = S.mode === 'level' && L && (L.prog || L.goal) && !board.only; m.hidden = !use; board.inset.b = use ? 46 : 0; if (!use) return; if (again) { shown = []; monKey = ''; } const c = board.c, M = board.m, f = n => c.parts.find(p => p.f && p.n === n), p = f('program'), l = f('line'), A = f('A'), s = f('screen'); if (!p || !l) return;
     const line = M.in(l.id), code = (p.s.d || [])[line], scr = s ? M.in(s.id) : 0; if (s && scr !== (shown.length ? shown[shown.length - 1] : 0)) shown.push(scr); if (shown.length > 40) shown.shift(); const key = [line, code, A && M.in(A.id), shown.length, scr].join(); if (key === monKey) return; monKey = key; m.textContent = '';
     const put = (t, v) => { const q = el('span', '', t + ' '); q.append(el('b', '', v)); m.append(q); }; put('Line', `${line}: ${code === undefined ? 'end' : Sim.codeText(code)}`); if (A) put('A', M.in(A.id)); if (s) put('Screen', shown.slice(-8).join(', ') || '0');
   };
