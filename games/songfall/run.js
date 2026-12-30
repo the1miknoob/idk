@@ -1,0 +1,39 @@
+'use strict';
+// The second way to play: Boop runs through the song. Jump over the spikes, smash the crates, glide and drill on long notes. Same songs, same rules, two buttons.
+{
+const { min, max, abs, floor, sin, PI } = Math, SF = window.SF, G = SF.G, S = SF.S, box = SF.box, T = SF.tools;
+const JUMP = '#3a9bff', HIT = '#ff5c7a', R = {}; SF.runStart = () => { Object.assign(R, { air: -9, long: .4, punch: -9, hurt: -9, hold: null, land: -9 }); if (!S.seen.run) { S.seen.run = 1; SF.save(); SF.tip(SF.isTouch() ? 'Left half: jump. Right half: smash.' : `${SF.keyName(S.keys2[0])} or up: jump. ${SF.keyName(S.keys2[1])} or down: smash.`, 4200); } }; SF.runStart.now = 1;
+const geo = () => { const { W, H, g } = T, slim = g.slim, gy = slim ? H * .58 : H * .76, s = slim ? min(64, H * .1) : SF.clamp(H * .16, 52, 92), x = slim ? W * .24 : max(110, W * .2); return { W, H, slim, gy, s, x, v: (W - x + 40) / (T.ahead() * (slim ? .82 : 1.12)), hx: x + s * .85 }; };
+SF.runPress = (l, n) => { const p = G.pos; if (l === 0) { const next = G.play.notes.find(q => !q.st && q.t > p + .1); R.air = p; R.long = n ? SF.clamp((next ? next.t - p : .5) * .9, .24, .46) : .26; if (n && n.d) R.hold = n; } else { R.punch = p; if (n && n.d) R.hold = n; } };
+SF.runNews = o => {
+  const k = geo(), n = o.n, calm = GS.calm(); if (o.k === 'hit' && n.l === 1) { SF.burst(k.hx + 8, k.gy - k.s * .6, '#d99a55', calm ? 4 : 16, 1.15); G.fx.push({ x: k.hx + 6, y: k.gy - k.s * .6, w: k.s * .6, h: k.s, a: 0, col: SF.COL[o.j] }); }
+  if (o.k === 'hit' && n.l === 0) { SF.burst(k.x, k.gy, '#ffffff', calm ? 2 : 6, .6); if (!calm) SF.burst(k.hx, k.gy - k.s * 1.5, '#ffd84a', 5, .7); G.fx.push({ x: k.x, y: k.gy, w: k.s, h: 8, a: 0, col: SF.COL[o.j] }); } if (o.k === 'miss') { R.hurt = G.pos; if (n.l === 1) SF.burst(k.x + k.s * .5, k.gy - k.s * .6, '#a8763f', calm ? 2 : 8, .8); } if (o.k === 'kept' || o.k === 'drop') { if (R.hold === n) { R.hold = null; if (n.l === 0) { R.air = G.pos - .22; R.long = .44; } } }
+};
+const spikes = (c, x, y, w, h) => { box(c, x, y - h * .45, w, h * .45, 5, '#4a5580'); c.fillStyle = '#e8edfb'; const n = max(2, floor(w / 15)); for (let i = 0; i < n; i++) { const a = x + w * i / n; c.beginPath(); c.moveTo(a + 1, y - h * .42); c.lineTo(a + w / n / 2, y - h); c.lineTo(a + w / n - 1, y - h * .42); c.fill(); } };
+const crate = (c, x, y, w, h) => { box(c, x, y - h, w, h, 5, '#9c6632'); box(c, x, y - h, w, h - 4, 5, '#d99a55'); c.strokeStyle = '#b67a3c'; c.lineWidth = 3; c.strokeRect(x + 5, y - h + 5, w - 10, h - 14); c.beginPath(); c.moveTo(x + 6, y - h + 6); c.lineTo(x + w - 6, y - 10); c.stroke(); };
+const mark = (c, x, y, l, r) => { box(c, x - r, y - r + 3, r * 2, r * 2, r * .5, SF.shade(l ? HIT : JUMP, -.3)); box(c, x - r, y - r, r * 2, r * 2, r * .5, l ? HIT : JUMP); sign(c, x, y, l, r); }, sign = (c, x, y, l, r) => { c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = max(3, r * .24); c.lineCap = c.lineJoin = 'round'; c.beginPath(); if (!l) { c.moveTo(x - r * .45, y + r * .1); c.lineTo(x, y - r * .4); c.lineTo(x + r * .45, y + r * .1); c.moveTo(x, y - r * .3); c.lineTo(x, y + r * .5); } else for (let i = 0; i < 4; i++) { const a = i * PI / 4; c.moveTo(x - Math.cos(a) * r * .52, y - sin(a) * r * .52); c.lineTo(x + Math.cos(a) * r * .52, y + sin(a) * r * .52); } c.stroke(); };
+
+SF.drawRun = (p, t, dt) => {
+  if (R.air === undefined) { SF.runStart.now = 0; Object.assign(R, { air: -9, long: .4, punch: -9, hurt: -9, hold: null }); }
+  const { c } = T, k = geo(), { W, H, gy, s, x, v, hx } = k, P = G.play, calm = GS.calm(), beat = T.beatNow(p), view = T.viewAt(p), A = SF.ART[G.song.art] || SF.ART.meadow, X = q => hx + (q - p) * v, dist = p * v, ink = SF.dark ? '#fff' : '#1d2542';
+  c.save(); c.beginPath(); c.rect(0, 0, W, gy + 2); c.clip(); SF.land(c, W, gy * 1.16, G.song.art, { t, x: max(0, dist), v: view, calm, near: 0, dpr: T.dpr }); c.restore();
+  // the ground, with holes where long jumps are
+  const B = max(26, s * .55), i0 = floor((dist - x) / B); c.fillStyle = A.near[0]; c.fillRect(0, gy, W, H - gy); for (let i = i0; i * B < dist - x + W + B; i++) { const a = i * B - dist + hx; c.fillStyle = A.near[1]; c.fillRect(a, gy, B + .5, max(6, B * .22)); c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(a, gy + B * .22, 2, H - gy); if (i & 1) c.fillRect(a, gy + B * .9, B, B * .5); }
+  if (!P) return; if (G.beats) for (const b of G.beats) { const a = X(b); if (a < 0) continue; if (a > W) break; c.globalAlpha = .28; c.fillStyle = '#fff'; c.fillRect(a - 2, gy + 2, 4, B * .2); } c.globalAlpha = 1;
+  c.globalAlpha = .16 + .1 * beat; c.fillStyle = '#fff'; c.fillRect(hx - 3, gy - s * 2.2, 6, s * 2.2); c.globalAlpha = 1;   // here you press
+  for (let i = max(0, P.first - 6); i < P.notes.length; i++) {
+    const n = P.notes[i], a = X(n.t), z = n.d ? X(n.end) : a; if (z < -s) continue; if (a > W + s) break; const good = n.j >= 0 && n.j < 3, my = gy - s * (n.l ? 1.62 : 1.5);
+    if (n.l === 0 && n.d) { c.fillStyle = SF.shade(A.near[0], -.5); c.fillRect(a, gy, z - a, H * .1); for (let q = a; q < z - 8; q += 26) spikes(c, q, gy + H * .1, 24, H * .06); }
+    else if (n.l === 0) { c.globalAlpha = n.j === 3 ? .4 : 1; spikes(c, a, gy, s * .62, s * .62); c.globalAlpha = 1; if (!good && n.j !== 3) for (let q = -1; q < 2; q++) box(c, a + s * .31 + q * s * .42 - 5, gy - s * (1.86 - abs(q) * .16) - 5, 10, 10, 3, '#ffd84a'); }
+    else if (n.d) { for (let q = n.st === 1 ? max(a, hx) : a; q < z - 6; q += s * .52) if (n.j !== 3 && (n.st !== 2 || !n.kept)) crate(c, q, gy, s * .5, s * 1.1); if (n.st === 1 && n.ids.size && !calm && Math.random() < .5) SF.burst(hx + 6, gy - s * .6, '#d99a55', 3); } else if (!good) { c.globalAlpha = n.j === 3 ? .35 : 1; crate(c, a, gy, s * .55, s * 1.15); c.globalAlpha = 1; }
+    if (n.j < 0 && a > hx - 20) mark(c, a + s * .3, my - (n.l ? 0 : s * .72), n.l, SF.clamp(s * .24, 14, 20));
+  }
+  // Boop
+  const u = (p - R.air) / R.long, gl = R.hold && R.hold.l === 0 && R.hold.st === 1, dr = R.hold && R.hold.l === 1 && R.hold.st === 1, air = gl || u >= 0 && u < 1, y = gl ? gy - s * (.75 + .12 * sin(t * 4)) : air ? gy - sin(u * PI) * s * 1.25 : gy, hurt = p - R.hurt < .5, pu = p - R.punch; if (hurt && !calm) c.globalAlpha = .55 + .45 * abs(sin(p * 9));
+  if (gl) { c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - s); c.lineTo(x, y - s * 1.35); c.stroke(); box(c, x - s * .42, y - s * 2.1, s * .84, s * .8, s * .3, HIT); box(c, x - s * .28, y - s * 2, s * .22, s * .24, s * .1, '#ffb3c2'); }
+  c.globalAlpha *= .9; box(c, x - s * .4, gy + 3, s * .8, 6, 3, 'rgba(0,0,0,.18)'); c.globalAlpha = c.globalAlpha / .9; SF.boop(c, x, y, s, { t, beat: air ? 0 : beat * .6, run: air ? -1 : p * 3.1, air: air ? 1 : 0, hit: pu >= 0 && pu < .2 ? sin(pu / .2 * PI) : 0, mood: hurt ? 0 : P.combo > 9 ? 2 : 1, col: SF.boopCol(), spin: dr && !calm ? p * 14 : 0 }); c.globalAlpha = 1;
+  if (P.combo > 4) { c.globalAlpha = .75; T.text(P.combo + ' in a row', W / 2, T.g.top + 32, k.slim ? 18 : 20, A.dark || H < 300 ? '#fff' : ink === '#fff' && !A.dark ? '#1d2542' : ink, 'center', 700); c.globalAlpha = 1; }
+  // two big buttons
+  const bh = k.slim ? min(150, (H - gy) * .5) : 62, bw = k.slim ? W / 2 - 18 : min(190, W * .24), by = H - bh - (k.slim ? 26 : 16); for (let l = 0; l < 2; l++) { const a = l ? W - bw - 12 : 12, d = G.down[l] ? 5 : 0, col = l ? HIT : JUMP; box(c, a, by + 7, bw, bh, 16, SF.shade(col, -.4)); box(c, a, by + d, bw, bh, 16, G.down[l] ? SF.shade(col, .2) : col); const big = k.slim, cx = a + bw / 2, cy = by + d + bh / 2; sign(c, big ? cx : a + 32, big ? cy - 14 : cy, l, big ? 24 : 15); T.text(l ? 'Smash' : 'Jump', big ? cx : a + 56, big ? cy + 34 : cy + 6, big ? 19 : 17, '#fff', big ? 'center' : 'left', 700); if (!SF.isTouch()) T.text(SF.keyName(S.keys2[l]), a + bw - 14, by + d + (big ? 24 : bh / 2 + 6), 15, '#fff', 'right', 600); }
+};
+}
