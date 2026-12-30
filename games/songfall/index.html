@@ -33,6 +33,7 @@
     @media (max-width: 900px), (max-height: 520px) { body.playing { overflow: hidden; } body.playing .stage { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100dvh; border-radius: 0; } }
     @media (orientation: landscape) and (max-height: 520px) { main > .game { --h: calc(100dvh - 60px); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } main > .game > .stage { width: 100%; } .side { width: 100%; } .g-title { display: none; } }
     :root.full .stage { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100dvh; border-radius: 0; } :root.full .side { display: none; }
+    dialog .toggle { display: flex; gap: 12px; align-items: center; margin: 12px 0; } dialog .toggle input { flex: none; } dialog .row { margin-top: 14px; }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Songfall · Mishmash">
