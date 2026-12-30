@@ -21,6 +21,7 @@
     const block = Math.floor((now - d.getTimezoneOffset() * MIN) / (3 * HOUR)), r = hash(s.seed, block, 7), wet = { p: .27, u: .2, a: .3, w: .3 }[season];
     e.sky = r < wet ? 'r' : r < wet + .2 ? 'o' : 'c';   // r wet, o cloudy, c clear
     if (s.days < 2 && !s.st.rained) e.sky = r < .3 ? 'o' : 'c';   // the first day is dry
+    if (s.sky && s.sky.d === dayOf(now)) e.sky = s.sky.k;   // chosen at the weather tower
     if (s.dream && now < s.dream.until) { e.dream = true; e.season = s.dream.s; e.band = s.dream.t; e.sky = s.dream.k; e.hour = { m: 7, d: 12.5, e: 18.6, n: 23 }[s.dream.t] + (now % HOUR) / HOUR * .5; }
     e.snow = e.sky === 'r' && e.season === 'w';
     return e;
@@ -29,7 +30,7 @@
 
   // ---- A brand-new island ----
   function fresh(seed, now) {
-    const s = { v: 1, seed, name: '', born: now, last: now, day: dayOf(now), days: 1, beads: 0, south: 0, me: { skin: 2, hair: 0, hc: 0, shirt: 0, hat: 0 }, g: new Uint8Array(N * N), it: [], bag: {}, own: {}, book: {}, given: {}, folk: {}, known: {}, goals: {}, st: {}, flags: {}, sold: {}, picks: [], wonder: null, wn: 0, mail: [], dream: null, house: { lv: 0, wall: 0, floor: 0, it: [] }, px: 20, py: 27, luck: null };
+    const s = { v: 1, seed, name: '', born: now, last: now, day: dayOf(now), days: 1, beads: 0, south: 0, me: { skin: 2, hair: 0, hc: 0, shirt: 0, hat: 0 }, g: new Uint8Array(N * N), it: [], bag: {}, own: {}, book: {}, given: {}, folk: {}, known: {}, goals: {}, st: {}, flags: {}, sold: {}, picks: [], wonder: null, wn: 0, mail: [], dream: null, works: {}, sky: null, house: { lv: 0, wall: 0, floor: 0, it: [] }, px: 20, py: 27, luck: null };
     const g = s.g, c = N / 2 - .5;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const dx = x - c, dy = y - c, a = Math.atan2(dy, dx), r = Math.hypot(dx, dy) + (noise(seed, x * .22 + 9, y * .22) - .5) * 5.5 + Math.sin(a * 3 + seed % 7) * .8;
@@ -120,7 +121,7 @@
     const k = kindOf(o);
     if (o.i[0] === '+') return ['Pick up', '✋']; if (o.i === 'dig') return ['Dig', '⛏']; if (o.i === 'rock') return ['Knock', '🔨']; if (o.i === 'reed') return ['Cut', '🌿']; if (o.i === 'home') return ['Go in', '🏠']; if (o.i === 'museum') return ['Go in', '🏛']; if (o.i === 'shop') return ['Shop', '🏪']; if (o.i[0] === '@') return ['Knock', '🚪'];
     if (k === 't') return !ripe(o, now) ? ['Water', '💧'] : /oak|fir/.test(o.i) ? ['Chop', '🪓'] : ['Shake', '🌳']; if (k === 'c') return ripe(o, now) ? ['Harvest', '🧺'.length ? '🌾' : ''] : ['Water', '💧']; if (k === 'f') return ripe(o, now) ? ['Flower', '🌱'] : ['Water', '💧'];
-    const t = TH.BY[o.i]; if (!t) return null; if (/campfire|stove/.test(o.i)) return ['Cook', '🔥']; if (/hammock/.test(o.i)) return ['Rest', '💤']; if (t.sit || t.bed) return ['Sit', '🪑'.length ? '👍' : '']; if (t.sound) return ['Play', '🎵']; return null;
+    const t = TH.BY[o.i]; if (!t) return null; if (t.work) return [t.verb, '✨']; if (/campfire|stove/.test(o.i)) return ['Cook', '🔥']; if (/hammock/.test(o.i)) return ['Rest', '💤']; if (t.sit || t.bed) return ['Sit', '🪑'.length ? '👍' : '']; if (t.sound) return ['Play', '🎵']; return null;
   }
   const mins = ms => ms < 9e4 ? 'about a minute' : ms < 55 * MIN ? 'about ' + Math.round(ms / MIN) + ' minutes' : ms < 90 * MIN ? 'about an hour' : 'about ' + Math.round(ms / HOUR) + ' hours';
   function useItem(s, o, now, rnd) {
@@ -196,6 +197,7 @@
     const h = obj(o.house); s.house = { lv: int(h.lv, 0, 4), wall: int(h.wall, 0, 20), floor: int(h.floor, 0, 20), it: (Array.isArray(h.it) ? h.it : []).map(a => itemIn(a, born, now, 12)).filter(a => a && TH.BY[a.i]) };
     s.mail = (Array.isArray(o.mail) ? o.mail : []).slice(-12).filter(m => m && typeof m.text === 'string').map(m => ({ from: String(m.from || ''), text: m.text.slice(0, 900), got: int(m.got, 0, 1) })); s.wonder = o.wonder && typeof o.wonder === 'object' ? { k: int(o.wonder.k, 0, 999), x: int(o.wonder.x, 0, N - 1, 20), y: int(o.wonder.y, 0, N - 1, 20), done: o.wonder.done ? 1 : 0 } : null;
     const dr = obj(o.dream); s.dream = 'puaw'.includes(dr.s || '?') && 'mden'.includes(dr.t || '?') && 'cor'.includes(dr.k || '?') ? { s: dr.s, t: dr.t, k: dr.k, until: Math.min(now + 30 * MIN, num(dr.until, 0, 9e15)) } : null; const lu = obj(o.luck); s.luck = ['fast', 'luck', 'eyes'].includes(lu.k) ? { k: lu.k, until: Math.min(now + 20 * MIN, num(lu.until, 0, 9e15)) } : null;
+    s.works = counts(o.works, k => TH.BY[k] && TH.BY[k].work); const sk = obj(o.sky); s.sky = 'cor'.includes(sk.k || '?') ? { d: int(sk.d, 0, 1e6), k: sk.k } : null;
     s.px = num(o.px, 0, N - 1, 20); s.py = num(o.py, 0, N - 1, 27); if (!s.it.some(i => i.i === 'home')) { const spot = findSpot(s, 3, 3); if (spot) s.it.push({ i: 'home', x: spot[0], y: spot[1] }); } touch(s); s._W = null; return s;
   }
   function findSpot(s, w, d, x0 = 20, y0 = 21, r = 18) { let best = null, bd = 1e9; for (let y = 3; y < N - 3 - d; y++) for (let x = 3; x < N - 3 - w; x++) { const q = Math.hypot(x + w / 2 - x0, y + d / 2 - y0); if (q >= bd || q > r) continue; let ok = true, h = hAt(s, x, y); if (!h) continue; for (let j = -0; ok && j < d + 1; j++) for (let i = 0; ok && i < w; i++) { const o = itemAt(s, x + i, y + j); if (hAt(s, x + i, y + j) !== h || o && !(o.i[0] === '+' || o.i === 'dig')) ok = false; } if (ok) { best = [x, y]; bd = q; } } return best; }
