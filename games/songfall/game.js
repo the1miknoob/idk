@@ -57,7 +57,7 @@ function drawFall(p, t) {
   // beat lines, lanes, and the light of a pressed key
   if (G.beats) { let i = beatI; while (i > 0 && y(G.beats[i]) < H) i--; for (; i < G.beats.length; i++) { const Y = y(G.beats[i]); if (Y < 0) break; if (Y > H) continue; const one = ((i - G.info.down) % G.info.meter + G.info.meter) % G.info.meter === 0; c.globalAlpha = one ? .2 : .07; c.fillStyle = ink; c.fillRect(x0, Y, lw * 4, one ? 3 : 2); } }
   c.globalAlpha = .1; c.fillStyle = ink; for (let l = 0; l <= 4; l++) c.fillRect(x0 + l * lw - 1, 0, 2, H); c.globalAlpha = 1;
-  for (let l = 0; l < 4; l++) if (G.pads[l] > .02) { c.fillStyle = sk.col[l]; for (let k = 0; k < 4; k++) { c.globalAlpha = G.pads[l] * (.2 - k * .045); c.fillRect(x0 + l * lw + 2, hit - (k + 1) * H * .1, lw - 4, H * .1); } } c.globalAlpha = 1;
+  for (let l = 0; l < 4; l++) if (G.pads[l] > .02) { c.fillStyle = sk.col[l]; for (let k = 0; k < 3; k++) { c.globalAlpha = G.pads[l] * (.14 - k * .04); c.fillRect(x0 + l * lw + 2, hit - (k + 1) * H * .08, lw - 4, H * .08); } } c.globalAlpha = 1;
   // the row of blocks you hit in a row
   if (P && P.combo > 4) { const big = 1 + G.bump * (calm ? 0 : .16); c.globalAlpha = .16 + .1 * G.bump; text(P.combo, W / 2, H * .36, round(min(110, lw * 1.05) * big), ink, 'center', 800); c.globalAlpha = .4; text('in a row', W / 2, H * .36 + 26, 15, ink, 'center', 600); c.globalAlpha = 1; }
   // pads: keys you press
