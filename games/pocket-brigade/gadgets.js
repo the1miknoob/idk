@@ -9,7 +9,7 @@ globalThis.PB = globalThis.PB || {};
 Patch kit|🧰|s|brick|@win heal 6
 Remote control|🎮|s|pip|@start drone gun 2
 Warm gloves|🧤|s|ember|@start heat 3, @turn=1 draw 1
-Flower pot|🌷|s|moss|@start toxin 3 all
+Flower pot|🌷|s|moss|@start toxin 4 all, @win heal 4
 Water bottle|💧|c|all|@win heal 4
 Steel helmet|👷|c|all|@start armor 9
 Old map|🗺|c|all|@turn=1 draw 2
@@ -63,7 +63,7 @@ Flight log|📋|r|pip|@launch%2 draw 1
 Fire blanket|🧯|c|ember|mod overself 4
 Spark plug|🔌|u|ember|@over fuel 1 & draw 1
 Chili pepper|🌶|r|ember|mod hot 2
-Watering can|🚿|u|moss|mod grow 1
+Watering can|🚿|u|moss|mod grow 2
 Poison ring|💍|r|moss|mod toxinplus 1
 Worm box|🐛|c|moss|@gone%2 draw 1
 Nuclear battery|🔋|b|all|mod fuel 1, mod foepower 1
@@ -72,10 +72,10 @@ Black flag|🏴|b|all|mod fuel 1, mod nobolts
 Rusty heart|💔|b|all|mod fuel 1, get losehp 14
 Bag of scrap|🗑|b|all|mod fuel 1, get scrap 2
 Command chair|🪑|b|all|mod hand 2
-Empty shelf|🧹|b|all|get remove 3
-Golden toolbox|⚙|b|all|get upgrade 6
-Iron tent|⛺|b|all|get maxhp 16, mod rest 10
-Time glass|⏳|b|all|mod handkeep
+Empty shelf|🧹|b|all|get remove 4
+Golden toolbox|⚙|b|all|get upgrade 8
+Iron tent|⛺|b|all|get maxhp 20, @win heal 6
+Time glass|⏳|b|all|mod handkeep, mod hand 1
 Full tank|⛽|t|all|mod fuel 1, mod foehp 25
 Free drones|🚁|t|all|@start drone gun 4
 Glass world|💥|t|all|@start power 2, mod foepower 2
@@ -146,7 +146,7 @@ Quiet library|📚|Rows and rows of plans. Nobody has read them for years.|Read 
   PB.HEROES = {
     brick: { name: 'Brick', job: 'Tank commander', hp: 78, line: 'Stacks up Armor, then rams with it.', deck: 'shell-shot*4 sandbags*4 big-gun ram', gad: 'patch-kit', col: '#6f9440' },
     pip: { name: 'Pip', job: 'Drone pilot', hp: 70, line: 'Her drones work every turn, all by themselves.', deck: 'zap*4 dodge-roll*4 gun-drone all-together', gad: 'remote-control', col: '#3f86ea' },
-    ember: { name: 'Ember', job: 'Mech fighter', hp: 74, line: 'The hotter, the stronger. Until it blows up.', deck: 'flame-jab*4 heat-shield*4 burner vent', gad: 'warm-gloves', col: '#f2762e' },
-    moss: { name: 'Moss', job: 'Plant from far away', hp: 68, line: 'Toxin, and cards that grow each time.', deck: 'thorn*4 bark*4 spore-puff little-bite', gad: 'flower-pot', col: '#43b05c' }
+    ember: { name: 'Ember', job: 'Mech fighter', hp: 78, line: 'The hotter, the stronger. Until it blows up.', deck: 'flame-jab*4 heat-shield*4 burner vent', gad: 'warm-gloves', col: '#f2762e' },
+    moss: { name: 'Moss', job: 'Plant from far away', hp: 74, line: 'Toxin, and cards that grow each time.', deck: 'thorn*3 bark*4 spore-puff little-bite*2', gad: 'flower-pot', col: '#43b05c' }
   };
 }

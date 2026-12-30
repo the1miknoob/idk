@@ -26,7 +26,7 @@ Ricochet|Ac1|dmg 3/4 x3 rnd|shell*3 stars
 Hold the line|Oc1|armor 6/8, [low] armor 6/8|bags+flag rays
 Dig in|Ou1|armor 6/9, dug 1|bags+tank dots
 Plating|Su1|plate 3/4|plates hex
-Fortress gun|Au2|dmg 9/12, [armor12] dmg 9/12|barrel+shield burst
+Fortress gun|Au2|dmg 13/17, [armor8] dmg 8/11|barrel+shield burst
 Scrap armor|Ou1|armor 2/3*hand|gear*3 dots
 Spike field|Su1|spikes 3/5|spikes*2 grid
 Siege mode|Su1|power 2/3|tank grid
@@ -34,11 +34,11 @@ Double up|Ou2/1|armor 1*armor|shield*2 rays
 Shoulder charge|Au1|dmg 7/9, weak 1, crack 1|fist+plates speed
 Heavy shell|Au3|dmg 26/34|shell burst
 Range finder|Au1|dmg 5/7, aim 5/7|scope+shell speed
-Field repair|Ou1|heal 5/8, once|wrench plain
+Field repair|Ou1|heal 6/9, once|wrench plain
 Sweep fire|Au1|dmg 8/11 all|barrel wave
-War machine|Sr3/2|@turn power 2|tank rays
-Living wall|Sr3/2|mod keep|plates+heart rays
-Landslide|Ar2/1|dmg 1*armor all|rock burst
+War machine|Sr2|power 1, @turn power 1/2|tank rays
+Living wall|Sr2/1|mod keep, plate 2|plates+heart rays
+Landslide|Ar1|+armor 5, dmg 1*armor all|rock burst
 Broadside|ArX|dmg 8/11 xfuel|barrel*3 burst
 Bunker|Or2|armor 22/30, once|bunker rays
 Grudge|Sr1|@hurt power 1, +ready|fist rays
@@ -71,9 +71,9 @@ Landing pad|Su1|@launch armor 3/4|sdrone hex
 Firewall|Ou2|armor 12/16, weak 1|shield+chip grid
 Long range|Au1|dmg 8/11, [crack] draw 1/2|laser speed
 Quick launch|Ou0|drone gun 2/3, once|drone speed
-Mothership|Sr3/2|@turn drone gun 3|saucer rays
+Mothership|Sr2|@turn drone gun 3/4|saucer rays
 Takeover|Or2/1|stun 1, crack 2, once|chip+eye rays
-Firework|Ar2|crashall 4/5|drone*3 burst
+Firework|Ar1|crashall 4/5, drone gun 3|drone*3 burst
 Full squadron|Or3/2|drone gun 4, drone shield 4, drone zap 2, once|drone+sdrone rays
 Perfect signal|Sr2|signal 2/3|tower rays
 Sky beam|Ar3|dmg 12/16 all, act 1|saucer burst
@@ -96,31 +96,31 @@ Follow-up|Ac1|dmg 6/8, [combo] dmg 6/8|fist*2 speed
 Slipstream|Oc1|armor 5/7, [combo] armor 5/7|boot wave
 Heat sink|Su1|@over armor 10/14|fan+shield hex
 Overload|Ou1/0|heat 10|core burst
-Fuse box|Su1|mod overdmg 6/9|core+bolt hex
-Fireproof|Su1|mod overself 5/8|shield+flame hex
+Fuse box|Su1|mod overdmg 8/12, heat 3|core+bolt hex
+Fireproof|Su1|mod overself 8, armor 6/10|shield+flame hex
 Engine roar|Ou1|power 1/2, heat 4|gear+flame rays
-Steam cannon|Au1|dmg 2/3*heat, cool 10|barrel+cloud wave
+Steam cannon|Au1|dmg 3/4*heat, cool 10|barrel+cloud wave
 Hot wire|Ou0|fuel 1/2, heat 4|battery+flame dots
 Flurry|Au2|dmg 3/4 x5|fist*3 burst
 Chain kick|Au0|dmg 3/4*attacks|boot*2 speed
 Rhythm|Su1|@attack armor 1/2|fist+shield hex
 Pressure valve|Su1|@turn cool 2 & armor 4/6|fan hex
 Red line|Au1|dmg 8/11, [hot] crack 2|laser+flame speed
-Reactor heart|Sr2|@over power 2/3|core+heart rays
+Reactor heart|Sr1|@over power 2/3|core+heart rays
 Supernova|Ar3|dmg 20/26 all, heat 5|sun burst
 Steady burn|Sr2/1|mod hot 3|flame rays
-Hundred fists|ArX|dmg 4/5 x2fuel|fist*3 rays
+Hundred fists|ArX|dmg 5/6 x2fuel|fist*3 rays
 Ice core|Or1|cool 10, armor 2/3*cooled|core+drop wave
-Perfect form|Sr2|@turn aim 6/9|scope+star rays
+Perfect form|Sr2|@turn aim 7/10|scope+star rays
 Volcano|Sr2|@end heat 2 & dmg 5/7 all|rock+flame rays`,
     moss: `
 Thorn|Ab1|dmg 6/9|spikes speed
 Bark|Ob1|armor 5/8|root plain
 Spore puff|Ob1|toxin 5/7|mush wave
-Little bite|Ab1|dmg 3/5, grow 3|jaws plain
+Little bite|Ab1|dmg 4/6, grow 3|jaws plain
 Toxic dart|Ac1|dmg 5/7, toxin 3/4|drop speed
 Seed bag|Oc1|add sprout 2/3|seed*3 dots
-Creeper|Ac1|dmg 5/7, grow 4/5|vine speed
+Creeper|Ac1|dmg 6/8, grow 4/5|vine speed
 Moss coat|Oc1|armor 5/7, grow 2/3|leaf+shield plain
 Compost|Oc1|useup 1, draw 2/3|crate+leaf dots
 Stinkweed|Oc1|toxin 3/5 all|flower wave
@@ -129,21 +129,21 @@ Leaf storm|Ac1|dmg 6/8 all, add sprout 1|leaf*3 speed
 Root hold|Oc1|armor 8/11, keep|root+shield grid
 Thistle|Ac0|dmg 3/4, toxin 1/2|flower speed
 Drain|Ac2|dmg 10/14, heal 3/4, once|jaws+heart wave
-Rot|Ou2/1|toxin 1*toxin|mush*2 hex
+Rot|Ou1/0|toxin 1*toxin, once|mush*2 hex
 Mulch|Su1|@gone armor 3/4|leaf*2 hex
 Poison ivy|Su1|@attack toxin 1/2|vine+drop hex
-Greenhouse|Su1|mod grow 2/3|leaf+sun hex
-Overgrowth|Au2|dmg 10/13, grow 8/10|vine burst
+Greenhouse|Su1|mod grow 3/4|leaf+sun hex
+Overgrowth|Au2|dmg 12/15, grow 8/10|vine burst
 Pollen burst|Au1|dmg 3/4 x2, [toxin] draw 2|flower+star burst
 Symbiosis|Ou1|armor 3/6+1*toxin|mush+shield wave
 Dig up|Ou1/0|fetch 1|seed+root dots
 Meat eater|Au1|dmg 10/14, [kill] maxhp 3/4, once|jaws burst
-Seed rain|Su1|@turn add sprout 1, +ready|seed+cloud hex
+Seed rain|Su1|@turn add sprout 1/2|seed+cloud hex
 Sour brew|Ou1|toxin 4/6, grow 2/3|flask wave
-Shed leaves|Ou1|shed 5/7|leaf*3 wave
+Shed leaves|Ou1|shed 8/10|leaf*3 wave
 Old oak|Sr3/2|@turn armor 4 & power 1|tree rays
 Plague cloud|Or2|toxin 7/10 all, once|mush+cloud burst
-Sour soil|Sr3/2|mod toxinstay|flask+root rays
+Sour soil|Sr2/1|mod toxinstay|flask+root rays
 World root|Ar2|dmg 5/7 all, grow 5/6|root burst
 Sunlight|Or1/0|fuel 2, draw 2, once|sun rays
 Bloom|Or1|burst, -once|flower burst
@@ -154,11 +154,11 @@ Rations|Oc0|draw 2/3, once|can dots
 Flash can|Oc0|weak 1/2 all, once|bomb+star burst
 Humvee|Ac1|dmg 6/9, draw 1|truck speed
 Trench|Oc2|armor 10/14, dug 1|bags*2 grid
-Toolbox|Oc1/0|tune 1|crate+wrench dots
+Toolbox|Oc1/0|tune 1, draw 1|crate+wrench dots
 Can opener|Ac1|strip, dmg 8/11|blade+can speed
 Smoke screen|Oc1|armor 5/8, weak 1|cloud*2 wave
 Warning shot|Ac0|dmg 3/5, crack 1, once|shell+star speed
-Black Hawk|Ou1|draw 3/4, once|heli speed
+Black Hawk|Ou1|draw 3/4|heli speed
 C-130 drop|Ou1|gift 2/3, once|plane+crate wave
 Patriot|Ou2|bubble 1/2, once|rocket+shield grid
 Leopard 2|Au2|dmg 12/16, armor 6/8|tank+leaf speed
@@ -167,7 +167,7 @@ Night vision|Su2/1|mod hand 1|eye grid
 Radar sweep|Ou1|crack 1/2 all, draw 1|radar wave
 Field kitchen|Su1|@win heal 5/8|can+heart hex
 Old radio|Su1/0|@card%4 draw 1|radio hex
-Clean-up|Ou0|clean, +draw 1|crate+star plain
+Clean-up|Ou0|clean, draw 1/2|crate+star plain
 Rail gun|Au2|dmg 16/21, keep|laser grid
 Stand by|Ou1|armor 5/8, later 1|clock+shield plain
 A-10 run|Ar2|dmg 3/4 x7 rnd|plane+shell burst
@@ -175,13 +175,13 @@ Abrams|Ar3|dmg 22/28, armor 12/16|tank+star rays
 F-35|Ar2|dmg 13/17, crack 2/3, ready|jet rays
 Night bomber|Ar3|dmg 26/34 all, once|bomb*3 burst
 Master plan|Or1/0|echo 1, once|map rays
-Power core|Sr3/2|mod fuel 1|core rays
+Power core|Sr2/1|mod fuel 1|core rays
 Rift blade|Ar1|dmg 10/14, [kill] fuel 1 & draw 2|blade rays
 Time stop|Or3/2|stun 1 all, once|clock rays
 Medal of honor|Sr1|power 1/2, grit 1|medal rays`,
     // cards you never choose: made in a fight, or put there by enemies and bad luck
     junk: `
-Sprout|At0|dmg 4/6, once|seed+leaf plain
+Sprout|At0|dmg 5/7, once|seed+leaf plain
 Scrap|Jt-|fleet|gear plain
 Slime|Jt1|once|drop plain
 Cinder|Jt-|@held hurt 2|flame plain
@@ -213,8 +213,8 @@ Leaky pack|Jt-|@held hurt 1|can plain`
     jam: ['Jammed', '📳', 'Draw this many cards less next turn.', 0],
     ghost: ['Ghost', '👻', 'Takes only half damage. Goes down by 1 each turn.', 1],
     heat: ['Heat', '🌡', 'From 5 Heat you’re Hot. At 10 Heat you overheat.'],
-    hot: ['Hot', '🔥', 'With 5 or more Heat your attacks deal 2 more damage with each hit.'],
-    over: ['Overheat', '🌋', 'At 10 Heat: 10 damage to all enemies and 10 to you. Armor helps. Then Heat is 0 again.'],
+    hot: ['Hot', '🔥', 'With 5 or more Heat your attacks deal 3 more damage with each hit.'],
+    over: ['Overheat', '🌋', 'At 10 Heat: 12 damage to all enemies and 8 to you. Armor helps. Then Heat is 0 again.'],
     drone: ['Drones', '🚁', 'Each drone does its thing at the end of your turn. There’s room for 4. If you launch one more, the oldest crashes into an enemy for 2 times its number.'],
     grow: ['Grow', '🌱', 'Each time you play this card, its first number grows by this much until the fight ends.'],
     combo: ['Combo', '👊', 'Works if you already played an Attack this turn.'],
@@ -222,7 +222,7 @@ Leaky pack|Jt-|@held hurt 1|can plain`
     keep: ['Keep', '📌', 'Stays in your hand at the end of your turn.'],
     ready: ['Ready', '🏁', 'Is always in your first hand.'],
     fleet: ['Fleeting', '💨', 'If it’s in your hand at the end of your turn, it’s used up.'],
-    sprout: ['Sprout', '🌿', 'A card for 0 Fuel: deal 4 damage. Once.'],
+    sprout: ['Sprout', '🌿', 'A card for 0 Fuel: deal 5 damage. Once.'],
     junk: ['Junk', '🗑', 'Useless cards that get in your way. They’re gone after the fight.'],
     system: ['System', '⚛', 'Works for the whole fight as soon as you play it.'],
     order: ['Order', '📣', 'Blue cards: Armor, help and tricks.'],

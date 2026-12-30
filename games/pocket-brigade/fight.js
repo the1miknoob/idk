@@ -64,10 +64,10 @@
   function newFoe(f) { const d = PB.FOES[f.id], boss = PB.AREAS.some(a => a.boss.includes(f.id)), el = make(`<button type="button" class="unit foe${boss ? ' boss' : ''}"><span class="sign"></span><span class="pic">${PB.foeArt(f.id)}</span><span class="hpw"><span class="arm" hidden></span><span class="hp"><em></em><i></i><b></b></span></span><span class="sts"></span></button>`); return { el, u: { hp: f.hp, max: f.max, armor: f.armor, s: { ...f.s } }, id: f.id, dead: f.dead }; }
   function measure() {   // how big is everything? Depends only on the room there is
     const W = size.W, H = size.H - 46, wide = W > H * 1.12, flat = H < 330; size.wide = wide;
-    size.cw = Math.round(wide ? Math.max(68, Math.min(150, H * (flat ? .235 : .25))) : Math.max(84, Math.min(150, W * .262, H * .19))); size.k = wide ? (flat ? Math.min(2.4, H * .74 / (size.cw * 1.42)) : size.cw > 120 ? 1.32 : 1.6) : Math.min(2, Math.max(1.35, Math.min(W * .5, 210) / size.cw));
-    const box = view.firstElementChild; if (!box || !F) return; box.classList.toggle('wide', wide); box.classList.toggle('mini', size.cw < 126); stage.style.setProperty('--cw', size.cw + 'px');
-    const fh = $('.field').clientHeight, n = Math.max(1, F.foes.filter(f => !f.dead).length), fw = (W - 14) * .72 / n, room = fh - 104;
-    V.forEach(v => { if (!v.dead) { const s = Math.max(48, Math.min(v.el.classList.contains('boss') ? 210 : 140, fw - 6, room)); v.el.style.setProperty('--ps', s + 'px'); v.el.style.width = Math.min(fw - 4, Math.max(s, 84)) + 'px'; } }); me.el.style.setProperty('--ps', Math.max(46, Math.min(130, W * .24, room - (F.who === 'pip' ? 24 : 0))) + 'px');
+    size.cw = Math.round(wide ? Math.max(72, Math.min(150, H * (flat ? .27 : .25))) : Math.max(88, Math.min(150, W * .3, H * .2))); size.k = wide ? (flat ? Math.min(2.4, H * .74 / (size.cw * 1.42)) : size.cw > 120 ? 1.32 : 1.6) : Math.min(2, Math.max(1.35, Math.min(W * .5, 210) / size.cw));
+    const box = view.firstElementChild; if (!box || !F) return; box.classList.toggle('wide', wide); box.classList.toggle('flat', wide && flat); box.classList.toggle('mini', size.cw < 126); stage.style.setProperty('--cw', size.cw + 'px');
+    const fh = $('.field').clientHeight, n = Math.max(1, F.foes.filter(f => !f.dead).length), fw = (W - 14) * .72 / n, room = fh - (flat ? 84 : 104); $('.field').style.paddingBottom = Math.round(Math.max(6, Math.min(80, (fh - 230) * .36))) + 'px';
+    V.forEach(v => { if (!v.dead) { const s = Math.max(48, Math.min(v.el.classList.contains('boss') ? 230 : 160, fw - 6, room)); v.el.style.setProperty('--ps', s + 'px'); v.el.style.width = Math.min(fw - 4, Math.max(s, 84)) + 'px'; } }); me.el.style.setProperty('--ps', Math.max(46, Math.min(140, W * .28, room - (F.who === 'pip' ? 24 : 0))) + 'px');
   }
   function incoming() { let n = 0; for (const f of F.foes) if (!f.dead) { const t = PB.intent(F, f); n += t.sum || 0; } return n; }
   function sync() {   // everything exactly as the rules say

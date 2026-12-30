@@ -79,7 +79,7 @@ globalThis.PB = globalThis.PB || {};
   }
   // how much one hit does: also used for the numbers on cards and over enemies
   function amount(F, from, to, v, c, first) {
-    if (from === F.me) { if (c.attack) { v += S(F.me, 'power') + (first ? c.aim || 0 : 0) + (F.heat >= 5 ? 2 + mod(F, 'hot') : 0) + (c.bonus || 0); if (S(F.me, 'weak')) v *= .75; } }
+    if (from === F.me) { if (c.attack) { v += S(F.me, 'power') + (first ? c.aim || 0 : 0) + (F.heat >= 5 ? 3 + mod(F, 'hot') : 0) + (c.bonus || 0); if (S(F.me, 'weak')) v *= .75; } }
     else { v = Math.round(v * F.dm) + S(from, 'power') + (first ? S(from, 'aim') : 0); if (S(from, 'weak')) v *= .75; }
     if (to) { if (S(to, 'crack') && (c.attack || to === F.me)) v *= 1.5; if (S(to, 'ghost')) v *= .5; }
     return Math.max(0, Math.floor(v));
@@ -148,8 +148,8 @@ globalThis.PB = globalThis.PB || {};
     heat(F, o, c, v) {
       F.heat += v; emit({ t: 'heat', n: v, h: F.heat }); if (F.heat < 10) return;
       fire(F, 'over', {}); emit({ t: 'over' }); F.heat = 0; F.cnt.over++;
-      for (const t of alive(F)) hurtUnit(F, t, 10 + mod(F, 'overdmg'), 'over');
-      if (!F.over || F.over === 'win') { const d = 10 - mod(F, 'overself'); if (d > 0 && !F.over) hurtUnit(F, F.me, d, 'over'); }
+      for (const t of alive(F)) hurtUnit(F, t, 12 + mod(F, 'overdmg'), 'over');
+      if (!F.over || F.over === 'win') { const d = 8 - mod(F, 'overself'); if (d > 0 && !F.over) hurtUnit(F, F.me, d, 'over'); }
     },
     cool(F, o, c, v) { F.cooled = Math.min(v, F.heat); F.heat -= F.cooled; emit({ t: 'heat', n: -F.cooled, h: F.heat }); },
     drone(F, o, c, v) {

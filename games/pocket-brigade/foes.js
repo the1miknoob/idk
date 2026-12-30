@@ -22,9 +22,9 @@ Wrecking Crane|66-72||a Swing: dmg 14; b Wind up: power 2, armor 6; c Chain whip
 Furnace Hound|58-64||a Fire breath: dmg 7, add cinder 1; b Bite: dmg 12; c Howl: power 2, weak 1|c|a b ab|
 Gate Guard|34-37||a Wall: armor 7 team; b Spear: dmg 9; c Cross: dmg 4 x2|abc|@friend power 3
 The Compactor|130-130||a Press: dmg 15; b Swallow: add scrap 2, armor 10; c Crush: dmg 6 x2, crack 1; d Full power: power 3, armor 8|b a c // d|a c a b|
-Dune Empress|122-122|armor 12|a Claws: dmg 6 x2; b Call: call sand-crab 1, armor 8; c Slam: dmg 15; d Shell: armor 14, spikes 2|b|a c d a // d|c a a b|
+Dune Empress|108-108|armor 8|a Claws: dmg 5 x2; b Call: call sand-crab 1, armor 8; c Slam: dmg 15; d Shell: armor 14, spikes 2|b|a c d a // d|c a a b|
 Rail King|118-118||a Charge: aim 13, armor 8; b Rail shot: dmg 11; c Smoke: dmg 7, weak 2; d Whistle: power 2, crack 1|c a b // d|a b c a b|
-Spore Puff|26-30||a Puff: toxin 3; b Bump: dmg 8|a b ab|@death toxin 2
+Spore Puff|24-28||a Puff: toxin 2; b Bump: dmg 8|a b ab|@death toxin 2
 Marsh Leech|38-42||a Suck: dmg 9, heal 9; b Slither: dmg 7, weak 1; c Swell: armor 8, power 1|a b c|
 Glow Frog|42-46||a Tongue: dmg 13; b Hop: dmg 6, bubble 1; c Croak: jam 1, power 2|a b ac|
 Vine Grabber|48-54||a Squeeze: dmg 10, rusty 1; b Grab: dmg 7, jam 1; c Root: armor 12|a c ab|
@@ -38,16 +38,16 @@ Cap Trooper|36-40||a Spear: dmg 11; b Rally: power 2 team; c Guard: armor 8 team
 Wild Mech|64-70||a Vine whip: dmg 7 x2; b Reboot: armor 12, heal 6; c Cannon: dmg 19|a b c|
 Bog Titan|118-126||a Fist: dmg 21; b Sink: armor 16, rusty 2; c Mudslide: dmg 8 x2, add slime 2|c a b|
 Mirror Moth|98-104||a Dust: weak 2, crack 1; b Wing blades: dmg 6 x3; c Mirror: armor 12, spikes 2; d Dive: dmg 17|a|b c d b|@order%4 power 1
-Hive Mother|104-110||a Brood: call needler 1; b Spit: dmg 12, toxin 2; c Screech: power 2 team; d Stab: dmg 17|a|b d c d|
-Old Grumble|240-240||a Big tongue: dmg 20; b Gulp: heal 12, armor 10, jam 1; c Belly flop: dmg 26; d Croak: power 2, weak 2; e Chew: dmg 7 x3|d|a e b c // d|c a e b|
-The Thornheart|230-230|spikes 3|a Lash: dmg 7 x3; b Roots: armor 18, rusty 2; c Bloom: power 2, spikes 1; d Crush: dmg 23|b|a d c a // c|a d a b|
-Mother Mold|220-220||a Spore rain: toxin 5; b Children: call spore-puff 2; c Smother: dmg 19, weak 1; d Feast: heal 14, power 2; e Slap: dmg 8 x2|a b|c e a d // b|c d e a|
-Sentry Eye|50-56||a Beam: dmg 17; b Focus: aim 13, armor 8; c Scan: dmg 9, crack 2|c a b a|
+Hive Mother|94-100||a Brood: call needler 1; b Spit: dmg 12, toxin 2; c Screech: power 2 team; d Stab: dmg 15|a|b d c d|
+Old Grumble|205-205||a Big tongue: dmg 18; b Gulp: heal 10, armor 10, jam 1; c Belly flop: dmg 23; d Croak: power 1, weak 2; e Chew: dmg 6 x3|d|a e b c // d|c a e b|
+The Thornheart|185-185|spikes 2|a Lash: dmg 6 x3; b Roots: armor 14, rusty 1; c Bloom: power 2, spikes 1; d Crush: dmg 20|b|a d c a // c|a d a b|
+Mother Mold|180-180||a Spore rain: toxin 4; b Children: call spore-puff 1; c Smother: dmg 17, weak 1; d Feast: heal 10, power 2; e Slap: dmg 8 x2|a b|c e a d // b|c d e a|
+Sentry Eye|50-56||a Beam: dmg 15; b Focus: aim 11, armor 8; c Scan: dmg 9, crack 2|c a b a|
 Vanguard|66-72||a Burst fire: dmg 6 x3; b Cover: armor 15, power 1; c Rifle: dmg 18|a b c|
 Flicker|48-54||a Phase: dmg 12, ghost 2; b Strike: dmg 21|a b|
 Gravity Cube|80-88||a Press down: dmg 12, leak 1; b Pull: armor 15, jam 1; c Drop: dmg 26|a b c|
 Repair Orb|40-46||a Patch: heal 16 team; b Shock: dmg 12; c Shell: armor 11 team|b ac|
-Plasma Lancer|70-76||a Lance: dmg 23; b Charge: armor 10, power 3; c Sweep: dmg 8 x2, crack 1|c b a|
+Plasma Lancer|70-76||a Lance: dmg 20; b Charge: armor 10, power 2; c Sweep: dmg 8 x2, crack 1|c b a|
 Nano Cloud|34-38||a Sting: dmg 4 x3; b Copy itself: call nano-cloud 1|a b a a|
 Aegis Unit|74-80||a Shield all: armor 13 team; b Bash: dmg 16, weak 1; c Mirror: armor 10, spikes 4|a b cb|
 Void Jelly|58-64||a Drain: dmg 10, leak 1; b Sting: dmg 13, toxin 3; c Drift: heal 10, ghost 1|b a c|
@@ -56,13 +56,13 @@ Clone Cell|60-66||a Grab: dmg 15; b Swell: armor 10, power 2|a ab|@half split ha
 Half Clone|26-30||a Punch: dmg 11; b Double punch: dmg 6 x2|ab|
 Fort Drone|22-26||a Zap: dmg 10; b Lock on: crack 1, armor 6|a ab|
 Thread Bot|24-28||a Poke: dmg 9; b Stitch: heal 12 team|a ab|
-Exo Champion|168-176||a Fists: dmg 7 x4; b Taunt: armor 14, power 3; c Uppercut: dmg 29, crack 1|b c a|
+Exo Champion|168-176||a Fists: dmg 6 x4; b Taunt: armor 14, power 2; c Uppercut: dmg 26, crack 1|b c a|
 Time Keeper|158-166||a Tick: armor 18, jam 1; b Tock: dmg 23, leak 1; c Strike twelve: dmg 35|a b c|@card%9 power 1
 Red Sun|90-96||a Flare: dmg 19; b Heat wave: dmg 8, add cinder 2|a b|@friend power 5
 Blue Sun|90-96||a Freeze ray: dmg 14, jam 1; b Ice shell: armor 15 team|b a|@friend power 5
-Admiral Zero|350-350||a Broadside: dmg 7 x4; b Battle plan: armor 20, power 2; c Call drones: call fort-drone 2; d Final order: dmg 38; e Saber: dmg 24, weak 1|c|e b a d // b|a d c e|
-The Hollow Sun|370-370||a Flare: dmg 26, add cinder 1; b Pull in: armor 20, jam 1, leak 1; c Collapse: dmg 42; d Corona: spikes 3, power 2; e Sparks: dmg 6 x4|a|b c d e // d|e b c a|
-Mother Loom|340-340||a Weave: call thread-bot 2; b Needle rain: dmg 5 x5; c Cut: dmg 30; d Knot: armor 18, rusty 2, weak 1; e Tighten: power 3, armor 12|a|b c d // e a|b c d c|`;
+Admiral Zero|300-300||a Broadside: dmg 6 x4; b Battle plan: armor 20, power 2; c Call drones: call fort-drone 2; d Final order: dmg 34; e Saber: dmg 21, weak 1|c|e b a d // b|a d c e|
+The Hollow Sun|305-305||a Flare: dmg 22, add cinder 1; b Pull in: armor 20, jam 1, leak 1; c Collapse: dmg 35; d Corona: spikes 2, power 2; e Sparks: dmg 5 x4|a|b c d e // d|e b c a|
+Mother Loom|300-300||a Weave: call thread-bot 2; b Needle rain: dmg 4 x5; c Cut: dmg 27; d Knot: armor 18, rusty 2, weak 1; e Tighten: power 3, armor 12|a|b c d // e a|b c d c|`;
 
   PB.FOES = {};
   const order = s => { const [a, b] = s.includes('|') ? s.split('|') : ['', s]; const w = x => x.trim() ? x.trim().split(/\s+/) : []; return { first: w(a), loop: w(b) }; };
