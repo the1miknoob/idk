@@ -19,8 +19,8 @@ vec3 lit(vec3 c, vec3 N, vec3 P, float glow, float shine) { vec3 V = normalize(P
 `;
 const FLOOR_V = HEAD + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; uniform mat4 uVP; out vec3 vP, vN, vC; flat out int vM;
 void main() { vP = aP; vN = aN.xyz; vC = aC.rgb; vM = int(aC.a * 255. + .5); gl_Position = uVP * vec4(aP, 1.); }`;
-const FLOOR_F = HEAD + LIGHT + `in vec3 vP, vN, vC; flat in int vM; out vec4 o;
-void main() { vec3 N = normalize(vN), c = vC; float glow = 0., shine = 0.; vec2 p = vP.xz; float t = uTime;
+const FLOOR_F = HEAD + LIGHT + `in vec3 vP, vN, vC; flat in int vM; out vec4 o; uniform vec4 uCup;
+void main() { vec3 N = normalize(vN), c = vC; float hole = abs(vP.y - uCup.y) < .12 && N.y > .5 ? distance(vP.xz, uCup.xz) : 9.; if (hole < uCup.w) discard; float glow = 0., shine = 0.; vec2 p = vP.xz; float t = uTime;
   if (vM == 1) { vec2 g = floor(p * 5.); float n = h2(g), w = sin(t * 1.4 + n * 6.28 + p.x * .9 + p.y * .7); c = mix(c, c * 1.16 + .05, step(.55, w)) + step(.93, w * n) * .16; shine = .55; N = normalize(N + vec3(sin(p.x * 7. + t * 1.7), 0., cos(p.y * 6. + t * 1.3)) * .035); glow = .25; } // water
   else if (vM == 2) { float n = h2(floor(p * 3.)); c += (n - .5) * .05 + step(.97, fract((p.x + p.y) * .55 + n * .02)) * .1; shine = .75; } // ice
   else if (vM == 3) { vec2 g = floor(p * 4.); float n = h2(g), w = sin(t * .8 + n * 6.28); c = mix(c, vec3(1., .78, .2), smoothstep(.3, 1., w) * .75); glow = .85; } // lava
@@ -29,6 +29,7 @@ void main() { vec3 N = normalize(vN), c = vC; float glow = 0., shine = 0.; vec2 
   else if (vM == 5) { float r = length(fract(p) - .5); c = mix(c, vec3(1.), step(.5, fract(r * 5. - t * .5)) * step(r, .46) * .55); } // trampoline
   else if (vM == 6) { float n = sin(p.x * 5. + t * .6) * sin(p.y * 5. - t * .5); c += n * .06; shine = .5; } // goo
   else { vec2 g = floor(p * 8.) + floor(vP.y * 8.) * 3.; c *= .965 + .07 * h2(g); }
+  if (hole < uCup.w + .04) c = vec3(1.);
   o = vec4(lit(c, N, vP, glow, shine), 1.); }`;
 const INST = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aO; layout(location=3) in vec4 i0; layout(location=4) in vec4 i1; layout(location=5) in vec4 i2; layout(location=6) in vec4 iC; layout(location=7) in vec4 iD; uniform mat4 uVP; uniform float uKind;
 void spot(out vec3 P, out vec3 N) { vec3 X = i0.xyz, Y = i1.xyz, Z = i2.xyz, h = max(vec3(length(X), length(Y), length(Z)), vec3(1e-4)), p, n;
@@ -107,7 +108,7 @@ class View {
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, this.shFb); gl.viewport(0, 0, this.size0, this.size0); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
     let u = use(this.pr.floorD, sv); gl.bindVertexArray(this.floorVao); gl.drawArrays(gl.TRIANGLES, 0, this.floorN); u = use(this.pr.instD, sv); many(S.box, s.box, u); many(S.tube, s.tube, u); many(S.ball, s.ball, u); gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT); gl.bindTexture(gl.TEXTURE_2D, this.shTex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.hiTex); gl.activeTexture(gl.TEXTURE0);
-    u = use(this.pr.floor, this.vp); gl.bindVertexArray(this.floorVao); gl.drawArrays(gl.TRIANGLES, 0, this.floorN); u = use(this.pr.inst, this.vp); many(S.box, s.box, u); many(S.tube, s.tube, u); many(S.ball, s.ball, u); many(S.far || [], s.box, u);
+    u = use(this.pr.floor, this.vp); gl.uniform4fv(u.uCup, S.cup); gl.bindVertexArray(this.floorVao); gl.drawArrays(gl.TRIANGLES, 0, this.floorN); u = use(this.pr.inst, this.vp); many(S.box, s.box, u); many(S.tube, s.tube, u); many(S.ball, s.ball, u); many(S.far || [], s.box, u);
     u = use(this.pr.sky, this.vp); const { x, y, z } = this.L, q = 1 / this.f; gl.uniform3fv(u.uX, x.map(a => a * q * this.asp)); gl.uniform3fv(u.uY, y.map(a => a * q)); gl.uniform3fv(u.uZ, z.map(a => -a)); gl.uniform1f(u.uStars, M.stars || 0); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); u = use(this.pr.inst, this.vp); many(S.clearTube || [], s.tube, u); many(S.clearBall || [], s.ball, u); many(S.clear || [], s.box, u); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null); }
 }
