@@ -97,7 +97,7 @@ function plan(T, r0, r1, shaky = 1) {
     const n = Math.max(1, Math.round(rows * Q)); let x = i;
     for (let j = 1; j <= n + 5; j++) { const kk = k + j, r = r0 + (kk / Q | 0), z = j / n; if (kk >= K + Q * 8) return 1; x = i + d * j; const xi = ((Math.round(x) % XN) + XN) % XN, h = from ? from * (1 - z * z) : 4 * high * z * (1 - z), [a, b] = wide(xi);
       if (kk % Q === 0) { for (const c of [a, b]) if (top(r, side, c) > h + 0.3 || h > 0.3 && h < 2.95 && bar(r, side, c)) return 0; }
-      if (z >= 0.5 || from) { const g = Math.max(top(r, side, a) <= h + 0.35 ? top(r, side, a) : -99, top(r, side, b) <= h + 0.35 ? top(r, side, b) : -99); if (g > -50 && h <= g + 0.06) return blur[side][kk * XN + xi]; }
+      if (z >= 0.5 || from) { const g = Math.max(top(r, side, a) <= h + 0.35 ? top(r, side, a) : -99, top(r, side, b) <= h + 0.35 ? top(r, side, b) : -99); if (g > -50 && h <= g + 0.06) return blur[side][kk * XN + xi] * (top(r, side, a) > -50 && top(r, side, b) > -50 ? 1 : 0.5); } // (landing with half a craft over the edge is a bad plan)
       if (h < -0.3) return 0; }
     return 0; };
   for (let k = K - 1; k >= 0; k--) { const r = r0 + (k / Q | 0), R = T.rows[r], fast = Math.max(0, ends[r] - r0 - k / Q), lat = latOf(R.beat) * R.beat / Q * 10 / (fast ? FEEL.boost : 1) * 0.87, far = n => n + Math.min(fast, n * FEEL.boost) * (1 - 1 / FEEL.boost), J = far(FEEL.jump), nr = r0 + ((k + 1) / Q | 0), first = (k + 1) % Q === 0;
@@ -123,7 +123,7 @@ function bot(T, P, skill = 1, rnd = Math.random, greedy = false) {
   return q => { const kk = Math.floor(q.p * Q), n = q.launches + q.flips; jump = false; if (was && !q.on && !q.jumped) aim(q, 0, 1); // rolled over an edge: straight down
     was = q.on;
     if (n !== pads) { const f = q.flips - flips & 1, a = P.act(Math.floor(q.p) + 0.01, q.x, q.side ^ f); aim(q, a > 7 ? (a - 10) / 2 : 0, f ? FEEL.flip : FEEL.launch); pads = n; flips = q.flips; } // a pad threw us: which way did the plan say?
-    else if (kk !== k && q.on) { let a = P.act(q.p, q.x + (1 - skill) * 0.45 * (rnd() - 0.5), q.side); if (dir && a === -dir) { const s = step(q) / Q, at = (kk + 1.1) / Q; if (P.chance(at, q.x + dir * s, q.side) > P.chance(at, q.x + a * s, q.side) * 0.97) a = dir; } // no dithering between two ways that are as good
+    else if (kk !== k && q.on) { let a = P.act(q.p, q.x + (1 - skill) * 0.45 * (rnd() - 0.5), q.side); if (dir && a === -dir) { const s = step(q) / Q * 3, at = (kk + 3.1) / Q; if (P.chance(at, q.x + dir * s, q.side) > P.chance(at, q.x + a * s, q.side) * 0.97) a = dir; } // no dithering between two ways that are as good
       if (greedy && a < 2) { const r = Math.floor(q.p), s = step(q) / Q; // it also likes gems, as long as the way stays safe
         for (let j = 0; j < 9; j++) { const R = T.rows[r + j], g = R && (q.side ? R.rg : R.g); if (!g) continue; let near = 99, w = 0; for (let l = 0; l < N; l++) if ((g[l] === 1 || g[l] === 2) && !q.got.has(id(r + j, q.side, l))) { let d = (l - q.x) % N; if (d > 8) d -= N; if (d < -8) d += N; if (Math.abs(d) < Math.abs(near)) { near = d; w = g[l]; } }
           if (near > 90) continue; const go = Math.abs(near) < 0.3 ? 0 : Math.sign(near), at = (kk + 1.1) / Q, ahead = r + j + 0.5 - q.p; if (w === 2 && Math.abs(near) < 0.7 && ahead < 1.9 && P.chance(q.p + FEEL.jump, q.x, q.side) > 0.8) a = 5; else if (P.chance(at, q.x + go * s, q.side) > P.chance(at, q.x + a * s, q.side) * (greedy === true ? 0.95 : greedy)) a = go; break; } }
