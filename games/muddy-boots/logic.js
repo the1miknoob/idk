@@ -205,6 +205,6 @@ const LOGIC = (() => {
     for (let s = P.lies ? 0 : -1; s < (P.lies ? P.n : 0); s++) (function go(c) { if (c > P.k) { found++; return; } for (let i = 0; i < perms.length && found < cap; i++) { X.S[c] = perms[i]; X.I[c] = inv[i]; if (by[c].every(cl => holds(cl, X) !== (s >= 0 && cl.by === s))) go(c + 1); } })(1);
     return found;
   }
-  return { rng, bits, one, low, fresh, copy, who, broken, solved, strike, moves, possible, truth, step, run, solve, count, holds, inverse, make, against, every, LEVELS, WEIGHT, kind };
+  return { rng, bits, one, low, fresh, copy, who, broken, solved, strike, moves, possible, truth, step, run, solve, count, holds, inverse, make, against, every, sayings, LEVELS, WEIGHT, kind };
 })();
 if (typeof module !== 'undefined') module.exports = LOGIC;

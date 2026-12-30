@@ -141,7 +141,7 @@ const CASE = (() => {
   function about(P, cl) { if (cl.t === 'xor') { const a = about(P, cl.x), b = about(P, cl.y); return [...a, ...b]; } const o = [cl.a]; if (cl.b) o.push(cl.b); if (cl.t === 'in') { const full = (1 << P.n) - 1, m = L.bits(cl.m).length > 2 ? full & ~cl.m : cl.m; if (cl.c) for (const v of L.bits(m)) o.push([cl.c, v]); else if (!cl.see) for (const p of L.bits(m)) o.push([0, p]); } return o; }
 
   // ---- the start and the end of the story ----
-  const loot = P => P.own ? [P.own.loot, [P.own.title], P.own.start, [P.own.why], P.own.end] : THEMES[P.theme].loot[P.loot], title = P => { const t = loot(P)[1]; return t[hash(P.seed, 5) % t.length]; };
+  const loot = P => { const l = THEMES[P.theme].loot[P.loot], o = P.own; return o ? [l[0], o.title ? [o.title] : l[1], o.start || l[2], l[3], l[4]] : l; }, title = P => { const t = loot(P)[1]; return t[hash(P.seed, 5) % t.length]; };
   function intro(P) {
     const [gc, gv] = P.goal, k = P.cols[gc], it = loot(P)[0];
     const where = k === 'place' ? `It was ${at(P, gv)}. So the thief was there too.` : k === 'thing' ? `One thing is sure: the thief had ${the(P, gv)}.` : `It happened at ${oc(P, gv)}. So the thief came at that time.`;
