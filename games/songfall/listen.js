@@ -5,9 +5,6 @@ const SF = globalThis.SF = globalThis.SF || {};
 const { min, max, abs, round, floor, sqrt, log, exp, sin, cos, PI } = Math;
 const pick = (a, q) => { const b = Float32Array.from(a).sort(); return b.length ? b[min(b.length - 1, floor(q * b.length))] : 0; };
 
-/** Many samples, two ears → one ear and about 22,000 samples a second. That's enough to hear beats. */
-SF.small = (ch, sr) => { const k = max(1, round(sr / 22050)), n = floor(ch[0].length / k), o = new Float32Array(n), g = 1 / k / ch.length; for (const c of ch) for (let i = 0, j = 0; i < n; i++) { let s = 0; for (let e = j + k; j < e; j++) s += c[j]; o[i] += s * g; } return { x: o, sr: sr / k }; };
-
 const fft = N => {   // splits a bit of sound into its tones
   const bits = Math.log2(N), rev = new Uint16Array(N), C = new Float32Array(N / 2), S = new Float32Array(N / 2);
   for (let i = 0; i < N; i++) { let r = 0; for (let b = 0; b < bits; b++) if (i >> b & 1) r |= 1 << bits - 1 - b; rev[i] = r; } for (let i = 0; i < N / 2; i++) { C[i] = cos(2 * PI * i / N); S[i] = -sin(2 * PI * i / N); }

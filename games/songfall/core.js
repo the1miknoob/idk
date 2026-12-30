@@ -7,6 +7,9 @@ SF.clamp = clamp;
 SF.rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 SF.hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 
+/** Many samples, two ears → one ear and about 22,000 samples a second. That's enough to hear beats. */
+SF.small = (ch, sr) => { const k = max(1, round(sr / 22050)), n = floor(ch[0].length / k), o = new Float32Array(n), g = 1 / k / ch.length; for (const c of ch) for (let i = 0, j = 0; i < n; i++) { let s = 0; for (let e = j + k; j < e; j++) s += c[j]; o[i] += s * g; } return { x: o, sr: sr / k }; };
+
 // ✏️ EDIT: the four levels. win: how far off a tap may be for Perfect, Good and Okay (in seconds). hurt, heal: health lost by a miss, won back by a hit (of 100)
 SF.LEVELS = [
   { name: 'Easy', win: [.07, .125, .18], hurt: 3, heal: 3 },
