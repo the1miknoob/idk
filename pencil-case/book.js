@@ -15,23 +15,33 @@ function fmt(x, d = 12) {
 /** numbers for normal text: 1.5 × 10²⁰ */
 const plain = (x, d) => group(fmt(x, d).replace('-', '−')).replace(/\*?10\^(-?)(\d+)/, (m, s, n) => (m[0] === '*' ? ' × ' : '') + '10' + (s ? '⁻' : '') + [...n].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join(''));
 
+/** a fraction as a normal decimal number, when it ends after at most max places; otherwise null */
+function dec(q, max = 12) { let d = q.d, k = 0; while (d % 10n === 0n) { d /= 10n; k++; } while (d % 2n === 0n) { d /= 2n; k++; } while (d % 5n === 0n) { d /= 5n; k++; } if (d !== 1n || k > max) return null; const n = q.n < 0n ? -q.n : q.n, s = String(n * 10n ** BigInt(k) / q.d).padStart(k + 1, '0'), t = k ? s.slice(0, -k) + '.' + s.slice(-k).replace(/0+$/, '') : s; return (q.n < 0n ? '-' : '') + t.replace(/\.$/, ''); }
+/** an answer → what to show, best first: [['=', '3/4'], ['=', '0.75']] */
+function answer(v, src = '') {
+  const e = v.e, q = e && e.q, near = [Math.abs(v.x) < 1e15 && Number.isInteger(v.x) && !e ? '=' : '≈', fmt(v.x)]; if (!e) return [near];
+  if (q && q.int) { const s = String(q.n); return s.length > 22 ? [['≈', fmt(v.x)], ['=', s]] : [['=', s]]; }
+  if (q) { const d = dec(q), f = ['=', q.toString()], long = q.d > 99999n || (q.n < 0n ? -q.n : q.n) > 10n ** 12n; if (d) return long || /\d[.,]\d/.test(src) ? (long ? [['=', d]] : [['=', d], f]) : [f, ['=', d]]; return long ? [near] : [f, near]; }
+  return e.t.length > 4 || e.text().length > 40 ? [near] : [['=', e.text()], near];
+}
+
 // ---------- the drawing ----------
 const ROOT = '<svg class="rs" viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M.5 12.5 3 11l3.4 8L10 .7" vector-effect="non-scaling-stroke"/></svg>';
 /** p comes from parse(). opt.caret (a place in the text) makes it live: every piece knows its place, so a tap can find it. */
 function draw(p, opt = {}) {
-  const leaves = [], live = opt.caret !== undefined, sel = opt.sel;
+  const leaves = [], live = opt.caret !== undefined, sel = opt.sel, off = opt.off || 0;
   const L = (text, s, e, c = '') => '\u0001' + (leaves.push({ text, s, e, c }) - 1) + '\u0002', Z = s => live ? L('', s, s + 1, 'z') : '';
   const tail = n => n.t === 'par' && n.closed ? Z(n.e - 1) : '', bare = n => n.t === 'par' ? Z(n.s) + D(n.a) : D(n);
   const pa = (inner, closed = true) => `<span class="pa${closed ? '' : ' open'}">${inner}</span>`;
   const sign = (n, c = 'op') => L({ '-': '−', '*': opt.cross ? '×' : '·' }[n.op] || n.op, n.at, n.at + 1, c);
   function fun(n, pw) {
-    const inner = Z(n.open) + n.args.map((a, i) => (i ? L(', ', n.commas ? n.commas[i - 1] : 0, n.commas ? n.commas[i - 1] + 1 : 0) : '') + D(a)).join(''), end = n.closed ? Z(n.e - 1) : '', at = Z(n.at);
+    const inner = () => Z(n.open) + n.args.map((a, i) => (i ? L(', ', n.commas ? n.commas[i - 1] : 0, n.commas ? n.commas[i - 1] + 1 : 0) : '') + D(a)).join(''), end = () => n.closed ? Z(n.e - 1) : '';
     if (n.mid) return D(n.args[0]) + L(NAME[n.n] || n.n, n.mid.s, n.mid.e, 'op fn') + D(n.args[1]);
-    if (n.n === 'abs') return n.bar ? `<span class="ab">${Z(n.s)}${D(n.args[0])}</span>${end}` : `<span class="ab">${Z(n.open)}${D(n.args[0])}</span>${end}`;
-    if (n.n === 'sqrt' || n.n === 'cbrt' || n.n === 'root') { const k = n.n === 'cbrt' ? '<sup class="ri">3</sup>' : n.n === 'root' && n.args[1] ? '<sup class="ri">' + (n.commas ? Z(n.commas[0]) : '') + D(n.args[1]) + '</sup>' : ''; return `${k}<span class="rt">${ROOT}<span class="in">${n.bare ? at + bare(n.args[0]) : Z(n.open) + D(n.args[0])}</span></span>${n.bare ? tail(n.args[0]) : end}` + (pw ? `<sup>${D(pw)}</sup>` : ''); }
+    if (n.n === 'abs') return n.bar ? `<span class="ab">${Z(n.s)}${D(n.args[0])}</span>${end()}` : `<span class="ab">${Z(n.open)}${D(n.args[0])}</span>${end()}`;
+    if (n.n === 'sqrt' || n.n === 'cbrt' || n.n === 'root') { const k = n.n === 'cbrt' ? '<sup class="ri">3</sup>' : n.n === 'root' && n.args[1] ? '<sup class="ri">' + (n.commas ? Z(n.commas[0]) : '') + D(n.args[1]) + '</sup>' : ''; return `${k}<span class="rt">${ROOT}<span class="in">${n.bare ? Z(n.at) + bare(n.args[0]) : Z(n.open) + D(n.args[0])}</span></span>${n.bare ? tail(n.args[0]) : end()}` + (pw ? `<sup>${D(pw)}</sup>` : ''); }
     const nm = L(NAME[n.n] || (n.inv ? n.n.slice(1) : n.n), n.name ? n.name.s : n.s, n.name ? n.name.e : n.s + 1, 'fn') + (n.inv ? `<sup>${D(n.inv)}</sup>` : '') + (pw ? `<sup>${D(pw)}</sup>` : '');
-    if (n.n === 'log' && n.args.length === 2) return nm + `<sub>${bare(n.args[1])}${tail(n.args[1])}</sub>` + (n.bare ? D(n.args[0]) : pa(Z(n.open) + D(n.args[0]), n.closed) + end);
-    return n.bare ? nm + (n.args[0].t === 'par' ? '' : '<span class="gap"></span>') + D(n.args[0]) : nm + pa(inner, n.closed) + end;
+    if (n.n === 'log' && n.args.length === 2) return nm + `<sub>${bare(n.args[1])}${tail(n.args[1])}</sub>` + (n.bare ? D(n.args[0]) : pa(Z(n.open) + D(n.args[0]), n.closed) + end());
+    return n.bare ? nm + (n.args[0].t === 'par' ? '' : '<span class="gap"></span>') + D(n.args[0]) : nm + pa(inner(), n.closed) + end();
   }
   function D(n) {
     switch (n.t) {
@@ -50,12 +60,12 @@ function draw(p, opt = {}) {
     }
     return '';
   }
-  const html = D(p.ast); let at = -1, before = false; const c = opt.caret;
-  if (live && !sel) { at = leaves.findIndex(l => l.c === 'hole' && l.s <= c && !p.src.slice(l.s, c).trim() && !p.src.slice(c, l.s).trim()); if (at < 0) leaves.forEach((l, i) => { if (l.s < c && c <= l.e) at = i; }); if (at < 0) { at = leaves.findIndex(l => l.s >= c); before = true; } if (at < 0) { at = leaves.length - 1; before = false; } }
+  const html = D(p.ast), bad = opt.err; let at = -1, before = false; const c = opt.caret;
+  if (live && !sel && !opt.quiet) { at = leaves.findIndex(l => l.c === 'hole' && l.s <= c && !p.src.slice(l.s, c).trim() && !p.src.slice(c, l.s).trim()); if (at < 0) leaves.forEach((l, i) => { if (l.s < c && c <= l.e) at = i; }); if (at < 0) { at = leaves.findIndex(l => l.s >= c); before = true; } if (at < 0) { at = leaves.length - 1; before = false; } }
   return html.replace(/\u0001(\d+)\u0002/g, (m, i) => {
     const l = leaves[i], t = l.text; let o = esc(t); if (l.c === 'v' && t.length > 1) { const k = /^(Δ?.)_?(.*)$/.exec(t); o = esc(k[1]) + (k[2] ? '<sub>' + esc(k[2]) + '</sub>' : ''); }
     if (+i === at) { const k = before ? 0 : l.c === 'z' || l.c === 'hole' ? 0 : l.e - l.s === t.length ? c - l.s : t.length, cut = Math.max(0, Math.min(t.length, k)); o = l.c === 'v' ? (cut ? o + '<b class="ct"></b>' : '<b class="ct"></b>' + o) : esc(t.slice(0, cut)) + '<b class="ct"></b>' + esc(t.slice(cut)); }
-    if (!live) return l.c && l.c !== 'z' ? `<i class="${l.c}">${o}</i>` : o; return `<i class="l ${l.c}${sel && l.s >= sel[0] && l.e <= sel[1] ? ' sel' : ''}" data-s="${l.s}" data-e="${l.e}">${o}</i>`;
+    if (!live) return l.c && l.c !== 'z' ? `<i class="${l.c}">${o}</i>` : o; return `<i class="l ${l.c}${sel && l.s >= sel[0] && l.e <= sel[1] ? ' sel' : ''}${bad >= l.s && (bad < l.e || bad === l.s) && l.c !== 'z' ? ' bad' : ''}" data-s="${l.s + off}" data-e="${l.e + off}">${o}</i>`;
   });
 }
 
@@ -116,5 +126,5 @@ function derive(n, v = 'x') {
   return !letters(g).has(v) ? div(a, g) : div(sub(mul(a, g), mul(f, b)), pow(g, N(2)));
 }
 const strip = n => { while (n.t === 'par') n = n.a; return n; };
-Object.assign(root, { esc, fmt, plain, group, draw, say, sayText, pretty, str, derive, tree: { N, con, B, F, add, sub, mul, div, pow, neg } });
+Object.assign(root, { esc, fmt, plain, group, dec, answer, draw, say, sayText, pretty, str, derive, tree: { N, con, B, F, add, sub, mul, div, pow, neg } });
 })(typeof module !== 'undefined' ? module.exports : window.PC);
