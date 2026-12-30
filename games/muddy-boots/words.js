@@ -87,7 +87,7 @@ const CASE = (() => {
     Object.assign(m, marks); return Object.keys(m).filter(id => m[id] && m[id] !== full).map(id => ({ id, m: m[id], dog: TRAITS[id].dog }));
   }
   function build(seed, lv, want = {}) {
-    const P = L.make(seed, lv, (R, n) => cast(R, n, want), want.over); if (!P) return null;
+    const P = L.make(seed, lv, (R, n) => cast(R, n, want), { ...want.over, once: want.once }); if (!P) return null;
     const X = P.extra; P.R = null; delete P.extra; Object.assign(P, { who: X.who, theme: X.theme, loot: X.loot, places: X.places, things: X.things, hour: X.hour }); return dress(P, X.marks);
   }
   function dress(P, marks) {   // the values of every column with their words; only marks that matter are shown (and some that don't, in the harder levels)

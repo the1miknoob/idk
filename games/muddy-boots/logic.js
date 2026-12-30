@@ -161,7 +161,7 @@ const LOGIC = (() => {
     const { n, k } = L, allow = new Set(L.allow), liar = L.lies ? R.int(n) : -1, S = [[...Array(n).keys()]];
     for (let c = 1; c <= k; c++) S.push(R.mix(S[0]));
     const X = { S, I: S.map(r => { const o = []; r.forEach((v, p) => { o[v] = p; }); return o; }) }, say = sayings(R, L, X, T, liar), used = {}, P = { n, k, lies: !!L.lies, clues: [] };
-    const room = cl => (used[cl.ty] || 0) < (cl.ty === 'trait' || L.lies ? 3 : 2) && (!simple(cl) || P.clues.filter(simple).length < L.is), put = cl => { P.clues.push(cl); used[cl.ty] = (used[cl.ty] || 0) + 1; };
+    const seen = {}, room = cl => !(cl.see && seen[cl.see]) && (used[cl.ty] || 0) < (cl.ty === 'trait' || L.lies ? 3 : 2) && (!simple(cl) || P.clues.filter(simple).length < L.is), put = cl => { P.clues.push(cl); if (cl.see) seen[cl.see] = 1; used[cl.ty] = (used[cl.ty] || 0) + 1; };
     if (L.lies) { for (let s = 0; s < n; s++) { const cl = say.find(x => x.by === s && room(x)); if (!cl) return null; put(cl); }
       for (const cl of say) { if (P.clues.length >= L.clues + 8) return null; if (P.clues.includes(cl) || !room(cl) || (cl.by >= 0 && P.clues.filter(x => x.by === cl.by).length > 1)) continue; put(cl); if (P.clues.length >= L.clues && P.clues.length % 2 === 0 && solve(P, allow, L.deep || 5).ok) break; }   // (first more than needed, then as few as possible)
     } else { let N = fresh(P);
@@ -186,7 +186,7 @@ const LOGIC = (() => {
   function make(seed, lv, traits, over) {
     const R = rng(seed), L = { ...LEVELS[lv], ...over };
     L.cols = L.cols || ['who', 'place', 'thing', 'time'].slice(0, L.k + 1); if (L.last) L.cols = ['who', 'place', L.last[R.int(L.last.length)]];
-    for (let i = 0; i < 4000; i++) { const T = traits(R, L.n), P = attempt(R, L, T.list); if (P) { P.goal = pickGoal(R, P, L.goals || [1, 1, 2].slice(0, L.k + 1).filter(c => c <= L.k)); return Object.assign(P, { seed, lv, cols: L.cols, tries: i + 1, extra: T, R }); } }
+    for (let i = 0; i < (L.once ? 1 : 4000); i++) { const T = traits(R, L.n), P = attempt(R, L, T.list); if (P) { P.goal = pickGoal(R, P, L.goals || [1, 1, 2].slice(0, L.k + 1).filter(c => c <= L.k)); return Object.assign(P, { seed, lv, cols: L.cols, tries: i + 1, extra: T, R }); } }
     return null;
   }
 
