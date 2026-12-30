@@ -32,7 +32,8 @@ App.sheet = (l, i, q) => {
   s.scrollTop = 0; GS.say(a.kind + ': ' + a.title + '. ' + (a.text[0] || '')); if (a.at) { const [X, Y] = App.toScreen(a.at.x, a.at.y), lowest = innerWidth <= 760 ? App.view.h * .42 : App.view.h - 40; App.sel.at = a.at; if (App.look === 'paper' && (!keep || !q) && (X < 30 || X > App.view.w - (innerWidth > 760 ? 380 : 30) || Y < 60 || Y > lowest)) App.goto(a.at.x, a.at.y, Math.max(App.view.z, k === 'p' ? 5 : 0)); } L.asked(k + id);
 };
 L.short = (k, id) => { const w = App.w; return k === 'k' ? L.rulerName(w, w.rulers[id]) : L.nm(({ p: w.cities, c: w.countries, o: w.peoples, r: w.rivers })[k][id], k); };
-L.asked = key => { seen.add(key); GS.result('landia-ask', seen.size); };   // (for the goal "ask about 5 things")
+App.hooks.load.push(() => { if (!GS.store.get('landia-met', 0)) setTimeout(() => App.hint('Tap anything on the map. Everything has a reason.'), 900); });
+L.asked = key => { if (!seen.size) GS.store.set('landia-met', 1); seen.add(key); GS.result('landia-ask', seen.size); };   // (for the goal "ask about 5 things")
 // a ring around what you asked about
 App.hooks.draw.push((g, now) => { const s = App.sel; if (!s || App.look !== 'paper') return false; const p = s.at || s.q; if (!p) return false; const [x, y] = App.toScreen(p.x, p.y), t = GS.calm() ? .5 : .5 + .5 * Math.sin(now / 260); g.lineWidth = 3; g.strokeStyle = '#fff'; g.beginPath(); g.arc(x, y, 15 + t * 4, 0, 7); g.stroke(); g.lineWidth = 1.6; g.strokeStyle = '#1557ff'; g.beginPath(); g.arc(x, y, 15 + t * 4, 0, 7); g.stroke(); return !GS.calm(); });
 
