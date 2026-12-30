@@ -59,7 +59,7 @@
     if (!c.split) add('cont:' + c.id, 'map', c.f, 'pick', r => ({ q: `On which continent is ${the(c)}?`, a: [CONT[c.co], ...wrongs(r, Object.values(CONT), 3, CONT[c.co])], why: `${The(c)} is in ${CONT[c.co]}. ` + fact(c) }));
     if (c.area > 9000) add('map:' + c.id, 'map', c.f + (c.f > 1 ? 1 : 0), 'map', () => ({ q: `Tap ${the(c)} on the map.`, target: c.id, why: fact(c) }));
     if (OUTLINE.includes(c.id)) add('shape:' + c.id, 'map', c.id === 'IT' ? 1 : c.f + 1, 'pick', r => ({ q: 'Which country has this shape?', pic: { shape: c.id }, a: [c, ...others(r, c, 3, x => x.area > 9000)].map(x => x.name), why: fact(c) }));
-    const nb = (near[c.id] || []).map(id => C[id]).filter(Boolean), far = r => others(r, c, 60, x => !nb.includes(x) && !maybe.has(c.id + x.id) && x.co === c.co);
+    const nb = (near[c.id] || []).map(id => C[id]).filter(Boolean), far = r => others(r, c, 60, x => !nb.includes(x) && !maybe.has(c.id + x.id));
     if (nb.length && c.f < 5) add('near:' + c.id, 'map', c.f + 1, 'pick', r => { const n = one(rng('near' + c.id), nb.filter(x => x.f <= Math.max(3, c.f)).concat(nb).slice(0, 3)); return { q: `Which of these countries has a border with ${the(c)}?`, a: [n, ...far(r).slice(0, 3)].map(x => x.name), why: `${The(c)} and ${the(n)} are neighbors.` }; });
     if (nb.length > 2 && c.f < 5) add('notnear:' + c.id, 'map', c.f + 2, 'pick', r => ({ q: `Which country has no border with ${the(c)}?`, a: [far(rng('no' + c.id))[0], ...shuffle(nb, r).slice(0, 3)].map(x => x.name), why: `${The(c)} has ${nb.length} neighbors, but that one is not next to it.` }));
   });
@@ -124,13 +124,14 @@
   const bag = (r, topics) => { let left = []; return () => { if (!left.length) left = shuffle(topics, r); return left.pop(); }; };
 
   // ✏️ EDIT: the very first ten questions somebody gets: easy and fun, and every one works in another way
-  const FIRST = ['flag:JP', 'shape:IT', 'speed:1', 'cap:FR', 'planetpic:Saturn', 'flags:CA', 'baby:Cat', 'map:AU', 'clock:3', 'cont:EG'];
+  const FIRST = ['flag:JP', 'shape:IT', 'speed:1', 'cap:FR', 'planetpic:Saturn', 'flags:CA', 'baby:Cat', 'map:AU', 'clock:3', 't:' + hash('Penguins live at the North Pole.').toString(36)];
   const LEVELS = { easy: [1, 2], medium: [2, 3], hard: [3, 5] };
 
   // The daily quiz: the same ten questions for everybody. day = days since 1970. Every topic walks through its own shuffled list, so nothing comes back for months.
+  function near60(t, band) { for (let k = 0; ; k++) { const l = byTopic[t].filter(e => Math.abs(e.d - band) <= k && e.k !== 'type'); if (l.length > 59 || k > 3) return l; } }
   function daily(day) {
     const r = rng('day' + day), topics = shuffle(TIDS.map((_, i) => TIDS[(day * 10 + i) % 12]).slice(0, 10), r), last = {};
-    return topics.map((t, i) => { const band = i < 3 ? 1 : i < 6 ? 2 : i < 8 ? 3 : 4, list = shuffle(byTopic[t].filter(e => e.d === band && e.k !== 'type'), rng(t + band)); let e = list[day % list.length]; for (let n = 1; last[e.fam] && n < 9; n++) e = list[(day + n * 97) % list.length]; last[e.fam] = 1; return e.id; });
+    return topics.map((t, i) => { const band = i < 3 ? 1 : i < 6 ? 2 : i < 8 ? 3 : 4, list = shuffle(near60(t, band), rng(t + band)); let e = list[day % list.length]; for (let n = 1; last[e.fam] && n < 9; n++) e = list[(day + n * 97) % list.length]; last[e.fam] = 1; return e.id; });
   }
 
   // ---------- typing: small mistakes are fine, another right word isn't ----------
@@ -141,7 +142,7 @@
     const g = Math.min(...good.map(x => { const e = dist(t, x); return e <= (x.length < 4 ? 0 : x.length < 6 ? 1 : x.length < 9 ? 2 : 3) ? e : 99; })); return g < 99 && bad.every(b => dist(t, b) > g) ? 1 : 0;
   }
 
-  // ---------- the tower: 100 floors, a landing after every tenth ----------
+  // ---------- the tower: 100 floors, a landing after every fifth, where you are safe ----------
   // ✏️ EDIT: name, colors (wall, window), topics that come more often, how hard (from, to)
   const ZONES = [['Garden', '#5fae45', '#fff3b0', TIDS, 1, 1], ['Kitchen', '#f0913a', '#fff0cf', ['world', 'animals', 'words'], 1, 1], ['Map room', '#3a8fd6', '#d9f0ff', ['flags', 'capitals', 'map'], 1, 2], ['Zoo', '#b9803f', '#ffe9b8', ['animals', 'science', 'map'], 1, 2], ['Music hall', '#d1478c', '#ffe0ef', ['art', 'sports', 'words'], 2, 2], ['Workshop', '#64788f', '#ffe27a', ['tech', 'science', 'sports'], 2, 3], ['Library', '#8c5a3c', '#ffe6bd', ['words', 'history', 'art'], 2, 3], ['Laboratory', '#2aa198', '#d5fff4', ['science', 'tech', 'animals'], 3, 3], ['Clock room', '#7a5cc9', '#efe4ff', ['history', 'world', 'capitals'], 3, 4], ['Star deck', '#2b3a7d', '#ffe680', TIDS, 3, 5]]
     .map(([name, wall, glass, topics, lo, hi]) => ({ name, wall, glass, topics, lo, hi }));
