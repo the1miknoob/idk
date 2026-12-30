@@ -114,7 +114,7 @@ function list() {
   const q = low(find.value.trim()).split(/\s+/).filter(Boolean), hit = t => q.every(w => (' ' + low([t.name, t.id, t.words, t.line].join(' '))).includes(' ' + w)), out = [], now = box.hidden ? '' : box.dataset.id;
   const seen = GS.store.get('pencil-case-seen', []), last = Array.isArray(seen) ? seen.filter(id => byId[id]).slice(0, 4) : []; if (!q.length && box.hidden && last.length > 1) out.push(['Used lately', last.map(id => byId[id])]);
   for (const [g, name] of GROUPS) { const l = tools.filter(t => t.group === g && (!q.length || hit(t))); if (l.length) out.push([name, l]); }
-  $('#list').replaceChildren(...out.flatMap(([n, l]) => [h('h2', {}, n), h('div', { class: 'tls' }, l.map(t => { const a = card(t); if (t.id === now) { a.classList.add('on'); a.setAttribute('aria-current', 'page'); } return a; }))])); return out.length ? out[0][1][0] : null;
+  $('#list').replaceChildren(...out.flatMap(([n, l]) => [h('h2', {}, n), h('div', { class: 'tls' }, l.map(t => { const a = card(t); if (t.id === now) { a.classList.add('on'); a.setAttribute('aria-current', 'page'); } return a; }))]), ...(q.length || !box.hidden ? [] : [h('p', { class: 'muted more' }, 'More for school: ', h('a', { href: '../study/' }, 'Study Buddy'), ' (topics and cards), ', h('a', { href: '../typing-test/' }, 'Typing Test'), ', ', h('a', { href: '../spin-wheel/' }, 'Spin the Wheel'), '.')])); return out.length ? out[0][1][0] : null;
 }
 let ans = null;
 function ask() {
