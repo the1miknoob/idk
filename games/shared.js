@@ -80,7 +80,7 @@
   let run = null;   // the last score that was made here
   const dare = (() => { const m = /[?&]beat=([\w-]{1,40})\.(\d{1,9})(?:&|$)/.exec(location.search); return m && +m[2] > 0 ? { id: m[1], score: +m[2], beaten: false } : null; })();
   // ✏️ EDIT: how a score is written, for games where it isn't just a number of points
-  const SHOW = { nightswarm: v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`, reaction: v => v + ' ms', aim: v => v + ' ms', memory: v => v + (v === 1 ? ' digit' : ' digits') };
+  const SHOW = { nightswarm: v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`, reaction: v => v + ' ms', aim: v => v + ' ms', memory: v => v + (v === 1 ? ' digit' : ' digits'), typerace: v => v + (v === 1 ? ' cup' : ' cups'), typequest: v => v + (v === 1 ? ' star' : ' stars') };
   const line = id => (window.SiteJump ? SiteJump.games : []).find(g => g.id === id || (g.modes && id.startsWith(g.id + '-'))) || {};   // (a game's own line in GAMES, site.js, can say it too: fmt)
   const written = (id, v) => (SHOW[id] || line(id).fmt || (id.startsWith('typing') ? n => n + ' words a minute' : n => n.toLocaleString('en')))(v);
   function dareBar() {

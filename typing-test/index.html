@@ -4,72 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Typing Test · Mishmash</title>
-  <meta name="description" content="How fast can you type? Test your words per minute and accuracy.">
+  <meta name="description" content="How fast can you type? Test your speed, learn to type with all ten fingers in short lessons, and play typing games.">
   <link rel="icon" href="../icons/typing-test.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../look.css">
   <script src="../look.js"></script>
   <link rel="stylesheet" href="../games/shared.css">
-  <style>
-    .bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 6px 0 22px; }
-    .live { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin-bottom: 10px; min-height: 40px; }
-    .live .big { font-size: 34px; font-weight: 700; color: var(--link); font-variant-numeric: tabular-nums; }
-    .live .small { color: var(--muted); font-variant-numeric: tabular-nums; }
-    .typebox { position: relative; cursor: text; }
-    .words {
-      font-family: "JetBrains Mono", monospace; font-size: clamp(20px, 3.6vw, 27px); line-height: 1.7; color: var(--muted);
-      height: calc(1.7em * 3); overflow: hidden; display: flex; flex-wrap: wrap; gap: 0 .6em; -webkit-user-select: none; user-select: none; position: relative;
-    }
-    .words.blur { filter: blur(5px); opacity: .6; }
-    .word { position: relative; }
-    .word.wrong { text-decoration: underline wavy var(--bad); text-underline-offset: 6px; }
-    .l.ok { color: var(--text); }
-    .l.bad { color: var(--bad); }
-    .l.extra { color: var(--bad); opacity: .75; }
-    .caret {
-      position: absolute; width: 3px; height: 1.25em; background: var(--accent); border-radius: 2px; transition: left .08s, top .08s;
-      animation: blink 1s steps(1) infinite;
-    }
-    .typing .caret { animation: none; }
-    @keyframes blink { 50% { opacity: 0; } }
-    #input { position: absolute; opacity: 0; left: 0; top: 0; width: 1px; height: 1px; }
-    .focus-hint { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 500; color: var(--text); pointer-events: none; }
-    .focus-hint[hidden] { display: none; }
-    .again-row { display: flex; justify-content: center; margin: 14px 0 0; }
-    /* while you type, everything but the words steps back. Move the mouse (or tap) and it's there again */
-    .g-nav, .g-title, .bar, .help, .past, .play-next { transition: opacity .25s; }
-    .typing :is(.g-nav, .g-title, .bar, .help, .past, .play-next, footer) { opacity: 0; pointer-events: none; }
-    .results { display: none; }
-    .results.show { display: block; }
-    .res-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 26px; align-items: center; }
-    .res-big { display: grid; gap: 14px; }
-    .res-big b { display: block; font-size: 60px; font-weight: 800; letter-spacing: -.02em; line-height: 1; color: var(--link); font-variant-numeric: tabular-nums; }
-    .res-big .acc b { font-size: 38px; color: var(--text); }
-    .res-big small { color: var(--muted); font-size: 15px; }
-    .record .res-big div:first-child b { color: var(--on-gold); background: var(--gold); box-shadow: inset 0 -5px 0 var(--gold-edge); border-radius: 13px; padding: 6px 14px 11px; margin-bottom: 6px; width: max-content; }
-    svg.chart { display: block; width: 100%; height: 180px; overflow: visible; }
-    .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0 34px; color: var(--muted); font-size: 14.5px; }
-    .legend i { display: inline-block; width: 20px; height: 4px; border-radius: 2px; background: var(--accent); margin-right: 7px; vertical-align: 3px; }
-    .legend .raw i { height: 0; border-radius: 0; background: none; border-top: 3px dotted var(--muted); } .legend .miss i { width: 9px; height: 9px; border-radius: 3px; background: var(--bad); vertical-align: 0; }
-    .res-msg { text-align: center; font-weight: 600; font-size: 18px; margin: 18px 0 0; }
-    .res-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
-    .res-grid div { background: var(--surface-2); border-radius: 12px; padding: 10px 13px; }
-    .res-grid small { display: block; color: var(--muted); font-size: 14.5px; line-height: 1.35; }
-    .res-grid b { font-size: 20px; font-variant-numeric: tabular-nums; }
-    .res-go { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
-    .missed { margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: var(--bg); display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; } .missed[hidden] { display: none; }
-    .missed p { flex: 1 1 260px; } .missed p b { font-family: "JetBrains Mono", monospace; font-weight: 500; }
-    .past { margin-top: 18px; } .past h2 { font-size: 20px; } .past .row { justify-content: space-between; margin-bottom: 12px; } .past p { color: var(--muted); font-size: 15px; }
-    .bars { display: flex; align-items: flex-end; gap: 4px; height: 90px; margin: 6px 0; } .bars i { flex: 1 1 0; max-width: 26px; min-height: 3px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 32%, var(--surface)); } .bars i.now { background: var(--accent); }
-    @media (max-width: 640px) {
-      .bar { gap: 9px; margin-bottom: 16px; } .res-top { grid-template-columns: minmax(0, 1fr); gap: 20px; } .res-big { grid-template-columns: auto auto; justify-content: start; align-items: end; gap: 28px; }
-      .res-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .legend { margin-left: 0; }
-    }
-  </style>
+  <link rel="stylesheet" href="typing.css">
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Typing Test · Mishmash">
-  <meta property="og:description" content="How fast can you type? Test your words per minute and accuracy.">
+  <meta property="og:description" content="How fast can you type? Test your speed, learn to type with all ten fingers in short lessons, and play typing games.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://the1miknoob.github.io/idk/share/typing-test.jpg">
   <meta property="og:image:width" content="1200">
@@ -91,333 +36,90 @@
     </nav>
     <div class="g-title"><h1><img class="h-ico" src="../icons/typing-test.svg" width="36" height="36" alt="">Typing Test</h1><div class="hud"><div class="chip"><small>Best</small><b id="pb">–</b></div></div></div>
 
-    <div class="bar">
-      <div class="seg" id="mode"><button data-v="time">⏱ Time</button><button data-v="words">🔤 Words</button></div>
-      <div class="seg" id="amount"></div>
-      <div class="seg" id="extras"><button data-v="punct" aria-label="Punctuation">, .<span class="long"> Punctuation</span></button><button data-v="numbers" aria-label="Numbers">#<span class="long"> Numbers</span></button></div>
+    <div class="seg tabs" id="tabs"><button data-v="test" class="on">⌨ Test</button><button data-v="learn">🎓 Learn</button><button data-v="games">🎮 Games</button><button data-v="you">📈 You</button></div>
+
+    <div class="view" id="v-test">
+      <div class="bar">
+        <button class="btn" id="what" aria-haspopup="dialog"></button>
+        <div class="seg" id="mode"><button data-v="time">⏱ Time</button><button data-v="words">🔤 Words</button></div>
+        <div class="seg" id="amount"></div>
+        <div class="seg" id="extras"><button data-v="punct" aria-label="Punctuation">, .<span class="long"> Punctuation</span></button><button data-v="numbers" aria-label="Numbers">#<span class="long"> Numbers</span></button></div>
+      </div>
+      <section id="test">
+        <div class="live"><span class="big" id="counter">30</span><span class="small" id="livewpm"></span></div>
+        <div id="typebox"></div>
+        <p class="ghost-tip" id="ghost-tip" hidden><i></i><span></span></p>
+        <div class="again-row"><button class="btn" id="redo">↻ New words</button></div>
+        <p class="help"><span class="touch">Tap the words, then type.</span><span class="keys">Just start typing. <kbd>Space</kbd> goes to the next word, <kbd>Esc</kbd> starts over.</span></p>
+        <div id="test-keys" hidden></div>
+      </section>
+      <section class="results panel" id="results">
+        <div class="res-top">
+          <div class="res-big"><div><b id="r-wpm">0</b><small>words a minute</small></div><div class="acc"><b id="r-acc">0%</b><small>of your keys were right</small></div></div>
+          <div><svg class="chart" id="chart" role="img" aria-label="Your speed, second by second"></svg>
+            <div class="legend"><span><i></i>Speed</span><span class="raw"><i></i>Counting mistakes too</span><span class="miss"><i></i>A mistake</span></div></div>
+        </div>
+        <p class="res-msg" id="r-msg"></p>
+        <div class="res-go"><button class="btn primary" id="again">↻ Try again</button><button class="btn" id="same">Same words</button><button class="btn" id="brag">📤 Challenge a friend</button></div>
+        <div class="missed" id="missed" hidden><p>Words to practice: <span id="miss-list"></span></p><button class="btn" id="drill">🎯 Practice these</button></div>
+        <div class="res-grid">
+          <div><small>Test</small><b id="r-type"></b></div>
+          <div><small>Letters</small><b id="r-chars"></b><small id="r-chars2"></small></div>
+          <div><small>Corrections</small><b id="r-fix"></b><small id="r-fix2"></small></div>
+          <div><small>How steady</small><b id="r-cons"></b></div>
+          <div><small>Counting mistakes too</small><b id="r-raw"></b></div>
+          <div id="r-whole-box" hidden><small>Whole words</small><b id="r-whole"></b><small>swiped or suggested</small></div>
+        </div>
+        <details class="how"><summary>❓ How it counts</summary><dl>
+          <div><dt>Words a minute</dt><dd>All right letters, and the space after each right word, divided by 5 (an average word), per minute.</dd></div>
+          <div><dt>Keys right</dt><dd>Of all the keys you pressed, so many were the right ones. Deleting a mistake doesn't take it back.</dd></div>
+          <div><dt>Corrections</dt><dd>Letters you deleted. They cost time, and that is all.</dd></div>
+          <div><dt>Wrong, extra, left out</dt><dd>What was still wrong at the end: another letter, one too many, or one that's missing.</dd></div>
+          <div><dt>How steady</dt><dd>100% means you had the same speed the whole time.</dd></div>
+          <div><dt>Counting mistakes too</dt><dd>Your speed if wrong letters counted like right ones.</dd></div>
+          <div><dt>On a phone</dt><dd>Swiped, suggested or corrected words arrive whole. Their letters count like typed ones, and you see here how many there were. They don't change what we know about your keys.</dd></div>
+        </dl></details>
+      </section>
+      <section class="panel past" id="past" hidden>
+        <div class="row"><h2>📈 Your tests</h2><button class="btn" id="forget">Clear</button></div>
+        <div class="bars" id="bars" role="img"></div>
+        <p id="past-text"></p>
+      </section>
+      <div class="doors" id="doors">
+        <button class="big-key" data-go="daily"><span class="ic">📅</span><span><b>Race of the day</b><small id="d-daily">The same text for everybody</small></span></button>
+        <button class="big-key" data-go="learn"><span class="ic">🎓</span><span><b>Learn to type</b><small id="d-learn">Short lessons, from the first two keys</small></span></button>
+        <button class="big-key" data-go="weak"><span class="ic">🎯</span><span><b>Weak keys</b><small id="d-weak">Practice the ones you miss</small></span></button>
+        <button class="big-key" data-go="games"><span class="ic">🎮</span><span><b>Typing games</b><small>Falling words, races, a quest</small></span></button>
+      </div>
     </div>
-
-    <section id="test">
-      <div class="live"><span class="big" id="counter">30</span><span class="small" id="livewpm"></span></div>
-      <div class="typebox" id="typebox">
-        <div class="words" id="words"></div>
-        <div class="caret" id="caret"></div>
-        <div class="focus-hint" id="focus-hint" hidden>👆 Click here, or just start typing</div>
-        <input id="input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type here">
-      </div>
-      <div class="again-row"><button class="btn" id="redo">↻ New words</button></div>
-      <p class="help">Just start typing. <span class="keys"><kbd>Space</kbd> goes to the next word, <kbd>Esc</kbd> starts over.</span></p>
-    </section>
-
-    <section class="results panel" id="results">
-      <div class="res-top">
-        <div class="res-big"><div><b id="r-wpm">0</b><small>words a minute</small></div><div class="acc"><b id="r-acc">0%</b><small>of your keys were right</small></div></div>
-        <div><svg class="chart" id="chart" role="img" aria-label="Your speed, second by second"></svg>
-          <div class="legend"><span><i></i>Speed</span><span class="raw"><i></i>Counting mistakes too</span><span class="miss"><i></i>A mistake</span></div></div>
-      </div>
-      <p class="res-msg" id="r-msg"></p>
-      <div class="res-go"><button class="btn primary" id="again">↻ Try again</button><button class="btn" id="same">Same words</button><button class="btn" id="brag">📤 Challenge a friend</button></div>
-      <div class="missed" id="missed" hidden><p>Words to practice: <span id="miss-list"></span></p><button class="btn" id="drill">🎯 Practice these</button></div>
-      <div class="res-grid">
-        <div><small>Test</small><b id="r-type"></b></div>
-        <div><small>Letters</small><b id="r-chars"></b><small id="r-chars2"></small></div>
-        <div title="How evenly you typed. 100% means the same speed the whole time"><small>How steady</small><b id="r-cons"></b></div>
-        <div title="Your speed if mistakes counted as well"><small>Counting mistakes too</small><b id="r-raw"></b></div>
-      </div>
-    </section>
-
-    <section class="panel past" id="past" hidden>
-      <div class="row"><h2>📈 Your tests</h2><button class="btn" id="forget">Clear</button></div>
-      <div class="bars" id="bars" role="img"></div>
-      <p id="past-text"></p>
-    </section>
+    <div class="view" id="v-learn" hidden></div>
+    <div class="view" id="v-games" hidden></div>
+    <div class="view" id="v-you" hidden></div>
   </main>
 
+  <dialog id="choose" aria-labelledby="ch-title">
+    <h2 id="ch-title">What do you want to type?</h2>
+    <div class="grid" id="ch-kind"></div>
+    <textarea class="field" id="ch-own" aria-label="Your own text" placeholder="Paste or write your text here" maxlength="6000" hidden></textarea>
+    <div class="line" id="ch-code" hidden><b>Code</b><div class="seg"><button data-v="js">JavaScript</button><button data-v="py">Python</button><button data-v="web">HTML, CSS</button></div></div>
+    <div class="line" id="ch-lang"><b>Language</b><div class="seg"></div></div>
+    <div class="line" id="ch-sound"><b>Key sound</b><div class="seg"><button data-v="off">Off</button><button data-v="soft">Soft</button><button data-v="wood">Wood</button><button data-v="bubble">Bubble</button><button data-v="machine">Machine</button></div></div>
+    <label class="toggle line keys"><input type="checkbox" id="ch-keys"> Show a keyboard under the words</label>
+    <div class="end"><button class="btn primary" id="ch-done">✓ Done</button></div>
+  </dialog>
+
   <script src="../games/shared.js"></script>
-  <script>
-    const $ = id => document.getElementById(id);
-    // 200 of the most common English words
-    const WORDS = ('the be to of and a in that have it for not on with he as you do at this but his by from they we say her she or an will my one all ' +
-      'would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some ' +
-      'could them see other than then now look only come its over think also back after use two how our work first well way even new want because ' +
-      'any these give day most us is was are been has had were said did get made find where thing still great every between long own world might ' +
-      'place never around small large home hand high keep last school play run move live under old right tell before turn start show again need feel ' +
-      'try leave call ask should help same big each few begin seem while those always both open write number problem part point head light house ' +
-      'change water room story young fact month lot book eye job word business side kind family night game city music friend week car power money ' +
-      'group line end program learn walk study together through follow read plan food carry early near fast build stand paper city').split(' ');
-    const PUNCT = [',', '.', '!', '?', ';', ':'];
-    let opts = { mode: 'time', time: 30, words: 25, punct: false, numbers: false, ...GS.store.get('typing-opts', {}) };
-    if (![15, 30, 60, 120].includes(opts.time)) opts.time = 30; if (![10, 25, 50, 100].includes(opts.words)) opts.words = 25; if (opts.mode !== 'words') opts.mode = 'time';
-    const dared = GS.dare && /^typing-(?:time-(15|30|60|120)|words-(10|25|50|100))(-p)?(-n)?$/.exec(GS.dare.id);   // (a friend's challenge opens as the same test)
-    if (dared) opts = { ...opts, mode: dared[1] ? 'time' : 'words', ...(dared[1] ? { time: +dared[1] } : { words: +dared[2] }), punct: !!dared[3], numbers: !!dared[4] };
-    let words = [], typed = [], wi = 0, started = 0, timerId = null, finished = false, keystrokes = 0, correctKeys = 0, samples = [], lastWords = null;
-    let made = null, slips = 0, drill = null;   // made: the score a challenge link carries · slips: mistakes in this second · drill: words you're practicing
-
-    function makeWords(n) {
-      const out = [];
-      for (let i = 0; i < n; i++) {
-        let w = WORDS[Math.floor(Math.random() * WORDS.length)];
-        if (drill && Math.random() < 0.65) { w = drill[Math.floor(Math.random() * drill.length)]; if (w === out[i - 1]) w = WORDS[Math.floor(Math.random() * WORDS.length)]; out.push(w); continue; }   // (practice: mostly the words you missed)
-        if (opts.numbers && Math.random() < 0.12) w = String(Math.floor(Math.random() * 1000));
-        if (opts.punct) {
-          if (i === 0 || /[.!?]$/.test(out[i - 1] || '')) w = w[0].toUpperCase() + w.slice(1);
-          if (Math.random() < 0.18) w += PUNCT[Math.floor(Math.random() * PUNCT.length)];
-        }
-        out.push(w);
-      }
-      if (opts.punct && !/[.!?]$/.test(out[n - 1])) out[n - 1] += '.';
-      return out;
-    }
-
-    function reset(same = false) {
-      clearInterval(timerId); timerId = null;
-      words = same && lastWords ? lastWords.slice() : makeWords(opts.mode === 'time' ? 120 : opts.words);
-      lastWords = words.slice();
-      typed = ['']; wi = 0; started = 0; finished = false; keystrokes = 0; correctKeys = 0; samples = []; slips = 0; made = null;
-      document.body.classList.remove('typing');
-      $('results').classList.remove('show'); $('test').hidden = false;
-      $('counter').textContent = opts.mode === 'time' ? opts.time : `0/${opts.words}`;
-      $('livewpm').textContent = '';
-      $('input').value = '';
-      renderWords(); focus();
-      renderOpts();
-    }
-
-    // ---------- Rendering ----------
-    function renderWords() {
-      const box = $('words');
-      box.innerHTML = words.map((w, i) => {
-        const t = typed[i] ?? '';
-        let html = '';
-        for (let k = 0; k < Math.max(w.length, t.length); k++) {
-          const ch = k < w.length ? w[k] : t[k];
-          const cls = k >= t.length ? '' : k >= w.length ? 'extra' : t[k] === w[k] ? 'ok' : 'bad';
-          html += `<span class="l ${cls}">${ch.replace('<', '&lt;')}</span>`;
-        }
-        const wrong = i < wi && t !== w;
-        return `<span class="word ${wrong ? 'wrong' : ''}" data-i="${i}">${html}</span>`;
-      }).join('');
-      placeCaret();
-    }
-    function placeCaret() {
-      const box = $('words'), wordEl = box.children[wi];
-      if (!wordEl) return;
-      const t = typed[wi] || '';
-      const letters = wordEl.children;
-      let x, y;
-      const base = box.getBoundingClientRect();
-      if (t.length < letters.length && letters[t.length]) { const r = letters[t.length].getBoundingClientRect(); x = r.left; y = r.top; }
-      else { const r = (letters[letters.length - 1] || wordEl).getBoundingClientRect(); x = r.right; y = r.top; }
-      // scroll so the current line is the 2nd visible line
-      const lineH = parseFloat(getComputedStyle(box).lineHeight);
-      const wordTop = wordEl.offsetTop;
-      if (wordTop > lineH * 1.5) {
-        // remove finished lines from the top
-        const firstLineTop = box.children[0].offsetTop;
-        let removeUntil = 0;
-        for (let i = 0; i < box.children.length; i++) if (box.children[i].offsetTop === firstLineTop) removeUntil = i; else break;
-        if (wordTop > firstLineTop + lineH * 1.5) {
-          const n = removeUntil + 1;
-          allDone.words.push(...words.slice(0, n)); allDone.typed.push(...typed.slice(0, n));   // keep them for the score
-          words.splice(0, n); typed.splice(0, n); wi -= n;
-          doneOffset += n;
-          return renderWords();
-        }
-      }
-      $('caret').style.left = (x - base.left) + 'px';
-      $('caret').style.top = (y - base.top + lineH * 0.12) + 'px';
-    }
-    let doneOffset = 0;   // words already scrolled away (still count for stats)
-    const allDone = { words: [], typed: [] };
-
-    // ---------- Typing ----------
-    function focus() { $('input').focus({ preventScroll: true }); $('focus-hint').hidden = true; $('words').classList.remove('blur'); }
-    $('typebox').addEventListener('click', focus);
-    if (window.visualViewport) visualViewport.addEventListener('resize', () => {   // the phone's keyboard opened: keep the words above it
-      if (document.activeElement !== $('input')) return;
-      const r = $('typebox').getBoundingClientRect(), v = visualViewport;
-      if (r.top < v.offsetTop || Math.min(r.bottom, r.top + 110) > v.offsetTop + v.height) $('typebox').scrollIntoView({ block: 'start' });
-    });
-    $('input').addEventListener('blur', () => { if (!finished) setTimeout(() => { if (document.activeElement !== $('input')) { $('focus-hint').hidden = false; $('words').classList.add('blur'); } }, 150); });
-
-    $('input').addEventListener('keydown', e => {
-      if (finished) return;
-      if (e.key === 'Escape') { e.preventDefault(); return restart(); }
-      if (e.key === 'Backspace') {
-        e.preventDefault();
-        if (typed[wi].length) typed[wi] = e.ctrlKey || e.altKey ? '' : typed[wi].slice(0, -1);
-        else if (wi > 0 && typed[wi - 1] !== words[wi - 1]) { wi--; }   // go back only to fix a wrong word
-        renderWords(); return;
-      }
-      if (e.key === ' ') {
-        e.preventDefault();
-        if (!typed[wi].length) return;
-        keystrokes++;
-        if (typed[wi] === words[wi]) correctKeys++; else slips++;
-        wi++; typed[wi] = typed[wi] || '';
-        GS.sfx('click');
-        if (opts.mode === 'words' && wi + doneOffset >= opts.words) return finish();
-        if (opts.mode === 'words') $('counter').textContent = `${wi + doneOffset}/${opts.words}`;
-        if (opts.mode === 'time' && words.length - wi < 40) { const more = makeWords(60); words.push(...more); }
-        renderWords(); return;
-      }
-      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
-        e.preventDefault();
-        if (!started) begin();
-        if (typed[wi].length >= words[wi].length + 8) return;
-        const k = typed[wi].length;
-        keystrokes++;
-        if (words[wi][k] === e.key) correctKeys++; else slips++;
-        typed[wi] += e.key;
-        document.body.classList.add('typing');
-        renderWords();
-        if (opts.mode === 'words' && wi + doneOffset === opts.words - 1 && typed[wi] === words[wi]) finish();
-      }
-    });
-    // phones: some keyboards only send "input" events
-    $('input').addEventListener('input', e => {
-      const v = $('input').value; $('input').value = '';
-      for (const ch of v) $('input').dispatchEvent(new KeyboardEvent('keydown', { key: ch }));
-    });
-    addEventListener('keydown', e => {
-      if (document.activeElement === $('input') || e.ctrlKey || e.metaKey) return;
-      if (e.key === 'Escape' || (e.key === 'Enter' && $('results').classList.contains('show') && !e.target.closest('button, a'))) { e.preventDefault(); restart(); return; }
-      if (!finished && e.key.length === 1 && !(e.key === ' ' && e.target.closest('button, a'))) focus();
-    });
-
-    function begin() {
-      started = performance.now();
-      const statsSoFar = () => stats((performance.now() - started) / 1000);
-      timerId = setInterval(() => {
-        const secs = (performance.now() - started) / 1000;
-        const s = statsSoFar();
-        samples.push({ t: Math.round(secs), wpm: s.wpm, raw: s.raw, miss: slips }); slips = 0;
-        $('livewpm').textContent = `${Math.round(s.wpm)} wpm`;
-        if (opts.mode === 'time') {
-          const left = Math.max(0, Math.ceil(opts.time - secs));
-          $('counter').textContent = left;
-          if (secs >= opts.time) finish();
-        }
-      }, 1000);
-    }
-
-    // Words per minute = correct characters (incl. the space after each correct word) ÷ 5 per minute
-    function stats(secs) {
-      const W = [...allDone.words, ...words.slice(0, wi + 1)], T = [...allDone.typed, ...typed.slice(0, wi + 1)];
-      let correct = 0, wrong = 0, extra = 0, missed = 0, all = 0;
-      T.forEach((t, i) => {
-        const w = W[i] || '';
-        const isLast = i === T.length - 1;
-        for (let k = 0; k < Math.max(w.length, t.length); k++) {
-          if (k >= t.length) { if (!isLast) missed++; }
-          else if (k >= w.length) extra++;
-          else if (t[k] === w[k]) correct++; else wrong++;
-        }
-        all += t.length + (isLast && !(finished && t === w) ? 0 : 1);
-        if (!isLast && t === w) correct++;          // the space
-        if (isLast && t === w && finished) correct++;
-      });
-      const min = Math.max(secs, 1) / 60;
-      return { wpm: correct / 5 / min, raw: all / 5 / min, correct, wrong, extra, missed };
-    }
-
-    function finish() {
-      if (finished) return;
-      finished = true; clearInterval(timerId);
-      document.body.classList.remove('typing');
-      const secs = opts.mode === 'time' ? opts.time : (performance.now() - started) / 1000;
-      const s = stats(secs);
-      const acc = keystrokes ? correctKeys / keystrokes * 100 : 0;
-      const w = Math.round(s.wpm);
-      $('r-wpm').textContent = w;
-      $('r-acc').textContent = Math.round(acc) + '%';
-      $('r-raw').textContent = Math.round(s.raw);
-      $('r-chars').textContent = `${s.correct} right`; $('r-chars2').textContent = `${s.wrong} wrong · ${s.extra} extra · ${s.missed} left out`;
-      if (!samples.length || samples[samples.length - 1].t < secs - .5 || slips) samples.push({ t: Math.max(1, secs), wpm: s.wpm, raw: s.raw, miss: slips });   // (the last bit of a second)
-      $('r-type').textContent = opts.mode === 'time' ? `${opts.time} seconds` : `${opts.words} words`;
-      const wpms = samples.map(x => x.raw);
-      const mean = wpms.reduce((a, b) => a + b, 0) / (wpms.length || 1);
-      const sd = Math.sqrt(wpms.reduce((a, b) => a + (b - mean) ** 2, 0) / (wpms.length || 1));
-      $('r-cons').textContent = wpms.length > 1 ? Math.max(0, Math.round(100 - sd / (mean || 1) * 100)) + '%' : '–';
-      const key = 'typing-' + testId();
-      const counts = acc >= 75 && w > 0 && !drill;   // (mashing the keys and practice rounds don't count)
-      const res = counts ? GS.best(key, w) : { isNew: false, best: GS.best(key) };
-      made = counts ? { id: key, score: w } : null;
-      if (counts && !(opts.punct || opts.numbers) && opts.mode === 'time' && opts.time === 30) GS.best('typing', w);
-      $('r-msg').textContent = drill ? '🎯 Good practice. These rounds don\'t change your best score.' : res.isNew ? '🏆 Your best ever on this test!' : acc < 75 ? 'Accuracy under 75% doesn\'t count for a best score. Slow down a bit!' :
-        w >= 80 ? '🔥 Blazing fast!' : w >= 60 ? '⚡ Great speed!' : w >= 40 ? '👍 Nice typing!' : '🙂 Keep practicing, you\'ll get faster!';
-      if (res.isNew) GS.confetti();
-      GS.sfx(res.isNew ? 'win' : 'pop');
-      $('test').hidden = true; $('results').classList.add('show'); $('results').classList.toggle('record', !!res.isNew);
-      drawChart(); showMissed();
-      if (counts) { GS.store.set('typing-log', [...log(), { at: Date.now(), wpm: w, acc: Math.round(acc), test: testId() }].slice(-300)); drawPast(true); }
-      GS.say(`${w} words a minute, ${Math.round(acc)} percent right. ${$('r-msg').textContent}`);
-      renderOpts();
-    }
-
-    // ---------- Your past tests ----------
-    // Only tests of the same kind are compared: 15 seconds and 100 words aren't the same thing
-    const testId = () => `${opts.mode}-${opts.mode === 'time' ? opts.time : opts.words}${opts.punct ? '-p' : ''}${opts.numbers ? '-n' : ''}`;
-    const log = () => GS.store.get('typing-log', []).filter(x => x && Number.isFinite(x.wpm) && Number.isFinite(x.at));
-    function drawPast(justDone = false) {
-      const all = log().filter(x => x.test === testId()), last = all.slice(-30);
-      $('past').hidden = last.length < 2; if (last.length < 2) return;
-      const top = Math.max(...last.map(x => x.wpm)), avg = l => Math.round(l.reduce((s, x) => s + x.wpm, 0) / l.length), now = avg(all.slice(-5)), before = all.length >= 10 ? avg(all.slice(-10, -5)) : null;
-      $('bars').innerHTML = last.map((x, i) => `<i class="${justDone && i === last.length - 1 ? 'now' : ''}" style="height:${Math.round(100 * x.wpm / top)}%" title="${x.wpm} wpm · ${Math.round(x.acc)}% right · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}"></i>`).join('');
-      $('bars').setAttribute('aria-label', `Your last ${last.length} tests of this kind, from ${last[0].wpm} to ${last[last.length - 1].wpm} words a minute`);
-      $('past-text').textContent = `${all.length} tests of this kind · average of the last ${Math.min(5, all.length)}: ${now} wpm` + (before === null ? '' : now > before ? ` · ${now - before} faster than the 5 before 🎉` : now < before ? ` · ${before - now} slower than the 5 before` : ' · the same as the 5 before');
-    }
-    $('forget').addEventListener('click', () => { const was = log(); GS.store.set('typing-log', was.filter(x => x.test !== testId())); drawPast(); SiteJump.undo('Cleared these tests', () => { GS.store.set('typing-log', was); drawPast(); }); });
-
-    function drawChart() {
-      const W = Math.max(240, $('chart').clientWidth), H = 180, L = 34, B = 24;   // (drawn at its real size, so the numbers never get squashed)
-      const pts = samples.length ? samples : [{ t: 1, wpm: 0, raw: 0, miss: 0 }], t0 = pts[0].t, t1 = Math.max(t0 + .5, pts[pts.length - 1].t), top = Math.max(20, ...pts.map(p => Math.max(p.wpm, p.raw))) * 1.12;
-      const X = t => L + 6 + (t - t0) / (t1 - t0) * (W - L - 14), Y = w => H - B - w / top * (H - B - 10), path = k => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)},${Y(p[k]).toFixed(1)}`).join('');
-      const nice = [10, 20, 25, 50, 100, 200].find(n => top / n <= 5) || 500, every = [1, 2, 5, 10, 15, 30].find(n => (t1 - t0) / n <= W / 60) || 60;
-      let grid = '';
-      for (let w = 0; w < top; w += nice) grid += `<line x1="${L}" x2="${W}" y1="${Y(w)}" y2="${Y(w)}" stroke="var(--border)"/><text x="${L - 8}" y="${Y(w) + 5}" text-anchor="end">${w}</text>`;
-      for (let t = Math.ceil(t0 / every) * every; t <= t1; t += every) grid += `<text x="${X(t)}" y="${H - 3}" text-anchor="middle">${t}s</text>`;
-      const dots = pts.length <= 60 ? pts.map(p => `<circle cx="${X(p.t).toFixed(1)}" cy="${Y(p.wpm).toFixed(1)}" r="${pts.length > 30 ? 2.5 : 4}" fill="var(--accent)"><title>After ${Math.round(p.t)} seconds: ${Math.round(p.wpm)} words a minute</title></circle>`).join('') : '';
-      const miss = pts.filter(p => p.miss).map(p => { const r = Math.min(7, 3.5 + p.miss); return `<rect x="${(X(p.t) - r).toFixed(1)}" y="${(Y(0) - r).toFixed(1)}" width="${2 * r}" height="${2 * r}" rx="2.5" fill="var(--bad)"><title>${p.miss} mistake${p.miss > 1 ? 's' : ''} here</title></rect>`; }).join('');
-      $('chart').setAttribute('viewBox', `0 0 ${W} ${H}`);
-      $('chart').innerHTML = `<g font-size="13" fill="var(--muted)">${grid}</g><path d="${path('raw')}" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="1 6" stroke-linecap="round"/><path d="${path('wpm')}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${dots}${miss}`;
-      document.querySelector('.legend .miss').hidden = !miss;
-    }
-
-    // The words you got wrong, to practice on their own
-    function showMissed() {
-      const W = [...allDone.words, ...words.slice(0, wi)], T = [...allDone.typed, ...typed.slice(0, wi)];
-      const bad = [...new Set(W.filter((w, i) => T[i] !== w).map(w => w.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean))].slice(0, 12);
-      $('missed').hidden = !bad.length; $('miss-list').innerHTML = bad.map(w => `<b>${w}</b>`).join(', '); $('drill').onclick = () => { drill = bad; begun(); };
-    }
-
-    // ---------- Options ----------
-    function renderOpts() {
-      document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.v === opts.mode));
-      const amounts = opts.mode === 'time' ? [15, 30, 60, 120] : [10, 25, 50, 100];
-      const cur = opts.mode === 'time' ? opts.time : opts.words;
-      $('amount').innerHTML = amounts.map(a => `<button data-v="${a}" class="${a === cur ? 'on' : ''}">${a}${opts.mode === 'time' ? 's' : ''}</button>`).join('');
-      document.querySelectorAll('#extras button').forEach(b => b.classList.toggle('on', !!opts[b.dataset.v]));
-      const pb = GS.best('typing-' + testId());
-      $('pb').textContent = pb ? pb + ' wpm' : '–';
-      if (!finished) drawPast();
-    }
-    const saveOpts = () => GS.store.set('typing-opts', opts);
-    $('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { opts.mode = b.dataset.v; saveOpts(); restart(); } });
-    $('amount').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { opts[opts.mode] = +b.dataset.v; saveOpts(); restart(); } });
-    $('extras').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { opts[b.dataset.v] = !opts[b.dataset.v]; saveOpts(); restart(); } });
-    const begun = (same = false) => { doneOffset = 0; allDone.words = []; allDone.typed = []; reset(same); };
-    function restart(same = false) { if (!same) drill = null; begun(same); }
-    for (const ev of ['mousemove', 'pointerdown']) addEventListener(ev, () => document.body.classList.remove('typing'), { passive: true });
-    $('again').addEventListener('click', () => restart());
-    $('same').addEventListener('click', () => restart(true));
-    $('redo').addEventListener('click', () => restart());
-    $('brag').addEventListener('click', () => GS.share(`⌨️ I typed ${$('r-wpm').textContent} words a minute with ${$('r-acc').textContent} accuracy (${$('r-type').textContent}). Can you beat that?`, made));
-
-    addEventListener('resize', () => { if (!finished) renderWords(); else drawChart(); });
-
-    GS.played('typing');
-    restart();
-  </script>
+  <script src="engine.js"></script>
+  <script src="layouts.js"></script>
+  <script src="texts.js"></script>
+  <script src="app.js"></script>
+  <script src="box.js"></script>
+  <script src="course.js"></script>
+  <script src="learn.js"></script>
+  <script src="games.js"></script>
+  <script src="play.js"></script>
+  <script src="play2.js"></script>
+  <script src="you.js"></script>
+  <script src="test.js"></script>
 </body>
 </html>

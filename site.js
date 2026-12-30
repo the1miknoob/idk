@@ -23,7 +23,7 @@
     ['🧩', 'Block Pop', 'games/block-pop/', 'puzzle blocks lines combo adventure levels gems ice daily puzzle duel two players zen falling', 'game', '#2a3568', 'Fit the blocks, pop the lines, 80 levels'],
     ['🪐', 'Merge Drop', 'games/merge-drop/', 'planets merge puzzle fruit balls levels worlds daily duel emoji animals robots gems friend', 'game', '#3a37b8', 'Drop, merge, 48 levels and duels'],
     ['🔤', 'Word Hunt', 'games/word-hunt/', 'word words daily guess crossword mini cross ladder search letters spelling four two words friend past days', 'game', '#0f8f6b', 'Six word games, new every day'],
-    ['🌙', 'Night Swarm', 'games/night-swarm/', 'survive action', 'game', '#232a6e', 'Survive the swarm for as long as you can'],
+    ['🌙', 'Night Swarm', 'games/night-swarm/', 'survive action survivor heroes weapons evolve bosses endless 2 players monsters bats shop maps', 'game', '#232a6e', 'Walk, dodge and grow stronger until the sun comes up'],
     ['🎈', 'Sky Hop', 'games/sky-hop/', 'tap fly arcade', 'game', '#58bdf8', 'Tap to fly through the gaps'],
     ['🐍', 'Snake', 'games/snake/', 'classic arcade arena bosses puzzles two players maze portals level builder snakes', 'game', '#17794a', '18 ways to play: arenas, bosses, puzzles'],
     ['🔢', '2048', 'games/2048/', 'tiles numbers puzzle merge levels daily race robot computer honeycomb hexagon powers replay', 'game', '#f0a500', 'Slide, merge, 48 levels, a daily board'],
@@ -52,7 +52,11 @@
     ['🧠', 'Quizberry', 'games/quizberry/', 'quiz trivia questions flags capitals countries map geography tower daily learn knowledge buzzer party teacher class host quiz night', 'game', '#6a54e0', 'A big quiz with 4,200 questions and a tower'],
     ['🚩', 'Golfloat', 'games/golfloat/', 'mini golf minigolf putt putting crazy golf 3d ball hole in one loop windmill cannon portal magnet island sky course of the day daily build builder editor level maker party friends 2 player 4 players turns ghost replay film', 'game', '#1f7fc4', 'Mini golf on little islands in the sky'],
     ['🪖', 'Blocktrack', 'games/blocktrack/', 'tank tanks battle war armor armour 3d drive shoot tiger panther sherman t-34 abrams leopard maus campaign missions two players split screen', 'game', '#66733a', 'Drive 27 real tanks through a world of blocks'],
-    ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
+    ['👟', 'Muddy Eleven', 'games/muddy-eleven/', 'soccer football manager club team league cup tactics transfers stadium coach career season daily duel friend link', 'game', '#7a4a24', 'Run a tiny soccer club to the top'],
+    ['⚙', 'Tumble Works', 'games/tumble-works/', 'machine contraption chain reaction domino dominoes physics build workshop ball basket cat gears pulley rope spring magnet fan rocket balloon lever logic levels daily puzzle sandbox egg car blimp marble run', 'game', '#16a57f', 'Build silly machines and watch them tumble'],
+    ['🔎', 'Who Took It', 'games/who-took-it/', 'detective mystery crime case clues logic thief suspect liar spy whodunit puzzle think stories daily', 'game', '#1d6b4a', 'Be the detective: who took the cake?'],
+    ['🪜', 'Twenty Down', 'games/twenty-down/', 'dungeon rpg roguelike turn based turns monsters boss bosses heroes loot items potions scrolls adventure knight cave floors stairs daily dungeon tactics quest strategy', 'game', '#4a3582', 'Twenty floors, and every step is a decision'],
+    ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard learn course lessons ten fingers touch typing thumbs weak keys falling words race quest certificate qwertz azerty dvorak colemak', 'app', '#5b46e8', 'Test your speed, learn to type, play'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
     ['🧱', 'Chunkworks', 'chunkworks/', '3d build builder building blocks bricks cubes voxel castle house robot ship dragon city world island moon landscape sandbox creative model step by step instructions walk first person stl obj 3d print printer gif film picture to blocks art design', 'app', '#1557ff', 'Build anything in 3D, block by block'],
@@ -75,7 +79,7 @@
     { id: 'blockpop', page: 'games/block-pop/', tags: ['Puzzle', 'Relaxing', '2 players'] },
     { id: 'mergedrop', page: 'games/merge-drop/', tags: ['Puzzle', 'Relaxing', '2 players'] },
     { id: 'wordhunt', page: 'games/word-hunt/', tags: ['Puzzle', 'Brain'], flag: 'Daily', best: 'Streak' },
-    { id: 'nightswarm', page: 'games/night-swarm/', tags: ['Action'], best: 'Best time', fmt: time },
+    { id: 'nightswarm', page: 'games/night-swarm/', tags: ['Action', '2 players'], best: 'Best time', fmt: time },
     { id: 'skyhop', page: 'games/sky-hop/', tags: ['Quick', 'Action'] },
     { id: 'snake', page: 'games/snake/', tags: ['Quick', 'Action', 'Puzzle', '2 players', 'Building'], modes: true },
     { id: '2048', page: 'games/2048/', tags: ['Puzzle', 'Relaxing', 'Brain', '2 players'] },
@@ -104,6 +108,10 @@
     { id: 'quizberry', page: 'games/quizberry/', tags: ['Brain', 'Quick', '2 players'] },
     { id: 'golfloat', page: 'games/golfloat/', tags: ['Relaxing', 'Building', '2 players'] },
     { id: 'blocktrack', page: 'games/blocktrack/', tags: ['Action', 'Strategy', '2 players'] },
+    { id: 'muddy-eleven', page: 'games/muddy-eleven/', tags: ['Strategy', 'Building', 'Brain'] },
+    { id: 'tumble-works', page: 'games/tumble-works/', tags: ['Puzzle', 'Building', 'Brain'] },
+    { id: 'who-took-it', page: 'games/who-took-it/', tags: ['Brain', 'Puzzle'], fmt: n => n + (n === 1 ? ' solved case' : ' solved cases') },
+    { id: 'twenty-down', page: 'games/twenty-down/', tags: ['Strategy', 'Brain', 'Action'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -118,14 +126,14 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/twenty-down/',
+    'games/who-took-it/',
+    'games/tumble-works/',
+    'games/muddy-eleven/',
     'games/blocktrack/',
     'teach-nib/',
     'games/golfloat/',
     'games/quizberry/',
-    'pixel-patch/',
-    'pencil-case/',
-    'games/songfall/',
-    'games/board-bench/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.

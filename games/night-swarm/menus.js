@@ -1,0 +1,59 @@
+'use strict';
+/* Night Swarm, part 8: the first card, heroes, maps, shop, book, night of the day, two players. */
+const dlg = $('dlg'), open = (title, html) => { $('dlgbody').innerHTML = `<h2>${title}</h2>${html}`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; return $('dlgbody'); };
+$('dlgx').onclick = () => dlg.close(); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); dlg.addEventListener('close', () => { if (state === 'menu') menu(); });
+const pic = (id, color, cls = '', mod = '') => `<canvas width="96" height="96" class="${cls}" data-pic="${id}" data-color="${color || ''}" data-mod="${mod}" aria-hidden="true"></canvas>`, pics = el => el.querySelectorAll('canvas[data-pic]').forEach(c => NS.icon(c, c.dataset.pic, c.dataset.color, c.dataset.mod)), coin = n => `🪙 ${n}`;
+const heroOpen = i => D.heroes.includes(HEROES[i].id);
+
+function menu() {
+  state = 'menu'; humSet(0); $('hud').hidden = true; $('banner').hidden = true; $('go').hidden = true; if (!demo) startDemo(); $('best').textContent = fmt(oldBest());
+  const h = HEROES[heroIdx], m = MAPS[D.map], fresh = !D.stat.games && !oldBest(), n = D.night;
+  show(`<h2>🌙 Night Swarm</h2><p>Just walk. Your weapons fire by themselves.</p>
+    ${fresh ? `<div class="heroes">${HEROES.slice(0, 3).map((q, i) => `<button class="hero big-key ${i === heroIdx ? 'on' : ''}" data-i="${i}" aria-pressed="${i === heroIdx}" aria-label="${q.name}. ${q.job}. ${q.trait}">${pic(q.id, NS.HERO[q.id])}<b>${q.name}</b></button>`).join('')}</div><p class="about">${arm(h.arm).icon} ${arm(h.arm).name}: ${arm(h.arm).what}</p>`
+    : `<div class="two"><button class="big-key" id="b-hero" aria-label="Hero: ${h.name}. Change">${pic(h.id, NS.HERO[h.id])}<span><b>${h.name}</b><small>${arm(h.arm).name}</small></span></button><button class="big-key" id="b-map" aria-label="Map: ${m.name}, ${STEPS[D.step].name}. Change"><span class="ic">${m.icon}</span><span><b>${m.name}</b><small>${STEPS[D.step].name}</small></span></button></div>`}
+    <div class="row"><button class="btn primary" id="start">▶ Start</button>${n && num(n.t) ? `<button class="btn" id="cont">⏩ Go on at ${fmt(num(n.t))}</button>` : ''}</div>
+    ${fresh ? '' : `<div class="row tools"><button class="btn gold" id="b-shop">${coin(D.coins)} Shop</button><button class="btn" id="b-day">📅 Night of the day</button><button class="btn" id="b-two">👥 2 players</button><button class="btn" id="b-book">📚 Book</button></div>`}`);
+  pics(card); $('start').onclick = () => begin(); if ($('cont')) $('cont').onclick = () => begin({ night: D.night });
+  card.querySelectorAll('.hero').forEach(b => b.onclick = () => { heroIdx = +b.dataset.i; GS.store.set('swarm-hero', heroIdx); startDemo(); menu(); card.querySelector('.hero.on').focus(); });
+  for (const [id, f] of [['b-hero', () => heroes()], ['b-map', () => maps()], ['b-shop', shop], ['b-day', dayCard], ['b-two', twoCard], ['b-book', () => book('arms')]]) if ($(id)) $(id).onclick = f;
+}
+
+// ---------- Heroes (who: 1 = the second player's hero) ----------
+function heroes(sel = heroIdx, who = 0) {
+  const h = HEROES[sel], a = arm(h.arm), mine = heroOpen(sel);
+  const el = open(who ? 'Hero of player 2' : 'Heroes', `<div class="heroes many">${HEROES.map((q, i) => `<button class="hero big-key ${i === sel ? 'on' : ''}" data-i="${i}" aria-pressed="${i === sel}">${pic(q.id, NS.HERO[q.id], '', heroOpen(i) ? '' : 'dark')}<b>${q.name}</b><small>${heroOpen(i) ? '&nbsp;' : coin(q.cost)}</small></button>`).join('')}</div>
+    <div class="panel info"><b>${h.name}, ${h.job.toLowerCase()}</b><p>${a.icon} ${a.name}: ${a.what}</p><p>${h.trait}</p><p class="muted">❤️ ${h.hp} health · 👟 ${h.speed} speed</p></div><div class="row end">${mine ? `<button class="btn primary" id="ok">Play with ${h.name}</button>` : D.coins >= h.cost ? `<button class="btn gold" id="ok">Get ${h.name} for ${coin(h.cost)}</button>` : `<p class="muted">You need ${coin(h.cost - D.coins)} more. Every night brings coins.</p>`}</div>`);
+  pics(el); el.querySelectorAll('.hero').forEach(b => b.onclick = () => { heroes(+b.dataset.i, who); $('dlgbody').querySelector('.hero.on').focus({ preventScroll: true }); });
+  if ($('ok')) $('ok').onclick = () => { if (!mine) { D.coins -= h.cost; D.heroes.push(h.id); save(); GS.sfx('win'); GS.toast(`${h.name} is with you now!`); return heroes(sel, who); } if (who) { D.hero2 = sel; save(); return twoCard(); } heroIdx = sel; GS.store.set('swarm-hero', sel); GS.sfx('place'); demo = false; dlg.close(); };
+}
+function maps() {
+  const s = STEPS[D.step], el = open('Where to?', `<div class="list">${MAPS.map((m, i) => { const o = mapOpen(i), q = D.maps[m.id]; return `<button class="big-key ${i === D.map ? 'on' : ''}" data-m="${i}" ${o ? '' : 'disabled'} aria-pressed="${i === D.map}"><span class="ic">${o ? m.icon : '🔒'}</span><span><b>${m.name}${q.won >= 0 ? ` 🌅 ${q.won + 1}` : ''}</b><small>${o ? m.line : `Last 4:00 on ${MAPS[i - 1].name} first`}</small></span></button>`; }).join('')}</div>
+    <h3>How hard?</h3><div class="seg steps" role="group" aria-label="How hard">${STEPS.map((q, i) => `<button data-s="${i}" class="${i === D.step ? 'on' : ''}" aria-pressed="${i === D.step}" aria-label="${q.name}" ${stepOpen(D.map, i) ? '' : 'disabled'}>${i + 1}</button>`).join('')}</div><p><b>${s.name}.</b> ${s.line} Coins × ${s.coins}.</p><p class="muted">See the sun come up to open the next step.</p><div class="row end"><button class="btn primary" id="ok">Done</button></div>`);
+  el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { D.map = +b.dataset.m; if (!stepOpen(D.map, D.step)) D.step = Math.max(0, D.maps[MAPS[D.map].id].won + 1); save(); const y = dlg.scrollTop; maps(); dlg.scrollTop = y; }); el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { D.step = +b.dataset.s; save(); const y = dlg.scrollTop; maps(); dlg.scrollTop = y; }); $('ok').onclick = () => { demo = false; dlg.close(); };
+}
+function shop() {
+  const spent = SHOP.reduce((s, it) => { for (let k = 0; k < (D.shop[it[0]] || 0); k++) s += NS.price(it, k); return s; }, 0);
+  const el = open('Shop', `<p>You have <b>${coin(D.coins)}</b>. What you buy here helps you every night.</p><div class="list shop">${SHOP.map((it, i) => { const h = D.shop[it[0]] || 0, full = h >= it[4], p = NS.price(it, h); return `<div class="item"><span class="tile soft">${it[1]}</span><span><b>${it[2]}</b><small>${it[3]}</small><i class="dots" role="img" aria-label="${h} of ${it[4]}">${'■'.repeat(h)}${'□'.repeat(it[4] - h)}</i></span><button class="btn ${!full && D.coins >= p ? 'gold' : ''}" data-b="${i}" ${full || D.coins < p ? 'disabled' : ''} aria-label="${it[2]}: ${full ? 'full' : p + ' coins'}">${full ? '✓' : coin(p)}</button></div>`; }).join('')}</div>${spent ? `<div class="row end"><button class="btn" id="back">↶ Give everything back (${coin(spent)})</button></div>` : ''}`);
+  el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const it = SHOP[b.dataset.b], h = D.shop[it[0]] || 0, p = NS.price(it, h); if (D.coins < p || h >= it[4]) return; D.coins -= p; D.shop[it[0]] = h + 1; save(); GS.sfx('point'); const y = dlg.scrollTop; shop(); dlg.scrollTop = y; const q = $('dlgbody').querySelector(`[data-b="${b.dataset.b}"]`); if (q && !q.disabled) q.focus({ preventScroll: true }); }); if ($('back')) $('back').onclick = () => { D.coins += spent; D.shop = {}; save(); shop(); };
+}
+function book(tab) {
+  const S = D.seen, T = { arms: 'Weapons', helps: 'Helpers', foes: 'Enemies', bosses: 'Bosses' }, tot = { arms: ARMS, helps: HELPERS, foes: FOES, bosses: BOSSES }, li = (p, name, line, off) => `<div class="item ${off ? 'off' : ''}">${p}<span><b>${name}</b><small>${line}</small></span></div>`;
+  const list = tab === 'arms' ? ARMS.map(a => { const o = armOpen(a), h = helper(a.with); return li(`<span class="tile ${S.evos[a.id] ? 'gold' : ''}" style="--c:${o ? a.color : '#6b7390'}">${o ? a.icon : '🔒'}</span>`, o ? a.name : 'Still locked', o ? `${a.what} With ${h.icon} ${h.name} it evolves: ${S.evos[a.id] ? `<b>${a.evo}</b>. ${a.evoWhat}` : 'find out!'}` : needText(a.need), !o); })
+    : tab === 'helps' ? HELPERS.map(h => li(`<span class="tile soft">${h.icon}</span>`, h.name, `${h.what}. Evolves ${ARMS.filter(a => a.with === h.id && armOpen(a)).map(a => a.name).join(' and ') || 'something you have to find'}.`, !S.helps[h.id]))
+    : tab === 'foes' ? FOES.map(f => { const k = S.foes[f.id] || 0; return li(pic(f.id, f.color, '', k ? '' : 'dark'), k ? f.name : '???', k ? `${k} popped` : `Lives here: ${MAPS.filter(m => m.foes.some(q => q[0] === f.i)).map(m => m.name).join(', ') || 'somewhere'}`, !k); })
+    : BOSSES.map(b => { const k = S.bosses[b.id] || 0; return li(pic(b.id, b.color, '', k ? '' : 'dark'), k ? b.name : '???', k ? `Beaten ${k} ${k === 1 ? 'time' : 'times'}. ${b.tip}` : `Comes to: ${MAPS.filter(m => m.boss.includes(b.id)).map(m => m.name).join(', ')}`, !k); });
+  const found = tab === 'arms' ? ARMS.filter(a => S.arms[a.id]).length : Object.keys(S[tab]).length, el = open('Book of the night', `<div class="seg" role="group" aria-label="Pages">${Object.keys(T).map(k => `<button data-t="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${T[k]}</button>`).join('')}</div><p class="muted">Found: ${found} of ${tot[tab].length}${tab === 'arms' ? `, evolved: ${Object.keys(S.evos).length}` : ''}</p><div class="list">${list.join('')}</div>`);
+  pics(el); el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { book(b.dataset.t); $('dlgbody').querySelector('.seg .on').focus(); });
+}
+// ---------- The same night for everybody, a new one every day ----------
+function today() { const d = new Date(), id = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); return { id, seed: n * 7919 + 13 | 0, map: n * 5 % 8, hero: n * 7 % 12, twist: TWISTS[n * 3 % 7].id, step: 0 }; }
+function dayCard() {
+  const t = today(), h = HEROES[t.hero], m = MAPS[t.map], w = TWISTS.find(q => q.id === t.twist), b = D.daily.d === t.id ? D.daily : null;
+  pics(open('📅 Night of the day', `<p>The same night for everybody. Shop things stay at home, all weapons are open.</p><div class="list"><div class="item">${pic(h.id, NS.HERO[h.id])}<span><b>${h.name}</b><small>${arm(h.arm).icon} ${arm(h.arm).name}</small></span></div><div class="item"><span class="tile soft">${m.icon}</span><span><b>${m.name}</b><small>${m.line}</small></span></div><div class="item"><span class="tile soft">✨</span><span><b>${w.name}</b><small>${w.line}</small></span></div></div><p>${b ? `Your best today: <b>${fmt(num(b.t))}</b>, ${num(b.k)} popped` : 'You have not played it yet today.'}</p><div class="row end"><button class="btn primary" id="ok">▶ Start</button></div>`));
+  $('ok').onclick = () => { state = 'go'; dlg.close(); begin({ day: true }); };
+}
+function twoCard() {
+  const a = HEROES[heroIdx], b = HEROES[D.hero2], el = open('👥 Two players', `<p>One device, one night together. You pick cards in turns. When one falls, stand next to them to help them up.</p><div class="two">${[[a, 'Player 1', 'h1'], [b, 'Player 2', 'h2']].map(([h, t, id]) => `<button class="big-key" id="${id}" aria-label="${t}: ${h.name}. Change">${pic(h.id, NS.HERO[h.id])}<span><b>${h.name}</b><small>${t}</small></span></button>`).join('')}</div><p class="keys muted">Player 1: <kbd>WASD</kbd> · Player 2: arrow keys, or two gamepads</p><p class="touch muted">Player 1: thumb on the left half. Player 2: thumb on the right half.</p><div class="row end"><button class="btn primary" id="ok">▶ Start</button></div>`);
+  pics(el); $('h1').onclick = () => heroes(heroIdx, 0); $('h2').onclick = () => heroes(D.hero2, 1); $('ok').onclick = () => { state = 'go'; dlg.close(); begin({ two: true }); };
+}
+V.size(cv, 1); menu(); requestAnimationFrame(loop);

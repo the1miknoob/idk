@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Muddy Eleven · Mishmash</title>
+  <meta name="description" content="Run a tiny soccer club: pick the team, win matches, build the stadium and climb to the top">
+  <link rel="icon" href="../../icons/muddy-eleven.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    /* the header with your club, the tabs, and the screens */
+    .club-bar { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: var(--radius); padding: 8px 10px; margin-bottom: 12px; }
+    .club-bar .who { flex: 1; min-width: 0; } .club-bar b { display: block; font-size: 17px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .club-bar small { color: var(--muted); font-size: 14px; }
+    .tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; background: var(--surface-2); border-radius: 14px; padding: 4px; margin-bottom: 14px; }
+    .tabs button { border: 0; background: none; color: var(--text); font: 600 15px Rubik, sans-serif; min-height: 44px; border-radius: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; position: relative; }
+    .tabs button.on { background: var(--key); box-shadow: 0 3px 0 var(--edge); } .tabs i { font-style: normal; font-size: 18px; } .tabs em { position: absolute; top: 3px; right: 6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--bad); color: #fff; font: 700 12px/18px Rubik, sans-serif; text-align: center; padding: 0 4px; }
+    #view { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } @media (min-width: 900px) { #view.two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } #view > .full { grid-column: 1 / -1; } }
+    .box { background: var(--surface); border-radius: var(--radius); padding: 14px; min-width: 0; } .box h2 { font-size: 19px; margin: 0 0 8px; } .box h3 { font-size: 16px; margin: 12px 0 6px; } .box p { margin: 0 0 8px; } .col { display: grid; gap: 14px; min-width: 0; align-content: start; }
+    .duo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; text-align: center; margin: 4px 0 12px; } .duo b { display: block; font-size: 16px; line-height: 1.2; margin-top: 4px; } .duo .mid { font-size: 14px; color: var(--muted); } .duo .mid strong { display: block; font-size: 24px; color: var(--text); }
+    .goal-btn { width: 100%; font-size: 20px; min-height: 56px; } .pip { display: flex; gap: 10px; align-items: flex-start; } .pip .say { flex: 1; min-width: 0; background: var(--accent-soft); border-radius: 4px 14px 14px 14px; padding: 9px 12px; } .pip .btn { margin-top: 8px; }
+    table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; } .t th { font-size: 13px; font-weight: 500; color: var(--muted); text-align: right; padding: 3px 5px; } .t td { padding: 7px 5px; text-align: right; border-top: 1px solid var(--border); } .t .l { text-align: left; } .t tr.me td { background: var(--accent-soft); font-weight: 700; } .t .up td:first-child { box-shadow: inset 4px 0 0 var(--good); } .t .down td:first-child { box-shadow: inset 4px 0 0 var(--bad); } .t .nm { max-width: 0; width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pl { display: grid; grid-template-columns: 38px 40px minmax(0, 1fr) 40px 62px; gap: 8px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--border); color: var(--text); font: 500 15px Rubik, sans-serif; padding: 6px 4px; min-height: 52px; cursor: pointer; } .pl:hover { background: var(--surface-2); } .pl.sel { background: var(--accent-soft); } .pl .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pl .n small { display: block; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; } .pl .s { font-weight: 700; font-size: 18px; text-align: right; }
+    .pos { display: inline-block; min-width: 34px; text-align: center; border-radius: 7px; font: 700 13px/22px Rubik, sans-serif; color: #fff; background: #5b6474; } .pos.GK { background: #8a5a00; } .pos.CB, .pos.FB { background: #1f5fae; } .pos.CM { background: #1b7348; } .pos.WG, .pos.ST { background: #b3313f; }
+    .bar { display: block; height: 9px; border-radius: 5px; background: var(--surface-2); overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 5px; background: var(--good); } .bar.mid i { background: var(--warn); } .bar.low i { background: var(--bad); }
+    .skills { display: grid; grid-template-columns: auto 1fr 30px; gap: 7px 10px; align-items: center; font-size: 15px; margin: 8px 0; } .skills b { text-align: right; }
+    .letter { border: 0; width: 100%; text-align: left; font: 500 15px Rubik, sans-serif; color: var(--text); background: var(--key); box-shadow: 0 4px 0 var(--edge); border-radius: 13px; padding: 10px 12px; margin-bottom: 10px; cursor: pointer; display: flex; gap: 10px; align-items: center; } .letter:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); } .letter b { display: block; } .letter small { color: var(--muted); }
+    .term { border: 0; background: none; padding: 0; font: inherit; color: inherit; border-bottom: 2px dotted var(--muted); cursor: help; } .good { color: var(--good); } .bad { color: var(--bad); } .stack { display: grid; gap: 9px; } .stack .btn { width: 100%; text-align: left; justify-content: flex-start; white-space: normal; line-height: 1.25; } .right { text-align: right; } .small { font-size: 14px; } .seg { flex-wrap: wrap; } .seg.tight button { padding-left: 8px; padding-right: 8px; min-width: 38px; } dialog h2 { margin: 0 0 8px; padding-right: 34px; } dialog .x { position: absolute; top: 10px; right: 10px; } dialog.wide { width: min(620px, calc(100vw - 20px)); } dialog .top { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+    input[type=range] { width: 100%; accent-color: var(--accent); min-height: 34px; } .slide { display: grid; grid-template-columns: 1fr auto; font-size: 15px; } .slide input { grid-column: 1 / -1; } .slide span { color: var(--muted); font-size: 14px; }
+    /* the board for tactics */
+    .board { position: relative; width: 100%; max-width: 460px; margin: 0 auto; aspect-ratio: .8; border-radius: 14px; background: repeating-linear-gradient(#5aa04b 0 10%, #529643 10% 20%); overflow: hidden; touch-action: none; } .board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .chip-man { position: absolute; width: 64px; margin: -26px 0 0 -32px; border: 0; background: none; padding: 0; cursor: grab; touch-action: none; text-align: center; color: #fff; font: 600 12px/1.15 Rubik, sans-serif; } .chip-man b { display: grid; place-items: center; width: 40px; height: 40px; margin: 0 auto 2px; border-radius: 11px; font-size: 16px; box-shadow: 0 4px 0 rgba(0,0,0,.3); } .chip-man span { background: rgba(16,30,20,.78); border-radius: 6px; padding: 1px 5px; display: inline-block; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; } .chip-man.off b { outline: 3px solid #ffcf5a; } .chip-man.drag { z-index: 5; cursor: grabbing; }
+    .g8 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .g8 button { min-height: 44px; padding: 4px; text-align: center; } .deal { font-size: 26px; font-weight: 700; text-align: center; } .step { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: center; margin: 10px 0; } .step .btn { min-height: 48px; font-size: 20px; padding: 0; justify-content: center; }
+    /* the match: the picture is as big as fits */
+    body.playing .g-title, body.playing .foot { display: none; } body.playing main { padding-bottom: 6px; }
+    .game { display: flex; flex-direction: column; align-items: center; gap: 8px; } .game[hidden] { display: none; } .score { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; width: min(100%, 720px); font-weight: 700; font-size: 16px; } .score .r { text-align: right; } .score span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; } .score .n { font-size: 26px; background: var(--surface); border-radius: 12px; padding: 1px 14px; text-align: center; line-height: 1.15; } .score .n small { display: block; font-size: 13px; color: var(--muted); font-weight: 600; }
+    .stage { width: min(100%, calc((100dvh - 236px) * 1.5)); min-width: min(100%, 300px); aspect-ratio: 1.5; border-radius: 16px; } @media (orientation: portrait) and (max-width: 640px) { .stage { width: 100%; aspect-ratio: auto; height: calc(100dvh - 300px); min-height: 280px; max-height: 620px; } }
+    #c { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: manipulation; box-shadow: 0 6px 0 var(--edge); } .tick { width: min(100%, 720px); min-height: 42px; margin: 4px 0 0; font-size: 15px; line-height: 1.35; text-align: center; display: grid; align-items: center; } #tools { gap: 7px; justify-content: center; } #tools .btn { min-height: 44px; padding: 0 13px; font-size: 15px; } #tools .hint { background: var(--gold); color: var(--on-gold); box-shadow: 0 4px 0 var(--gold-edge); } @media (max-width: 420px) { #tools { gap: 4px; } #tools .btn { padding: 0 6px; font-size: 14px; gap: 4px; } #tools .btn:first-child { min-width: 40px; } #tools .hint { padding: 0 12px; } .score span { white-space: normal; font-size: 14px; line-height: 1.15; } } .stage .words { position: absolute; inset: 0; overflow: auto; background: var(--surface); border-radius: 16px; padding: 12px 14px; font-size: 15px; } .words p { margin: 0 0 8px; } .words p.goal { font-weight: 700; background: var(--accent-soft); border-radius: 9px; padding: 6px 9px; } .words b { display: inline-block; min-width: 34px; color: var(--muted); }
+    .stage .card { max-height: calc(100% - 12px); overflow: auto; } .why { text-align: left; display: grid; gap: 8px; margin: 10px 0; } .why div { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; background: var(--surface-2); border-radius: 11px; padding: 8px 10px; font-size: 15px; line-height: 1.3; }
+    @media (orientation: portrait) and (max-width: 640px) { .stage .overlay { position: fixed; inset: 0; z-index: 30; border-radius: 0; } }
+    @media (max-width: 640px) { .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; border-radius: 14px 14px 0 0; padding: 4px 4px max(4px, env(safe-area-inset-bottom)); box-shadow: 0 -2px 0 var(--border); } .tabs button { flex-direction: column; gap: 0; font-size: 12.5px; min-height: 50px; } .tabs em { right: 10px; } main:has(.tabs) { padding-bottom: 84px; } main.with-tabs { padding-bottom: 84px; } .pl { grid-template-columns: 36px 36px minmax(0, 1fr) 34px 46px; gap: 6px; } body.playing main { padding-bottom: 6px; } }
+    @media (orientation: landscape) and (max-height: 520px) { .stage { width: auto; height: calc(100dvh - 74px); aspect-ratio: 1.45; } .score { width: 100%; font-size: 14px; } .tick { min-height: 60px; } }
+    canvas:focus:not(:focus-visible) { outline: 0; }
+  /* small phones: six match buttons in two even rows, wide enough for a thumb */
+@media (max-width:420px){#tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#tools .btn{width:100%;min-width:0;justify-content:center}}
+</style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Muddy Eleven · Mishmash">
+  <meta property="og:description" content="Run a tiny soccer club: pick the team, win matches, build the stadium and climb to the top">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/muddy-eleven.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <script src="../../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
+      <a href="../">← Games</a>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title"><h1><img class="h-ico" src="../../icons/muddy-eleven.svg" width="36" height="36" alt="">Muddy Eleven</h1></div>
+    <div id="app" hidden>
+      <div class="club-bar" id="bar"></div>
+      <nav class="tabs" id="tabs" aria-label="Your club"></nav>
+      <div id="view"></div>
+    </div>
+    <div class="game" id="game">
+      <div class="score" id="score" hidden></div>
+      <div class="stage" id="stage">
+        <canvas id="c" aria-label="The match, seen from above"></canvas>
+        <div class="words" id="words" hidden></div>
+        <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+      <div><p class="tick" id="tick"></p><div class="row" id="tools"></div></div>
+    </div>
+  </main>
+  <dialog id="dlg"></dialog>
+
+  <script src="../shared.js"></script>
+  <script src="names.js"></script>
+  <script src="match.js"></script>
+  <script src="world.js"></script>
+  <script src="why.js"></script>
+  <script src="pitch.js"></script>
+  <script src="app.js"></script>
+  <script src="desk.js"></script>
+  <script src="letters.js"></script>
+  <script src="stadium.js"></script>
+  <script src="extra.js"></script>
+  <script src="matchday.js"></script>
+</body>
+</html>
