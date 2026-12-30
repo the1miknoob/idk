@@ -25,8 +25,8 @@ function newPic(w, h, pal, name = '') { start({ kind: 'draw', id: '', name, fold
 
 // the four parts of the page
 let back = null; // your own picture waits here while you play
-function side(session) { if (cur.kind === 'draw') { settle(); flush(); back = cur; } start(session); main.dataset.on = 'draw'; view.size(); view.fit(); refresh(); scrollTo(0, 0); }
-function tab(name) { if (name !== 'draw') { settle(); flush(); } if (cur.kind !== 'draw' && back) { if (cur.stop) cur.stop(); start(back); back = null; } main.dataset.on = name; document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === name); b.setAttribute('aria-pressed', b.dataset.tab === name); }); if (name === 'draw') { view.size(); refresh(); } else if (window[{ learn: 'Learn', play: 'Play', pics: 'Pics' }[name]]) window[{ learn: 'Learn', play: 'Play', pics: 'Pics' }[name]].show(); scrollTo(0, 0); }
+function side(session) { if (cur.kind === 'draw') { settle(); flush(); back = cur; back.S = { ...S }; } start(session); main.dataset.on = 'draw'; view.size(); view.fit(); refresh(); scrollTo(0, 0); }
+function tab(name) { if (name !== 'draw') { settle(); flush(); } if (cur.kind !== 'draw' && back) { if (cur.stop) cur.stop(); if (back.S) Object.assign(S, back.S, { areas: S.areas }); keep(); start(back); back = null; } main.dataset.on = name; document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === name); b.setAttribute('aria-pressed', b.dataset.tab === name); }); if (name === 'draw') { view.size(); refresh(); } else if (window[{ learn: 'Learn', play: 'Play', pics: 'Pics' }[name]]) window[{ learn: 'Learn', play: 'Play', pics: 'Pics' }[name]].show(); scrollTo(0, 0); }
 document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => { GS.sfx('click'); tab(b.dataset.tab); }; });
 
 async function boot() {

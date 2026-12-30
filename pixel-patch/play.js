@@ -1,6 +1,6 @@
 'use strict';
 // Pixel Patch: color by numbers, copy a picture against the clock, and the tiny canvas of the day.
-const got = () => { const g = GS.store.get('pixel-patch-num', {}); return g && typeof g === 'object' ? g : {}; }, allDone = () => Object.values(got()).filter(v => v === 1).length, taskBar = (...kids) => $('#task').replaceChildren(...kids), nums = el('div', { id: 'nums', role: 'group', 'aria-label': 'Numbers' }); studio.append(nums);
+const got = () => { const g = GS.store.get('pixel-patch-num', {}); return g && typeof g === 'object' ? g : {}; }, allDone = () => Object.values(got()).filter(v => v === 1).length, taskBar = (...kids) => $('#task').replaceChildren(...kids.filter(Boolean)), nums = el('div', { id: 'nums', role: 'group', 'aria-label': 'Numbers' }); studio.append(nums);
 const light = c => P.lab(c)[0] > .66, say = (b, t) => el('div', { class: 'txt' }, el('b', {}, b), t), card = (...kids) => { $('#card').replaceChildren(...kids.flat()); $('#overlay').classList.add('show'); };
 
 const Numbers = {

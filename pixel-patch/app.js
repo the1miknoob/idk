@@ -29,11 +29,11 @@ function refresh() { // the picture changed: put its layers together again
   if (!img || img.width !== d.w || img.height !== d.h) { img = new ImageData(d.w, d.h); data = new Uint32Array(img.data.buffer); pic.width = d.w; pic.height = d.h; paper.width = 0; }
   if (!paper.width) { paper.width = d.w; paper.height = d.h; const x = paper.getContext('2d'); for (let i = 0; i < d.w * d.h; i++) { x.fillStyle = (i % d.w + Math.floor(i / d.w)) & 1 ? colors.b : colors.a; x.fillRect(i % d.w, Math.floor(i / d.w), 1, 1); } }
   P.compose(d, f, data); pc.putImageData(img, 0, 0);
-  if (!playing && S.onion && d.frames.length > 1 && studio.classList.contains('film')) [-1, 1].forEach((k, i) => { if (d.frames[d.f + k]) thumb(d, d.f + k, ghosts[i]); });
+  if (!playing && S.onion && d.frames.length > 1) [-1, 1].forEach((k, i) => { if (d.frames[d.f + k]) thumb(d, d.f + k, ghosts[i]); });
   view.set(d.w, d.h); view.dirty();
 }
 function paint(x, v) {
-  if (!pic.width || !paper.width) return; const d = live || doc(), z = v.z / v.d, onion = !playing && S.onion && d.frames.length > 1 && studio.classList.contains('film');
+  if (!pic.width || !paper.width) return; const d = live || doc(), z = v.z / v.d, onion = !playing && S.onion && d.frames.length > 1 && (cur.kind === 'lesson' || studio.classList.contains('film'));
   if (S.wrap) for (let j = -2; j < 3; j++) for (let i = -2; i < 3; i++) if (i || j) { v.image(paper, .6, i, j); v.image(pic, .75, i, j); }
   v.image(paper); if (cur.under) cur.under(x, v);
   if (onion) { if (d.f) v.image(ghosts[0], .3); if (d.f < d.frames.length - 1) v.image(ghosts[1], .16); }

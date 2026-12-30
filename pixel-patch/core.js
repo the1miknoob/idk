@@ -38,13 +38,6 @@ const PX = (() => {
 
   // ---- shapes made of cells: each of them calls put(x, y)
   function line(x0, y0, x1, y1, put) { const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; for (let e = dx + dy; ;) { put(x0, y0); if (x0 === x1 && y0 === y1) return; const t = 2 * e; if (t >= dy) { e += dy; x0 += sx; } if (t <= dx) { e += dx; y0 += sy; } } }
-  function ring(x0, y0, x1, y1, put) { // an ellipse that fits exactly into a box
-    let a = Math.abs(x1 - x0), b = Math.abs(y1 - y0), b1 = b & 1, dx = 4 * (1 - a) * b * b, dy = 4 * (b1 + 1) * a * a, e = dx + dy + b1 * a * a;
-    if (x0 > x1) { x0 = x1; x1 += a; } if (y0 > y1) y0 = y1;
-    y0 += b + 1 >> 1; y1 = y0 - b1; a *= 8 * a; b1 = 8 * b * b;
-    do { put(x1, y0); put(x0, y0); put(x0, y1); put(x1, y1); const t = 2 * e; if (t <= dy) { y0++; y1--; e += dy += a; } if (t >= dx || 2 * e > dy) { x0++; x1--; e += dx += b1; } } while (x0 <= x1);
-    while (y0 - y1 < b) { put(x0 - 1, y0); put(x1 + 1, y0++); put(x0 - 1, y1); put(x1 + 1, y1--); }
-  }
   const star = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? .23 : .53, a = Math.PI * (i / 5 - .5); return [.5 + r * Math.cos(a), .53 + r * Math.sin(a)]; });
   const POLY = { tri: [[.5, -.02], [1.02, 1], [-.02, 1]], gem: [[.5, 0], [1, .5], [.5, 1], [0, .5]], star, heart: [[.5, 1], [0, .5], [0, .2], [.12, .04], [.3, 0], [.5, .17], [.7, 0], [.88, .04], [1, .2], [1, .5]], arrow: [[0, .3], [.5, .3], [.5, 0], [1, .5], [.5, 1], [.5, .7], [0, .7]] };
   function inside(p, x, y) { let on = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) on = !on; return on; }
@@ -52,7 +45,8 @@ const PX = (() => {
     if (kind === 'line') return line(x0, y0, x1, y1, put);
     const ax = Math.min(x0, x1), ay = Math.min(y0, y1), w = Math.abs(x1 - x0) + 1, h = Math.abs(y1 - y0) + 1, on = new Uint8Array(w * h);
     if (kind === 'box') on.fill(1);
-    else if (kind === 'circle') { const lo = new Int32Array(h).fill(w), hi = new Int32Array(h).fill(-1); ring(0, 0, w - 1, h - 1, (x, y) => { if (y >= 0 && y < h) { lo[y] = Math.min(lo[y], x); hi[y] = Math.max(hi[y], x); } }); for (let y = 0; y < h; y++) for (let x = Math.max(0, lo[y]); x <= hi[y] && x < w; x++) on[y * w + x] = 1; }
+    // a block belongs to the circle when its middle does. That gives the roundest small circles
+    else if (kind === 'circle') { const m = (w - 1) / 2, n = (h - 1) / 2, a = (w / 2) ** 2, b = (h / 2) ** 2, lim = w < 4 && h < 4 ? .87 : 1.001; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) on[y * w + x] = (x - m) ** 2 / a + (y - n) ** 2 / b <= lim ? 1 : 0; }
     else for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) on[y * w + x] = inside(POLY[kind], (x + .5) / w, (y + .5) / h) ? 1 : 0;
     const at = (x, y) => x >= 0 && y >= 0 && x < w && y < h && on[y * w + x];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on[y * w + x] && (full || !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1))) put(ax + x, ay + y);

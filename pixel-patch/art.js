@@ -16,7 +16,7 @@ const Art = (() => {
     }
     return a;
   }
-  function pic(a, w, h = w, outline = true) { if (outline && a.some(c => !c)) { const o = a.slice(); a.forEach((c, i) => { if (c) return; const x = i % w; if ((x && a[i - 1]) || (x < w - 1 && a[i + 1]) || a[i - w] || a[i + w]) o[i] = 'k'; }); a = o; } const list = [], px = Uint8Array.from(a, c => { if (!c) return 0; let k = list.indexOf(COL[c]); if (k < 0) k = list.push(COL[c]) - 1; return k + 1; }); return { w, h, px, list }; }
+  function pic(a, w, h = w, outline = true) { if (outline && a.some(c => !c)) { const o = a.slice(); a.forEach((c, i) => { if (c) return; const x = i % w; if ((x && a[i - 1]) || (x < w - 1 && a[i + 1]) || a[i - w] || a[i + w]) o[i] = 'k'; }); a = o; } const n = {}; for (const c of a) if (c) n[c] = (n[c] || 0) + (c === 'k' ? 1 : 1e4); const keys = Object.keys(n).sort((x, y) => n[y] - n[x]); return { w, h, px: Uint8Array.from(a, c => c ? keys.indexOf(c) + 1 : 0), list: keys.map(c => COL[c]) }; } // number 1 is the biggest color, the outline comes last
   // [name, size, drawing, 1 = no outline]
   const PICS = [
     ['Heart', 12, 'Hr 1 1 10 10 Bp 3 3 3 4 Dw 4 3'], ['Star', 15, 'Sy 0 0 14 14 2Dk 5 7 LO 6 9 8 9'], ['Mushroom', 14, 'Cr 1 1 12 11 B. 0 7 13 13 Bc 4 7 9 12 Cw 2 3 4 5 Cw 8 2 10 4 Dw 6 6 2Dk 5 9'], ['Fish', 14, 'Po 9 7 12 4 12 10 Co 1 3 10 11 Po 5 3 9 1 8 4 bw 6 3 7 11 Dk 3 6'],
