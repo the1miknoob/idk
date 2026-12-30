@@ -38,6 +38,7 @@
     .flip-x { display: inline-block; transform: scaleX(-1); }
     .go.pulse, .icon-btn.pulse { animation: tw-pulse 1s ease-in-out infinite; } @keyframes tw-pulse { 50% { box-shadow: 0 4px 0 var(--gold-edge), 0 0 0 7px color-mix(in srgb, var(--gold) 40%, transparent); } }
     .flying { position: fixed; z-index: 200; pointer-events: none; transform: translate(-50%, -50%) scale(1.15); opacity: .9; list-style: none; } .flying i, .flying small { display: none; }
+    .pad { position: absolute; left: 8px; right: 8px; bottom: 10px; z-index: 6; display: flex; justify-content: space-between; pointer-events: none; } .pad div { display: flex; gap: 8px; } .pad .btn { width: 62px; height: 58px; font-size: 22px; padding: 0; pointer-events: auto; opacity: .92; touch-action: none; user-select: none; -webkit-user-select: none; }
     .stars { font-size: 34px; letter-spacing: 4px; color: var(--edge); line-height: 1; margin-bottom: 8px; } .stars .got { color: var(--gold); }
     .menu { display: grid; gap: 8px; text-align: left; } .menu .big-key { padding: 8px 12px; } .card.wide { max-width: 520px; }
     dialog#dlg { width: min(680px, calc(100vw - 20px)); } .lv { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; } .lv button { height: 62px; display: grid; place-items: center; align-content: center; padding: 0; line-height: 1.1; font-size: 20px; } .lv small { font-size: 13px; letter-spacing: 1px; color: var(--muted); } .lv small .got { color: var(--gold); } .lv .now { box-shadow: 0 4px 0 var(--accent-edge), inset 0 0 0 3px var(--accent); }
@@ -108,11 +109,14 @@
   <script src="parts2.js"></script>
   <script src="machine.js"></script>
   <script src="levels.js"></script>
+  <script src="machines.js"></script>
+  <script src="daily.js"></script>
   <script src="art.js"></script>
   <script src="art2.js"></script>
   <script src="view.js"></script>
   <script src="sound.js"></script>
   <script src="edit.js"></script>
+  <script src="more.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
