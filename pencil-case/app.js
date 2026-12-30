@@ -101,7 +101,7 @@ const padBtn = f => btn('⌨', () => { if (dock && !dock.hidden) undock(); else 
 // ---------- saving: only what has the right shape comes back, everything else is ignored ----------
 function clean(d, g, m) {
   if (Array.isArray(d)) return Array.isArray(g) ? g.slice(0, 300).filter(x => m === undefined || x !== null && typeof x === typeof m && Array.isArray(x) === Array.isArray(m)).map(x => m === undefined ? (typeof x === 'string' ? x.slice(0, 500) : typeof x === 'number' && Number.isFinite(x) ? x : '') : clean(m, x)) : d.map(x => typeof x === 'object' ? clean(x, x) : x);
-  if (d && typeof d === 'object') { const o = {}, ok = g && typeof g === 'object' && !Array.isArray(g); if (m !== undefined && !Object.keys(d).length) { if (ok) for (const k of Object.keys(g).slice(0, 400)) if (/^[\wα-ωΑ-Ω.-]{1,40}$/.test(k) && k !== '__proto__' && typeof g[k] === typeof m) o[k] = clean(m, g[k]); return o; } for (const k in d) o[k] = clean(d[k], ok ? g[k] : undefined, MODEL[k]); return o; }
+  if (d && typeof d === 'object') { const o = {}, ok = g && typeof g === 'object' && !Array.isArray(g); if (m !== undefined && typeof m !== 'object') { if (!ok) return { ...d }; for (const k of Object.keys(g).slice(0, 400)) if (/^[\wα-ωΑ-Ω.-]{1,40}$/.test(k) && k !== '__proto__' && typeof g[k] === typeof m) o[k] = clean(m, g[k]); return o; } for (const k in d) o[k] = clean(d[k], ok ? g[k] : undefined, MODEL[k]); return o; }
   if (typeof d === 'string') return typeof g === 'string' ? g.slice(0, 60000) : d; if (typeof d === 'number') return Number.isFinite(g) ? g : d; return typeof g === typeof d ? g : d;
 }
 /** what the entries of lists look like, by the name of the list */
@@ -137,7 +137,7 @@ async function route() {
   const [id, pack] = decodeURIComponent(location.hash.slice(1)).split('~'), t = Object.prototype.hasOwnProperty.call(byId, id) ? byId[id] : null; undock(); if (live0) { live0(); live0 = null; }
   if (pack && t) { let got = null; try { got = await GS.unpack(pack); } catch (e) { } if (got && typeof got === 'object') { GS.store.set('pencil-case-' + id, load(id, got)); } else GS.toast('This link is broken, so I opened the empty tool.'); history.replaceState(null, '', '#' + id); }
   $('#pc').classList.toggle('open', !!t); document.body.classList.toggle('in-tool', !!t); box.hidden = !t; box.dataset.id = t ? id : ''; document.title = (t ? t.name + ' · ' : '') + 'Pencil Case · Mishmash'; state = null; box.replaceChildren();
-  if (t) { const seen = GS.store.get('pencil-case-seen', []); GS.store.set('pencil-case-seen', [id, ...(Array.isArray(seen) ? seen : []).filter(x => x !== id && byId[x])].slice(0, 6)); GS.result('pencil-case-open', 1); build(t); scrollTo(0, 0); const a = $('#list .on'); if (a) a.scrollIntoView({ block: 'nearest' }); scrollTo(0, 0); } ask();
+  if (t) { const seen = GS.store.get('pencil-case-seen', []); GS.store.set('pencil-case-seen', [id, ...(Array.isArray(seen) ? seen : []).filter(x => x !== id && byId[x])].slice(0, 6)); const used = GS.store.get('pencil-case-used', []); if (!Array.isArray(used) || !used.includes(id)) GS.store.set('pencil-case-used', [...(Array.isArray(used) ? used : []), id].slice(-60)); build(t); scrollTo(0, 0); const a = $('#list .on'); if (a) a.scrollIntoView({ block: 'nearest' }); scrollTo(0, 0); } ask();
 }
 function build(t, keep) {
   state = keep || load(t.id); let eg = 0; const body = h('div', { class: 't-body' }), title = h('h2', { tabindex: -1 }, t.name), ex = [].concat(t.eg || []), acts = h('div', { class: 't-act' });

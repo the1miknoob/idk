@@ -22,9 +22,9 @@ P.tool({
   def: { t: ['3(x-2)+4=2x+7'], v: 'x', deg: true }, eg: [{ t: ['x^2-5x+6=0'] }, { t: ['2x+y=5', 'x-y=1'] }, { t: ['x^2-x-6>0'] }, { t: ['2/(x-1)=4'] }, { t: ['E=m*v^2/2'], v: 'v' }, { t: ['y=x^2', 'y=2x+3'] }, { t: ['3*2^x=96'] }, { t: ['sin(x)=1/2'], deg: true }],
   ask(q) { if (!/[=<>≤≥]/.test(q) || !/[a-z]/i.test(q)) return null; const r = solve(q), l = r.fact === undefined && result(r); return l ? { show: h('span', {}, l.slice(0, 3).map((x, i) => [i ? h('span', { class: 'muted' }, r.sols ? ' or ' : ', ') : null, x])), say: 'See the steps in Equations', go: { t: q.split(/;|\n/).map(t => t.trim()), v: r.v || 'x' } } : null; },
   open(box, s, save) {
-    const rows = h('div', { class: 'fs' }), out = h('div', { class: 't-body', 'aria-live': 'polite' }); let first = null;
+    const rows = h('div', { class: 'fs' }), out = h('div', { class: 't-body', 'aria-live': 'polite' }); let first = null, typed = false;
     const go = () => show(out, () => {
-      const t = s.t.filter(x => x.trim()).join(';'); if (!t) return small('Type an equation above. You can also use < and >, or several lines with several letters.'); const r = solve(t, { v: s.v, deg: s.deg }), ans = result(r), trig = /sin|cos|tan/i.test(t); GS.result('pencil-case-solve', 1);
+      const t = s.t.filter(x => x.trim()).join(';'); if (!t) return small('Type an equation above. You can also use < and >, or several lines with several letters.'); const r = solve(t, { v: s.v, deg: s.deg }), ans = result(r), trig = /sin|cos|tan/i.test(t); if (typed) GS.result('pencil-case-solve', 1);
       const one = r.sols && r.V.length === 1 && s.t.length === 1 ? t.replace(/[=<>≤≥]+/, '\n').split('\n').map(x => x.replace(new RegExp(r.v + '(?![a-z(])', 'g'), 'x')) : s.t.length === 2 && r.system && r.V.join() === 'x,y' ? s.t : null;
       return [r.V.length > 1 && !r.system ? h('div', { class: 'row' }, h('span', {}, 'Get this letter alone:'), seg('Which letter', r.V.map(v => [v, v.replace('_', '')]), r.v, v => { s.v = v; save(); go(); })) : null,
         h('div', { class: 'res' }, ans.map(a => h('div', { class: 'big' }, a)), r.complex ? small('With complex numbers: ', r.complex.map(c => M(r.v + ' = ' + c))) : null, r.k ? small(M('k'), ' is any whole number (… −1, 0, 1, 2 …). In one full turn that\'s ' + r.turn.map(n10).join(', ') + '.') : null, r.added ? small('There was no equals sign, so I took “= 0”.') : null,
@@ -32,7 +32,7 @@ P.tool({
         r.steps.length ? panel('Step by step', steps(r.steps)) : null, trig ? seg('Angles in', [['d', 'Degrees'], ['r', 'Radians']], s.deg ? 'd' : 'r', v => { s.deg = v === 'd'; save(); go(); }) : null];
     }), soon = later(go);
     function lines() {
-      const fs = s.t.map((t, i) => { const f = mathField({ value: t, label: s.t.length > 1 ? 'Equation ' + (i + 1) : 'Equation', ph: i ? 'one more equation' : 'like 2x + 3 = 7', on(v) { s.t[i] = v; save(); soon(); }, enter: go }); f.row = h('div', { class: 'fx' }, f.el, s.t.length > 1 ? h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Take equation ' + (i + 1) + ' away', onclick() { s.t.splice(i, 1); save(); lines(); go(); } }, '✕') : P.touch.matches ? null : P.padBtn(f)); return f; }); first = fs[0];
+      const fs = s.t.map((t, i) => { const f = mathField({ value: t, label: s.t.length > 1 ? 'Equation ' + (i + 1) : 'Equation', ph: i ? 'one more equation' : 'like 2x + 3 = 7', on(v) { s.t[i] = v; typed = true; save(); soon(); }, enter: go }); f.row = h('div', { class: 'fx' }, f.el, s.t.length > 1 ? h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Take equation ' + (i + 1) + ' away', onclick() { s.t.splice(i, 1); save(); lines(); go(); } }, '✕') : P.touch.matches ? null : P.padBtn(f)); return f; }); first = fs[0];
       rows.replaceChildren(...fs.map(f => f.row), s.t.length < 4 ? h('div', { class: 'row' }, btn('➕ One more equation', () => { s.t.push(''); lines(); rows.querySelectorAll('.ghost')[s.t.length - 1].focus(); }), h('span', { class: 'muted sm' }, 'for two letters or more')) : null);
     }
     if (!s.t.length) s.t = ['']; lines(); go(); box.append(rows, out); if (!P.touch.matches) first.focus();
