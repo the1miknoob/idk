@@ -6,7 +6,7 @@
   const raw = GS.store.get('circuits-boards', {}), F = { now: '', boards: {}, tab: 'Press' }; if (raw && typeof raw === 'object') { if (raw.boards && typeof raw.boards === 'object') for (const k in raw.boards) { const q = raw.boards[k]; if (/^[a-z0-9]{1,12}$/.test(k) && q && typeof q === 'object') F.boards[k] = { n: Sim.clip(q.n, 30) || 'Board', b: q.b, at: +q.at || 0, t: Sim.clip(q.t, 300) }; } if (typeof raw.now === 'string') F.now = raw.now; if (typeof raw.tab === 'string') F.tab = raw.tab; }
   let lib = Sim.loadLib(raw && raw.chips), edit = null, look = [], panel = ''; const newKey = () => Math.random().toString(36).slice(2, 9) + 'x';
   const store = () => { if (GS.store.set('circuits-boards', { now: F.now, tab: F.tab, boards: F.boards, chips: Sim.saveLib(lib) }) === false) tip('Your browser is full, so this can’t be saved', true); };
-  Lab.keep = () => { if (look.length || edit) return; const b = F.boards[F.now]; if (b) { b.b = Sim.save(board.c); b.at = Date.now(); } store(); };
+  Lab.keep = () => { if (look.length) return; if (edit) { if (Sim.uses(board.c, lib, edit.key)) { tip('A chip can’t be inside itself', true); setTimeout(() => board.back(-1)); return; } if (Sim.chipPins(board.c).outs.length) { lib[edit.key].c = Sim.load(Sim.save(board.c), lib); Object.keys(lib).forEach(k => Sim.fresh(lib[k].c)); store(); } return; } const b = F.boards[F.now]; if (b) { b.b = Sim.save(board.c); b.at = Date.now(); } store(); };
 
   /* ---------- Ready boards, written as words (see make() in sim.js). ✏️ EDIT: change them or add your own ---------- */
   const machine = d => `line:disp(_); A:disp(_); screen:disp(_); clock:clk[h=14]; program:prog[d=${Sim.readCode(d).join(' ')}](_); ` + LEVELS.find(l => l.id === 'computer').sol;
@@ -32,13 +32,14 @@
     if (id) F.now = id; if (!F.boards[F.now]) F.now = Object.keys(F.boards).sort((a, b) => F.boards[b].at - F.boards[a].at)[0] || ''; if (!F.boards[F.now]) { F.now = newKey(); F.boards[F.now] = { n: 'My first board', b: Sim.save(build(START)), at: Date.now(), t: 'Press the switches. Then pull more parts onto the board and wire them up.' }; }
     S.mode = 'free'; edit = null; look = []; board.tps = SPEED[speed][1]; board.paused = false; board.guide = null; board.tool = false; $('overlay').classList.remove('show'); $('tip').classList.remove('show'); $('lab').dataset.mode = 'free'; $('mon').hidden = true; board.inset.b = 0; board.show(Sim.load(F.boards[F.now].b, lib), lib); screen(); Lab.saveAll();
   }
+  Lab.tidy = () => { if (!board.c.parts.length) return; Sim.tidy(board.c, lib); board.relay(); board.edited(new Set(board.c.parts.map(p => p.id))); board.fit(true); GS.sfx('place'); };
   function screen() { Lab.tray(); $('tools').dataset.key = ''; Lab.tools(); side(); showPanel(panel); }
-  function add(n, circ, t) { const id = newKey(); F.boards[id] = { n, b: Sim.save(circ), at: Date.now(), t: t || '' }; store(); openFree(id); }
+  function add(n, circ, t) { const id = newKey(); F.boards[id] = { n, b: Sim.save(circ), at: Date.now(), t: t || '' }; store(); openFree(id); if (t && getComputedStyle($('more')).display === 'none') tip(t, false, 8000); }
   function side() {
     const t = $('task'), a = $('acts'); t.textContent = ''; a.textContent = ''; t.append(Lab.head());
-    if (edit) { const q = lib[edit.key]; t.append(el('h2', '', `Inside “${q.n}”`), el('p', '', 'Switches and dials are its inputs, lamps and screens its outputs. Every copy of this chip changes with it.')); a.append(btn('✓ Done', 'gold go', doneEdit), btn('✕ Leave it as it was', '', () => { const b = edit.back; edit = null; openFree(b); })); return; }
+    if (edit) { const q = lib[edit.key]; t.append(el('h2', '', `Inside “${q.n}”`), el('p', '', 'Switches and dials are its inputs, lamps and screens its outputs. Every copy of this chip changes with it.')); a.append(btn('✓ Done', 'gold go', doneEdit), btn('✕ Leave it as it was', '', () => { const b = edit.back; lib[edit.key].c = Sim.load(edit.old, lib); Object.keys(lib).forEach(k => Sim.fresh(lib[k].c)); edit = null; store(); openFree(b); })); return; }
     const b = F.boards[F.now], n = el('input', 'field', undefined, { value: b.n, maxlength: 30, 'aria-label': 'Name of this board', onchange: () => { b.n = Sim.clip(n.value, 30) || 'Board'; n.value = b.n; store(); } }); n.style.cssText = 'width:100%;font-weight:600'; t.append(n);
-    a.append(btn('📂 Boards', '', boards), btn('🧩 Make a chip', '', () => pack(false)), btn('📊 Table', '', () => showPanel(panel === 'table' ? '' : 'table')), btn('📈 Chart', '', () => showPanel(panel === 'chart' ? '' : 'chart')), btn('✨ Tidy up', '', () => { Sim.tidy(board.c, lib); board.relay(); board.edited(new Set(board.c.parts.map(p => p.id))); board.fit(true); GS.sfx('level'); }), btn('🔗 Share', '', share));
+    a.append(btn('📂 Boards', '', boards), btn('🧩 Make a chip', '', () => pack(false)), btn('📊 Table', '', () => showPanel(panel === 'table' ? '' : 'table')), btn('📈 Chart', '', () => showPanel(panel === 'chart' ? '' : 'chart')), btn('✨ Tidy up', '', Lab.tidy), btn('🔗 Share', '', share));
   }
   function boards() {
     const d = dialog('Boards', 'big'), row = el('div', 'row'); row.style.justifyContent = 'flex-start'; row.append(btn('✏ Write a circuit', '', () => { d.close(); write(); }), btn('➕ New board', 'primary', () => { d.close(); add('New board', Sim.blank(), 'Pull parts from below onto the board, then wire them up.'); })); d.append(row, el('div', 'chap', 'Ready to play with')); const g = el('div', 'lvls');
@@ -88,7 +89,7 @@
   }
   /* a solved level becomes a chip for the free board */
   Lab.keepChip = (L, c) => { const q = Sim.load(Sim.save(c), {}); q.parts.forEach(p => { delete p.f; }); lib[newKey()] = { n: Sim.clip(L.name, 20), k: 1 + Object.keys(lib).length % 7, c: q }; F.tab = 'Chips'; store(); GS.sfx('level'); GS.result('circuits-chip', 1); GS.toast('Kept! You find it on the free board under “Your chips”.'); };
-  function editChip(k) { const back = F.now; Lab.keep(); look = []; edit = { key: k, back }; board.show(Sim.load(Sim.save(lib[k].c), lib), lib); screen(); }
+  function editChip(k) { const back = F.now; Lab.keep(); look = []; edit = { key: k, back, old: Sim.save(lib[k].c) }; board.show(Sim.load(Sim.save(lib[k].c), lib), lib); screen(); }
   function doneEdit() { const q = Sim.chipPins(board.c), e = edit; if (!q.outs.length) { tip('A chip needs at least one lamp or screen: that is what comes out of it', true); return; } lib[e.key].c = Sim.load(Sim.save(board.c), lib); Object.keys(lib).forEach(k => Sim.fresh(lib[k].c)); edit = null; store(); openFree(e.back); tip('Saved. All copies of this chip work like this now.'); }
   /* look into a running chip: you see the current inside, live */
   function lookIn(p) { const I = board.I.kids.get(p.id); if (!I) return; look.push({ c: board.c, I: board.I, n: board.nameOf(p), k: p.s.k }); board.show(I.c, lib, { look: I }); $('tools').dataset.key = ''; Lab.tools(); GS.sfx('click'); }
@@ -96,7 +97,7 @@
   function lookOut() { const q = look.pop(); if (!q) return; board.show(q.c, lib, look.length ? { look: q.I } : { keep: true }); $('tools').dataset.key = ''; Lab.tools(); }
 
   /* ---------- Time ---------- */
-  const SPEED = [['Slow', 7], ['Normal', 60], ['Fast', 600], ['Full speed', 60000]]; let speed = 1, clockT = 0;
+  const SPEED = [['Slow', 7], ['Normal', 60], ['Fast', 600], ['Full speed', 60000]]; let speed = GS.calm() ? 0 : 1, clockT = 0;
   Lab.timeTools = t => { const s = btn(SPEED[speed][0], '', () => { speed = (speed + 1) % 4; board.tps = SPEED[speed][1]; $('tools').dataset.key = ''; Lab.tools(); tip(`${SPEED[speed][0]}: ${speed < 3 ? SPEED[speed][1] + ' steps each second' : 'as many steps as your device can do'}`); }, { 'aria-label': `Speed: ${SPEED[speed][0]}. Press to change.` }); s.style.cssText = 'min-height:40px;padding:5px 11px 7px;font-size:14px'; const g = el('div', 'grp'); g.append(icon(board.paused ? '▶' : '⏸', board.paused ? 'Go on' : 'Pause (P)', pause)); if (board.paused) g.append(icon('⏭', 'One step (N)', () => board.step())); g.append(s); t.append(g); };
   const pause = () => { board.paused = !board.paused; Lab.tools(); GS.say(board.paused ? 'Paused' : 'Running'); };
   /* levels with a clock button: let it run by itself */
