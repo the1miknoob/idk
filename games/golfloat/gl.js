@@ -11,8 +11,8 @@ const LIGHT = `uniform sampler2DShadow uSh; uniform sampler2D uHi; uniform mat4 
 float shade(vec3 P, vec3 N) { vec4 q = uSV * vec4(P + N * .035, 1.); vec3 s = q.xyz * .5 + .5; if (s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1. || s.z > 1.) return 1.; s.z -= .0009; float t = uTexel, a = 0.;
   a += texture(uSh, s + vec3(-t, -t * .4, 0.)); a += texture(uSh, s + vec3(t * .4, -t, 0.)); a += texture(uSh, s + vec3(t, t * .4, 0.)); a += texture(uSh, s + vec3(-t * .4, t, 0.)); return a * .25; }
 float tall(vec2 p) { return texture(uHi, (p - uMap.xy) * uMap.zw).r * 12. - 3.; }
-float corner(vec3 P, vec3 N) { if (N.y < .5) return 1. - .16 * smoothstep(.0, .5, tall(P.xz + N.xz * .3) - P.y + .1); float o = 0.; // soft dark corners next to walls
-  o += clamp(tall(P.xz + vec2(.2, .07)) - P.y - .04, 0., .3); o += clamp(tall(P.xz + vec2(-.07, .2)) - P.y - .04, 0., .3); o += clamp(tall(P.xz + vec2(-.2, -.07)) - P.y - .04, 0., .3); o += clamp(tall(P.xz + vec2(.07, -.2)) - P.y - .04, 0., .3); return 1. - o * .5; }
+float corner(vec3 P, vec3 N) { if (N.y < .5) return 1. - .16 * smoothstep(.0, .5, tall(P.xz + N.xz * .3) - P.y + .1); float o = 0., y = P.y + .07; vec2 g = -N.xz / N.y, a = vec2(.2, .07), b = vec2(-.07, .2); // soft dark corners next to walls
+  o += clamp(tall(P.xz + a) - y - dot(g, a), 0., .3); o += clamp(tall(P.xz + b) - y - dot(g, b), 0., .3); o += clamp(tall(P.xz - a) - y + dot(g, a), 0., .3); o += clamp(tall(P.xz - b) - y + dot(g, b), 0., .3); return 1. - o * .5; }
 vec3 lit(vec3 c, vec3 N, vec3 P, float glow, float shine) { vec3 V = normalize(P - uEye); float s = shade(P, N), d = max(dot(N, uSun), 0.); vec3 l = mix(uLow, uAmb, N.y * .5 + .5) * corner(P, N) + uSunC * d * s;
   vec3 o = c * l + shine * (sky(reflect(V, N)) * .28 + uSunC * pow(max(dot(reflect(V, N), uSun), 0.), 40.) * s); o = mix(o, c * 1.12, glow);
   float D = distance(P, uEye), f = smoothstep(uFog.x, uFog.y, D) * uFog.z, w = smoothstep(uFog.w, uFog.w - 9., P.y) * .75; return mix(mix(o, sky(V), f), uBot, w); }

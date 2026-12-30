@@ -23,7 +23,15 @@
     .gf-tip { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--surface); color: var(--text); border-radius: 14px; padding: 9px 16px; font-weight: 600; box-shadow: 0 4px 0 var(--edge); max-width: calc(100% - 150px); width: max-content; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s; } .gf-tip.on { opacity: 1; }
     .gf-pow { position: absolute; transform: translate(-50%, 0); background: var(--text); color: var(--bg); border-radius: 10px; padding: 2px 9px; font-weight: 700; pointer-events: none; font-variant-numeric: tabular-nums; }
     .stage.menu .gf-top, .stage.menu .gf-keys, .stage.menu .gf-pow, .stage.menu .gf-tip { display: none; }
-    @media (max-width: 640px) { .stage { --below: 158px; } } @media (max-height: 480px) { .g-title, .help { display: none !important; } .stage { --below: 66px; min-height: 260px; } }
+    .card.big-card { width: min(94%, 620px); max-width: none; } .card.big-card h2 { margin-bottom: 4px; } .menu-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; } .menu-keys .big-key { width: 100%; text-align: left; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin: 12px 0; } .tile { min-height: 64px; padding: 7px 5px; border: 0; border-radius: 12px; background: var(--key); color: var(--text); font: 600 14px/1.2 Rubik, sans-serif; box-shadow: 0 4px 0 var(--edge); cursor: pointer; } .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); } .tile[disabled] { opacity: .75; cursor: default; box-shadow: none; } .tile.on { outline: 3px solid var(--accent); } .tile small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; } .tile .st { display: block; letter-spacing: 1px; color: var(--muted); }
+    .swatch { display: block; width: 30px; height: 30px; border-radius: 50%; margin: 0 auto 4px; border: 2px solid var(--border); } .swatch.f { border-radius: 4px; height: 22px; width: 34px; } .swatch.t { height: 10px; width: 48px; border-radius: 6px; }
+    table.gf { width: 100%; border-collapse: collapse; margin: 10px 0; font-variant-numeric: tabular-nums; } table.gf td, table.gf th { padding: 4px 3px; text-align: center; border-bottom: 1px solid var(--border); font-size: 14px; } table.gf th:first-child, table.gf td:first-child { text-align: left; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .st3 { font-size: 26px; letter-spacing: 4px; color: var(--muted); }
+    .names { display: grid; gap: 8px; margin: 10px 0; } .names label { display: flex; gap: 10px; align-items: center; } .names input { flex: 1; min-width: 0; } .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); flex: none; }
+    .hand { position: absolute; left: 50%; top: 60%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #ffffffcc; border: 4px solid var(--accent); pointer-events: none; animation: pull 1.9s ease-in-out infinite; } @keyframes pull { 0%, 12% { transform: none; opacity: 0; } 22% { opacity: 1; transform: none; } 70% { transform: translateY(90px); opacity: 1; } 80%, 100% { transform: translateY(90px) scale(1.5); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .hand { animation: none; } }
+    .gf-help { position: absolute; left: 10px; bottom: 14px; } @media (max-width: 480px) { .menu-keys { gap: 8px; } .menu-keys .big-key { padding: 8px; } }
+    main > .game, main > .game > .stage { display: block; width: 100% !important; max-width: none; }
+    @media (max-width: 640px) { .stage { --below: 158px; } .g-title .hud { display: none; } } @media (max-height: 480px) { .g-title, .help { display: none !important; } .stage { --below: 66px; min-height: 260px; } }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Golfloat · Mishmash">
@@ -77,6 +85,8 @@
   <script src="scene.js"></script>
   <script src="sound.js"></script>
   <script src="game.js"></script>
+  <script src="look2.js"></script>
+  <script src="play.js"></script>
   <script src="menu.js"></script>
 </body>
 </html>
