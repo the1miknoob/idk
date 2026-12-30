@@ -12,7 +12,7 @@
     for (const x of PB.fx(d.src)) { if (out.length > 1) break; if (x.only !== undefined && x.only !== (card.u ? 1 : 0)) continue; c.main = c.main || (/^(dmg|armor|toxin)$/.test(x.op) ? x : null); const v = F ? PB.val(F, x, c) : card.u ? x.nu : x.n;
       if (x.op === 'dmg') { const n = F ? PB.amount(F, F.me, x.to ? null : F.foes[t], v, c, false) : v, k = x.tsrc ? '×' : (card.u ? x.tu : x.t) > 1 ? '×' + (card.u ? x.tu : x.t) : ''; out.push('⚔' + n + k); }
       else if (x.op === 'armor') out.push('🛡' + v); else if (x.op === 'toxin') out.push('☣' + v); else if (x.op === 'draw') out.push('🃏' + v); else if (x.op === 'heal') out.push('❤' + v); else if (x.op === 'drone') out.push('🚁' + v); else if (x.op === 'aim') out.push('🎯' + v); else if (x.op === 'fuel') out.push('⛽' + v); else if (x.op === 'weak') out.push('👎' + v); else if (x.op === 'crack') out.push('💔' + v); else if (x.op === 'heat' && !out.length) out.push('🔥' + v); }
-    return out.join(' ') || (d.type === 'S' ? '⚛' : d.type === 'J' ? '🗑' : '✨'); };
+    return (out.length ? out : [d.type === 'S' ? '⚛' : d.type === 'J' ? '🗑' : '✨']).map(q => `<span>${q}</span>`).join(''); };
   UI.card = (card, F, t, tag = 'button') => {
     const d = PB.CARDS[card.c], cost = F ? PB.cost(F, card) : card.u ? d.costU : d.cost, txt = PB.text(card, F, t), e = document.createElement(tag), len = PB.plain(txt).length;
     if (tag === 'button') e.type = 'button'; e.className = `cd ${d.type} r-${d.rar}${card.u ? ' plus' : ''}`; e.dataset.c = card.c;
