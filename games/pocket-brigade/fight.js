@@ -31,6 +31,8 @@
   UI.untip = () => { tipBox.hidden = true; };
   UI.explain = (k, at) => UI.tip(`<b>${WORDS[k][1]} ${WORDS[k][0]}</b><p>${WORDS[k][2]}</p>`, at);
   stage.addEventListener('pointerdown', e => { if (!tipBox.hidden && !e.target.closest('[data-w]')) UI.untip(); }, true);
+  // a played card is gone when the finger lifts, and phones would then click on the key that lay under it. So no clicks right after touching the hand
+  let quiet = 0; stage.addEventListener('click', e => { if (e.detail && performance.now() < quiet && !e.target.closest('.hand')) { e.stopPropagation(); e.preventDefault(); } }, true);
   // touching a word anywhere (outside of the hand, that has its own rules)
   stage.addEventListener('click', e => { const w = e.target.closest('[data-w]'); if (w && !w.closest('.hand')) { e.stopPropagation(); e.preventDefault(); UI.explain(w.dataset.w, w); } }, true);
 
@@ -171,7 +173,7 @@
     drag.high = e.clientY < box.top - 6; el.classList.toggle('go', drag.high && !PB.why(F, F.hand[drag.i])); if (drag.high && PB.needsFoe(F.hand[drag.i])) { const t = foeAt(e.clientX, e.clientY); if (t >= 0 && t !== tgt) { tgt = t; marks(); } }
   }
   function onUp(e) {
-    if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; const el = cards[d.i]; if (el) el.classList.remove('drag');
+    if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; quiet = performance.now() + 350; const el = cards[d.i]; if (el) el.classList.remove('drag');
     if (d.on) { if (d.high && e.type !== 'pointercancel') tryPlay(d.i); else { sel = -1; place(); marks(); } return; } if (e.type === 'pointercancel') { place(); return; } if (d.slid) return;
     const now = performance.now(), quick = now - lastTap < 380; lastTap = now;
     if (e.pointerType === 'mouse') { sel = d.i; if (d.word) return UI.explain(d.word.dataset.w, d.word); if (!o.coach && PB.needsFoe(F.hand[d.i]) && F.foes.filter(f => !f.dead).length > 1 && !d.armed) { hint('Click the enemy you mean, or the card again.'); if (el.dataset.armed) tryPlay(d.i); else { cards.forEach(c => delete c.dataset.armed); el.dataset.armed = 1; place(); marks(); } } else tryPlay(d.i); return; }
@@ -195,12 +197,13 @@
     F = f; o = opt; U = []; V = []; sel = -1; tgt = 0; queue = []; busy = false; running = false; cards = []; picking = null; said = ''; view.className = 'fix';
     view.innerHTML = `<div class="fight"><div class="field">${UI.scene(o.area)}<div class="unit me" id="me"><div class="drones" id="drones"></div><span class="next" id="next" hidden></span><span class="pic">${PB.heroArt(F.who)}</span><span class="heat" id="heat" data-w="heat" hidden></span><span class="hpw"><span class="arm" hidden></span><span class="hp"><i></i><b></b></span></span><span class="sts"></span></div><div class="foes" id="foes"></div></div><p class="hint" id="hint" role="status"></p><div class="left"><span class="fuel" id="fuel" role="img"></span><button type="button" class="pile" id="pdraw"><b>0</b><small>Draw</small></button><button type="button" class="pile" id="pgone" hidden><b>0</b><small>Used</small></button></div><div class="right"><button type="button" class="pile" id="undo" aria-label="Undo"><b>↶</b><small>Undo</small></button><button type="button" class="pile" id="pdisc"><b>0</b><small>Played</small></button><button type="button" class="btn gold endturn" id="end">End turn</button></div><div class="hand" id="hand"></div></div>`;
     me = { el: $('#me'), u: null }; UI.fit(); sync(); measure(); hand(1); measure();
-    const h = $('#hand'); h.addEventListener('pointerdown', onDown); h.addEventListener('pointermove', onMove); h.addEventListener('pointerup', onUp); h.addEventListener('pointercancel', onUp); h.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag && sel >= 0 && !(cards[sel] && cards[sel].dataset.armed)) { sel = -1; place(); marks(); coach(); } });
+    const h = $('#hand'); h.addEventListener('pointerdown', onDown); h.addEventListener('pointermove', onMove); h.addEventListener('pointerup', onUp); h.addEventListener('pointercancel', onUp); h.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); h.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag && sel >= 0 && !(cards[sel] && cards[sel].dataset.armed)) { sel = -1; place(); marks(); coach(); } });
     h.addEventListener('click', e => { if (e.detail === 0) { const c = e.target.closest('.cd'); if (c) { if (sel === +c.dataset.i) tryPlay(sel); else select(+c.dataset.i); } } }); h.addEventListener('focusin', e => { const c = e.target.closest('.cd'); if (c && c.matches(':focus-visible') && !busy && sel !== +c.dataset.i) select(+c.dataset.i); });
     $('#foes').addEventListener('click', onFoe); $('#end').onclick = endTurn; $('#undo').onclick = undo; $('.field').addEventListener('pointerdown', e => { if (!e.target.closest('.foe') && sel >= 0) select(-1); const s = e.target.closest('[data-sys]'); if (s) { const [c, u] = s.dataset.sys.split('|'); UI.tip(`<b>${PB.CARDS[c].name}</b><p>${PB.text({ c, u: +u })}</p>`, s); } });
     $('#pdraw').onclick = () => o.pile('Cards still to draw', F.draw.slice().sort((a, b) => a.c < b.c ? -1 : 1)); $('#pdisc').onclick = () => o.pile('Played cards. They come back when the draw pile is empty', F.disc); $('#pgone').onclick = () => o.pile('Used up for this fight', F.gone);
     coach(); if (F.over) done();
   };
+  UI.state = () => ({ busy, running, sel, tgt, picking: !!picking, left: queue.length, undo: U.length });   // for tests
   UI.stop = () => { F = null; o = null; queue = []; UI.untip(); };
   UI.resize = () => { UI.fit(); if (F && $('#hand')) { measure(); place(); } };
 }

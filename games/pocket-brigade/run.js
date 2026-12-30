@@ -38,7 +38,7 @@ globalThis.PB = globalThis.PB || {};
   };
   // how strong enemies are in this fight. ✏️ EDIT: easier or harder
   PB.tune = (R, kind) => { const s = R.step, e = kind === 'elite', b = kind === 'boss'; let hm = .92, dm = .86, fp = mod(R, 'foepower');
-    if (s >= 1) hm += .07; if (s >= 2 && e) dm += .12; if (s >= 4 && b) hm += .12; if (s >= 6) dm += .08; if (s >= 8 && e) hm += .15; if (s >= 10 && b) dm += .12; if (s >= 12) hm += .08; if (s >= 14) dm += .08; if (s >= 15 && (e || b)) fp += 2;
+    if (s >= 1) hm += .07; if (s >= 2 && e) dm += .12; if (s >= 4 && b) hm += .08; if (s >= 6) dm += .06; if (s >= 8 && e) hm += .15; if (s >= 10 && b) dm += .08; if (s >= 12) hm += .05; if (s >= 14) dm += .05; if (s >= 15 && (e || b)) fp += 1;
     hm *= 1 + mod(R, 'foehp') / 100; return { hm, dm, fp }; };
   const pay = PB.pay = (R, n) => { if (n > 0 && mod(R, 'nobolts')) return 0; if (n > 0) n = Math.round(n * (1 + mod(R, 'bolts') / 100) * (R.step >= 3 ? .8 : 1)); R.bolts = Math.max(0, R.bolts + n); return n; };
   const bagSize = PB.bagSize = R => 3 + mod(R, 'bag');

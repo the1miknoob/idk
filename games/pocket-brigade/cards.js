@@ -26,7 +26,7 @@ Ricochet|Ac1|dmg 3/4 x3 rnd|shell*3 stars
 Hold the line|Oc1|armor 6/8, [low] armor 6/8|bags+flag rays
 Dig in|Ou1|armor 6/9, dug 1|bags+tank dots
 Plating|Su1|plate 3/4|plates hex
-Fortress gun|Au2|dmg 13/17, [armor8] dmg 8/11|barrel+shield burst
+Fortress gun|Au2|dmg 15/19, [armor8] dmg 8/11|barrel+shield burst
 Scrap armor|Ou1|armor 2/3*hand|gear*3 dots
 Spike field|Su1|spikes 3/5|spikes*2 grid
 Siege mode|Su1|power 2/3|tank grid
@@ -71,7 +71,7 @@ Landing pad|Su1|@launch armor 3/4|sdrone hex
 Firewall|Ou2|armor 12/16, weak 1|shield+chip grid
 Long range|Au1|dmg 8/11, [crack] draw 1/2|laser speed
 Quick launch|Ou0|drone gun 2/3, once|drone speed
-Mothership|Sr2|@turn drone gun 3/4|saucer rays
+Mothership|Sr2|drone gun 3/4, @turn drone gun 3|saucer rays
 Takeover|Or2/1|stun 1, crack 2, once|chip+eye rays
 Firework|Ar1|crashall 4/5, drone gun 3|drone*3 burst
 Full squadron|Or3/2|drone gun 4, drone shield 4, drone zap 2, once|drone+sdrone rays
@@ -106,7 +106,7 @@ Chain kick|Au0|dmg 3/4*attacks|boot*2 speed
 Rhythm|Su1|@attack armor 1/2|fist+shield hex
 Pressure valve|Su1|@turn cool 2 & armor 4/6|fan hex
 Red line|Au1|dmg 8/11, [hot] crack 2|laser+flame speed
-Reactor heart|Sr1|@over power 2/3|core+heart rays
+Reactor heart|Sr1|@over power 2/3 & armor 6|core+heart rays
 Supernova|Ar3|dmg 20/26 all, heat 5|sun burst
 Steady burn|Sr2/1|mod hot 3|flame rays
 Hundred fists|ArX|dmg 5/6 x2fuel|fist*3 rays
@@ -133,7 +133,7 @@ Rot|Ou1/0|toxin 1*toxin, once|mush*2 hex
 Mulch|Su1|@gone armor 3/4|leaf*2 hex
 Poison ivy|Su1|@attack toxin 1/2|vine+drop hex
 Greenhouse|Su1|mod grow 3/4|leaf+sun hex
-Overgrowth|Au2|dmg 12/15, grow 8/10|vine burst
+Overgrowth|Au2|dmg 14/18, grow 8/10|vine burst
 Pollen burst|Au1|dmg 3/4 x2, [toxin] draw 2|flower+star burst
 Symbiosis|Ou1|armor 3/6+1*toxin|mush+shield wave
 Dig up|Ou1/0|fetch 1|seed+root dots
@@ -144,7 +144,7 @@ Shed leaves|Ou1|shed 8/10|leaf*3 wave
 Old oak|Sr3/2|@turn armor 4 & power 1|tree rays
 Plague cloud|Or2|toxin 7/10 all, once|mush+cloud burst
 Sour soil|Sr2/1|mod toxinstay|flask+root rays
-World root|Ar2|dmg 5/7 all, grow 5/6|root burst
+World root|Ar2|dmg 8/10 all, grow 5/6|root burst
 Sunlight|Or1/0|fuel 2, draw 2, once|sun rays
 Bloom|Or1|burst, -once|flower burst
 Graft|Or1/0|copy 1, once|seed*2 rays`,
