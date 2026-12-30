@@ -29,6 +29,7 @@
       ['games/flipway/', '🌀', 'Win a level in Flipway', 'flipway-won', 1],
       ['circuits/', '💡', 'Solve a level in Lamp to Laptop', 'circuits-won', 1],
       ['games/phone-party/', '📱', 'Finish a game in Phone Party', 'phone-party-done', 1],
+      ['games/pocket-brigade/', '🃏', 'Beat an elite in Pocket Brigade', 'pocket-brigade-elite', 1],
     ], [   // a round of a game
       ['music-player/', '🎚', 'Mix two songs in the DJ mode', 'music-mix', 1],
       ['games/snake/', '🐍', 'Score 12 in Snake', 'snake', 12],
@@ -60,6 +61,7 @@
       ['games/flipway/', '🌀', 'Get 300 m far on the Flipway road of the day', 'flipway-day', 300],
       ['circuits/', '🧩', 'Make your own chip in Lamp to Laptop', 'circuits-chip', 1],
       ['games/phone-party/', '🎉', 'Finish 3 party games today', 'phone-party-done', 3],
+      ['games/pocket-brigade/', '👑', 'Beat a boss in Pocket Brigade', 'pocket-brigade-boss', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/word-hunt/', '🔤', 'Finish 3 of today\'s word games', 'word-set', 3],
@@ -237,6 +239,8 @@
     ['circuitscpu', '💻', 'Home made', 'Build your own computer in Lamp to Laptop', () => [((read('circuits', {}) || {}).done || {}).computer ? 1 : 0, 1], 'circuits/'],
     ['party8', '🎉', 'Life of the party', 'Finish 8 different games in Phone Party', () => [Object.keys(read('phone-party', {}).done || {}).length, 8], 'games/phone-party/'],
     ['party30', '📱', 'One more round', 'Finish 30 games in Phone Party', () => [Object.values(read('phone-party', {}).done || {}).reduce((a, b) => a + b, 0), 30], 'games/phone-party/'],
+    ['brigade4', '🎖', 'Whole brigade', 'Win Pocket Brigade with all 4 commanders', () => [Object.values(Object(read('pocket-brigade', {}).w)).filter(x => x && x.wins > 0).length, 4], 'games/pocket-brigade/'],
+    ['brigadelog', '📖', 'Card collector', 'Find 120 cards in Pocket Brigade', () => [Object.keys(Object(read('pocket-brigade', {}).cards)).length, 120], 'games/pocket-brigade/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
