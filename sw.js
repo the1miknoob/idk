@@ -32,6 +32,7 @@ const FILES = {
   'study/': ['books.json', 'own.js', 'coach.js', 'modes.js', 'modes.css', 'exam.js', 'extra.js'],
   'games/rattle-rally/': ['day.js', 'bot.js', 'roads.js'],
   'teach-nib/': ['worker.js'],
+  'games/who-took-it/': ['maker-worker.js'],
 };
 // ✏️ EDIT: pages that can't do much without internet. They don't count for "38 of 47 pages work without internet"
 const ONLINE = ['browser/', 'search/', 'world-watch/'];
