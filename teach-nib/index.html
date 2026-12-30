@@ -50,6 +50,7 @@
     .tray { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 58px; padding: 6px 10px; border: 0; border-radius: 13px; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; overflow: hidden; text-align: left; }
     .tray b { flex: none; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tray i { flex: none; width: 14px; height: 14px; border-radius: 4px; }
     .thumb { width: 40px; height: 40px; flex: none; color: var(--text); background: var(--bg); border-radius: 8px; }
+    .pad .overlay { border-radius: 18px; padding: 8px; overflow: auto; } .pad .card { padding: 14px 16px 18px; } .pad .card p { margin: 2px 0 10px; } .race { position: absolute; left: 0; right: 0; top: 0; padding: 9px 12px 0; pointer-events: none; display: flex; justify-content: space-between; font-weight: 700; font-size: 17px; } .race[hidden] { display: none; } .race::before { content: ""; position: absolute; left: 0; top: 0; height: 5px; width: calc(var(--t, 1) * 100%); background: var(--gold); }
     .thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; } .thumbs button { position: relative; border: 0; background: none; padding: 0; width: 52px; height: 52px; cursor: pointer; } .thumbs .thumb { width: 52px; height: 52px; }
     .thumbs button::after { content: "×"; position: absolute; right: -3px; top: -5px; width: 19px; height: 19px; border-radius: 6px; background: var(--text); color: var(--bg); font: 700 15px/19px Rubik, sans-serif; text-align: center; }
     dialog h2 { font-size: 22px; font-weight: 800; margin-bottom: 8px; padding-right: 44px; } dialog .shut { position: absolute; right: 14px; top: 14px; } dialog p { margin: 6px 0 12px; } dialog .picks { margin: 10px 0 4px; } dialog .row { margin-top: 12px; }
@@ -97,7 +98,7 @@
     </nav>
     <div class="top">
       <h1><img src="../icons/teach-nib.svg" width="34" height="34" alt="">Teach Nib</h1>
-      <div class="seg rooms" id="rooms" role="tablist" aria-label="Rooms"></div>
+      <div class="seg rooms" id="rooms" role="group" aria-label="Rooms"></div>
     </div>
     <div class="bench" id="bench">
       <div class="nib"><canvas id="face" aria-hidden="true"></canvas><p id="say">Hi, I'm Nib.</p><button class="btn star-key" id="stars" aria-label="Stars"><span>⭐ <b>0</b></span></button></div>

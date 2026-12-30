@@ -31,7 +31,7 @@ App.room('write', (() => {
       learn();
     },
     show() { App.say('I read a text and count what comes after what. Then I write my own. Press Write!', 'calm'); },
-    hide() { run(false); },
+    hide() { run(false); }, toggle() { run(!on); },
     frame(t) {
       if (on) { const dt = Math.min(80, lastT ? t - lastT : 16); lastT = t; acc += dt / 1000 * (unit === 'words' ? 7 : 26); let did = false; while (acc >= 1 && on) { acc--; const q = w.write(dice, wild / 10); if (!q || w.text.length >= LONG) { finish(); break; } lastPick = q.t; did = true; } if (did && on) { now = w.next(wild / 10); paint(); this.dirty = true; } }
       if (this.dirty) { this.dirty = false; paintGlass(); }

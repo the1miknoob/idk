@@ -97,6 +97,11 @@ const App = (() => {
   const slider = (name, min, max, value, write, on) => { const b = el('b', { text: write(value) }), i = el('input', { type: 'range', min, max, step: 1, value, 'aria-label': name, on: { input: () => { b.textContent = write(+i.value); on(+i.value); } } }); return el('label', { class: 'slide' }, el('span', {}, name + ' ', b), i); };
   const seg = (name, list, now, on) => { const box = el('div', { class: 'seg', role: 'group', 'aria-label': name }, ...list.map(([id, text]) => el('button', { type: 'button', text, class: id === now ? 'on' : '', 'aria-pressed': String(id === now), on: { click: e => { for (const b of box.children) { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-pressed', b === e.currentTarget); } GS.sfx('click'); on(id); } } }))); return box; };
 
+  // for people who use keys: arrows move a small frame over the picture, Enter puts something there
+  function cursor(c, cols, rows, act) { const q = { i: cols >> 1, j: rows >> 1, on: false }, show = v => { q.on = v; if (App.now) App.now.dirty = true; }; c.tabIndex = 0; c.addEventListener('focus', () => show(c.matches(':focus-visible'))); c.addEventListener('blur', () => show(false)); c.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { q.i = (q.i + d[0] + cols) % cols; q.j = (q.j + d[1] + rows) % rows; } else if (e.key === 'Enter' || e.key === ' ') act(q.i, q.j); else return; show(true); e.preventDefault(); }); return q; }
+  // P (or the space bar when nothing is chosen) starts and pauses
+  addEventListener('keydown', e => { const a = document.activeElement, free = !a || a === document.body; if (e.ctrlKey || e.metaKey || e.altKey || a && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'range' || document.querySelector('dialog[open]') || !App.now || !App.now.toggle) return; if (e.key.toLowerCase() === 'p' || e.key === ' ' && free) { App.now.toggle(); e.preventDefault(); } });
+
   // a window on top of the page
   function win(title, ...kids) { const d = el('dialog', { 'aria-label': title }, el('h2', { text: title }), el('button', { class: 'icon-btn shut', 'aria-label': 'Close', text: '✕', on: { click: () => d.close() } }), ...kids); d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); return d; }
 
@@ -105,15 +110,15 @@ const App = (() => {
   function open(id) {
     if (!rooms[id]) id = order[0]; const r = rooms[id], old = App.now; if (old === r) return; if (old) { old.box.classList.remove('on'); old.low.classList.remove('on'); if (old.hide) old.hide(); }
     if (!r.box) { r.box = el('div', { class: 'room' }); r.low = el('div', { class: 'under' }); $('#bench').append(r.box); $('#under').append(r.low); r.make(r.box, r.low); }
-    App.now = r; r.box.classList.add('on'); r.low.classList.add('on'); r.dirty = true; $('#bench').classList.remove('many'); $('#bench').dataset.room = id; face.busy = false; face.x = face.y = 0; for (const b of $('#rooms').children) { const on = b.dataset.id === (r.quiet ? 'draw' : id); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+    App.now = r; r.box.classList.add('on'); r.low.classList.add('on'); r.dirty = true; $('#bench').classList.remove('many'); $('#bench').dataset.room = id; face.busy = false; face.x = face.y = 0; for (const b of $('#rooms').children) { const on = b.dataset.id === (r.quiet ? 'draw' : id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     save.room = id; keep(); r.show();
   }
   function tick(t) { requestAnimationFrame(tick); if (document.hidden || !App.now) return; drawFace(t); const r = App.now; if (r.frame) r.frame(t); }
   function begin() {
     colors(); const bar = $('#rooms');
-    for (const id of order) if (!rooms[id].quiet) bar.append(el('button', { type: 'button', role: 'tab', 'data-id': id, on: { click: () => { GS.sfx('click'); open(id); } } }, el('span', { text: rooms[id].icon, 'aria-hidden': 'true' }), rooms[id].name));
+    for (const id of order) if (!rooms[id].quiet) bar.append(el('button', { type: 'button', 'data-id': id, on: { click: () => { GS.sfx('click'); open(id); } } }, el('span', { text: rooms[id].icon, 'aria-hidden': 'true' }), rooms[id].name));
     bar.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const n = bar.children.length, i = ([...bar.children].findIndex(b => b.classList.contains('on')) + d + n) % n; open(bar.children[i].dataset.id); bar.children[i].focus(); e.preventDefault(); });
     App.stars(); open(location.hash.startsWith('#nib=') || rooms[save.room] && rooms[save.room].quiet ? 'draw' : save.room); if (document.fonts) document.fonts.ready.then(colors); requestAnimationFrame(tick);
   }
-  return { TINT, C, face, save, keep, calm, pen, block, say, drawNet, drawInk, thumb, paper, stepper, slider, seg, lit, teach, quit, win, room, rooms, open, begin, star() {}, stars() {}, now: null };
+  return { TINT, C, face, save, keep, calm, pen, block, say, drawNet, drawInk, thumb, paper, stepper, slider, seg, cursor, lit, teach, quit, win, room, rooms, open, begin, star() {}, stars() {}, now: null };
 })();

@@ -10,8 +10,8 @@ const Ink = (() => {
   const length = s => { let n = 0; for (const l of s) for (let i = 2; i < l.length; i += 2) n += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]); return n; };
 
   // the drawing the way Nib sees it: moved to the middle, made the same size, then counted square by square
-  function look(strokes, out = new Float32Array(IN)) {
-    out.fill(0); const b = box(strokes); if (!b) return out;
+  function look(strokes, out = new Float32Array(IN), frame) {
+    out.fill(0); const b = frame || box(strokes); if (!b) return out;
     const size = Math.max(b.w, b.h, 9), f = (G - 2.2) / size, ox = G / 2 - (b.x + b.w / 2) * f, oy = G / 2 - (b.y + b.h / 2) * f;
     const dot = (x, y, w) => { const X = x - .5, Y = y - .5, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j; for (let q = 0; q < 4; q++) { const a = i + (q & 1), c = j + (q >> 1); if (a >= 0 && c >= 0 && a < G && c < G) out[c * G + a] += w * (q & 1 ? u : 1 - u) * (q >> 1 ? v : 1 - v); } };
     const way = (x, y, k, w) => { const X = x / 2 - .5, Y = y / 2 - .5, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j; for (let q = 0; q < 4; q++) { const a = i + (q & 1), c = j + (q >> 1); if (a >= 0 && c >= 0 && a < D && c < D) out[G * G + k * D * D + c * D + a] += w * (q & 1 ? u : 1 - u) * (q >> 1 ? v : 1 - v); } };
