@@ -91,6 +91,7 @@ function marks() {
   board.draw();
 }
 function extras() {   // moves that are buttons: turning the wheel, swapping
+  $('steps').hidden = true; $('hint').hidden = false;
   if (g.id === 'fleet') return extraFleet(); if (Hook.extras && Hook.extras()) return;
   if (cur().w >= 0 && g.foe !== 'daily') return lookBack(); const s = cur(), box = $('extra'), own = g.id === 'tumble' ? [['left', '↺ Turn left'], ['right', 'Turn right ↻']] : g.id === 'hex' && g.opt && s.n === 1 ? [['swap', '⇄ Take over this piece']] : []; box.hidden = !own.length; if (!own.length) return box.replaceChildren();
   const left = g.id === 'tumble' ? Games.tumble.left(s, s.t) : 1; box.replaceChildren(...own.map(([key, label]) => { const mv = live() && g.P && g.P.find(x => x.p[0] === key), b = el('button', { className: 'btn', textContent: label, disabled: !mv }); b.onclick = () => mv && live() && play(mv.m); return b; }));
@@ -98,9 +99,9 @@ function extras() {   // moves that are buttons: turning the wheel, swapping
 }
 
 function lookBack() {   // when the game is over: step through all moves again
-  const n = g.moves.length, box = $('extra'); let at = n; if (g.id === 'fleet' || n < 2) { box.hidden = true; return; }
+  const n = g.moves.length, box = $('steps'); let at = n; $('extra').hidden = true; if (g.id === 'fleet' || n < 2) return; box.hidden = false; $('hint').hidden = true;
   const to = v => { at = Math.max(0, Math.min(n, v)); const s = g.states[at], m = g.moves[at - 1], prev = g.states[at - 1]; board.stop(); board.ui = {}; board.show(s); if (prev) { const p = g.G.path(prev, m).filter(i => typeof i === 'number'); board.ui.last = g.V.last ? g.V.last(prev, m, s) : s.at >= 0 && p.length < 2 ? [s.at] : p; } if (at === n) { const l = g.G.line ? g.G.line(s) : []; board.ui.win = l.length ? l : null; board.wake(); } board.draw(); say(prev ? `Move ${at} of ${n}. ${nameOf(prev.t)}: ${g.G.tell(prev, m)}.` : 'The start.'); };
-  const key = (label, name, d) => { const b = el('button', { className: 'btn', textContent: label, 'aria-label': name, title: name }); b.onclick = () => { clearTimeout(begin.t); $('overlay').classList.remove('show'); to(at + d); GS.sfx('click'); }; return b; }; box.hidden = false; box.replaceChildren(key('◀', 'One move back', -1), key('▶', 'One move on', 1), el('small', { className: 'muted', textContent: 'Look at the moves again' }));
+  const key = (label, name, d) => { const b = el('button', { className: 'btn', textContent: label, 'aria-label': name, title: name }); b.onclick = () => { clearTimeout(begin.t); $('overlay').classList.remove('show'); to(at + d); GS.sfx('click'); }; return b; }; box.replaceChildren(key('◀', 'One move back', -1), key('▶', 'One move on', 1));
 }
 
 // ---------- Choosing squares: tap, drag, mouse, keyboard ----------
