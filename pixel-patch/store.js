@@ -13,7 +13,7 @@ function save() { if (cur.nosave) return; cur.dirty = true; clearTimeout(saveT);
 const keepFilm = c => DB.put({ id: c.id, film: c.hist.film.map(s => s.all ? { size: s.size, all: s.all } : { i: s.i, b: s.b }) }, 'films');
 function flush(now) {
   clearTimeout(saveT); if (!cur.dirty || cur.nosave) { if (now === true && cur.filmT && !cur.nosave && cur.id) { clearTimeout(cur.filmT); keepFilm(cur); } return Promise.resolve(); } cur.dirty = false; if (!cur.id) cur.id = newId(); const c = cur, t = Date.now();
-  if (c.kind === 'draw') { let draft = ''; try { const d = doc(); if (window.Files && d.w * d.h * d.frames.length * d.layers.length <= 70000) draft = Files.text(Files.pack(d, c.name)); } catch (e) { /* too big: the other storage has it */ } GS.store.set('pixel-patch-now', { id: c.id, t, draft }); }
+  if (c.kind === 'draw') { let draft = ''; try { const d = doc(); if (window.Files && d.w * d.h * d.frames.length * d.layers.length <= 20000) draft = Files.text(Files.pack(d, c.name)); } catch (e) { /* too big: the other storage has it */ } GS.store.set('pixel-patch-now', { id: c.id, t, draft }); }
   // the film is bigger, so it's written a little later (or at once when the page closes)
   clearTimeout(c.filmT); if (now === true) keepFilm(c); else c.filmT = setTimeout(() => keepFilm(c), 900);
   return DB.put({ id: c.id, name: c.name, folder: c.folder, t, w: doc().w, h: doc().h, doc: doc(), from: c.from || '' });
@@ -32,7 +32,7 @@ function tab(name) { if (name !== 'draw') { settle(); flush(); } if (cur.kind !=
 document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => { GS.sfx('click'); tab(b.dataset.tab); }; });
 
 async function boot() {
-  theme(); new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] }); drawTools(); buttons(); swatches();
+  S.wrap = false; theme(); new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] }); drawTools(); buttons(); swatches();
   const now = GS.store.get('pixel-patch-now', null); if (window.Links && await Links.boot()) return;
   if (now && now.id) { const rec = await DB.get(String(now.id)); let d = null; if (now.draft && window.Files && (!rec || rec.t < now.t)) try { d = Files.unpack(Files.bytes(now.draft)).doc; } catch (e) { d = null; } if (doc().frames[0].cels[0].some(Boolean)) return; if (d && !rec) openPic({ id: now.id, doc: d, t: now.t }); else if (rec) { if (d) rec.doc = { ...d, pal: rec.doc.pal || d.pal }; openPic(rec); } }
   else hint('Draw something! The other half draws itself.', 6000);

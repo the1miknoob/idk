@@ -3,7 +3,7 @@
 let playT = 0, playFrom = 0;
 // canvases that show a small film: [{ cv, pics, ms, w, h }]. They stop by themselves when they leave the page
 const reels = new Set(); let reelOn = false;
-function reel(cv, d) { cv.width = d.w; cv.height = d.h; const pics = d.frames.map((_, f) => P.compose(d, f)), total = d.frames.reduce((a, f) => a + f.ms, 0); put(cv, pics[0], d.w, d.h); const r = { cv, pics, d, total, at: 0 }; for (const o of reels) if (o.cv === cv) reels.delete(o); if (pics.length > 1) { reels.add(r); if (!reelOn) { reelOn = true; requestAnimationFrame(spin); } } return cv; }
+function reel(cv, d) { cv.width = d.w; cv.height = d.h; const pics = d.frames.map((_, f) => cached(d, f).data), total = d.frames.reduce((a, f) => a + f.ms, 0); put(cv, pics[0], d.w, d.h); const r = { cv, pics, d, total, at: 0 }; for (const o of reels) if (o.cv === cv) reels.delete(o); if (pics.length > 1) { reels.add(r); if (!reelOn) { reelOn = true; requestAnimationFrame(spin); } } return cv; }
 const frameAt = (d, t) => { let i = 0; const total = d.frames.reduce((a, f) => a + f.ms, 0); t %= total; while (t >= d.frames[i].ms) t -= d.frames[i++].ms; return i; };
 function spin(t) { let any = false; for (const r of reels) { if (!r.cv.isConnected) { reels.delete(r); continue; } any = true; const f = GS.calm() && !r.always ? 0 : frameAt(r.d, t); if (f !== r.at) { r.at = f; put(r.cv, r.pics[f], r.d.w, r.d.h); } } reelOn = any; if (any) requestAnimationFrame(spin); }
 
@@ -15,7 +15,8 @@ window.Film = {
   add(copy) { const d = doc(); if (d.frames.length >= P.MAX_FRAMES) return hint('60 frames is the most.'); settle(); commit(P.addFrame(doc(), copy)); GS.sfx('place'); },
   draw() {
     const s = $('#strip'), d = doc(), many = d.frames.length > 1; if (many && cur.kind === 'draw') studio.classList.add('film');
-    if (!studio.classList.contains('film')) return; const at = s.firstChild ? $('#frames').scrollLeft : 0, k = (ic, t, fn, c = '') => el('button', { class: 'k ' + c, 'aria-label': t, title: t, onclick: fn }, ic);
+    if (!studio.classList.contains('film')) return; const was = $('#frames'), at = was ? was.scrollLeft : 0, k = (ic, t, fn, c = '') => el('button', { class: 'k ' + c, 'aria-label': t, title: t, onclick: fn }, ic);
+    if (was) was.remove(); // so its small pictures can be used again
     const list = el('div', { id: 'frames' }, d.frames.map((f, i) => { const b = el('button', { class: 'fr' + (i === d.f ? ' on' : ''), 'aria-label': 'Frame ' + (i + 1) + ' of ' + d.frames.length, 'aria-pressed': i === d.f, onclick: () => this.go(i) }); b.append(thumbOf(d, i), el('b', {}, String(i + 1))); return b; }));
     s.replaceChildren(el('button', { class: 'fr', id: 'mini', 'aria-label': playing ? 'Stop' : 'Play', title: playing ? 'Stop (P)' : 'Play (P)', onclick: () => this.play(!playing) }, reel(el('canvas'), d), el('i', {}, playing ? '⏹' : '▶')), list, k('➕', 'New frame, a copy of this one', () => this.add(true)), k('🗑', 'Delete this frame', () => { settle(); if (doc().frames.length < 2) return hint('That’s the only frame.'); commit(P.dropFrame(doc())); }), k('✨', 'Ready-made movements', () => this.moves()), k('⚙', 'Speed and order', () => this.options()));
     $('#frames').scrollLeft = at; const on = $('.fr.on', s); if (on) { const a = on.offsetLeft - list.offsetLeft; if (a < list.scrollLeft || a + 56 > list.scrollLeft + list.clientWidth) list.scrollLeft = a - list.clientWidth / 2 + 25; }
@@ -40,7 +41,8 @@ window.Film = {
   },
 };
 // small pictures of single frames are kept, so the strip stays fast
-const thumbs = new WeakMap(); function thumbOf(d, f) { const key = d.frames[f].cels[0], sign = d.layers.map(l => l.show + '/' + l.alpha).join() + d.frames[f].cels.length, old = thumbs.get(key); if (old && old.sign === sign && old.cels.every((c, i) => c === d.frames[f].cels[i]) && old.colors === d.colors && !old.cv.isConnected) return old.cv; const cv = thumb(d, f); thumbs.set(key, { sign, cv, cels: d.frames[f].cels, colors: d.colors }); return cv; }
+const thumbs = new WeakMap(); function cached(d, f) { const cels = d.frames[f].cels, sign = d.layers.map(l => l.show + '/' + l.alpha).join() + cels.length + '/' + d.colors.length, old = thumbs.get(cels[0]); if (old && old.sign === sign && old.colors === d.colors && old.cels.every((c, i) => c === cels[i])) return old; const e = { sign, cels, colors: d.colors, data: P.compose(d, f) }; thumbs.set(cels[0], e); return e; }
+const thumbOf = (d, f) => { const e = cached(d, f); if (!e.cv || e.cv.isConnected) e.cv = put(el('canvas'), e.data, d.w, d.h); return e.cv; };
 
 window.Layers = {
   draw() { document.querySelectorAll('.layers').forEach(n => this.fill(n)); },
