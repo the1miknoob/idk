@@ -88,6 +88,11 @@ h2.sec { font-size: 19px; font-weight: 700; margin: 6px 0 -6px; }
 @media (max-width: 700px) { .night .opts { gap: 9px; } .night .opts div { padding: 10px 12px; gap: 9px; } .qedit .two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) and (min-height: 730px) { .qcard:not(:has(.pic, .mapbox)) { min-height: 158px; align-content: center; } .qcard h2 { font-size: 24px; } }
 
+/* small phones: after the answer the picture makes room for the explanation */
+#play.done #ans.order .a small { display: inline; margin-left: 9px; }
+@media (max-width: 700px) and (max-height: 720px) { #play.done .pic .flag { width: 118px; } #play.done .pic .shape, #play.done .pic .art { height: 84px; } #play.done .mapbox { height: 35dvh; } #play.done #ans.short .a.dim { display: none; } #play.done #ans.order { gap: 7px; } #play.done #ans.order .a { min-height: 40px; padding: 3px 12px; font-size: 16.5px; box-shadow: none; } #play.done #ans.order .a small { font-size: 14px; } #fb p { font-size: 16px; } #play.done .qcard { padding: 13px 12px 11px; } }
+@media (orientation: landscape) and (max-height: 520px) { #play.done #ans.order { grid-template-columns: 1fr 1fr; gap: 6px; } #play.done #ans.order .a { min-height: 46px; padding: 3px 8px; font-size: 14px; gap: 7px; box-shadow: none; } #play.done #ans.order .a small { display: block; margin: 0; font-size: 12.5px; } #play.done #ans.order .a > .n { width: 22px; height: 22px; font-size: 13px; } }
+
 /* moving parts (none of them in the calm version) */
 @media (prefers-reduced-motion: no-preference) {
   html:not(.calm) .berry.happy { animation: hop .5s cubic-bezier(.3, 1.6, .5, 1); } html:not(.calm) .berry.sad { animation: duck .5s ease; } html:not(.calm) .berry .lid { animation: blink 4.2s infinite; transform-box: fill-box; transform-origin: 50% 0; }
