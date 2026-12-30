@@ -26,7 +26,7 @@
     ['🌙', 'Night Swarm', 'games/night-swarm/', 'survive action', 'game', '#232a6e', 'Survive the swarm for as long as you can'],
     ['🎈', 'Sky Hop', 'games/sky-hop/', 'tap fly arcade', 'game', '#58bdf8', 'Tap to fly through the gaps'],
     ['🐍', 'Snake', 'games/snake/', 'classic arcade arena bosses puzzles two players maze portals level builder snakes', 'game', '#17794a', '18 ways to play: arenas, bosses, puzzles'],
-    ['🔢', '2048', 'games/2048/', 'tiles numbers puzzle', 'game', '#f0a500', 'Slide the tiles to make 2048'],
+    ['🔢', '2048', 'games/2048/', 'tiles numbers puzzle merge levels daily race robot computer honeycomb hexagon powers replay', 'game', '#f0a500', 'Slide, merge, 48 levels, a daily board'],
     ['⚡', 'Reaction Lab', 'games/reaction-lab/', 'reaction time aim memory', 'game', '#ff6a1a', 'Test your reactions, aim and memory'],
     ['♟️', 'Chess', 'games/chess/', 'board strategy analysis puzzle puzzles checkmate mate pgn fen learn lessons coach rating elo opponents opening openings rush friend link online clock blitz bullet 960 crazyhouse atomic king of the hill three check fog antichess variants', 'game', '#1f9d5f', 'Computer or a friend by link, lessons, 748 puzzles'],
     ['⚔️', 'Modified Chess', 'games/modified-chess/', 'campaign missions story daily battle of the day build your own battle maker editor chess vs tanks aircraft planes helicopter drones bomber kaiju monster boss artillery howitzer sniper mortar night raid special forces dark engineers mines minefield trenches barbed wire flamethrower ww1 drones swarm jammer electronic warfare paratroopers airborne parachute mountains alpine avalanche snow rocks gas hazmat cbrn chemical navy ships battleship submarine carrier beach landing marines air defense missiles radar helicopters guerrillas jungle tunnels ambush spies double agents swarm bugs aliens infection robots ai core laser ufo saucer tripod castling castle en passant promotion check war army battle strategy shoot military modes train rails zero gravity asteroids black hole time machine travel laser mirrors mechs walking fortress boss ambush convoy trucks', 'game', '#9a2743', 'Chess in 27 battle modes: tanks, a Kaiju, a black hole, laser mirrors, mechs you can steal and more'],
@@ -49,6 +49,8 @@
     ['🃏', 'Pocket Brigade', 'games/pocket-brigade/', 'cards card battler deck builder deckbuilding roguelike tank drone mech robots monsters boss map army military sci-fi strategy daily', 'game', '#5f8f2f', 'Build a deck, beat robots and bosses'],
     ['🎲', 'Board Bench', 'games/board-bench/', 'board games boardgames checkers draughts reversi four in a row connect five in a row gomoku mill nine mens morris mancala hex dots and boxes ultimate tic-tac-toe tic tac toe noughts crosses fleet battle ships snails takeover tumble two players 2 player friend link computer puzzle win in 3 daily', 'game', '#a9743a', '13 board games for two or alone'],
     ['🎵', 'Songfall', 'games/songfall/', 'songfall rhythm music song beat tap lanes notes own song mp3 blocks fall keys drum dance runner map maker editor level daily', 'game', '#6d4cf0', 'Blocks fall in time with the music, even with your own songs'],
+    ['🧠', 'Quizberry', 'games/quizberry/', 'quiz trivia questions flags capitals countries map geography tower daily learn knowledge buzzer party teacher class host quiz night', 'game', '#6a54e0', 'A big quiz with 4,200 questions and a tower'],
+    ['🚩', 'Golfloat', 'games/golfloat/', 'mini golf minigolf putt putting crazy golf 3d ball hole in one loop windmill cannon portal magnet island sky course of the day daily build builder editor level maker party friends 2 player 4 players turns ghost replay film', 'game', '#1f7fc4', 'Mini golf on little islands in the sky'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -58,6 +60,8 @@
     ['🎛', 'Beat Bakery', 'beat-bakery/', 'beat maker music maker make beats drums song studio synth piano loop sequencer producer drum machine melody bass wav midi', 'app', '#ff5f8f', 'Tap blocks, make beats, share them with a link'],
     ['💡', 'Lamp to Laptop', 'circuits/', 'circuit lab circuits logic gates and or not xor nand switch lamp wires electricity build a computer cpu processor binary adder memory counter chip simulator program truth table electronics', 'app', '#5650dd', 'Build circuits, from one lamp to your own computer'],
     ['✏️', 'Pencil Case', 'pencil-case/', 'school tools homework calculator scientific graphing graph equation solver steps algebra percent fractions unit converter periodic table elements chemistry balance molar mass physics formulas triangle geometry statistics matrix binary hex grade gpa final exam citation apa mla chicago bibliography word counter presentation timer random groups math maths', 'app', '#5b3df5', 'Every school tool in one place, with steps'],
+    ['🎨', 'Pixel Patch', 'pixel-patch/', 'pixel art draw paint picture sprite animation frames gif color by numbers photo to pixels lessons learn drawing icon tiles palette', 'app', '#7c3aed', 'Draw pixel pictures and make them move'],
+    ['🤖', 'Teach Nib', 'teach-nib/', 'ai artificial intelligence machine learning neural network brain robot train teach draw guess numbers handwriting maze car camera chatbot bias', 'app', '#7c3aed', 'Teach a small computer brain'],
     ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
 
@@ -73,7 +77,7 @@
     { id: 'nightswarm', page: 'games/night-swarm/', tags: ['Action'], best: 'Best time', fmt: time },
     { id: 'skyhop', page: 'games/sky-hop/', tags: ['Quick', 'Action'] },
     { id: 'snake', page: 'games/snake/', tags: ['Quick', 'Action', 'Puzzle', '2 players', 'Building'], modes: true },
-    { id: '2048', page: 'games/2048/', tags: ['Puzzle', 'Relaxing'] },
+    { id: '2048', page: 'games/2048/', tags: ['Puzzle', 'Relaxing', 'Brain', '2 players'] },
     { id: 'reaction', page: 'games/reaction-lab/', tags: ['Quick', 'Brain'], playKey: 'reactionlab', best: 'Fastest', less: true, fmt: v => v + '\u00a0ms' },
     { id: 'armor', page: 'armor-sim/', tags: ['Action', 'Strategy'], best: 'Targets destroyed' },
     { id: 'chess', page: 'games/chess/', tags: ['Strategy', 'Brain', '2 players'] },
@@ -96,6 +100,8 @@
     { id: 'pocket-brigade', page: 'games/pocket-brigade/', tags: ['Strategy', 'Brain'] },
     { id: 'board-bench', page: 'games/board-bench/', tags: ['2 players', 'Strategy', 'Brain'], flag: 'New', best: 'Games won' },
     { id: 'songfall', page: 'games/songfall/', tags: ['Action', 'Quick'] },
+    { id: 'quizberry', page: 'games/quizberry/', tags: ['Brain', 'Quick', '2 players'] },
+    { id: 'golfloat', page: 'games/golfloat/', tags: ['Relaxing', 'Building', '2 players'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -110,14 +116,14 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'teach-nib/',
+    'games/golfloat/',
+    'games/quizberry/',
+    'pixel-patch/',
     'pencil-case/',
     'games/songfall/',
     'games/board-bench/',
     'games/pocket-brigade/',
-    'games/phone-party/',
-    'circuits/',
-    'games/flipway/',
-    'games/puzzle-pad/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.

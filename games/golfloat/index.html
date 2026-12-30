@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Golfloat · Mishmash</title>
+  <meta name="description" content="Mini golf on little islands in the sky">
+  <link rel="icon" href="../../icons/golfloat.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .game { display: block; }
+    /* the island gets all the room there is; --below is what stands above and under it */
+    .stage { width: 100%; height: calc(100dvh - var(--below, 178px)); min-height: 330px; max-height: 1000px; border-radius: 16px; overflow: hidden; }
+    #c { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; cursor: grab; background: #a5d9f7; } #c:focus:not(:focus-visible) { outline: 0; } #c:focus-visible { outline: 3px solid var(--accent); outline-offset: -4px; }
+    .gf-top { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+    .gf-tag { background: var(--surface); color: var(--text); border-radius: 12px; padding: 6px 12px; font-weight: 600; line-height: 1.25; box-shadow: 0 4px 0 var(--edge); max-width: 62%; } .gf-tag small { display: block; font-weight: 500; color: var(--muted); font-size: 13px; }
+    .gf-shots { text-align: center; min-width: 64px; } .gf-shots b { font-size: 20px; display: block; line-height: 1.1; }
+    .gf-keys { position: absolute; right: 10px; bottom: 14px; display: flex; flex-direction: column; gap: 10px; } .gf-keys .icon-btn { width: 44px; height: 44px; }
+    .gf-tip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: var(--surface); color: var(--text); border-radius: 14px; padding: 9px 16px; font-weight: 600; box-shadow: 0 4px 0 var(--edge); max-width: min(420px, calc(100% - 330px)); width: max-content; box-sizing: border-box; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s; } .gf-tip.on { opacity: 1; }
+    .gf-pow { position: absolute; transform: translate(-50%, 0); background: var(--text); color: var(--bg); border-radius: 10px; padding: 2px 9px; font-weight: 700; pointer-events: none; font-variant-numeric: tabular-nums; }
+    .stage.menu .gf-top, .stage.menu .gf-keys, .stage.menu .gf-pow, .stage.menu .gf-tip { display: none; }
+    .card h2 + .row { margin-top: 14px; } .card.big-card { width: min(94%, 620px); max-width: none; } .card.big-card h2 { margin-bottom: 4px; } .menu-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; } .menu-keys .big-key { width: 100%; text-align: left; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin: 12px 0; } .tile { min-height: 64px; padding: 7px 5px; border: 0; border-radius: 12px; background: var(--key); color: var(--text); font: 600 14px/1.2 Rubik, sans-serif; box-shadow: 0 4px 0 var(--edge); cursor: pointer; } .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); } .tile[disabled] { opacity: .75; cursor: default; box-shadow: none; } .tile.on { outline: 3px solid var(--accent); } .tile small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; } .tile .st { display: block; letter-spacing: 1px; color: var(--muted); }
+    .swatch { display: block; width: 30px; height: 30px; border-radius: 50%; margin: 0 auto 4px; border: 2px solid var(--border); } .swatch.f { border-radius: 4px; height: 22px; width: 34px; } .swatch.t { height: 10px; width: 48px; border-radius: 6px; }
+    table.gf { width: 100%; border-collapse: collapse; margin: 10px 0; font-variant-numeric: tabular-nums; } table.gf td, table.gf th { padding: 4px 3px; text-align: center; border-bottom: 1px solid var(--border); font-size: 14px; } table.gf th:first-child, table.gf td:first-child { text-align: left; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .st3 { font-size: 26px; letter-spacing: 4px; color: var(--muted); }
+    .names { display: grid; gap: 8px; margin: 10px 0; } .names label { display: flex; gap: 10px; align-items: center; } .names input { flex: 1; min-width: 0; } .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); flex: none; }
+    .hand { position: absolute; left: 50%; top: 60%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #ffffffcc; border: 4px solid var(--accent); pointer-events: none; animation: pull 1.9s ease-in-out infinite; } @keyframes pull { 0%, 12% { transform: none; opacity: 0; } 22% { opacity: 1; transform: none; } 70% { transform: translateY(90px); opacity: 1; } 80%, 100% { transform: translateY(90px) scale(1.5); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .hand { animation: none; } }
+    .gf-build { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; } .gf-build > * { pointer-events: auto; } .gf-btop { padding: 8px; justify-content: flex-start; gap: 7px; margin: 0; flex-wrap: nowrap; } .gf-btop .btn { padding-left: 12px; padding-right: 12px; font-size: 15px; white-space: nowrap; } .gf-bbot { background: var(--surface); padding: 8px; border-radius: 14px 14px 0 0; } .gf-pal { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 6px; } .gf-pal .tile { flex: 0 0 74px; min-height: 58px; font-size: 13px; } .stage.menu:has(.gf-build) .gf-tip { display: block; top: 66px; }
+    .gf-help { position: absolute; left: 10px; bottom: 14px; } @media (max-width: 480px) { .overlay { padding: 8px; } .card.big-card { width: 100%; padding: 14px 12px; } .menu-keys { gap: 8px; } .menu-keys .big-key { padding: 8px; gap: 8px; } .menu-keys .big-key small { font-size: 12px; } .menu-keys .ic { font-size: 20px; } }
+    main > .game, main > .game > .stage { display: block; width: 100% !important; max-width: none; }
+    @media (max-width: 640px) { .stage { --below: 158px; } .gf-tip { left: 10px; top: auto; bottom: 14px; transform: none; max-width: calc(100% - 84px); } .stage.menu:has(.gf-build) .gf-tip { max-width: calc(100% - 20px); bottom: auto; } .gf-help { bottom: 76px; } .g-title .hud { display: none; } } @media (max-height: 480px) { .g-title, .help { display: none !important; } .stage { --below: 66px; min-height: 260px; } }
+  </style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Golfloat · Mishmash">
+  <meta property="og:description" content="Mini golf on little islands in the sky">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/golfloat.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <script src="../../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
+      <a href="../">← Games</a>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title">
+      <h1><img class="h-ico" src="../../icons/golfloat.svg" width="36" height="36" alt="">Golfloat</h1>
+      <div class="hud">
+        <div class="chip"><small>Stars</small><b id="stars">0</b></div>
+        <div class="chip"><small>Holes in one</small><b id="aces">0</b></div>
+      </div>
+    </div>
+    <div class="game">
+      <div class="stage menu" id="stage">
+        <canvas id="c" tabindex="0" role="application" aria-label="Golfloat, a mini golf island. Arrow keys aim and set the strength, Space hits the ball."></canvas>
+        <div class="gf-top"><div class="gf-tag"><span id="hName"></span><small id="hPar"></small></div><div class="gf-tag gf-shots"><small id="hWho">Shots</small><b id="hShots">0</b></div></div>
+        <div class="gf-pow" id="pow" hidden></div>
+        <div class="gf-tip" id="tip" role="status"></div>
+        <div class="hand" id="hand" hidden></div>
+        <div class="gf-help" id="helpBox" hidden><button class="btn" id="kHelp" aria-pressed="false"></button></div>
+        <div class="gf-keys" id="keys"><button class="icon-btn" id="kMap" aria-label="See the whole hole" title="See the whole hole (M)">🗺</button><button class="icon-btn" id="kL" aria-label="Turn the view" title="Turn the view (Q and E)">↻</button><button class="icon-btn" id="kPause" aria-label="Pause" title="Pause (P)">⏸</button></div>
+        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+      <p class="help"><span class="keys">Pull back anywhere with the mouse and let go. Or: <kbd>←</kbd> <kbd>→</kbd> aim, <kbd>↑</kbd> <kbd>↓</kbd> strength, <kbd>Space</kbd> hits.</span><span class="touch">Pull back anywhere and let go. Two fingers turn the view.</span></p>
+    </div>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script src="phys.js"></script>
+  <script src="holes.js"></script>
+  <script src="bot.js"></script>
+  <script src="gl.js"></script>
+  <script src="world.js"></script>
+  <script src="scene.js"></script>
+  <script src="sound.js"></script>
+  <script src="game.js"></script>
+  <script src="look2.js"></script>
+  <script src="play.js"></script>
+  <script src="build.js"></script>
+  <script src="menu.js"></script>
+</body>
+</html>

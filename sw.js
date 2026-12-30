@@ -5,13 +5,14 @@
 // A page never mixes files of two versions. Every version of the site has a box of its own (the browser calls it a cache), and a page comes fresh from
 // the internet or out of ONE box with all its files. An old box stays until every page in it is in the new one, so nothing gets lost in between.
 // Live data (news, weather, maps…) is never stored here; it always comes fresh from the internet.
-const VERSION = 'v54';   // ✏️ EDIT: count one up whenever any file of the site changes ("node ship.js" does it for you)
+const VERSION = 'v55';   // ✏️ EDIT: count one up whenever any file of the site changes ("node ship.js" does it for you)
 
 importScripts('site.js');   // (only for its list of pages: a page you add there works offline too, there's nothing to do here)
 
 // ✏️ EDIT: files that a page's own scripts load (a Worker, a list of words, a map…), so they can't be found in its HTML. Addresses start in the page's folder.
 // Everything the HTML names itself (src="…", href="…", url(…)) is found without a line here. Naming it anyway is fine.
 const FILES = {
+  'games/2048/': ['solver.js'],
   'games/songfall/': ['worker.js', 'listen.js', 'stretch.js', '../../beat-bakery/sounds.js'],
   'games/board-bench/': ['worker.js', 'think.js'],
   'music-player/': ['analyse.js', 'deck.js', 'dj.js', 'made.js', 'sounds.js', 'stats.js'],
@@ -29,6 +30,7 @@ const FILES = {
   'nuke-sim/': ['../lib/countries-110m.json'],
   'study/': ['books.json', 'own.js', 'coach.js', 'modes.js', 'modes.css', 'exam.js', 'extra.js'],
   'games/rattle-rally/': ['day.js', 'bot.js', 'roads.js'],
+  'teach-nib/': ['worker.js'],
 };
 // ✏️ EDIT: pages that can't do much without internet. They don't count for "38 of 47 pages work without internet"
 const ONLINE = ['browser/', 'search/', 'world-watch/'];
@@ -233,6 +235,7 @@ async function openPage(e, key) {
     used = true; await came(id, changed(res) ? 'new' : 'net'); return res;
   } catch (err) {
     if (have) { slowUntil = Date.now() + 10000; return saved(); }
+    if (PAGES.includes(page + '/')) return Response.redirect(key + '/' + new URL(e.request.url).search);   // (typed without the last /)
     return (await anywhere(BASE + '404.html')) || Response.error();   // (404.html says if it's just not saved yet)
   }
 }
