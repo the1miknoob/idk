@@ -16,7 +16,7 @@
     .stage { height: var(--h); border-radius: 16px; overflow: hidden; box-shadow: 0 6px 0 var(--edge); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     canvas { display: block; touch-action: none; } #c { width: 100%; height: 100%; } canvas:focus:not(:focus-visible) { outline: 0; } body.playing #c { outline: 0; } #c:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
     #pause { position: absolute; right: 8px; top: 6px; z-index: 5; width: 44px; height: 44px; }
-    #tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 6; background: var(--text); color: var(--bg); border-radius: 12px; padding: 9px 16px; font-weight: 600; width: max-content; max-width: calc(100% - 32px); text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; } #tip.show { opacity: 1; }
+    #tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 6; background: var(--text); color: var(--bg); border-radius: 12px; padding: 9px 16px; font-weight: 600; width: max-content; max-width: calc(100% - 32px); text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; } #tip.show { opacity: 1; } #tip.low { top: 30%; }
     .card { max-height: 100%; overflow: auto; } .card.wide { max-width: 560px; } .card .tiny { font-size: 14px; margin: 8px 0 0; }
     .side { display: flex; flex-direction: column; gap: 10px; height: calc(var(--h) + 6px); min-height: 0; } .side .seg { width: 100%; } .side .seg button { flex: 1; }
     .list { display: flex; flex-direction: column; gap: 8px; overflow: auto; flex: 1; min-height: 0; padding: 2px 4px 8px 2px; scrollbar-width: thin; }
@@ -82,5 +82,6 @@
   <script src="game.js"></script>
   <script src="run.js"></script>
   <script src="menu.js"></script>
+  <script src="maker.js"></script>
 </body>
 </html>
