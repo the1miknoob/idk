@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Board Bench · Mishmash</title>
+  <meta name="description" content="The best simple board games, for two people or against the computer">
+  <link rel="icon" href="../../icons/board-bench.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .game { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .stage { --below: 296px; width: min(100%, calc((100dvh - var(--below)) * var(--ar, 1))); min-width: min(100%, 250px); aspect-ratio: var(--ar, 1); }
+    canvas { display: block; } #c { width: 100%; height: 100%; touch-action: none; border-radius: 16px; -webkit-user-select: none; user-select: none; } #c:focus:not(:focus-visible) { outline: 0; }
+    .g-title #back { display: none; } .playing .g-title #back { display: grid; } .playing .g-title .h-ico, .playing .g-title .hud { display: none; } .g-title .left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .g-title .icons { display: none; gap: 8px; } .playing .g-title .icons { display: flex; } [hidden] { display: none !important; }
+    /* the two players */
+    .players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 520px; }
+    .pl { display: flex; align-items: center; gap: 9px; background: var(--surface); border-radius: 14px; padding: 6px 12px 7px; min-width: 0; border: 3px solid transparent; transition: border-color .15s; } .pl.on { border-color: var(--c); } .pl.won { border-color: var(--gold); }
+    .pl span { min-width: 0; flex: 1; } .pl b { display: block; font-size: 16px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pl small { color: var(--muted); font-size: 12.5px; line-height: 1.2; display: block; } .pl i { font-style: normal; font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }
+    .pl u { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--c); box-shadow: 0 4px 0 var(--ce); display: grid; place-items: center; } .pl u::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--cl); } #p0 { --c: #ea4b3c; --ce: #982619; --cl: #ffd2ca; } #p1 { --c: #2e78d8; --ce: #163f7c; --cl: #cfe4ff; } #p1 u::after { background: none; border: 3px solid var(--cl); }
+    .say { margin: 0; min-height: 2.6em; display: grid; place-items: center; text-align: center; font-weight: 500; font-size: 16px; line-height: 1.3; max-width: 520px; } #tools, #extra { justify-content: center; margin: 0; } #steps { margin: 0; } #extra small { width: 100%; text-align: center; }
+    /* the shelf */
+    .choose { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 14px; } .choose .seg button { line-height: 1.15; } #levels small { display: block; font-weight: 500; font-size: 12.5px; }
+    .specials { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; } .specials:empty { display: none; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 16px 14px; }
+    .tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 1px; padding: 10px 12px 12px; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 5px 0 var(--edge); cursor: pointer; font: inherit; } .tile:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
+    .tile canvas { width: 100%; aspect-ratio: 1.12; margin-bottom: 7px; } .tile b { font-size: 16px; line-height: 1.2; } .tile small { color: var(--muted); font-size: 13px; line-height: 1.3; } .tile em { position: absolute; right: 8px; top: 8px; font-style: normal; font-weight: 600; font-size: 12px; background: var(--accent); color: var(--on-accent); border-radius: 8px; padding: 2px 7px; }
+    .pips { display: flex; gap: 4px; margin-top: auto; padding-top: 8px; } .pips i { width: 15px; height: 7px; border-radius: 3px; background: var(--rim); } .pips i.on { background: var(--gold); } .tile.going::after { content: '▶'; font-family: inherit; position: absolute; right: 10px; bottom: 9px; width: 26px; height: 26px; display: grid; place-items: center; font-size: 12px; border-radius: 9px; background: var(--gold); color: var(--on-gold); }
+    /* rules, options, results */
+    #dlg { width: min(640px, calc(100vw - 20px)); padding: 18px; } .dlg-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; } .dlg-top h2 { font-size: 24px; font-weight: 800; } #dlg .row { margin-top: 14px; justify-content: center; }
+    .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 10px; } .rules figure { margin: 0; } .rules canvas { width: 100%; max-height: 210px; } .rules figcaption { margin-top: 6px; font-size: 15px; line-height: 1.35; } .rules figcaption b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--accent); color: var(--on-accent); font-size: 13px; margin-right: 7px; }
+    #dlg .toggle { margin: 10px 0; display: flex; justify-content: space-between; align-items: center; gap: 14px; text-align: left; } #dlg .toggle small { display: block; font-size: 13px; } .opt { margin: 10px 0 14px; } .opt > b { display: block; margin-bottom: 7px; } .names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .nm { display: flex; align-items: center; gap: 8px; min-width: 0; } .nm input { min-width: 0; width: 100%; } .nm u { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #ea4b3c; } .nm1 u { background: #2e78d8; } .small { font-size: 14px; margin-top: 12px; }
+    .stats { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 7px 14px; align-items: center; margin-top: 12px; font-size: 15px; } .stats .muted { font-size: 13px; } .stats .num { text-align: right; font-variant-numeric: tabular-nums; } .stats .pips { margin: 0; padding: 0; } .mlist { margin: 12px 0 0; padding-left: 26px; font-weight: 600; line-height: 1.7; } .card .score { font-size: 44px; font-weight: 800; line-height: 1; } .card .score .c0 { color: #d8402f; } .card .score .c1 { color: #2e78d8; }
+    @media (max-width: 560px) { .rules { grid-template-columns: 1fr; } .rules figure { display: grid; grid-template-columns: 124px 1fr; gap: 12px; align-items: center; } .rules figcaption { margin: 0; } .stats { gap: 7px 9px; } }
+    #farlist { margin-bottom: 16px; } #farlist h2 { font-size: 17px; margin: 0 0 8px; } .frow { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; max-width: 520px; } .frow .big-key { flex: 1; } #specials .big-key.done .ic { color: var(--good); }
+    @media (max-width: 480px) { .tiles { grid-template-columns: 1fr 1fr; gap: 14px 10px; } .tile { padding: 8px 10px 10px; } .choose .seg { width: 100%; } .choose .seg button { flex: 1; padding-left: 4px; padding-right: 4px; } .playing .g-title h1 { font-size: 21px; } .g-title { margin-bottom: 8px; } }
+    @media (min-width: 860px) and (min-height: 521px) { .playing .game { display: grid; grid-template-columns: minmax(0, auto) 310px; justify-content: center; align-items: start; gap: 12px 30px; } .game > .stage { --below: 164px; grid-column: 1; grid-row: 1 / span 12; width: calc((100dvh - var(--below)) * var(--ar, 1)); max-width: min(calc(100vw - 420px), 690px); } .game > :not(.stage) { grid-column: 2; } .players { grid-template-columns: 1fr; } .say { place-items: center start; text-align: left; font-size: 18px; } #tools, #extra { justify-content: flex-start; } #extra small { text-align: left; } }
+    @media (orientation: landscape) and (max-height: 520px) { .stage { --below: 82px; width: calc((100dvh - var(--below)) * var(--ar, 1)); max-width: 56vw; } .playing .g-title { position: absolute; right: 16px; top: 52px; width: 300px; } .playing .game > .players { margin-top: 46px; } .players { gap: 8px; } .pl { padding: 3px 9px 4px; } .say { min-height: 1.3em; } }
+  </style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Board Bench · Mishmash">
+  <meta property="og:description" content="The best simple board games, for two people or against the computer">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/board-bench.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <script src="../../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
+      <a href="../">← Games</a>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title">
+      <div class="left"><button class="icon-btn" id="back" aria-label="All games" title="All games">←</button><h1><img class="h-ico" src="../../icons/board-bench.svg" width="36" height="36" alt=""><span id="title">Board Bench</span></h1></div>
+      <div class="hud"><div class="chip"><b id="wins">0</b></div></div>
+      <div class="icons"><button class="icon-btn" id="rules" aria-label="Rules" title="Rules">❓</button><button class="icon-btn" id="options" aria-label="Options" title="Options">⚙</button></div>
+    </div>
+    <section id="shelf" aria-label="All games">
+      <div class="choose">
+        <div class="seg" id="foe" role="group" aria-label="Who do you want to play with?"><button data-v="cpu">Computer</button><button data-v="two">Two people</button><button data-v="far">By link</button></div>
+        <div class="seg" id="levels" role="group" aria-label="How strong is the computer?"><button data-v="1">Twig<small>easy</small></button><button data-v="2">Plank<small>medium</small></button><button data-v="3">Oak<small>hard</small></button><button data-v="4">Old Root<small>master</small></button></div>
+      </div>
+      <div class="specials" id="specials"></div>
+      <div class="tiles" id="tiles"></div>
+    </section>
+    <div class="game" id="game" hidden>
+      <div class="players"><div class="pl" id="p0"><u></u><span><b></b><small></small></span><i></i></div><div class="pl" id="p1"><u></u><span><b></b><small></small></span><i></i></div></div>
+      <div class="stage" id="stage">
+        <canvas id="c" tabindex="0" role="application" aria-label="Board"></canvas>
+        <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+      <p class="say" id="say"></p>
+      <div class="row" id="extra" hidden></div>
+      <div class="row" id="tools"><button class="btn" id="undo">↶ Undo</button><span class="row" id="steps" hidden></span><button class="btn" id="hint">💡 Hint</button><button class="btn" id="again">↻ New</button></div>
+    </div>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script src="rules.js"></script>
+  <script src="rules2.js"></script>
+  <script src="art.js"></script>
+  <script src="art2.js"></script>
+  <script src="play.js"></script>
+  <script src="fleet.js"></script>
+  <script src="words.js"></script>
+  <script src="problems.js"></script>
+  <script src="extras.js"></script>
+  <script src="daily.js"></script>
+  <script src="far.js"></script>
+  <script>go(); window.__t = { get g() { return g; }, board, S, begin, touch, play, cur };</script>
+</body>
+</html>
