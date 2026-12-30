@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pencil Case · Mishmash</title>
+  <meta name="description" content="Every school tool in one place: calculator, graphs, equations with steps, chemistry, grades, citations and more. No ads, works offline.">
+  <link rel="icon" href="../icons/pencil-case.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../look.css">
+  <script src="../look.js"></script>
+  <link rel="stylesheet" href="../games/shared.css">
+  <link rel="stylesheet" href="style.css">  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Pencil Case · Mishmash">
+  <meta property="og:description" content="Every school tool in one place: calculator, graphs, equations with steps, chemistry, grades, citations and more. No ads, works offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/pencil-case.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <script src="../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mishmash</a>
+      <div class="right">
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title" id="title">
+      <h1><img class="h-ico" src="../icons/pencil-case.svg" width="36" height="36" alt="">Pencil Case</h1>
+      <p class="muted">Every school tool in one place. No ads, works offline.</p>
+    </div>
+    <div class="pc" id="pc">
+      <div class="side">
+        <div class="find"><span aria-hidden="true">🔎</span><input class="field" id="find" type="search" placeholder="Find a tool or type a problem" aria-label="Find a tool or type a problem" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></div>
+        <div class="try" id="try"></div>
+        <div id="quick" aria-live="polite"></div>
+        <nav id="list" aria-label="All tools"></nav>
+      </div>
+      <section class="tool" id="tool" hidden></section>
+    </div>
+  </main>
+
+  <script src="../games/shared.js"></script>
+  <script src="math.js"></script>
+  <script src="book.js"></script>
+  <script src="algebra.js"></script>
+  <script src="solve.js"></script>
+  <script src="app.js"></script>
+  <script src="calc.js"></script>
+  <script src="graph.js"></script>
+  <script src="numbers.js"></script>
+  <script src="tools-math.js"></script>
+  <script src="elements.js"></script>
+  <script src="science.js"></script>
+  <script src="tools-science.js"></script>
+  <script src="school.js"></script>
+  <script src="tools-school.js"></script>
+  <script>PC.start();</script>
+</body>
+</html>
