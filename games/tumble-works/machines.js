@@ -2,7 +2,7 @@
 /* ✏️ EDIT: Tumble Works: ready machines to take apart ([name, size, wall, gravity, what it does, parts]) and challenges with a number to beat. */
 const row = (t, x0, n, dx, y, more = '') => Array.from({ length: n }, (_, i) => `${t} ${x0 + i * dx} ${y} ${more.replace('%', i % 7)}`).join('; ');
 const MACHINES = [
-  ['Cat alarm', '640x480', 1, 1, 'Ball, dominoes, ball, bell, cat.', `ball 50 60; plank 110 120 15 n160; plank 360 306 n300; ${row('domino', 300, 6, 28, '_300')}; ball 476 287; bell 528 400; cat 590 _ f`],
+  ['Cat alarm', '640x480', 1, 1, 'Ball, dominoes, ball, bell, cat.', `ball 50 60; plank 110 120 15 n160; plank 330 306 n300; ${row('domino', 300, 6, 28, '_300')}; ball 476 287; bell 520 400; cat 590 _ f`],
   ['Falling song', '560x560', 4, 1, 'Every ball starts higher. That makes the tune.', `${[[40, 0], [91, 2], [162, 4], [253, 5], [330, 7], [415, 4], [495, 5]].map(([h, n], i) => `note ${70 + i * 70} _ n${n}; ball ${70 + i * 70} ${Math.max(16, 513 - h)}`).join('; ')}`],
   ['Domino rainbow', '760x480', 4, 1, '36 dominoes. One little push.', `ball 30 90; plank 60 130 15 n110; plank 400 206 n560; ${row('domino', 150, 19, 28, '_200')}; ball 670 187; curve 705 420 270; ${row('domino', 90, 17, 28, '_')}; plank 700 300 -30 n90; cat 40 _`],
   ['Water works', '640x540', 2, 1, 'Water makes power, power lifts the ball.', 'tap 120 60; wheel 165 230 #w >l,k; lamp 320 160 #l; lift 440 500 n345 #k; ball 440 480; bell 440 120; duck 140 480; block 60 _; block 230 _'],
