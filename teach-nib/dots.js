@@ -17,7 +17,7 @@ if (typeof App !== 'undefined') App.room('dots', (() => {
   const keep = () => GS.store.set('teach-nib-dots', { set: S.set, layers: S.layers, mine }), blocks = () => S.layers.reduce((s, n) => s + n, 0), rate = () => .02 * 1.75 ** S.speed;   // (speed 1 to 10)
   function forget() { net = new Net([2, ...S.layers, 2], { act: S.act, seed: Math.floor(dice() * 1e9) }); passes = 0; hist = []; solved = false; still = 0; told = ''; me.dirty = true; line(); }
   function deal() { if (S.set === 'mine') { a = { X: mine.map(p => [p[0], p[1]]), Y: mine.map(p => p[2]) }; b = { X: [], Y: [] }; } else { a = Dots.make(S.set, S.many, S.messy, dice); b = Dots.make(S.set, 200, S.messy, dice); } }
-  function run(v) { if (v && (!a.X.length || !a.Y.includes(1) || !a.Y.includes(0))) { App.say('Tap on the field to put dots there. I need both colors.', 'puzzled'); v = false; } on = v; ui.go.textContent = on ? '⏸ Pause' : '▶ Learn'; App.face.busy = on; if (on) { GS.sfx('click'); App.say('I bend my border a tiny bit after every few dots.', 'calm'); } }
+  function run(v) { if (v && (!a.X.length || !a.Y.includes(1) || !a.Y.includes(0))) { App.say('Tap on the field to put dots there. I need both colors.', 'puzzled'); v = false; } on = v; ui.go.textContent = on ? '⏸ Pause' : '▶ Learn'; App.face.busy = on; me.dirty = true; if (on) { GS.sfx('click'); App.say('I bend my border a tiny bit after every few dots.', 'calm'); } }
   function check(p, q) {   // what Nib says, and the stars
     const w = b.X.length ? q.wrong : p.wrong; if (!solved && passes > 4 && w <= .025 && p.wrong <= .025) { solved = true; still = 0; App.say(`Found it, with ${blocks()} blocks! ${S.set === 'clouds' && !S.layers.length ? 'One straight line is enough here.' : ''}`, 'happy'); GS.sfx('level'); if (S.set !== 'mine') App.star(S.set); else if (a.X.length > 11) App.star('mine'); if (S.set === 'ring' && blocks() < 4) App.star('ring3'); if (S.set === 'clouds' && !S.layers.length) App.star('line'); }
     if (b.X.length && passes > 40 && p.wrong < .02 && q.wrong > .12) { if (told !== 'heart') { told = 'heart'; App.say('I know my own dots by heart, but I get many new ones wrong. That is called overfitting.', 'puzzled'); App.star('heart'); } }
@@ -59,8 +59,8 @@ if (typeof App !== 'undefined') App.room('dots', (() => {
     show() { $('#bench').classList.add('many'); const id = S.set; choose(id); },
     hide() { run(false); }, toggle() { run(!on); },
     frame() {
-      if (on && a.X.length) { const t0 = performance.now(); let p; do { p = net.pass(a.X, a.Y, { rate: rate(), how: S.how, batch: 10, dice }); passes++; } while (performance.now() - t0 < 3 && passes % 4 && passes > 30); const q = b.X.length ? net.test(b.X, b.Y) : p; if (hist.length > 400) hist = hist.filter((z, i) => i % 2); hist.push([p.wrong, q.wrong]); line(); check(p, q); me.dirty = true; if (solved && ++still > 260) run(false); }
-      if (this.dirty) { this.dirty = false; if (seenAt++ % 2 === 0 || !on) { paintGlass(); paintCurve(); } paintPad(); }
+      if (on && a.X.length) { const t0 = performance.now(); let p; do { p = net.pass(a.X, a.Y, { rate: rate(), how: S.how, batch: 10, dice }); passes++; } while (performance.now() - t0 < 2.2 && passes % 4 && passes > 30); const q = b.X.length ? net.test(b.X, b.Y) : p; if (hist.length > 400) hist = hist.filter((z, i) => i % 2); hist.push([p.wrong, q.wrong]); line(); check(p, q); me.dirty = true; if (solved && ++still > 260) run(false); }
+      if (this.dirty) { this.dirty = false; const k = seenAt++ % 2; if (!on || k) paintPad(); if (!on || !k) { paintGlass(); paintCurve(); } }   // (while learning they take turns, so that cheap phones keep up)
     },
     test: { S, choose, run, forget: () => layersChanged(), get s() { return { net, on, passes, hist, solved, mine, a }; } }
   };
