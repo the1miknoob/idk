@@ -10,7 +10,7 @@ const talk = (S, t, k) => { if (S.R() < .6) S.say(t, pick(S, SAY[k])); };
 const LANE = [[86, 214], [200, 206], [314, 214], [140, 210], [262, 206]];
 function goal(S, t, b) { // where to go when nobody is in sight
   if (t.goal) return t.goal; const g = S.goal; if (g && g.where) { const w = g.where(t); if (w) return w; }
-  const n = t.id % 5; let l = LANE[b.lane !== undefined ? b.lane : [1, 0, 2, 3, 4][n]]; if (t.team === 1) l = [400 - l[0], 400 - l[1]]; if (!b.over && Math.hypot(t.x - l[0], t.z - l[1]) > 30) return l; b.over = 1;
+  const n = t.no % 5; let l = LANE[b.lane !== undefined ? b.lane : [1, 0, 2, 3, 4][n]]; if (t.team === 1) l = [400 - l[0], 400 - l[1]]; if (!b.over && Math.hypot(t.x - l[0], t.z - l[1]) > 30) return l; b.over = 1;
   let best = null, d = 1e9; for (const q of S.foes(t)) { const age = S.t - q.seen[t.team], e = Math.hypot(q.x - t.x, q.z - t.z) + Math.min(age, 60) * 4; if (e < d) { d = e; best = q; } } return best ? [best.x, best.z] : l; }
 // a spot close by that this enemy can't see
 function cover(S, t, q, far) { const W = S.W, e = [q.x, q.y + q.T.gy, q.z]; let best = null, bd = 1e9; const a0 = S.R() * 6.28; for (let i = 0; i < 18; i++) { const a = a0 + i * 2.4, r = 7 + i * (far || 1.3), x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r; if (!W.free(x, z) || !W.free(x + 3, z) || !W.free(x - 3, z)) continue; const y = W.gy(x, z); if (W.clear(e, [x, y + t.T.h * .8, z])) continue; const d = r + Math.abs(wrap(Math.atan2(x - t.x, z - t.z) - t.a)) * 1.5 + (W.straight(t.x, t.z, x, z) ? 0 : 14); if (d < bd) { bd = d; best = [x, z]; } } return best; }
@@ -40,7 +40,7 @@ function plan(S, t, b, L) {
   if (cap && typeof S.goal.need === 'function' && S.goal.need(t) && S.R() < .55) { b.mode = 'go'; if (!b.path || b.pi >= b.path.length) go(S, t, b, cap); b.modeT = 1.2; return; }
   if (b.can < .3 && L.wits > 0 && b.role !== 'snipe' && S.R() < .6) { const a = best.a + (S.R() < .5 ? 1 : -1) * (1.7 + S.R() * .7), r = 34 + S.R() * 34, w = W.open(clamp(best.x + Math.sin(a) * r, 14, 386), clamp(best.z + Math.cos(a) * r, 14, 386)); go(S, t, b, w); b.mode = 'flank'; b.modeT = 6; if (S.R() < .3) talk(S, t, 'flank'); return; } // too thick in front: go around
   if (hide || (t.hp < t.max * .3 && L.wits > 1)) { const c = cover(S, t, best, t.hp < t.max * .3 ? 3 : 1.3); if (c) { b.peek = [t.x, t.z]; b.mode = 'hide'; b.spot2 = c; b.modeT = Math.min(5, t.rel - .6); return; } }
-  if (b.role === 'flank' && D > 40 && S.R() < .5) { const a = best.a + (t.id % 2 ? 1 : -1) * (1.6 + S.R()), w = W.open(clamp(best.x + Math.sin(a) * 40, 14, 386), clamp(best.z + Math.cos(a) * 40, 14, 386)); go(S, t, b, w); b.mode = 'flank'; b.modeT = 4.5; return; }
+  if (b.role === 'flank' && D > 40 && S.R() < .5) { const a = best.a + (t.no % 2 ? 1 : -1) * (1.6 + S.R()), w = W.open(clamp(best.x + Math.sin(a) * 40, 14, 386), clamp(best.z + Math.cos(a) * 40, 14, 386)); go(S, t, b, w); b.mode = 'flank'; b.modeT = 4.5; return; }
   const near = b.role === 'push' ? 60 : b.role === 'snipe' ? 170 : b.role === 'flank' ? 50 : 95; if (!b.own || D > near * 1.25) { b.mode = 'close'; b.modeT = 1.5; if (!b.path || b.pi >= b.path.length || S.R() < .3) go(S, t, b, [best.x, best.z]); } else { b.mode = D < near * .3 && b.role !== 'push' ? 'away' : 'stand'; b.modeT = 1.2 + S.R() * 1.5; b.tilt = (S.R() < .5 ? 1 : -1) * (T.lim ? 0 : b.role === 'push' || L.wits > 1 ? .42 : .15); } }
 function go(S, t, b, g) { b.to = [g[0], g[1]]; S.paths.ask(b, t.x, t.z, g[0], g[1]); }
 
