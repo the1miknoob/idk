@@ -14,7 +14,8 @@
 
   // ✏️ EDIT: the goals, in three groups. Every day takes one from each. A new game gets one line in the group that fits, at the end:
   // [game page, emoji, what to do, result it looks at (the id in GS.best() or GS.result()), how much, 'less' if lower is better, how to show it]
-  const POOL = [
+  
+      ['pencil-case/', '🧮', 'Work something out with the calculator in Pencil Case', 'pencil-case-calc', 1],const POOL = [
     [   // quick ones
       ['music-player/', '🌧', 'Listen to rain or calm music for 5 minutes', 'music-sounds', 5],
       ['games/reaction-lab/', '⚡', 'Average under 350 ms in the reaction test', 'reaction', 350, 'less', v => v + ' ms'],
@@ -32,6 +33,7 @@
       ['games/pocket-brigade/', '🃏', 'Beat an elite in Pocket Brigade', 'pocket-brigade-elite', 1],
       ['games/board-bench/', '🎲', 'Win a game in Board Bench', 'bench-won', 1],
       ['games/songfall/', '🎵', 'Play a song to the end in Songfall', 'songfall-done', 1],
+      ['pencil-case/', '⚖', 'Type an equation in Pencil Case and see the steps', 'pencil-case-solve', 1],
     ], [   // a round of a game
       ['music-player/', '🎚', 'Mix two songs in the DJ mode', 'music-mix', 1],
       ['games/snake/', '🐍', 'Score 12 in Snake', 'snake', 12],
@@ -249,6 +251,7 @@
     ['bench-daily', '🧩', 'Three moves ahead', 'Solve 20 problems of "Win in 3" in Board Bench', () => [((((read('board-bench', {}).more || {}).daily || {}).done) || []).length, 20], 'games/board-bench/#daily'],
     ['songfall30', '🎵', 'In the rhythm', 'Collect 30 stars in Songfall', () => [num('game-best-songfall'), 30], 'games/songfall/'],
     ['songfallfull', '💯', 'Not one missed', 'Hit every block in 5 songs in Songfall', () => [Object.values((read('songfall', {}) || {}).got || {}).filter(g => g && g.f).length, 5], 'games/songfall/'],
+    ['pencil15', '✏', 'Full pencil case', 'Try 15 different tools in Pencil Case', () => [[].concat(read('pencil-case-used', [])).length, 15], 'pencil-case/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
