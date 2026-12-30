@@ -25,7 +25,7 @@
     pot: { n: 'fake pot', hp: 5, d: 3, w: 0, c: 2, ai: 'chase', mimic: 1, t: 'A pot that breathes. Look twice.' },
     mole: { n: 'step mole', hp: 4, d: 2, w: 0, c: 2, ai: 'dig', animal: 1, t: 'Digs under the floor and comes up next to you.' },
     doorman: { n: 'doorman', hp: 11, d: 5, w: 0, c: 4, ai: 'heavy', big: 1, elite: 1, t: 'Lifts its club for one step, then hits the three tiles in front of it. Then it needs a rest.' },
-    cheese: { n: 'The Great Cheese', hp: 34, d: 5, w: 0, ai: 'cheese', big: 1, boss: 1, t: 'Rolls until it hits a wall. Then it is dizzy. Rats come for the crumbs.' },
+    cheese: { n: 'The Great Cheese', hp: 28, d: 4, w: 0, ai: 'cheese', big: 1, boss: 1, t: 'Rolls until it hits a wall. Then it is dizzy. Rats come for the crumbs.' },
 
     thorn: { n: 'thorn pot', hp: 5, d: 2, w: 1, c: 2, ai: 'shoot', still: 1, r: 6, plant: 1, weak: 'fire', t: 'Can not walk. Shoots thorns in straight lines.' },
     hopper: { n: 'green hopper', hp: 6, d: 2, w: 1, c: 2, ai: 'hop', animal: 1, t: 'Jumps two tiles, also over things.' },
@@ -76,13 +76,13 @@
 
   /* ✏️ EDIT: the heroes. kit = what they start with, skill = their own key, cd = steps until it is ready again */
   TD.HEROES = {
-    guard: { n: 'Bruno', job: 'the guard', hp: 24, kits: [['club', 'coat', 'bread'], ['pan', 'coat', 'p_stone']], skill: 'Shove', cd: 7, aim: 'dir', r: 1,
+    guard: { n: 'Bruno', job: 'the guard', hp: 26, kits: [['club', 'coat', 'bread'], ['pan', 'coat', 'p_stone']], skill: 'Shove', cd: 7, aim: 'dir', r: 1,
       t: 'Strong and easy. Shoves monsters into walls, fire and holes.', s: 'Pushes the monster next to you 3 tiles. If it hits something, that hurts. Waiting a step puts the shield up: 2 damage less.', mod: { block: 2, hold: 1 } },
     sneak: { n: 'Tilly', job: 'the sneak', hp: 17, kits: [['dagger', 'cloak', 'p_smoke'], ['knives:4', 'coat', 's_hush']], skill: 'Dash', cd: 6, aim: 'dir', r: 3,
       t: 'Quick and quiet. Hits three times as hard when a monster does not see it coming.', s: 'Runs 3 tiles in one step, right through monsters, and cuts them on the way.', mod: { back: 3, quiet: 1 }, need: '' },
-    brewer: { n: 'Olga', job: 'the brewer', hp: 18, kits: [['ladle', 'coat', 'p_oil', 'p_fire'], ['ladle', 'coat', 'p_water', 'p_spark']], skill: 'Brew', cd: 13, aim: '',
+    brewer: { n: 'Olga', job: 'the brewer', hp: 21, kits: [['ladle', 'coat', 'p_oil', 'p_fire'], ['ladle', 'coat', 'p_water', 'p_spark']], skill: 'Brew', cd: 11, aim: '',
       t: 'Throws potions all day. Can mix two into one.', s: 'Makes one potion. The next one is always shown, so you can plan. Poison gas does nothing to her.', mod: { nopoison: 1, mix: 1, throwr: 0 }, need: 'Reach floor 3' },
-    fisher: { n: 'Kaj', job: 'the fisher', hp: 20, kits: [['harpoon', 'coat', 'fish'], ['whip', 'coat', 'net:2']], skill: 'Hook', cd: 5, aim: 'dir', r: 6,
+    fisher: { n: 'Kaj', job: 'the fisher', hp: 19, kits: [['harpoon', 'coat', 'fish'], ['whip', 'coat', 'net:2']], skill: 'Hook', cd: 6, aim: 'dir', r: 6,
       t: 'Fights from two tiles away. The hook pulls everything.', s: 'Pulls the first monster or thing in the line to you. The monster is dizzy for a step. On a wall it pulls you there.', mod: {}, need: 'Reach floor 5' },
     digger: { n: 'Berta', job: 'the digger', hp: 21, kits: [['pick', 'coat', 'bomb:2'], ['pick', 'coat', 'plank:2']], skill: 'Block', cd: 0, aim: 'dir', r: 1,
       t: 'Walks through walls. Well, after a moment.', s: 'Walk into a wall to dig through it. Every wall gives you a stone, and with a stone you can build a wall.', mod: { dig: 1 }, need: 'Win against a boss' },
