@@ -13,7 +13,7 @@ function field(W, at = W.cup) { // how far every square is from the hole, along 
   return (x, z) => { const c = W.cell(Math.floor(x), Math.floor(z)); if (!c) return 1e6; const d = Math.hypot(x - at.x, z - at.z); return D[c.z * W.w + c.x] + d * .15; };
 }
 function value(W) { // how good a place is: first all the buttons, then the hole
-  const F = field(W), K = W.zones.filter(z => z.k === 'key').map(z => [z.bit, field(W, z)]); return b => { let n = 0, m = 1e9; for (const [k, f] of K) if (!(b.bits & k)) { n++; m = Math.min(m, f(b.x, b.z)); } return n ? n * 60 + m : F(b.x, b.z); }; }
+  const F = field(W), K = W.zones.filter(z => z.k === 'key').map(z => [z.bit, field(W, z)]); return b => { let n = 0, m = 1e9; for (const [k, f] of K) if (!(b.bits & k)) { n++; m = Math.min(m, f(b.x, b.z)); } return n ? n * 60 + m : F(b.x, b.z) + (b.y > W.floor(b.x, b.z) + .6 ? 14 : 0); }; } // (still up on a bridge)
 const POW = [8, 16, 24, 32, 40, 48, 56, 65, 75, 87, 100];
 function solve(W, o = {}) { const F = value(W), beam = o.beam || 9, N = o.angles || 60, max = o.max || 5, ph = W.period ? o.phases || 3 : 1, stop = o.stop || (() => false); let list = [{ b: GF.ball(W, W.tee), s: [] }], sims = 0; const seen = new Set();
   for (let depth = 1; depth <= max; depth++) { const next = new Map(); for (const nd of list) { const b0 = nd.b, dx = W.cup.x - b0.x, dz = W.cup.z - b0.z, dist = Math.hypot(dx, dz), A = []; for (let i = 0; i < N; i++) A.push(Math.round(i * 3600 / N + depth * 7) % 3600); const da = ((Math.round(Math.atan2(dx, -dz) * 1800 / Math.PI) % 3600) + 3600) % 3600; for (let i = -7; i <= 7; i++) A.unshift((da + i * (dist < 3 ? 14 : 8) + 3600) % 3600);
