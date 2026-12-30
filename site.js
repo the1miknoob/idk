@@ -54,7 +54,7 @@
     ['🪖', 'Blocktrack', 'games/blocktrack/', 'tank tanks battle war armor armour 3d drive shoot tiger panther sherman t-34 abrams leopard maus campaign missions two players split screen', 'game', '#66733a', 'Drive 27 real tanks through a world of blocks'],
     ['👟', 'Muddy Eleven', 'games/muddy-eleven/', 'soccer football manager club team league cup tactics transfers stadium coach career season daily duel friend link', 'game', '#7a4a24', 'Run a tiny soccer club to the top'],
     ['⚙', 'Tumble Works', 'games/tumble-works/', 'machine contraption chain reaction domino dominoes physics build workshop ball basket cat gears pulley rope spring magnet fan rocket balloon lever logic levels daily puzzle sandbox egg car blimp marble run', 'game', '#16a57f', 'Build silly machines and watch them tumble'],
-    ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
+    ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard learn course lessons ten fingers touch typing thumbs weak keys falling words race quest certificate qwertz azerty dvorak colemak', 'app', '#5b46e8', 'Test your speed, learn to type, play'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
     ['🧱', 'Chunkworks', 'chunkworks/', '3d build builder building blocks bricks cubes voxel castle house robot ship dragon city world island moon landscape sandbox creative model step by step instructions walk first person stl obj 3d print printer gif film picture to blocks art design', 'app', '#1557ff', 'Build anything in 3D, block by block'],
