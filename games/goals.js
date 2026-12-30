@@ -37,6 +37,8 @@
       ['games/who-took-it/', '🔎', 'Find a thief in Who Took It', 'took-won', 1],
       ['landia/', '🌍', 'Ask about 5 things in a world of Landia', 'landia-ask', 5],
     ], [   // a round of a game
+      ['tier-list/', '⚖', 'Finish a tier list with "A or B?"', 'tier-ab', 1],
+      ['tier-list/', '🏆', 'Find the winner of a knockout in the Tier List Maker', 'tier-cup', 1],
       ['typing-test/', '🎓', 'Finish a typing lesson', 'typelesson', 1],
       ['games/night-swarm/', '💥', 'Pop 500 enemies in one night in Night Swarm', 'swarm-popped', 500],
       ['dashboard/', '🕒', 'Plan 3 blocks of time in the day plan of your Dashboard', 'dash-planned', 3],
@@ -313,6 +315,8 @@
     ['landiasave', '🗺', 'Shelf of worlds', 'Save 5 worlds in Landia', () => [(read('landia-worlds', []) || []).length || 0, 5], 'landia/'],
     ['isle30', '🌴', 'Island life', 'Reach 30 goals in Hammock Isle', () => [Object.keys(read('hammock-isle', {}).goals || {}).length, 30], 'games/hammock-isle/'],
     ['isle80', '🏛', 'Full museum', 'Give 80 finds to the museum in Hammock Isle', () => [Object.keys(read('hammock-isle', {}).given || {}).length, 80], 'games/hammock-isle/'],
+    ['tiercup', '🥇', 'Cup maker', 'Find the winner of 5 knockouts in the Tier List Maker', () => [+(read('tierlist-done', {}).cup) || 0, 5], 'tier-list/'],
+    ['tierall', '📋', 'All in place', 'Rank everything in 5 tier lists', () => [+(read('tierlist-done', {}).ranked) || 0, 5], 'tier-list/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

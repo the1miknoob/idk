@@ -13,7 +13,7 @@
     ['🥁', 'Beat Bakery', 'beat-bakery/', /^beat-?bakery/, 'Your beats, songs and own sounds', ['beat-bakery'], ''],
     ['🎶', 'Songfall', 'games/songfall/', /^songfall/, 'Songs you keep there, your maps and results', ['songfall'], ''],
     ['🎮', 'Games and trophies', 'games/', /^(game-best-(?!armor)|games?-|goals|trophies|chess-|cvt-|wordhunt-|blockpop-|merge|swarm-|skyhop-|snake-|2048-|lab-)/, 'Best scores, trophies, streaks, saved games and settings', [], ''],
-    ['🏆', 'Tier List Maker', 'tier-list/', /^tierlist/, 'Your lists and the pictures in them', [], ''],
+    ['🏆', 'Tier List Maker', 'tier-list/', /^tierlist/, 'Your lists and the pictures in them', ['tierlist-pics'], ''],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', /^wheel/, 'Your wheels and past winners', [], ''],
     ['⌨️', 'Typing Test', 'typing-test/', /^typing-/, 'Your past tests and settings', [], ''],
     ['🛡️', 'Tank Armor Sim', 'armor-sim/', /^(armor-|game-best-armor)/, 'Your tanks, your shells, challenges and settings', [], ''],
