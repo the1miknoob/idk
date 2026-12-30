@@ -24,8 +24,9 @@
   let tipT = 0;
   UI.tip = (html, at) => {
     tipBox.innerHTML = html; tipBox.hidden = false; const s = stage.getBoundingClientRect(), r = at.getBoundingClientRect(), b = tipBox.getBoundingClientRect();
-    let y = r.top - s.top - b.height - 8; if (y < 4) y = Math.min(s.height - b.height - 4, r.bottom - s.top + 8);
-    let x = r.left - s.left + r.width / 2 - b.width / 2; if (y < r.bottom - s.top && y + b.height > r.top - s.top) x = r.left - s.left > s.width / 2 ? r.left - s.left - b.width - 8 : r.right - s.left + 8;
+    // above it, or beside it, or below it: wherever there's room
+    let y = r.top - s.top - b.height - 8, x = r.left - s.left + r.width / 2 - b.width / 2; const L = r.left - s.left, Rr = r.right - s.left;
+    if (y < 4) { if (L > b.width + 14) { x = L - b.width - 8; y = r.top - s.top; } else if (s.width - Rr > b.width + 14) { x = Rr + 8; y = r.top - s.top; } else y = r.bottom - s.top + 8; y = Math.min(s.height - b.height - 4, y); }
     tipBox.style.left = Math.max(6, Math.min(s.width - b.width - 6, x)) + 'px'; tipBox.style.top = Math.max(4, y) + 'px'; clearTimeout(tipT); tipT = setTimeout(UI.untip, 9000);
   };
   UI.untip = () => { tipBox.hidden = true; };
@@ -38,7 +39,7 @@
 
   /* ---------- blocks that burst, numbers that fly ---------- */
   const cv = $('#fx'), ctx = cv.getContext('2d'); let bits = [], raf = 0, last = 0;
-  UI.fit = () => { const r = stage.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); cv.width = r.width * k; cv.height = r.height * k; ctx.setTransform(k, 0, 0, k, 0, 0); size.W = r.width; size.H = r.height; };
+  UI.fit = () => { const r = stage.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); cv.width = r.width * k; cv.height = r.height * k; ctx.setTransform(k, 0, 0, k, 0, 0); size.W = r.width; size.H = r.height; stage.style.setProperty('--sh', Math.round(r.height) + 'px'); };
   const burst = UI.burst = (x, y, col, n, v = 1) => { if (calm()) n = Math.min(n, 6); for (let i = 0; i < n && bits.length < 220; i++) { const a = Math.random() * 6.3, s = (60 + Math.random() * 240) * v; bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 130 * v, r: 4 + Math.random() * 8, a: Math.random() * 6, w: Math.random() * 10 - 5, t: .5 + Math.random() * .5, c: col[i % col.length] }); } if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
   function tick(now) {
     const dt = Math.min(.04, (now - last) / 1000); last = now; ctx.clearRect(0, 0, size.W, size.H);

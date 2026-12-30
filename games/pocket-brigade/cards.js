@@ -21,7 +21,7 @@ Flatten|Ac2|dmg 14/19, weak 1/2|tank burst
 Dust cloud|Oc1|weak 1 all, armor 5/8|cloud wave
 Spare plates|Oc1|armor 6/9, draw 1|plates+gear dots
 Spiked hull|Oc1|armor 5/7, spikes 2/3|spikes plain
-Take aim|Oc1|aim 6/9, draw 1|scope grid
+Take aim|Oc1|aim 8/11, draw 1|scope grid
 Ricochet|Ac1|dmg 3/4 x3 rnd|shell*3 stars
 Hold the line|Oc1|armor 6/8, [low] armor 6/8|bags+flag rays
 Dig in|Ou1|armor 6/9, dug 1|bags+tank dots
@@ -30,7 +30,7 @@ Fortress gun|Au2|dmg 15/19, [armor8] dmg 8/11|barrel+shield burst
 Scrap armor|Ou1|armor 2/3*hand|gear*3 dots
 Spike field|Su1|spikes 3/5|spikes*2 grid
 Siege mode|Su1|power 2/3|tank grid
-Double up|Ou2/1|armor 1*armor|shield*2 rays
+Double up|Ou1|armor 1*armor, -once|shield*2 rays
 Shoulder charge|Au1|dmg 7/9, weak 1, crack 1|fist+plates speed
 Heavy shell|Au3|dmg 26/34|shell burst
 Range finder|Au1|dmg 5/7, aim 5/7|scope+shell speed
@@ -50,7 +50,7 @@ Gun drone|Ob1|drone gun 3/5|drone plain
 All together|Ob1|act 1, +draw 1|drone*3 rays
 Shield drone|Oc1|drone shield 3/5|sdrone plain
 Pair of drones|Oc2|drone gun 3/4, drone shield 3/4|drone+sdrone dots
-Dive|Ac1|crash 4/5|drone burst
+Dive|Ac1|crash 5/7|drone burst
 Cover fire|Ac1|dmg 6/8, armor 1/2*drones|drone+shield speed
 Tune up|Oc1|boost 1, draw 1/2|wrench+drone dots
 Static|Ac1|dmg 6/8, weak 1/2|bolt wave
@@ -95,7 +95,7 @@ Roundhouse|Ac1|dmg 7/10 all, heat 2|boot burst
 Follow-up|Ac1|dmg 6/8, [combo] dmg 6/8|fist*2 speed
 Slipstream|Oc1|armor 5/7, [combo] armor 5/7|boot wave
 Heat sink|Su1|@over armor 10/14|fan+shield hex
-Overload|Ou1/0|heat 10|core burst
+Overload|Ou1|armor 5/9, heat 10|core burst
 Fuse box|Su1|mod overdmg 8/12, heat 3|core+bolt hex
 Fireproof|Su1|mod overself 8, armor 6/10|shield+flame hex
 Engine roar|Ou1|power 1/2, heat 4|gear+flame rays
@@ -103,14 +103,14 @@ Steam cannon|Au1|dmg 3/4*heat, cool 10|barrel+cloud wave
 Hot wire|Ou0|fuel 1/2, heat 4|battery+flame dots
 Flurry|Au2|dmg 3/4 x5|fist*3 burst
 Chain kick|Au0|dmg 3/4*attacks|boot*2 speed
-Rhythm|Su1|@attack armor 1/2|fist+shield hex
+Rhythm|Su1|@attack armor 2/3|fist+shield hex
 Pressure valve|Su1|@turn cool 2 & armor 4/6|fan hex
 Red line|Au1|dmg 8/11, [hot] crack 2|laser+flame speed
 Reactor heart|Sr1|@over power 2/3 & armor 6|core+heart rays
 Supernova|Ar3|dmg 20/26 all, heat 5|sun burst
 Steady burn|Sr2/1|mod hot 3|flame rays
 Hundred fists|ArX|dmg 5/6 x2fuel|fist*3 rays
-Ice core|Or1|cool 10, armor 2/3*cooled|core+drop wave
+Ice core|Or1|cool 10, armor 3/4*cooled|core+drop wave
 Perfect form|Sr2|@turn aim 7/10|scope+star rays
 Volcano|Sr2|@end heat 2 & dmg 5/7 all|rock+flame rays`,
     moss: `
@@ -132,13 +132,13 @@ Drain|Ac2|dmg 10/14, heal 3/4, once|jaws+heart wave
 Rot|Ou1/0|toxin 1*toxin, once|mush*2 hex
 Mulch|Su1|@gone armor 3/4|leaf*2 hex
 Poison ivy|Su1|@attack toxin 1/2|vine+drop hex
-Greenhouse|Su1|mod grow 3/4|leaf+sun hex
+Greenhouse|Su1|mod grow 3/4, draw 1|leaf+sun hex
 Overgrowth|Au2|dmg 14/18, grow 8/10|vine burst
 Pollen burst|Au1|dmg 3/4 x2, [toxin] draw 2|flower+star burst
 Symbiosis|Ou1|armor 3/6+1*toxin|mush+shield wave
 Dig up|Ou1/0|fetch 1|seed+root dots
 Meat eater|Au1|dmg 10/14, [kill] maxhp 3/4, once|jaws burst
-Seed rain|Su1|@turn add sprout 1/2|seed+cloud hex
+Seed rain|Su1|add sprout 1/2, @turn add sprout 1|seed+cloud hex
 Sour brew|Ou1|toxin 4/6, grow 2/3|flask wave
 Shed leaves|Ou1|shed 8/10|leaf*3 wave
 Old oak|Sr3/2|@turn armor 4 & power 1|tree rays
@@ -147,7 +147,7 @@ Sour soil|Sr2/1|mod toxinstay|flask+root rays
 World root|Ar2|dmg 8/10 all, grow 5/6|root burst
 Sunlight|Or1/0|fuel 2, draw 2, once|sun rays
 Bloom|Or1|burst, -once|flower burst
-Graft|Or1/0|copy 1, once|seed*2 rays`,
+Graft|Or0|copy 1, once, +keep|seed*2 rays`,
     all: `
 Med pack|Oc1|heal 4/7, once|med plain
 Rations|Oc0|draw 2/3, once|can dots

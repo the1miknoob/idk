@@ -16,7 +16,7 @@
     .game { display: block; }
     .stage { position: relative; width: 100%; height: calc(100dvh - var(--below, 150px)); min-height: 300px; max-height: 860px; border-radius: 16px; background: var(--surface-2); box-shadow: 0 6px 0 var(--edge); overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
-    #view { position: relative; min-height: 0; overflow: hidden auto; } #view.fix { overflow: hidden; }
+    #view { grid-row: 2; position: relative; z-index: 0; min-height: 0; overflow: hidden auto; } #view.fix { overflow: hidden; }
     body.run .g-title, body.run .help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; } body.run .stage { --below: 92px; } body.run main { padding-bottom: 0; }
     @media (max-width: 640px) { body.run .stage { --below: 76px; } body.run .g-nav { margin-bottom: 4px; } body.run main { padding: 6px 6px 0; } }
     @media (orientation: landscape) and (max-height: 520px) { main > .game { display: block !important; } body.run .stage { --below: 54px; min-height: 280px; } body.run .g-nav { margin: 0 0 2px; } body.run main { padding: 2px 6px 0; } }
@@ -59,7 +59,7 @@
     #tip { position: absolute; z-index: 95; width: max-content; max-width: min(290px, calc(100% - 16px)); padding: 9px 12px; border-radius: 12px; background: #232a3d; color: #fff; font-size: 14px; line-height: 1.38; box-shadow: 0 4px 0 #10141f; text-align: left; } #tip b { font-weight: 800; } #tip p { margin: 4px 0 0; } #tip u { text-decoration: none; font-weight: 700; color: #ffd46b; } #tip .hi { color: #9be88b; } #tip .lo { color: #ffa1a8; }
     @media (prefers-reduced-motion: reduce) { .unit .pic, .sign, .drones span, .endturn.call { animation: none !important; } }
     /* ---------- the bar on top of an adventure ---------- */
-    #bar { display: none; align-items: center; gap: 5px; padding: 5px 6px; background: var(--surface); min-width: 0; z-index: 40; } body.run #bar { display: flex; }
+    #bar { display: none; align-items: center; gap: 5px; padding: 5px 6px; background: var(--surface); min-width: 0; z-index: 1; } body.run #bar { display: flex; }
     #bar .stat { display: inline-flex; align-items: center; gap: 3px; height: 34px; padding: 0 8px; border-radius: 9px; background: var(--surface-2); color: var(--text); font: 700 14px/1 Rubik, sans-serif; white-space: nowrap; } #bar .gads { flex: 1; min-width: 0; display: flex; gap: 3px; overflow: auto hidden; scrollbar-width: none; } #bar .gads::-webkit-scrollbar { display: none; }
     .gad { flex: none; width: 34px; height: 34px; border: 0; padding: 0; border-radius: 9px; background: var(--gc, #4d5870); color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); font: 700 18px/1 Rubik, sans-serif; display: grid; place-items: center; cursor: pointer; } .gad.r-c { --gc: #55617a; } .gad.r-u { --gc: #2c69cf; } .gad.r-r { --gc: #a06a00; } .gad.r-b { --gc: #b02f3c; } .gad.r-s { --gc: #1f6d39; } .gad.r-t { --gc: #7447d2; } .gad.sup { --gc: #147d76; width: 40px; height: 40px; border-radius: 50%; } .gad.flash { animation: gf .5s; } @keyframes gf { 40% { transform: scale(1.35); filter: brightness(1.5); } }
     #bar .tool { min-width: 42px; height: 40px; padding: 0 7px; }
@@ -75,8 +75,9 @@
     @media (min-width: 700px) { .rows.two { grid-template-columns: 1fr 1fr; max-width: 860px; } }
     .loot { display: grid; gap: 7px; max-width: 520px; } .loot div { display: flex; align-items: center; gap: 9px; text-align: left; font-size: 14px; line-height: 1.35; }
     .grid { display: flex; flex-wrap: wrap; gap: 14px 11px; justify-content: center; padding: 6px 2px 12px; } .bigico { font-size: 52px; line-height: 1; } .count { position: absolute; right: -4px; bottom: -6px; background: #232a3d; color: #fff; border-radius: 7px; padding: 2px 6px; font-size: 13px; z-index: 2; }
-    .card.wide2 { width: min(760px, 100%); max-width: none; max-height: calc(100% - 4px); display: flex; flex-direction: column; } .card .scroll { overflow: auto; min-height: 0; padding: 4px; } .card .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; text-align: left; font-size: 15px; margin: 6px 0; } .card .stats b { text-align: right; }
+    .card.wide2 { width: min(760px, 100%); max-width: none; max-height: calc(var(--sh, 90vh) - 14px); display: flex; flex-direction: column; } .card .scroll { overflow: auto; min-height: 0; padding: 4px; } .card .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; text-align: left; font-size: 15px; margin: 6px 0; } .card .stats b { text-align: right; }
     .foecard { width: 92px; font: 600 12.5px/1.2 Rubik, sans-serif; border: 0; background: var(--surface-2); color: var(--text); border-radius: 12px; padding: 6px 3px; cursor: pointer; } .foecard svg { width: 72px; height: 72px; display: block; margin: 0 auto 3px; } .foecard.un svg, .cd.un .ar svg { filter: brightness(0) opacity(.35); }
+    #card .seg button { min-height: 40px; } .first #play { min-height: 58px; padding: 0 44px; font-size: 21px; } .first .hero { height: clamp(120px, 34vh, 300px); }
     .card .new-best { color: var(--on-gold); }
     .shot { position: absolute; z-index: 58; width: 22px; height: 9px; border-radius: 3px; pointer-events: none; box-shadow: 0 0 0 2px rgba(255, 255, 255, .75); }
     .bar2 { height: 14px; border-radius: 7px; background: var(--surface-2); overflow: hidden; margin: 4px 0; } .bar2 i { display: block; height: 100%; background: var(--gold); transition: width .8s; }
