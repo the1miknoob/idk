@@ -9,7 +9,7 @@
   const STEP = 105;
   V.resize = () => { const r = cv.getBoundingClientRect(); if (!r.width) return; dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr); const css = Math.max(34, Math.min(58, Math.min(r.width / 9.4, r.height / 7.6))); V.T = css; TW = Math.round(css * dpr); TH = Math.round(TW * .86); WH = Math.round(TW * .36); TD.forget(); if (S) snap(); dirty = true; };
   const snap = () => { const p = cam(); V.cx = p[0]; V.cy = p[1]; };
-  const cam = () => { const w = S.w * TW, h = S.h_ * TH, px = (S.h.x + .5) * TW - W / 2, py = (S.h.y + .5) * TH - H / 2 + (V.low || 0) * dpr / 2; const cl = (v, max, room) => max <= room ? (max - room) / 2 : Math.max(-TW * .6, Math.min(max - room + TW * .6, v)); return [cl(px, w, W), V.low ? py : cl(py, h, H)]; };
+  const cam = () => { const w = S.w * TW, h = S.h_ * TH, px = (S.h.x + .5) * TW - W / 2, py = (S.h.y + .5) * TH - H / 2 + (V.low || 0) * dpr / 2; const cl = (v, max, room, e) => max + 2 * e <= room ? (max - room) / 2 : Math.max(-e, Math.min(max - room + e, v)); return [cl(px, w, W, TW * .6), V.low ? py : cl(py, h, H, H * .3)]; };
   V.set = s => { S = s; anim.clear(); fx.length = 0; bits.length = 0; lightKey = ''; snap(); dirty = true; };
   V.cell = (px, py) => { const r = cv.getBoundingClientRect(), x = ((px - r.left) * dpr + V.cx) / TW, y = ((py - r.top) * dpr + V.cy) / TH; return { x: Math.floor(x), y: Math.floor(y), fy: y - Math.floor(y) }; };
   V.pos = (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + ((x + .5) * TW - V.cx) / dpr, y: r.top + ((y + .5) * TH - V.cy) / dpr }; };

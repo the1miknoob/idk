@@ -41,7 +41,7 @@
   function heal(S, u, n) { const v = Math.min(n, u.max - u.hp); if (v > 0) { u.hp += v; ev('heal', { id: u.id, n: v }); } return v; }
   function status(S, u, k, n) { if (u.dead) return; const C = X.C; if (u.k === 'hero') { if ((k === 'burn' && C.nofire) || (k === 'frz' && (C.nocold || u.s.warm)) || (k === 'poison' && C.nopoison) || (k === 'sleep' && C.nosleep) || (k === 'stuck' && u.s.slick)) return; }
     else { if ((k === 'burn' && can(u, 'fire')) || (k === 'frz' && can(u, 'cold')) || (k === 'poison' && (can(u, 'poison') || def(u).machine))) return; if (def(u).boss && (k === 'frz' || k === 'stun' || k === 'sleep' || k === 'fear' || k === 'charm' || k === 'stone' || k === 'harmless')) { if (k === 'charm' || k === 'fear' || k === 'sleep') return; n = 1; if (u.imm) return; u.imm = 4; } if (k === 'sleep') { u.z = 3 + n; u.aw = 0; u.p = null; ev('st', { id: u.id, k }); return; } }
-    if (k === 'burn' && u.s.wet) { delete u.s.wet; ev('puff', { x: u.x, y: u.y }); return; } if (k === 'burn') delete u.s.frz; if (k === 'wet') delete u.s.burn;
+    if (k === 'burn' && u.s.wet) { delete u.s.wet; ev('puff', { x: u.x, y: u.y }); return; } if (k === 'burn') { delete u.s.frz; if (u.k === 'hero') n = Math.min(n, 2); } if (k === 'wet') delete u.s.burn;
     if (!u.s[k]) ev('st', { id: u.id, k }); u.s[k] = Math.max(u.s[k] || 0, n); }
   /* one place where everything that hurts comes through. ty: hit, shot, fire, cold, spark, poison, blast, water, light, fall, acid */
   function hurt(S, u, n, ty, src, o = {}) { if (u.dead || u.hp <= 0 || n <= 0) return 0; const C = X.C;
