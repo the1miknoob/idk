@@ -14,9 +14,9 @@
 
   // ✏️ EDIT: the goals, in three groups. Every day takes one from each. A new game gets one line in the group that fits, at the end:
   // [game page, emoji, what to do, result it looks at (the id in GS.best() or GS.result()), how much, 'less' if lower is better, how to show it]
-  
-      ['pencil-case/', '🧮', 'Work something out with the calculator in Pencil Case', 'pencil-case-calc', 1],const POOL = [
+  const POOL = [
     [   // quick ones
+      ['pencil-case/', '🧮', 'Work something out with the calculator in Pencil Case', 'pencil-case-calc', 1],
       ['music-player/', '🌧', 'Listen to rain or calm music for 5 minutes', 'music-sounds', 5],
       ['games/reaction-lab/', '⚡', 'Average under 350 ms in the reaction test', 'reaction', 350, 'less', v => v + ' ms'],
       ['typing-test/', '⌨️', 'Type 30 words a minute', 'typing', 30, 0, v => v + ' wpm'],
@@ -27,14 +27,12 @@
       ['evolve/', '🏆', 'Win a star in a Wobblings task', 'evolve-task', 1],
       ['beat-bakery/', '🎵', 'Make a beat and save or share it', 'beat-bakery-saved', 1],
       ['games/puzzle-pad/', '🧠', 'Solve 2 of today’s puzzles in Puzzle Pad', 'puzzle-pad-day', 2],
-      ['games/flipway/', '🌀', 'Win a level in Flipway', 'flipway-won', 1],
       ['circuits/', '💡', 'Solve a level in Lamp to Laptop', 'circuits-won', 1],
-      ['games/phone-party/', '📱', 'Finish a game in Phone Party', 'phone-party-done', 1],
-      ['games/pocket-brigade/', '🃏', 'Beat an elite in Pocket Brigade', 'pocket-brigade-elite', 1],
-      ['games/board-bench/', '🎲', 'Win a game in Board Bench', 'bench-won', 1],
       ['games/songfall/', '🎵', 'Play a song to the end in Songfall', 'songfall-done', 1],
-      ['pencil-case/', '⚖', 'Type an equation in Pencil Case and see the steps', 'pencil-case-solve', 1],
     ], [   // a round of a game
+      ['games/flipway/', '🌀', 'Win a level in Flipway', 'flipway-won', 1],
+      ['games/board-bench/', '🎲', 'Win a game in Board Bench', 'bench-won', 1],
+      ['games/pocket-brigade/', '🃏', 'Beat an elite in Pocket Brigade', 'pocket-brigade-elite', 1],
       ['music-player/', '🎚', 'Mix two songs in the DJ mode', 'music-mix', 1],
       ['games/snake/', '🐍', 'Score 12 in Snake', 'snake', 12],
       ['games/snake/', '⚔', 'Win an arena in Snake', 'snk-win', 1],
@@ -63,12 +61,12 @@
       ['games/wobble-cup/', '🏆', 'Win a match against a bot in Wobble Cup', 'wobble-win', 1],
       ['games/puzzle-pad/', '🧠', 'Solve 3 puzzles in Puzzle Pad in one day', 'puzzle-pad-solved', 3],
       ['games/flipway/', '🌀', 'Get 300 m far on the Flipway road of the day', 'flipway-day', 300],
-      ['circuits/', '🧩', 'Make your own chip in Lamp to Laptop', 'circuits-chip', 1],
-      ['games/phone-party/', '🎉', 'Finish 3 party games today', 'phone-party-done', 3],
-      ['games/pocket-brigade/', '👑', 'Beat a boss in Pocket Brigade', 'pocket-brigade-boss', 1],
-      ['games/board-bench/#daily', '🧩', 'Solve "Win in 3" in Board Bench', 'bench-daily', 1],
       ['games/songfall/', '⭐', 'Get 3 stars for a song in Songfall', 'songfall-three', 1],
     ], [   // something to think about, or a bit longer
+      ['pencil-case/', '⚖', 'Type an equation in Pencil Case and see the steps', 'pencil-case-solve', 1],
+      ['games/board-bench/#daily', '🧩', 'Solve "Win in 3" in Board Bench', 'bench-daily', 1],
+      ['circuits/', '🧩', 'Make your own chip in Lamp to Laptop', 'circuits-chip', 1],
+      ['games/pocket-brigade/', '👑', 'Beat a boss in Pocket Brigade', 'pocket-brigade-boss', 1],
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/word-hunt/', '🔤', 'Finish 3 of today\'s word games', 'word-set', 3],
       ['games/word-hunt/', '🎁', 'Make a word for a friend', 'word-friend', 1],

@@ -29,6 +29,12 @@ for (const a of all) if (a && there(a + 'index.html') && !files.ONLY[a]) {
   const html = read(a + 'index.html'), code = [html, ...fs.readdirSync(root + a).filter(f => f.endsWith('.js')).map(f => read(a + f))].join('\n');
   for (const [, f] of code.matchAll(/(?:new (?:Shared)?Worker\(|importScripts\(|fetch\(|import\()\s*(?:new URL\(\s*)?["'`]([\w./-]+\.(?:js|json|txt|csv|bin|wasm))["'`]/g)) if (there(path.join(a, f)) && !html.includes(`src="${f}"`) && !(files.FILES[a] || []).includes(f)) maybe.push(`${a} loads ${f} from a script: add it to FILES in sw.js, or it won't work offline`);
 }
+// can the browser read every script? (a missing comma would stop a whole page. Scripts inside the pages count too)
+const vm = require('vm'), scripts = (d = '') => fs.readdirSync(root + (d || '.'), { withFileTypes: true }).flatMap(f => f.isDirectory() ? (/^(\.|node_modules|uv$|scramjet$|epoxy$)/.test(f.name) ? [] : scripts(d + f.name + '/')) : /\.(js|html)$/.test(f.name) ? [d + f.name] : []);
+for (const f of scripts()) {
+  const text = read(f), parts = f.endsWith('.js') ? [text] : [...text.matchAll(/<script(?![^>]*\b(?:src|type)=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  for (const t of parts) if (!/^\s*(import|export)\s/m.test(t)) try { new vm.Script(t, { filename: f }); } catch (err) { wrong.push(`${f} can't be read: ${err.message} (${String(err.stack).split('\n')[0].replace(root, '')})`); }
+}
 if (maybe.length) console.log('Have a look:\n  · ' + [...new Set(maybe)].join('\n  · '));
 if (wrong.length) { console.log('Fix this first:\n  ✕ ' + wrong.join('\n  ✕ ')); process.exit(1); }
 console.log(`${PAGES.length} pages, ${GAMES.length} games, ${NEW.length} new: all there.`);
