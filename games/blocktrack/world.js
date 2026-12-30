@@ -21,7 +21,7 @@ BT.World = class {
   line(pts, w, f) { this.all((i, x, z) => { const d = Math.min(segs(x, z, pts), segs(S - x, S - z, pts)); if (d < w) f(i, d, x, z); }); }
   ridge(pts, w, h) { this.line(pts, w, (i, d) => { this.s[i] += h * ss(0, .85, 1 - d / w); }); }
   road(pts, w, mat = 1) { const c = []; this.line(pts, w / 2 + 4, (i, d) => { if (d < w / 2) this.m[i] = mat; c.push(i); }); for (let n = 0; n < 26; n++) for (const i of c) if (i > N && i < N * N - N - 1) this.s[i] = (this.s[i] * 2 + this.s[i - 1] + this.s[i + 1] + this.s[i - N] + this.s[i + N]) / 6; }
-  river(pts, w, bed, ford) { this.line(pts, w + 9, (i, d, x, z) => { const b = ford ? ford(x, z, bed) : bed, k = ss(w, w + 9, d); this.s[i] = mix(b, this.s[i], k); if (d < w + 1) this.m[i] = 7; else if (d < w + 5) this.m[i] = 3; }); }
+  river(pts, w, bed, ford) { this.line(pts, w + 16, (i, d, x, z) => { const b = ford ? ford(x, z, bed) : bed, k = ss(w, w + 16, d); this.s[i] = mix(b, this.s[i], k); if (d < w + 1) this.m[i] = 7; else if (d < w + 5) this.m[i] = 3; }); }
   paint(x, z, r, mat, wob = .3) { this.two(x, z, r * 1.3, (i, d, px, pz) => { if (d < r * (1 + wob * (noise(px / 9, pz / 9, 5) - .5) * 2) && (this.m[i] === (this.L.ground || 0))) this.m[i] = mat; }); }
   field(x, z, w, d, mat = 5) { this.two(x, z, Math.max(w, d) / 2, (i, q, px, pz, s) => { const X = s ? S - x : x, Z = s ? S - z : z; if (Math.abs(px - X) < w / 2 && Math.abs(pz - Z) < d / 2 && this.m[i] === (this.L.ground || 0)) this.m[i] = mat; }); }
   rock(x, z, r, h) { this.two(x, z, r + 2, (i, d, px, pz, s) => { const u = s ? S - px : px, v = s ? S - pz : pz, q = r * (.72 + .5 * hash(u, v, 4)); if (d < q) { this.s[i] += h * (.62 + .5 * hash(u, v, 9)) * (d < q * .6 ? 1 : .72); this.m[i] = 6; } }); }
