@@ -12,10 +12,51 @@
   <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
-    .game { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    /* the stage is as big as fits: --below is the room everything above and under it needs */
-    .stage { width: min(100%, calc((100dvh - var(--below, 250px)) * 1.6)); min-width: min(100%, 300px); aspect-ratio: 1.6; border-radius: 16px; }
-    canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); }
+    .game { display: block; }
+    .stage { width: 100%; height: calc(100dvh - var(--below, 150px)); min-height: 330px; max-height: 1000px; border-radius: 18px; overflow: hidden; background: #3f9fd3; user-select: none; -webkit-user-select: none; }
+    #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    #c:focus:not(:focus-visible) { outline: 0; } #c:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 18px; }
+    @media (max-width: 640px) { .stage { --below: 134px; border-radius: 14px; } .g-title { margin-block: 2px 6px; } }
+    @media (max-height: 480px) { .stage { --below: 62px; min-height: 260px; } .g-title { display: none; } }
+    .stage:fullscreen { height: 100dvh; max-height: none; border-radius: 0; }
+    /* small signs that lie on the picture */
+    .hi-top { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; z-index: 4; }
+    .hi-top > * { pointer-events: auto; }
+    .hi-sign { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 4px 12px; border: 0; border-radius: 13px; background: var(--surface); color: var(--text); font: 600 14.5px/1.2 Rubik, sans-serif; text-align: left; box-shadow: 0 3px 0 var(--edge); }
+    .hi-goal { flex: 1 1 auto; max-width: 330px; min-width: 0; cursor: pointer; } .hi-goal b { font-weight: 600; min-width: 0; } .hi-goal small { margin-left: auto; padding-left: 6px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .hi-goal:active { transform: translateY(3px); box-shadow: none; } .hi-goal.done { background: var(--gold); color: var(--on-gold); box-shadow: 0 3px 0 var(--gold-edge); } .hi-goal.done small { color: inherit; }
+    .hi-gap { flex: 1 1 0; } .hi-money b { font-variant-numeric: tabular-nums; } .hi-clock { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .bead { width: 15px; height: 15px; border-radius: 5px; background: #ff9fc6; box-shadow: inset 0 -4px 0 #d9608f, inset 0 0 0 4.5px #ff9fc6; background: radial-gradient(circle, #fff 0 2.4px, #ff9fc6 2.6px); flex: none; display: inline-block; vertical-align: -2px; }
+    .hi-bar { position: absolute; left: 10px; bottom: 13px; display: flex; gap: 7px; z-index: 4; }
+    .hi-bar button { position: relative; width: 54px; height: 54px; border: 0; border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 4px 0 var(--edge); font: 600 11.5px/1 Rubik, sans-serif; display: grid; place-content: center; justify-items: center; gap: 4px; cursor: pointer; padding: 0; }
+    .hi-bar button i { font-style: normal; font-size: 21px; line-height: 1; } .hi-bar button:active, .hi-act:active { transform: translateY(4px); box-shadow: none; } .hi-bar button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 0 var(--accent-edge); }
+    .hi-bar .dot::after, .dot-new::after { content: ''; position: absolute; right: -3px; top: -3px; width: 13px; height: 13px; border-radius: 50%; background: var(--gold); border: 2.5px solid var(--surface); }
+    .hi-act { position: absolute; right: 12px; bottom: 15px; z-index: 5; min-width: 92px; height: 82px; padding: 0 14px; border: 0; border-radius: 24px; background: var(--gold); color: var(--on-gold); box-shadow: 0 6px 0 var(--gold-edge); font: 700 16px/1.1 Rubik, sans-serif; display: grid; place-content: center; justify-items: center; gap: 5px; cursor: pointer; touch-action: none; }
+    .hi-act i { font-style: normal; font-size: 27px; line-height: 1; } .hi-act[hidden] { display: none; }
+    @media (max-width: 420px) { .hi-bar { gap: 5px; left: 7px; } .hi-bar button { width: 47px; } .hi-act { min-width: 84px; right: 8px; padding: 0 8px; } .hi-sign { padding: 4px 9px; font-size: 13.5px; } .hi-top { left: 7px; right: 7px; top: 7px; gap: 6px; } }
+    .hi-tip { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); z-index: 6; max-width: min(92%, 420px); padding: 9px 14px; border-radius: 13px; background: #1f2947; color: #fff; font: 600 14.5px/1.35 Rubik, sans-serif; text-align: center; opacity: 0; transition: opacity .18s; pointer-events: none; } .hi-tip.show { opacity: 1; }
+    /* what somebody says */
+    .hi-talk { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(620px, calc(100% - 20px)); z-index: 9; background: var(--surface); color: var(--text); border-radius: 18px; box-shadow: 0 5px 0 var(--edge); padding: 14px 16px 14px 104px; min-height: 104px; } .hi-talk[hidden] { display: none; }
+    .hi-face { position: absolute; left: 8px; bottom: 8px; width: 88px; height: 104px; } .hi-face canvas { width: 100%; height: 100%; }
+    .hi-talk h3 { font-size: 14px; font-weight: 700; margin: 0 0 3px; color: var(--accent); } .hi-talk p { margin: 0; font-size: 16px; line-height: 1.4; min-height: 2.8em; } .hi-talk .row { justify-content: flex-end; gap: 8px; margin-top: 9px; } .hi-talk .btn { min-height: 44px; } .hi-talk .field { width: 100%; min-height: 44px; margin-top: 8px; }
+    /* lists: a drawer from below on phones, on the right on wide screens */
+    .hi-panel { position: absolute; z-index: 8; left: 0; right: 0; bottom: 0; height: min(66%, 520px); background: var(--bg); color: var(--text); border-radius: 18px 18px 0 0; box-shadow: 0 -4px 0 var(--edge); display: flex; flex-direction: column; } .hi-panel[hidden] { display: none; }
+    @media (min-width: 760px), (max-height: 480px) { .hi-panel { left: auto; top: 10px; right: 10px; bottom: 10px; height: auto; width: min(400px, 54%); border-radius: 18px; box-shadow: 0 5px 0 var(--edge); } }
+    .hi-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 8px 16px; } .hi-head h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 800; } .hi-tabs { display: flex; gap: 6px; padding: 0 12px 9px; overflow-x: auto; flex: none; scrollbar-width: none; } .hi-tabs::-webkit-scrollbar { display: none; }
+    .hi-tabs button { flex: none; min-height: 40px; padding: 0 13px; border: 0; border-radius: 11px; background: var(--key); color: var(--text); box-shadow: 0 3px 0 var(--edge); font: 600 14px Rubik, sans-serif; cursor: pointer; } .hi-tabs button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-edge); }
+    .hi-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 2px 12px 16px; }
+    .hi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; } .hi-cell { position: relative; border: 0; border-radius: 13px; background: var(--key); color: var(--text); box-shadow: 0 3px 0 var(--edge); min-height: 88px; padding: 6px 4px 7px; font: 600 12px/1.15 Rubik, sans-serif; display: grid; justify-items: center; align-content: space-between; gap: 3px; cursor: pointer; text-align: center; overflow-wrap: anywhere; }
+    .hi-cell:active { transform: translateY(3px); box-shadow: none; } .hi-cell.on { box-shadow: 0 3px 0 var(--accent-edge), inset 0 0 0 2.5px var(--accent); background: var(--accent-soft); } .hi-cell.flat { box-shadow: none; background: var(--surface-2); cursor: default; } .hi-cell em { position: absolute; right: 5px; top: 4px; font-style: normal; font-size: 12px; font-weight: 700; background: var(--surface); border-radius: 7px; padding: 1px 5px; } .hi-cell .no { opacity: .55; } .hi-cell small { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .hi-row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; margin-bottom: 8px; border-radius: 13px; background: var(--surface); } .hi-row > div { flex: 1; min-width: 0; } .hi-row b { font-weight: 600; } .hi-row small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; } .hi-row .btn { min-height: 42px; padding-inline: 13px; flex: none; } .hi-row.done { opacity: .65; }
+    .hi-line { height: 8px; border-radius: 5px; background: var(--surface-2); overflow: hidden; margin-top: 5px; } .hi-line i { display: block; height: 100%; background: var(--good); border-radius: 5px; }
+    .hi-big { display: grid; justify-items: center; text-align: center; gap: 5px; padding: 12px; margin-bottom: 10px; border-radius: 15px; background: var(--surface); } .hi-big p { margin: 0; line-height: 1.4; } .hi-big h3 { margin: 0; font-size: 18px; } .hi-big .row { justify-content: center; gap: 8px; margin-top: 5px; } .hi-body h3.sec { font-size: 15px; margin: 14px 2px 8px; } .hi-body > p.muted { margin: 4px 2px 10px; line-height: 1.4; font-size: 14.5px; }
+    /* building */
+    .hi-build { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; background: var(--bg); color: var(--text); border-radius: 18px 18px 0 0; box-shadow: 0 -4px 0 var(--edge); padding: 9px 0 10px; } .hi-build[hidden] { display: none; } .hi-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 12px 6px; scrollbar-width: none; } .hi-strip::-webkit-scrollbar { display: none; } .hi-strip .hi-cell { flex: none; width: 78px; } .hi-tools { display: flex; gap: 7px; align-items: center; padding: 0 12px 7px; } .hi-tools .icon-btn { flex: none; } .hi-tools .sp { flex: 1; } .hi-tools .seg button { min-height: 40px; }
+    .hi-swatch { width: 40px; height: 34px; border-radius: 9px; box-shadow: inset 0 -5px 0 rgba(0,0,0,.18); display: grid; place-content: center; font-size: 19px; color: #fff; } .hi-dots { display: flex; gap: 6px; flex-wrap: wrap; } .hi-dots button { width: 40px; height: 40px; border-radius: 12px; border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--border); cursor: pointer; padding: 0; } .hi-dots button.on { box-shadow: 0 0 0 3px var(--accent); }
+    /* the first card lies low, so the island can be seen */
+    .overlay.soft { background: none; place-items: end center; } .overlay.soft > * { margin: 0 auto 10px; } .overlay.soft .card { max-width: 400px; }
+    .hi-note { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 10px; padding: 8px 15px 8px 9px; border-radius: 15px; background: var(--surface); color: var(--text); box-shadow: 0 4px 0 var(--edge); font: 600 15px/1.25 Rubik, sans-serif; max-width: calc(100% - 20px); pointer-events: none; animation: hi-in .22s cubic-bezier(.2,1.3,.4,1); } .hi-note small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; } .hi-note .new { color: var(--on-gold); background: var(--gold); border-radius: 6px; padding: 1px 6px; font-size: 12px; margin-left: 4px; } @keyframes hi-in { from { transform: translate(-50%, -14px); opacity: 0; } }
+    :root.calm .hi-note { animation: none; }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Hammock Isle · Mishmash">
@@ -42,23 +83,44 @@
       </div>
     </nav>
     <div class="g-title">
-      <h1><img class="h-ico" src="../../icons/hammock-isle.svg" width="36" height="36" alt="">Hammock Isle</h1>
-      <div class="hud">
-        <div class="chip"><small>Score</small><b id="score">0</b></div>
-        <div class="chip"><small>Best</small><b id="best">0</b></div>
-      </div>
+      <h1><img class="h-ico" src="../../icons/hammock-isle.svg" width="36" height="36" alt=""><span id="title">Hammock Isle</span></h1>
     </div>
     <div class="game">
       <div class="stage" id="stage">
-        <canvas id="c" aria-label="Hammock Isle"></canvas>
-        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+        <canvas id="c" tabindex="0" role="application" aria-label="Your island. Arrow keys walk, E or Space uses what is next to you, B opens the bag."></canvas>
+        <div class="hi-top" id="top" hidden>
+          <button class="hi-sign hi-goal" id="goal"></button><span class="hi-gap"></span>
+          <div class="hi-sign hi-money" title="Beads, the money here"><i class="bead"></i><b id="beads">0</b></div>
+          <div class="hi-sign hi-clock" id="clock"></div>
+        </div>
+        <div class="hi-tip" id="tip"></div>
+        <div id="notes"></div>
+        <div class="hi-bar" id="bar" hidden>
+          <button data-p="bag"><i>🎒</i>Bag</button><button data-p="build"><i>🔨</i>Build</button><button data-p="book"><i>📖</i>Book</button><button data-p="more"><i>☰</i>More</button>
+        </div>
+        <button class="hi-act" id="act" hidden></button>
+        <div class="hi-panel" id="panel" role="region" hidden></div>
+        <div class="hi-build" id="build" role="region" aria-label="Build" hidden></div>
+        <div class="hi-talk" id="talk" role="dialog" aria-label="Talking" hidden></div>
+        <div class="overlay soft show" id="overlay"><div class="card" id="card"></div></div>
       </div>
-      <div class="row" id="tools"></div>
-      <p class="help"><span class="keys">With a keyboard…</span><span class="touch">With your fingers…</span></p>
     </div>
   </main>
-
   <script src="../shared.js"></script>
-  <script src="game.js"></script>
+    <script src="data.js"></script>
+  <script src="things.js"></script>
+  <script src="folk.js"></script>
+  <script src="rules.js"></script>
+  <script src="life.js"></script>
+  <script src="blocks.js"></script>
+  <script src="people.js"></script>
+  <script src="world.js"></script>
+  <script src="sound.js"></script>
+  <script src="play.js"></script>
+  <script src="fish.js"></script>
+  <script src="talk.js"></script>
+  <script src="ui.js"></script>
+  <script src="inside.js"></script>
+  <script src="start.js"></script>
 </body>
 </html>

@@ -126,13 +126,13 @@
   function useItem(s, o, now, rnd) {
     const k = kindOf(o), out = { got: [], fresh: [] }, gain = (id, n = 1) => { if (give(s, id, n)) out.fresh.push(id); out.got.push([id, n]); }, gone = () => { s.it.splice(s.it.indexOf(o), 1); touch(s); out.gone = true; };
     if (o.i[0] === '+') { const id = o.i.slice(1); gone(); gain(id); count(s, 'picked'); if (id === 'branch') count(s, 'branch'); if (ALL[id].kind === 'shell') count(s, 'shell'); out.sfx = 'pick'; return out; }
-    if (o.i === 'dig') { gone(); out.sfx = 'dig'; const left = DATA.RELICS.filter(r => !s.book[r.id]), n = count(s, 'dug'), r = rnd(); if (n === 1 || r < .55) { const pool = left.length && rnd() < .75 ? left : DATA.RELICS; gain(weighted(pool, a => 1 / Math.sqrt(a.price), rnd).id); } else if (r < .75) gain('clay', 3); else if (r < .9) gain('stone', 3); else if (r < .96) gain('stardust'); else { s.beads += 60; out.say = 'A bag with 60 beads!'; } return out; }
-    if (o.i === 'rock') { out.sfx = 'knock'; if (!rested(o, REST.rock, now)) { out.say = 'This rock needs a break.'; return out; } o.u = now; gain('stone', 2); if (rnd() < .55) gain('clay', 1 + (rnd() < .4)); if (rnd() < .03) gain('stardust'); return out; }
+    if (o.i === 'dig') { gone(); out.sfx = 'dig'; if (o.c) { const f = Object.values(s.folk).find(q => q.w && q.w.t === 'lost' && !q.w.done); if (f) { f.w.done = 1; out.say = 'You found what was lost! Bring it back.'; count(s, 'dug'); return out; } } const left = DATA.RELICS.filter(r => !s.book[r.id]), n = count(s, 'dug'), r = rnd(); if (n === 1 || r < .55) { const pool = left.length && rnd() < .75 ? left : DATA.RELICS; gain(weighted(pool, a => 1 / Math.sqrt(a.price), rnd).id); } else if (r < .75) gain('clay', 3); else if (r < .9) gain('stone', 3); else if (r < .96) gain('stardust'); else { s.beads += 60; out.say = 'A bag with 60 beads!'; } return out; }
+    if (o.i === 'rock') { out.sfx = 'knock'; if (!rested(o, REST.rock, now)) { out.say = 'This rock needs a break.'; return out; } o.u = now; gain('stone', 2); count(s, 'stonegot', 2); if (rnd() < .55) gain('clay', 1 + (rnd() < .4)); if (rnd() < .03) gain('stardust'); return out; }
     if (o.i === 'reed') { if (!rested(o, REST.reed, now)) { out.say = 'It grows back in ' + mins(REST.reed - (now - o.u)) + '.'; return out; } o.u = now; out.sfx = 'cut'; gain('reed', 2 + (rnd() < .4)); return out; }
     if (k && !ripe(o, now)) return water(s, o, now);
     if (k === 't') {
       const kind = o.i.slice(2); out.shake = true;
-      if (kind === 'oak' || kind === 'fir') { out.sfx = 'chop'; if (!rested(o, REST.wood, now)) { out.say = 'Let it rest. The next tree has wood, too.'; return out; } o.u = now; gain('wood', 2); if (rnd() < .5) gain('branch'); return out; }
+      if (kind === 'oak' || kind === 'fir') { out.sfx = 'chop'; if (!rested(o, REST.wood, now)) { out.say = 'Let it rest. The next tree has wood, too.'; return out; } o.u = now; gain('wood', 2); count(s, 'woodgot', 2); if (rnd() < .5) gain('branch'); return out; }
       out.sfx = 'shake'; if (rested(o, REST.fruit, now)) { o.u = now; o.p = now; gain(kind === 'palm' ? 'coconut' : kind, 3); count(s, 'fruit', 3); return out; }
       if (!o.p || now - o.p >= REST.twig) { o.p = now; gain('branch'); out.say = 'Fruit is back in ' + mins(REST.fruit - (now - o.u)) + '.'; } else out.say = 'Nothing left. Fruit is back in ' + mins(REST.fruit - (now - o.u)) + '.'; return out;
     }
@@ -144,7 +144,7 @@
 
   // ---- Planting and crossing ----
   function canPlant(s, id, x, y) { const a = ALL[id]; if (!a || !['seed', 'fseed', 'sapling'].includes(a.kind)) return 'You can\'t plant that.'; if (!inside(x, y) || !hAt(s, x, y)) return 'Plants like dry feet here. Try the grass.'; const v = s.g[at(x, y)] & 15; if (itemAt(s, x, y)) return 'Something is already here.'; if (a.kind === 'sapling' && a.tree === 'palm' ? v > 2 : v !== 0 && v !== 2 && v !== 8) return 'Too hard here. Try some grass.'; return ''; }
-  function plant(s, id, x, y, now) { if (canPlant(s, id, x, y) || !take(s, id)) return null; const a = ALL[id], o = { i: a.kind === 'seed' ? 'c:' + a.crop : a.kind === 'fseed' ? 'f:' + a.flower + ':' + a.hue : 't:' + a.tree, x, y, b: now }; s.it.push(o); touch(s); count(s, 'planted'); return o; }
+  function plant(s, id, x, y, now) { if (canPlant(s, id, x, y) || !take(s, id)) return null; const a = ALL[id], o = { i: a.kind === 'seed' ? 'c:' + a.crop : a.kind === 'fseed' ? 'f:' + a.flower + ':' + a.hue : 't:' + a.tree, x, y, b: now }; s.it.push(o); touch(s); count(s, 'planted'); if (a.kind === 'sapling') count(s, 'treesput'); return o; }
   function flowerBusy(o, now) { return !ripe(o, now) ? 'This one is still growing.' : o.p && now - o.p < REST.pollen && now >= o.p ? 'This flower needs a short rest first.' : ''; }
   function crossAt(s, a, b, now, rnd) {   // makes a baby flower next to b
     if (a === b) return { say: 'Tap a different flower of the same kind.' }; const [, ka, ca] = a.i.split(':'), [, kb, cb] = b.i.split(':'); if (ka !== kb) return { say: 'Only the same kind can mix: two ' + DATA.FLOWERS[ka].toLowerCase() + 's, for example.' };
@@ -171,7 +171,7 @@
   function shape(s, tool, x, y) {   // returns the old number, or a text that says why not
     if (!inside(x, y) || x < 2 || y < 2 || x > N - 3 || y > N - 3) return 'The sea is too deep out there.'; const i = at(x, y), v = s.g[i], h = v >> 4; let n = v;
     if (tool === 'water') n = 0; else if (tool === 'pier') { if (h) return 'A pier goes on the water.'; n = PIER; } else if (tool === 'up') { n = h ? Math.min(3, h + 1) * 16 + (v & 15) : 16 + 1; } else if (tool === 'down') { n = h > 1 ? (h - 1) * 16 + (v & 15) : v; } else { const k = GROUND.indexOf(tool); if (k < 0) return ''; n = Math.max(1, h) * 16 + k; }
-    if (n === v) return ''; if ((n >> 4) !== h || !(n >> 4)) { if (solidAt(s, x, y)) return 'Something stands here. Move it first.'; } s.g[i] = n; s._W = null; if (!(n >> 4) && n !== PIER) { s.it = s.it.filter(o => !(o.x === x && o.y === y)); touch(s); } return v;
+    if (n === v) return ''; if ((n >> 4) !== h || !(n >> 4)) { if (solidAt(s, x, y)) return 'Something stands here. Move it first.'; } s.g[i] = n; if (tool === 'water') count(s, 'dug8'); s._W = null; if (!(n >> 4) && n !== PIER) { s.it = s.it.filter(o => !(o.x === x && o.y === y)); touch(s); } return v;
   }
 
   // ---- Saving: small, and forgiving when something in it is broken ----
