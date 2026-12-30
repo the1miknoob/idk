@@ -82,6 +82,7 @@
       ['games/muddy-eleven/', '👟', 'Win a match in Muddy Eleven', 'muddy-win', 1],
       ['games/tumble-works/', '⚙', 'Win a level in Tumble Works', 'tumble-won', 1],
       ['games/who-took-it/', '📝', 'Collect 6 notes in a story in Who Took It', 'took-notes', 6],
+      ['games/twenty-down/', '🪜', 'Reach floor 3 in Twenty Down', 'twenty-down-floor', 3],
     ], [   // something to think about, or a bit longer
       ['typing-test/', '🤖', 'Beat a boss in Falling words', 'typeboss', 1],
       ['games/night-swarm/', '✨', 'Evolve a weapon in Night Swarm', 'swarm-evo', 1],
@@ -121,6 +122,7 @@
       ['games/quizberry/', '📅', 'Finish the daily quiz in Quizberry', 'quizberry-daily', 1],
       ['games/golfloat/', '📅', "Finish today's course in Golfloat", 'golfloat-day', 1],
       ['teach-nib/', '🎮', 'Help Nib learn the way through a maze', 'teach-nib-maze', 1],
+      ['games/twenty-down/', '🪜', 'Beat a boss in Twenty Down', 'twenty-down-boss', 1],
     ],
   ];
 
@@ -302,6 +304,8 @@
     ['typecups', '🏁', 'Robot racer', 'Win 6 cups in Robot race', () => [num('game-best-typerace'), 6], 'typing-test/'],
     ['took25', '🔎', 'Good nose', 'Solve 25 cases in Who Took It', () => [num('game-best-who-took-it'), 25], 'games/who-took-it/'],
     ['tookstories', '📚', 'Story time', 'Solve all 8 stories in Who Took It', () => [Object.values(read('who-took-it', {}).tales || {}).filter(t => t && t.done).length, 8], 'games/who-took-it/'],
+    ['twentydown8', '🪜', 'Halfway down', 'Reach floor 8 in Twenty Down', () => [read('twenty-down-meta', {}).deep || 0, 8], 'games/twenty-down/'],
+    ['twentydownwon', '☀', 'Bring back the sun', 'Win a run of Twenty Down', () => [read('twenty-down-meta', {}).wins || 0, 1], 'games/twenty-down/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
