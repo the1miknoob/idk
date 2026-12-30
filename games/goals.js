@@ -63,6 +63,8 @@
       ['games/flipway/', '🌀', 'Get 300 m far on the Flipway road of the day', 'flipway-day', 300],
       ['games/songfall/', '⭐', 'Get 3 stars for a song in Songfall', 'songfall-three', 1],
     ], [   // something to think about, or a bit longer
+      ['games/merge-drop/', '🗺', 'Win a level in Merge Drop', 'mergedrop-level', 1],
+      ['games/merge-drop/', '📅', 'Play the daily drop in Merge Drop', 'mergedrop-daily', 1],
       ['pencil-case/', '⚖', 'Type an equation in Pencil Case and see the steps', 'pencil-case-solve', 1],
       ['games/board-bench/#daily', '🧩', 'Solve "Win in 3" in Board Bench', 'bench-daily', 1],
       ['circuits/', '🧩', 'Make your own chip in Lamp to Laptop', 'circuits-chip', 1],
@@ -250,6 +252,8 @@
     ['songfall30', '🎵', 'In the rhythm', 'Collect 30 stars in Songfall', () => [num('game-best-songfall'), 30], 'games/songfall/'],
     ['songfallfull', '💯', 'Not one missed', 'Hit every block in 5 songs in Songfall', () => [Object.values((read('songfall', {}) || {}).got || {}).filter(g => g && g.f).length, 5], 'games/songfall/'],
     ['pencil15', '✏', 'Full pencil case', 'Try 15 different tools in Pencil Case', () => [[].concat(read('pencil-case-used', [])).length, 15], 'pencil-case/'],
+    ['merge24', '🗺', 'World traveler', 'Win 24 levels in Merge Drop', () => [Object.keys((read('mergedrop-save', {}) || {}).stars || {}).length, 24], 'games/merge-drop/'],
+    ['mergeduel', '⚔', 'Rock thrower', 'Beat the hard computer in a Merge Drop duel', () => [(((read('mergedrop-save', {}) || {}).duel || {}).hard || [0])[0], 1], 'games/merge-drop/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

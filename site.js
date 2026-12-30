@@ -21,7 +21,7 @@
     ['🎮', 'Games Arcade', 'games/', 'all games play', 'app', '#ff3d5e', 'All the games in one place'],
     ['🏅', 'Trophies', 'games/trophies/', 'achievements goals streak stats scores best progress', 'app', '#2a3568', 'Your trophies, daily goals and best scores'],
     ['🧩', 'Block Pop', 'games/block-pop/', 'puzzle blocks lines combo adventure levels gems ice daily puzzle duel two players zen falling', 'game', '#2a3568', 'Fit the blocks, pop the lines, 80 levels'],
-    ['🪐', 'Merge Drop', 'games/merge-drop/', 'planets merge puzzle', 'game', '#3a37b8', 'Drop and merge the planets'],
+    ['🪐', 'Merge Drop', 'games/merge-drop/', 'planets merge puzzle fruit balls levels worlds daily duel emoji animals robots gems friend', 'game', '#3a37b8', 'Drop, merge, 48 levels and duels'],
     ['🔤', 'Word Hunt', 'games/word-hunt/', 'word words daily guess crossword mini cross ladder search letters spelling four two words friend past days', 'game', '#0f8f6b', 'Six word games, new every day'],
     ['🌙', 'Night Swarm', 'games/night-swarm/', 'survive action', 'game', '#232a6e', 'Survive the swarm for as long as you can'],
     ['🎈', 'Sky Hop', 'games/sky-hop/', 'tap fly arcade', 'game', '#58bdf8', 'Tap to fly through the gaps'],
@@ -68,7 +68,7 @@
   const GAMES = [
     { id: 'chessvstanks', page: 'games/modified-chess/', tags: ['Strategy', 'Action', '2 players'], flag: 'Start here', best: 'Battles won' },
     { id: 'blockpop', page: 'games/block-pop/', tags: ['Puzzle', 'Relaxing', '2 players'] },
-    { id: 'mergedrop', page: 'games/merge-drop/', tags: ['Puzzle', 'Relaxing'] },
+    { id: 'mergedrop', page: 'games/merge-drop/', tags: ['Puzzle', 'Relaxing', '2 players'] },
     { id: 'wordhunt', page: 'games/word-hunt/', tags: ['Puzzle', 'Brain'], flag: 'Daily', best: 'Streak' },
     { id: 'nightswarm', page: 'games/night-swarm/', tags: ['Action'], best: 'Best time', fmt: time },
     { id: 'skyhop', page: 'games/sky-hop/', tags: ['Quick', 'Action'] },
