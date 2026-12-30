@@ -90,7 +90,7 @@ const ART = (() => {
   function room(id, W = 100, bare) {
     const c = PLACES[id][2], out = GROUND[id], train = TRAIN.includes(id); let s;
     if (out) s = draw(`r0 0 ${W} 100 0 ${id === 'stage' ? '#5b3350' : '#bfe6fa'}|${id === 'stage' ? `p M0 0h22q-2 40 -14 80h-8zM${W} 0h-22q2 40 14 80h8z R` : `c18 18 8 W|c28 16 10 W|c40 19 7 W|r12 18 34 8 4 W|c${W - 16} 14 8 Y`}|r0 74 ${W} 26 0 ${out}|r0 74 ${W} 4 0 ${shade(out, -.14)}`);
-    else s = draw(`r0 0 ${W} 100 0 ${shade(c, .42)}|r0 78 ${W} 22 0 ${shade(c, -.32)}|r0 74 ${W} 5 0 ${shade(c, -.12)}|${train ? 'r8 12 ${W - 16} 30 6 #ffffff|r11 15 ${W - 22} 24 4 #2f3560|c22 22 1.500 W|c40 30 1.200 W|c58 20 1.500 W|c78 27 4 Y|c70 34 1.200 W' : 'r9 14 26 28 3 #ffffff|r12 17 9 10 1 b|r23 17 9 10 1 b|r12 29 9 10 1 b|r23 29 9 10 1 b'}`);
+    else s = draw(`r0 0 ${W} 100 0 ${shade(c, .42)}|r0 78 ${W} 22 0 ${shade(c, -.32)}|r0 74 ${W} 5 0 ${shade(c, -.12)}|${train ? `r8 12 ${W - 16} 30 6 #ffffff|r11 15 ${W - 22} 24 4 #2f3560|c22 22 1.500 W|c40 30 1.200 W|c58 20 1.500 W|c78 27 4 Y|c70 34 1.200 W` : 'r9 14 26 28 3 #ffffff|r12 17 9 10 1 b|r23 17 9 10 1 b|r12 29 9 10 1 b|r23 29 9 10 1 b'}`);
     return `<svg class="room" viewBox="0 0 ${W} 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}${bare ? '' : `<ellipse cx="${W - 32}" cy="84" rx="24" ry="5" fill="#00000026"/><use href="#a-${id}" x="${W - 58}" y="36" width="50" height="50"/>`}</svg>`;
   }
   return { sprite, pic, face, body, dog, room, draw, shade, PICS, INK };

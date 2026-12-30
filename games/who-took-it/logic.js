@@ -180,13 +180,14 @@ const LOGIC = (() => {
     const N = fresh(P), known = {}; let t = 0, D = P.lies ? (1 << P.n) - 1 : 0;
     const look = () => { for (const c of cols) for (let p = 0; p < P.n; p++) if (one(N[c][p]) && known[c + ' ' + p] === undefined) known[c + ' ' + p] = t; };
     for (;;) { const s = step(P, N, D); if (!s) break; if (s.k !== 'cross') t++; strike(N, s.out); if (s.D) D = s.D; look(); }
-    let best = []; for (const c of cols) { let top = -1, at = 0; for (let p = 0; p < P.n; p++) if (known[c + ' ' + p] > top) { top = known[c + ' ' + p]; at = p; } best.push([c, P.S[c][at], top]); }
-    const max = Math.max(...best.map(b => b[2])); best = best.filter(b => b[2] >= max - 1); const b = R.pick(best); return [b[0], b[1]];
+    const told = (c, p) => P.clues.some(cl => cl.t === 'in' && (cl.by < 0 || !P.lies) && one(cl.m) && (cl.a[0] === 0 ? cl.a[1] === p && cl.c === c && cl.m === 1 << P.S[c][p] : cl.c === 0 && cl.a[0] === c && cl.a[1] === P.S[c][p]));
+    let best = []; for (const c of cols) { let top = -1, at = -1; for (let p = 0; p < P.n; p++) if (!told(c, p) && known[c + ' ' + p] > top) { top = known[c + ' ' + p]; at = p; } if (at >= 0) best.push([c, P.S[c][at], top]); }
+    if (!best.length) return null; const max = Math.max(...best.map(b => b[2])); best = best.filter(b => b[2] >= max - 1); const b = R.pick(best); return [b[0], b[1]];
   }
   function make(seed, lv, traits, over) {
     const R = rng(seed), L = { ...LEVELS[lv], ...over };
     L.cols = L.cols || ['who', 'place', 'thing', 'time'].slice(0, L.k + 1); if (L.last) L.cols = ['who', 'place', L.last[R.int(L.last.length)]];
-    for (let i = 0; i < (L.once ? 1 : 4000); i++) { const T = traits(R, L.n), P = attempt(R, L, T.list); if (P) { P.goal = pickGoal(R, P, L.goals || [1, 1, 2].slice(0, L.k + 1).filter(c => c <= L.k)); return Object.assign(P, { seed, lv, cols: L.cols, tries: i + 1, extra: T, R }); } }
+    for (let i = 0; i < (L.once ? 1 : 4000); i++) { const T = traits(R, L.n), P = attempt(R, L, T.list); if (P && (P.goal = pickGoal(R, P, L.goals || [1, 1, 2].slice(0, L.k + 1).filter(c => c <= L.k)))) { return Object.assign(P, { seed, lv, cols: L.cols, tries: i + 1, extra: T, R }); } }
     return null;
   }
 

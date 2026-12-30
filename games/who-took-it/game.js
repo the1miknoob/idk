@@ -1,9 +1,9 @@
 'use strict';
 /* The office: menu, start and end of a case, hints, points, saving. The notebook itself is in book.js. */
 const GAME = (() => {
-  const $ = id => document.getElementById(id), KEY = 'muddy-boots', esc = BOOK.esc, sheet = $('sheet');
+  const $ = id => document.getElementById(id), KEY = 'who-took-it', esc = BOOK.esc, sheet = $('sheet');
   // ✏️ EDIT: the five levels and the ranks (from how many points on)
-  const LEVELS = [null, ['Intern', 'Who was where?'], ['Helper', 'And who had what?'], ['Detective', 'Left, right, before, after'], ['Inspector', 'One of them is lying'], ['Legend', 'Five suspects, one liar, torn notes']];
+  const LEVELS = [null, ['Easy', 'Who was where?'], ['Medium', 'And who had what?'], ['Tricky', 'Left and right, before and after'], ['Hard', 'One of them is lying'], ['Very hard', 'Five suspects, a liar and torn notes']];
   const RANKS = [[0, 'Intern'], [30, 'Helper'], [90, 'Junior detective'], [200, 'Detective'], [400, 'Senior detective'], [700, 'Inspector'], [1100, 'Chief inspector'], [1700, 'Master detective'], [2600, 'Legend of Puddle Hill']];
   const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, load = () => { const d = obj(GS.store.get(KEY, {})); for (const k of ['done', 'days', 'tales', 'open', 'seen']) d[k] = obj(d[k]); d.pts = +d.pts || 0; d.more = +d.more || 0; return d; };
   let D = load(), G = null, timer = 0, worker = null; const save = () => GS.store.set(KEY, D);
@@ -34,7 +34,7 @@ const GAME = (() => {
   function scene(place, who, big, extra = '') { const w = big ? Math.min(1100, $('home').clientWidth || innerWidth - 28) : Math.min(540, innerWidth - 20), h = big ? Math.max(150, Math.min(240, innerHeight * .3)) : Math.max(130, Math.min(210, innerHeight * .27)), W = Math.round(Math.max(120, 100 * w / h)); return `<div class="scene">${ART.room(place, W)}<div class="cast">${who.map(b => ART.body(PEOPLE[b.id || b].look, b)).join('')}</div>${extra}</div>`; }
   const next = () => { for (let i = 1; i <= 100; i++) if (!D.done['c' + i]) return i; return 0; };
   function menu() {
-    const n = next(), open = Object.keys(D.open).find(k => k !== 'own'), fresh = !Object.keys(D.done).length && !open, r = rank(), up = RANKS[r + 1], day = obj(D.days[today()]), s = streak(), lv = D.lv || lvOf(n || 100);
+    const n = next(), open = Object.keys(D.open).reverse().find(k => k !== 'own' && (k[0] !== 'd' || k.slice(1, 11) === today())), fresh = !Object.keys(D.done).length && !open, r = rank(), up = RANKS[r + 1], day = obj(D.days[today()]), s = streak(), lv = D.lv || lvOf(n || 100);
     $('rank').innerHTML = `<div class="chip"><small>You are</small><b>${RANKS[r][1]}</b></div><div class="chip"><small>${up ? 'Next rank' : 'Points'}</small><b>${D.pts}${up ? ' / ' + up[0] : ''}</b></div>`;
     const go = open || (n ? 'c' + n : 'x5');
     $('tab-cases').innerHTML = `<section class="hero">${scene('kitchen', ['mia', 'gus', 'rosa', 'zed'], true, `<div class="loot">${ART.pic('pies')}</div>`)}<div class="txt"><div><h2>${fresh ? 'Somebody took the cake!' : open ? 'Your case is still open' : n ? 'The next case is waiting' : 'You solved all 100 cases!'}</h2><p>${fresh ? 'Read what people say, look closely, and find out who it was.' : `${solvedCount()} solved so far${s > 1 ? `, ${s} days in a row` : ''}.`}</p></div><button class="btn gold" data-go="${go}">▶ ${fresh ? 'Find the thief' : open ? 'Go on: ' + label(open) : n ? 'Case ' + n : 'One more case'}</button></div></section>
@@ -43,7 +43,7 @@ const GAME = (() => {
       <p><b>${LEVELS[lv][0]}</b> <span class="muted">${LEVELS[lv][1]}</span></p><div class="nums">${Array.from({ length: 20 }, (_, i) => { const k = (lv - 1) * 20 + i + 1, d = D.done['c' + k]; return `<button data-go="c${k}" class="${d ? 'won' : ''}${k === n ? ' now' : ''}" aria-label="Case ${k}${d ? ', solved, ' + d[0] + ' of 3 paws' : ''}">${k}${d ? `<span class="paws emoji" aria-hidden="true">${paws(d[0])}</span>` : ''}</button>`; }).join('')}</div>
       <div class="row" style="margin-top:16px"><button class="btn" data-more="${lv}">🎲 One more case like these</button></div>`;
   }
-  function tab(t) { $('menu').querySelectorAll('button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); for (const x of ['cases', 'stories', 'board', 'make']) $('tab-' + x).hidden = x !== t; if (t === 'cases') menu(); else dispatchEvent(new CustomEvent('mb-tab', { detail: t })); }
+  function tab(t) { $('menu').querySelectorAll('button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); for (const x of ['cases', 'stories', 'board', 'make']) $('tab-' + x).hidden = x !== t; if (t === 'cases') menu(); else dispatchEvent(new CustomEvent('wt-tab', { detail: t })); }
 
   // ---- a case: the start card, the notebook, the accusation, the end ----
   function show(html, cls = '') { sheet.className = 'sheet ' + cls; sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; const b = sheet.querySelector('.primary, .gold'); if (b) b.focus({ preventScroll: true }); }
@@ -61,12 +61,12 @@ const GAME = (() => {
   function enter() {
     if (sheet.open) sheet.close(); $('home').hidden = true; $('play').hidden = false; document.body.classList.add('playing'); document.body.classList.toggle('calm', GS.calm()); $('play').classList.toggle('first', G.id === 'c1'); scrollTo(0, 0);
     BOOK.open(G, onChange); coach(); clearInterval(timer); timer = setInterval(tick, 1000); clock(); GS.say(CASE.intro(G.P).ask);
-    GS.shareText = () => `I’m solving “${G.title}” in Muddy Boots`;
+    GS.shareText = () => `I’m solving “${G.title}” in Who Took It`;
   }
   const tick = () => { if (!document.hidden && !sheet.open && G) { G.t++; clock(); if (G.t % 10 === 0) keep(); } }, clock = () => { const s = $('play').querySelector('.ttl small'); if (s) s.textContent = `${label(G.id)} · ${mmss(G.t)}`; };
   function keep() { if (!G || G.over) return; const o = { seed: G.P.seed }; for (const k of ['M', 'Y', 'LM', 'LY', 'used', 't', 'hints', 'wrong', 'clue']) o[k] = G[k]; delete D.open[G.id]; D.open[G.id] = o; const ks = Object.keys(D.open); while (ks.length > 5) delete D.open[ks.shift()]; save(); }
   function onChange() { keep(); coach(); $('hint').hidden = true; if (!G.said && !G.broken && LOGIC.solved(G.N) && (!G.P.lies || LOGIC.one(G.D))) { G.said = true; GS.toast('The notebook is full. Do you know who it was?'); } }
-  function leave() { keep(); clearInterval(timer); G = null; if (sheet.open) sheet.close(); $('play').hidden = true; $('home').hidden = false; document.body.classList.remove('playing'); GS.shareText = null; tab('cases'); scrollTo(0, 0); }
+  function leave() { const own = G && G.id === 'own' && window.MAKER && MAKER.M; keep(); clearInterval(timer); G = null; if (sheet.open) sheet.close(); $('play').hidden = true; $('home').hidden = false; document.body.classList.remove('playing'); GS.shareText = null; tab(own ? 'make' : 'cases'); scrollTo(0, 0); }
 
   // ---- Potato helps: first a small push, then the whole thought, then he writes it down ----
   function bark() { if (GS.muted) return; GS.tone(420, .07, 'sawtooth', .05, 0, 210); GS.tone(380, .09, 'sawtooth', .05, .13, 180); }
@@ -80,7 +80,7 @@ const GAME = (() => {
     if (deep) potato(esc(t.why), '<button class="btn primary" data-h="write">Write it down</button>'); else potato(esc(t.where), '<button class="btn primary" data-h="more">Tell me more</button>');
   }
   function onHint(a) {
-    if (a === 'more') return hint(true); $('hint').hidden = true;
+    if (a === 'more') return hint(true); if (a === 'seen') { D.seen[G.id] = 1; save(); coach(); return BOOK.size(); } $('hint').hidden = true;
     if (a === 'write' && G.step) { const s = G.step; if (s.out.length) BOOK.select(s.out[0][0], s.out[0][1]); BOOK.edit(() => { for (const [p, c, v] of s.out) G.M[c][p] |= 1 << v; if (s.D) { const left = LOGIC.bits(s.D); if (left.length === 1) G.LY = left[0]; else G.LM = (1 << G.P.n) - 1 & ~s.D; } }, 'place'); }
     if (a === 'clean') BOOK.edit(() => { const P = G.P; for (let c = 1; c <= P.k; c++) for (let p = 0; p < P.n; p++) { G.M[c][p] &= ~(1 << P.S[c][p]); if (G.Y[c][p] !== P.S[c][p]) G.Y[c][p] = -1; } if (P.lies) { G.LM &= ~(1 << P.liar); if (G.LY !== P.liar) G.LY = -1; } }, 'click');
   }
@@ -88,10 +88,10 @@ const GAME = (() => {
   function coach() {
     const c = $('coach'); if (!G || !c) return; let t = '';
     if (G.id === 'c1') {
-      const N = G.N, ok = N[1][0] === 1, two = N[1][1] === 4;
-      t = !ok ? 'Hi, I’m Potato! The birthday cake was in the kitchen, and now it’s gone. Mia says she was in the garden. Write that down: tap <b>Garden</b>.' : !two && G.clue !== 1 ? 'See? The notebook crossed out the garden for the others. Now read clue <b>2</b>. I found it myself!' : !two && G.sel[0] !== 1 ? 'Who wears glasses? Tap the square next to him in the notebook.' : !two ? 'Yes, Otto! So he was in the bathroom. Tap <b>Bathroom</b>.' : 'Now only the kitchen is left for Zed. And that’s where the cake was! Press <b>Accuse</b>.';
-    } else if (/^c[2-9]$/.test(G.id) && !D.seen[G.id]) t = { c2: 'The picture means <b>yes</b>, the ✗ below means <b>no</b>. Stuck? Press the button with my face.', c3: 'Tap a <b>face</b> to look closely. Shoes and buttons can tell you something!' }[G.id] || '';
-    c.hidden = !t; if (t && c.dataset.t !== t) { c.dataset.t = t; c.innerHTML = ART.dog() + `<p>${t}</p>`; GS.say(c.textContent); }
+      const N = G.N, ok = N[1][0] === 1, two = N[1][1] === 4, off = !(N[1][0] & 1) || !(N[1][1] & 4) || !(N[1][2] & 2);
+      t = off ? 'Hm, that’s not what the clue says. Press <b>↶</b> at the top to take it back.' : !ok ? 'Hi, I’m Potato! The birthday cake was in the kitchen, and now it’s gone. Mia says she was in the garden. Write that down: tap <b>Garden</b>.' : !two && G.clue !== 1 ? 'See? The notebook crossed out the garden for the others. Now read clue <b>2</b>. I found it myself!' : !two && G.sel[0] !== 1 ? 'Who wears glasses? Tap the square next to him in the notebook.' : !two ? 'Yes, Otto! So he was in the bathroom. Tap <b>Bathroom</b>.' : 'Now only the kitchen is left for Zed. And that’s where the cake was! Press <b>Accuse</b>.';
+    } else if (!D.seen[G.id]) t = { c2: 'The picture means <b>yes</b>, the ✗ below means <b>no</b>. Stuck? Press the button with my face.', c3: 'Tap a <b>face</b> to look closely. Shoes and buttons can tell you something!', c21: 'New: everybody also had a thing with them. That’s the second column.', c41: 'New: times! And <b>left</b> and <b>right</b> are like on the map.', c61: 'New: one of them <b>lies</b>. When two people can’t both be right, one of them is the liar. Mark it in the last column.', c81: 'New: a torn note. One of its two sentences is true, the other one is wrong.' }[G.id] || '';
+    c.hidden = !t; if (t && c.dataset.t !== t) { c.dataset.t = t; c.innerHTML = ART.dog() + `<p>${t}</p>${G.id === 'c1' ? '' : '<div class="row"><button class="btn" data-h="seen">Got it</button></div>'}`; GS.say(c.textContent); }
   }
   // ---- the accusation ----
   let pickd = [];
@@ -113,9 +113,9 @@ const GAME = (() => {
     const P = G.P, id = G.id, E = CASE.ending(P), n = Math.max(1, 3 - (G.hints > 0 ? 1 : 0) - (G.hints > 5 ? 1 : 0) - (G.wrong > 0 ? 1 : 0)), res = [n, G.t, G.hints, G.wrong], old = starOf(id), r0 = rank(); G.over = true; clearInterval(timer); delete D.open[id];
     const worth = id === 'own' ? 0 : [0, 6, 10, 16, 24, 36][P.lv] + (id[0] === 'd' ? 10 : 0), gain = old ? 0 : Math.round(worth * (n + 3) / 6); D.pts += gain;
     if (id[0] === 'c') { if (!old || n > old[0] || (n === old[0] && G.t < old[1])) D.done[id] = res; } else if (id[0] === 'd') { const d = id.slice(1, 11); D.days[d] = obj(D.days[d]); if (!old) D.days[d][id[11]] = res; } else D.more++;
-    (D.wall = Array.isArray(D.wall) ? D.wall : []).push([id === 'own' ? 'x' : id, P.who[E.p], P.loot, G.title.slice(0, 60), n]); D.wall = D.wall.slice(-60); save(); GS.best(KEY, solvedCount()); GS.result('muddy-won', 1); if (id[0] === 'd') GS.result('muddy-day', 1); if (P.lies) GS.result('muddy-liar', 1);
+    (D.wall = Array.isArray(D.wall) ? D.wall : []).push([id === 'own' ? 'x' : id, P.who[E.p], P.loot, G.title.slice(0, 60), n]); D.wall = D.wall.slice(-60); save(); GS.best(KEY, solvedCount()); GS.result('took-won', 1); if (id[0] === 'd') GS.result('took-day', 1); if (P.lies) GS.result('took-liar', 1);
     GS.sfx('win'); if (!GS.calm()) setTimeout(GS.confetti, 250); const r1 = rank(), nx = id[0] === 'c' ? next() : 0, me = PEOPLE[P.who[E.p]];
-    const text = `I found the thief in “${G.title}” in ${mmss(G.t)} ${paws(n)}${G.hints ? '' : ', without a hint'}. Muddy Boots, ${label(id).toLowerCase()}`; GS.shareText = () => text;
+    const text = `I found the thief in “${G.title}” in ${mmss(G.t)} ${paws(n)}${G.hints ? '' : ', without a hint'}. Who Took It, ${label(id).toLowerCase()}`; GS.shareText = () => text;
     show(`${scene(P.places[P.S[1][E.p]], [{ id: P.who[E.p], mood: 'oops', marks: BOOK.marks(E.p) }], false, `<div class="loot">${ART.pic(P.loot)}</div><div class="stamp">SOLVED</div>`)}<div class="in"><h2>It was ${esc(me.name)}!</h2><p>${E.lines.map(esc).join(' ')}</p><p>${esc(E.after)}</p><p><span class="paws emoji" role="img" aria-label="${n} of 3 paws">${paws(n)}</span> <b>${mmss(G.t)}</b> <span class="muted">${G.hints ? `${G.hints} ${G.hints > 1 ? 'hints' : 'hint'}` : 'no hints'}${G.wrong ? `, ${G.wrong} wrong` : ''}${gain ? `, +${gain} points` : ''}</span></p>${r1 > r0 ? `<p><b>🎖 New rank: ${RANKS[r1][1]}!</b></p>` : ''}<div class="row">${nx ? `<button class="btn primary" data-s="next" data-n="${nx}">Case ${nx} ▶</button>` : id[0] === 'x' ? `<button class="btn primary" data-s="more" data-n="${P.lv}">One more ▶</button>` : ''}<button class="btn" data-s="share">📤 Tell a friend</button><button class="btn" data-s="office">Office</button></div></div>`);
     GS.say(`Solved! It was ${me.name}. ${E.lines.join(' ')}`);
   }
