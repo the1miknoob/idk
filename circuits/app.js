@@ -15,7 +15,7 @@ const Lab = (() => {
   const board = Board($('c'), {
     change() { stopCheck(); keepIt(); tools(); nextStep(); results = null; failRow = null; if (Lab.onChange) Lab.onChange(); if (S.mode === 'level') more(); }, select() { tools(); }, tip: t => { tip(t, true); GS.sfx('error'); }, say: GS.say, menu: p => menu(p), dial: p => menu(p),
     used(p) { nextStep(p); if (S.mode === 'free') keepSoon(); }, wired() { nextStep(); }, poke() { $('tip').classList.remove('show'); },
-    ran(m, n) { sounds(m); if (Lab.onRan) Lab.onRan(m, n); if (L.auto && S.mode === 'level' && !checking) autoWin(); }, paint(x, z) { if (Lab.onPaint) Lab.onPaint(x, z); },
+    ran(m, n) { sounds(m); if (Lab.monitor) Lab.monitor(); if (Lab.onRan) Lab.onRan(m, n); if (L.auto && S.mode === 'level' && !checking) autoWin(); }, paint(x, z) { if (Lab.onPaint) Lab.onPaint(x, z); },
   });
   let keepT = 0; const keepSoon = () => { clearTimeout(keepT); keepT = setTimeout(keepIt, 500); };
   function keepIt() { if (S.mode === 'level') { if (!board.only) S.draft[L.id] = Sim.save(board.c); const k = Object.keys(S.draft); if (k.length > 14) for (const i of k) if (i !== L.id && S.done[i]) { delete S.draft[i]; break; } } else if (Lab.keep) Lab.keep(); saveAll(); }
@@ -45,7 +45,7 @@ const Lab = (() => {
   /* ---------- Levels ---------- */
   function openLevel(id, fresh) {
     stopCheck(); const i = Math.max(0, LEVELS.findIndex(l => l.id === id)); L = LEVELS[i]; S.mode = 'level'; S.now = L.id; results = null; failRow = null; hintAt = 0; $('overlay').classList.remove('show'); $('more').classList.remove('open'); board.paused = false; board.tps = 60; board.tool = false; if (S.seen !== id || fresh) S.seen = 0; if (Lab.leave) Lab.leave();
-    let c = !fresh && S.draft[L.id] ? Sim.load(S.draft[L.id], {}) : null; if (!c || !fixed(c)) c = Lab.startBoard(L); board.show(c, {}); $('lab').dataset.mode = 'level'; task(); tray(); $('tools').dataset.key = ''; tools(); more(); saveAll(); nextStep(); GS.played('circuits');
+    let c = !fresh && S.draft[L.id] ? Sim.load(S.draft[L.id], {}) : null; if (!c || !fixed(c)) c = Lab.startBoard(L); board.show(c, {}); $('lab').dataset.mode = 'level'; if (Lab.monitor) Lab.monitor(true); task(); tray(); $('tools').dataset.key = ''; tools(); more(); saveAll(); nextStep(); GS.played('circuits');
   }
   const fixed = c => { const io = Sim.levelIO(L); return [...io.ins, ...io.outs].every(q => c.parts.some(p => p.f && p.n === q.n && p.t === q.t)) && (!(L.prog || L.goal) || c.parts.some(p => p.f && p.t === 'prog')); };
   /* the board at the start of a level. The computer levels go on with what you built in the level before. */

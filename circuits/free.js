@@ -30,7 +30,7 @@
   /* ---------- Opening and saving boards ---------- */
   function openFree(id) {
     if (id) F.now = id; if (!F.boards[F.now]) F.now = Object.keys(F.boards).sort((a, b) => F.boards[b].at - F.boards[a].at)[0] || ''; if (!F.boards[F.now]) { F.now = newKey(); F.boards[F.now] = { n: 'My first board', b: Sim.save(build(START)), at: Date.now(), t: 'Press the switches. Then pull more parts onto the board and wire them up.' }; }
-    S.mode = 'free'; edit = null; look = []; board.tps = SPEED[speed][1]; board.paused = false; board.guide = null; board.tool = false; $('overlay').classList.remove('show'); $('tip').classList.remove('show'); $('lab').dataset.mode = 'free'; board.show(Sim.load(F.boards[F.now].b, lib), lib); screen(); Lab.saveAll(); GS.played('circuits');
+    S.mode = 'free'; edit = null; look = []; board.tps = SPEED[speed][1]; board.paused = false; board.guide = null; board.tool = false; $('overlay').classList.remove('show'); $('tip').classList.remove('show'); $('lab').dataset.mode = 'free'; $('mon').hidden = true; board.show(Sim.load(F.boards[F.now].b, lib), lib); screen(); Lab.saveAll(); GS.played('circuits');
   }
   function screen() { Lab.tray(); $('tools').dataset.key = ''; Lab.tools(); side(); showPanel(panel); }
   function add(n, circ, t) { const id = newKey(); F.boards[id] = { n, b: Sim.save(circ), at: Date.now(), t: t || '' }; store(); openFree(id); }
@@ -85,7 +85,15 @@
   const pause = () => { board.paused = !board.paused; Lab.tools(); GS.say(board.paused ? 'Paused' : 'Running'); };
   /* levels with a clock button: let it run by itself */
   Lab.stopClock = () => { if (clockT) { clearInterval(clockT); clockT = 0; $('tools').dataset.key = ''; const p = board.c.parts.find(q => q.f && q.n === 'clock'); if (p) board.m.poke(p.id, 0); Lab.tools(); } }; Lab.leave = Lab.stopClock;
-  Lab.clockTool = t => { if (!Lab.L.in.includes('clock@btn')) return; const b = btn(clockT ? '⏹ Stop' : '⏩ Run', '', () => { if (clockT) { Lab.stopClock(); return; } let on = 0; if (Lab.L.goal) board.fresh(); clockT = setInterval(() => { if (document.hidden) return; const p = board.c.parts.find(q => q.f && q.n === 'clock'); if (!p || board.only) return; on ^= 1; board.m.poke(p.id, on); board.redraw(); }, 160); $('tools').dataset.key = ''; Lab.tools(); }, { title: 'Press the clock again and again' }); b.style.cssText = 'min-height:40px;padding:5px 11px 7px;font-size:14px'; t.append(b); };
+  Lab.clockTool = t => { if (!Lab.L.in.includes('clock@btn')) return; const b = btn(clockT ? '⏹ Stop' : '⏩ Run', '', () => { if (clockT) { Lab.stopClock(); return; } let on = 0; if (Lab.L.goal) { board.fresh(); Lab.monitor(true); } clockT = setInterval(() => { if (document.hidden) return; const p = board.c.parts.find(q => q.f && q.n === 'clock'); if (!p || board.only) return; on ^= 1; board.m.poke(p.id, on); board.redraw(); }, 160); $('tools').dataset.key = ''; Lab.tools(); }, { title: 'Press the clock again and again' }); b.style.cssText = 'min-height:40px;padding:5px 11px 7px;font-size:14px'; t.append(b); };
+
+  /* the computer levels: a line at the bottom says what it does right now, and what the screen has shown so far */
+  let monKey = '', shown = [];
+  Lab.monitor = again => {
+    const L = Lab.L, m = $('mon'), use = S.mode === 'level' && L && (L.prog || L.goal) && !board.only; m.hidden = !use; if (!use) return; if (again) { shown = []; monKey = ''; } const c = board.c, M = board.m, f = n => c.parts.find(p => p.f && p.n === n), p = f('program'), l = f('line'), A = f('A'), s = f('screen'); if (!p || !l) return;
+    const line = M.in(l.id), code = (p.s.d || [])[line], scr = s ? M.in(s.id) : 0; if (s && scr !== (shown.length ? shown[shown.length - 1] : 0)) shown.push(scr); if (shown.length > 40) shown.shift(); const key = [line, code, A && M.in(A.id), shown.length, scr].join(); if (key === monKey) return; monKey = key; m.textContent = '';
+    const put = (t, v) => { const q = el('span', '', t + ' '); q.append(el('b', '', v)); m.append(q); }; put('Line', `${line}: ${code === undefined ? 'end' : Sim.codeText(code)}`); if (A) put('A', M.in(A.id)); if (s) put('Screen', shown.slice(-8).join(', ') || '0');
+  };
 
   /* ---------- Truth table and timing chart ---------- */
   function showPanel(k) {

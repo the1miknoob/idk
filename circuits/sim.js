@@ -314,7 +314,7 @@ const Sim = (() => {
     for (let i = 1; i <= last; i++) place(cols[i], fromLeft);
     for (let k = 0; k < 3; k++) { for (let i = last - 1; i >= 0; i--) place(cols[i], fromRight); for (let i = 1; i <= last; i++) place(cols[i], fromLeft); }
     let x = 0; const top = Math.min(...Y.values());
-    cols.forEach((col, i) => { const w = Math.max(...col.map(p => S(p).w), 2); col.forEach(p => { p.x = x0 + x; p.y = y0 + Y.get(p.id) - top; }); const lines = new Set(wires.filter(q => rank.get(q.a) <= i && rank.get(q.b) > i || back.has(q)).map(q => q.a * 64 + q.ap)).size; x += w + 3 + Math.min(9, lines); });
+    cols.forEach((col, i) => { const w = Math.max(...col.map(p => S(p).w), 2); col.forEach(p => { p.x = x0 + x; p.y = y0 + Y.get(p.id) - top; }); const turn = new Set(wires.filter(q => (rank.get(q.b) === i + 1 || back.has(q) && (rank.get(q.a) === i || rank.get(q.b) === i + 1)) && Y.get(q.a) + S(by.get(q.a)).outs[q.ap].y !== Y.get(q.b) + S(by.get(q.b)).ins[q.bp].y).map(q => q.a * 64 + q.ap)).size; x += w + 3 + Math.min(8, turn); });
     return fresh(c);
   }
 
@@ -323,7 +323,7 @@ const Sim = (() => {
   const levelIO = L => L.io || (L.io = { ins: pinList(L.in, 'sw', 'num'), outs: pinList(L.out, 'lamp', 'disp') });
   function levelBoard(L) {   // the fixed parts of a level: inputs left, outputs right
     const c = blank(), io = levelIO(L), col = (l, x) => { let y = 0; const made = l.map(q => { const p = { id: c.id++, t: q.t, x, y, s: {}, n: q.n, f: 1 }; y += shape(p).h + 2; c.parts.push(p); return p; }); return [made, y - 2]; };
-    const [a, ha] = col(io.ins, 0), [b, hb] = col(io.outs, L.wide || 22), h = Math.max(ha, hb); if (L.prog) c.parts.push({ id: c.id++, t: 'prog', x: 8, y: Math.round(h / 2) - 5, s: { d: L.prog[0].d.slice() }, n: 'program', f: 1 });
+    const [a, ha] = col(io.ins, 0), [b, hb] = col(io.outs, L.wide || 22), h = Math.max(ha, hb); if (L.prog || L.goal) c.parts.push({ id: c.id++, t: 'prog', x: 8, y: Math.round(h / 2) - 5, s: L.prog ? { d: L.prog[0].d.slice() } : {}, n: 'program', f: 1 });
     a.forEach(p => { p.y += Math.floor((h - ha) / 2); }); b.forEach(p => { p.y += Math.floor((h - hb) / 2); if (p.t === 'lamp' && L.color) p.s = settings('lamp', { c: L.color[b.indexOf(p)] }); if (p.t === 'disp' && L.signed) p.s = { m: 1 }; }); return c;
   }
   const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
