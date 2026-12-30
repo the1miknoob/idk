@@ -56,6 +56,7 @@
     ['⚙', 'Tumble Works', 'games/tumble-works/', 'machine contraption chain reaction domino dominoes physics build workshop ball basket cat gears pulley rope spring magnet fan rocket balloon lever logic levels daily puzzle sandbox egg car blimp marble run', 'game', '#16a57f', 'Build silly machines and watch them tumble'],
     ['🔎', 'Who Took It', 'games/who-took-it/', 'detective mystery crime case clues logic thief suspect liar spy whodunit puzzle think stories daily', 'game', '#1d6b4a', 'Be the detective: who took the cake?'],
     ['🪜', 'Twenty Down', 'games/twenty-down/', 'dungeon rpg roguelike turn based turns monsters boss bosses heroes loot items potions scrolls adventure knight cave floors stairs daily dungeon tactics quest strategy', 'game', '#4a3582', 'Twenty floors, and every step is a decision'],
+    ['🌴', 'Hammock Isle', 'games/hammock-isle/', 'island cozy calm relaxing farm garden plant flowers fishing fish insects build decorate house neighbors animals museum shop seasons life sim', 'game', '#2bb3d6', 'Your own quiet little island'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard learn course lessons ten fingers touch typing thumbs weak keys falling words race quest certificate qwertz azerty dvorak colemak', 'app', '#5b46e8', 'Test your speed, learn to type, play'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -113,6 +114,7 @@
     { id: 'tumble-works', page: 'games/tumble-works/', tags: ['Puzzle', 'Building', 'Brain'] },
     { id: 'who-took-it', page: 'games/who-took-it/', tags: ['Brain', 'Puzzle'], fmt: n => n + (n === 1 ? ' solved case' : ' solved cases') },
     { id: 'twenty-down', page: 'games/twenty-down/', tags: ['Strategy', 'Brain', 'Action'] },
+    { id: 'hammock-isle', page: 'games/hammock-isle/', tags: ['Relaxing', 'Building'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -127,6 +129,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/hammock-isle/',
     'landia/',
     'games/twenty-down/',
     'games/who-took-it/',
@@ -134,7 +137,6 @@
     'games/muddy-eleven/',
     'games/blocktrack/',
     'teach-nib/',
-    'games/golfloat/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.

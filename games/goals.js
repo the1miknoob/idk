@@ -125,6 +125,7 @@
       ['games/golfloat/', '📅', "Finish today's course in Golfloat", 'golfloat-day', 1],
       ['teach-nib/', '🎮', 'Help Nib learn the way through a maze', 'teach-nib-maze', 1],
       ['games/twenty-down/', '🪜', 'Beat a boss in Twenty Down', 'twenty-down-boss', 1],
+      ['games/hammock-isle/', '🌴', 'Reach 6 goals in Hammock Isle', 'hammock-isle', 6],
     ],
   ];
 
@@ -310,6 +311,8 @@
     ['twentydownwon', '☀', 'Bring back the sun', 'Win a run of Twenty Down', () => [read('twenty-down-meta', {}).wins || 0, 1], 'games/twenty-down/'],
     ['landia100', '🌍', 'World reporter', 'Ask about 100 things in Landia', () => [Number(read('landia-asked', 0)) || 0, 100], 'landia/'],
     ['landiasave', '🗺', 'Shelf of worlds', 'Save 5 worlds in Landia', () => [(read('landia-worlds', []) || []).length || 0, 5], 'landia/'],
+    ['isle30', '🌴', 'Island life', 'Reach 30 goals in Hammock Isle', () => [Object.keys(read('hammock-isle', {}).goals || {}).length, 30], 'games/hammock-isle/'],
+    ['isle80', '🏛', 'Full museum', 'Give 80 finds to the museum in Hammock Isle', () => [Object.keys(read('hammock-isle', {}).given || {}).length, 80], 'games/hammock-isle/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
