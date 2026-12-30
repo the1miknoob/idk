@@ -1,0 +1,31 @@
+'use strict';
+// "Your month": what you listened to, as a picture you can keep. Counted on this device only.
+const StatsView = (() => {
+  const NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const cut = (x, s, w) => { s = String(s); if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
+  async function paint(c, ym, m, streak) {
+    const W = 1080, H = 1350, x = c.getContext('2d'), css = getComputedStyle(document.body), v = n => css.getPropertyValue(n).trim(), [y, mo] = ym.split('-').map(Number), F = (w, s) => { x.font = `${w} ${s}px Rubik, sans-serif`; }; c.width = W; c.height = H; try { await document.fonts.load('700 40px Rubik'); } catch (e) {}
+    const box = (X, Y, w, h, r, col, edge) => { if (edge) { x.fillStyle = edge; x.beginPath(); x.roundRect(X, Y + 10, w, h, r); x.fill(); } x.fillStyle = col; x.beginPath(); x.roundRect(X, Y, w, h, r); x.fill(); }, A = v('--accent'), on = v('--on-accent'), gold = v('--gold'), sur = v('--surface'), txt = v('--text'), mut = v('--muted');
+    x.fillStyle = A; x.fillRect(0, 0, W, H); x.fillStyle = v('--accent-edge'); for (let i = 0; i < 40; i++) { const s = 44 + i * 37 % 60; x.globalAlpha = .28; x.beginPath(); x.roundRect(i * 271 % W - 20, i * 157 % 560 - 20, s, s, 12); x.fill(); } x.globalAlpha = 1; x.textBaseline = 'alphabetic';
+    x.fillStyle = on; F(600, 40); x.fillText('My music in', 70, 104); F(800, 92); x.fillText(NAMES[mo - 1] + ' ' + y, 70, 196); F(800, 210); const num = m.mins.toLocaleString('en'); x.fillText(num, 62, 412); const w = x.measureText(num).width; F(700, 46); x.fillText(m.mins === 1 ? 'minute' : 'minutes', 84 + w, 412);
+    const top = Math.max(...Object.values(m.each), 60), days = new Date(y, mo, 0).getDate(), bw = 940 / days;   // a pile of blocks for every day
+    box(50, 452, 980, 190, 26, sur, v('--accent-edge')); for (let d = 1; d <= days; d++) { const n = m.each[d] ? Math.max(1, Math.round(m.each[d] / top * 7)) : 0; for (let k = 0; k < 7; k++) { x.fillStyle = k < n ? (m.best && m.best[0] === d ? gold : A) : v('--surface-2'); x.beginPath(); x.roundRect(70 + (d - 1) * bw, 608 - k * 21, bw - 6, 16, 4); x.fill(); } }
+    box(50, 680, 980, 420, 26, sur, v('--accent-edge')); x.fillStyle = mut; F(600, 32); x.fillText('Songs I played most', 86, 736); let Y = 758;
+    for (const s of m.songs.slice(0, 5)) { const t = Shelf.by(s.id); x.fillStyle = v('--surface-2'); x.beginPath(); x.roundRect(86, Y, 56, 56, 10); x.fill(); if (t && t.cover) { try { const p = await createImageBitmap(t.cover); x.save(); x.beginPath(); x.roundRect(86, Y, 56, 56, 10); x.clip(); x.drawImage(p, 86, Y, 56, 56); x.restore(); } catch (e) {} } else { x.fillStyle = mut; F(700, 32); x.fillText('♪', 103, Y + 39); }
+      x.fillStyle = txt; F(700, 34); const n = cut(x, s.name, 560); x.fillText(n, 164, Y + 40); const nw = x.measureText(n).width; x.fillStyle = mut; F(500, 28); x.fillText(cut(x, s.artist, 600 - nw), 180 + nw, Y + 40); F(700, 32); x.textAlign = 'right'; x.fillStyle = v('--link') || A; x.fillText(s.plays + '×', 994, Y + 40); x.textAlign = 'left'; Y += 66; }
+    if (!m.songs.length) { x.fillStyle = mut; F(500, 34); x.fillText('Rain and calm music, all month long.', 86, 830); }
+    const cards = [[m.artists[0] ? m.artists[0].name : m.days + (m.days === 1 ? ' day' : ' days'), m.artists[0] ? 'Artist of the month' : 'with music'], [`In the ${m.when}`.replace('In the night', 'At night'), 'I listen most'], [streak > 1 ? streak + ' days' : m.days + (m.days === 1 ? ' day' : ' days'), streak > 1 ? 'in a row' : 'with music']]; cards.forEach(([a, b], i) => { box(50 + i * 332, 1138, 316, 130, 24, sur, v('--accent-edge')); x.fillStyle = txt; let s = 40; F(800, s); while (x.measureText(a).width > 276 && s > 25) F(800, --s); x.fillText(cut(x, a, 276), 72 + i * 332, 1200); x.fillStyle = mut; F(500, 27); x.fillText(b, 72 + i * 332, 1240); });
+    x.fillStyle = on; F(600, 28); x.fillText('Mishmash Music Player', 70, 1322);
+  }
+  function open() {
+    Shelf.flush(); const st = Shelf.stats(), all = Object.keys(st.months).sort(), nowM = Lib.month(new Date()); if (!all.includes(nowM)) all.push(nowM); let i = all.length - 1;
+    sheet('stats', 'Your month', (body, d) => {
+      const nav = make('div', 'row stats-nav'), name = make('b'), c = make('canvas', 'month-card'), none = make('p', 'muted none'), list = make('p', 'muted small'), r = make('div', 'row'), blob = () => new Promise(ok => c.toBlob(ok, 'image/png')); let L = null, R = null;
+      const show1 = async () => { const ym = all[i], [y, mo] = ym.split('-').map(Number), m = Lib.Stats.look(st, ym), ok = m && m.mins >= 1; name.textContent = NAMES[mo - 1] + ' ' + y; L.disabled = !i; R.disabled = i === all.length - 1; c.hidden = r.hidden = list.hidden = !ok; none.hidden = ok; none.textContent = 'Nothing here yet. Listen for a few minutes, then your card shows up: minutes, favorite songs and artists.'; if (!ok) return; await paint(c, ym, m, Lib.Stats.streak(st)); c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${name.textContent}: ${m.mins} minutes of music on ${m.days} days. Most played: ${m.songs.slice(0, 5).map(s => `${s.name}, ${s.plays} times`).join('; ')}`); list.textContent = `${m.plays} songs played on ${m.days} ${m.days === 1 ? 'day' : 'days'}${m.best ? `. Most music on day ${m.best[0]}: ${m.best[1]} minutes` : ''}. Only this device knows this.`; };
+      L = key('icon-btn', '◀', () => { i--; show1(); }, 'Month before'); R = key('icon-btn', '▶', () => { i++; show1(); }, 'Next month'); nav.append(L, name, R);
+      r.append(key('btn primary', '⬇ Save the picture', async () => { const a = make('a'); a.href = URL.createObjectURL(await blob()); a.download = `my-music-${all[i]}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }));
+      if (navigator.canShare && navigator.canShare({ files: [new File([], 'a.png', { type: 'image/png' })] })) r.append(key('btn', '📤 Share', async () => { try { await navigator.share({ files: [new File([await blob()], 'my-music.png', { type: 'image/png' })] }); } catch (e) {} })); body.append(nav, c, none, list, r); show1();
+    });
+  }
+  return { open, paint };
+})();

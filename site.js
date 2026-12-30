@@ -10,7 +10,7 @@
   // Its icon is icons/NAME.svg and its picture is previews/NAME.webp, where NAME is the last part of the address.
   const PAGES = [
     ['🏠', 'Home', '', 'start main about projects', 'home', '#1557ff', 'Back to the start'],
-    ['🎵', 'Music Player', 'music-player/', 'songs audio play skins stickers', 'app', '#f2356f', 'Your songs, with skins, visualizers and stickers'],
+    ['🎵', 'Music Player', 'music-player/', 'songs audio play skins stickers equalizer eq lyrics karaoke dj mix deck scratch playlist albums rain waves noise sleep calm focus visualizer bpm', 'app', '#f2356f', 'Your songs, their words, rain sounds and a DJ table'],
     ['📊', 'Dashboard', 'dashboard/', 'clock weather todo notes timer countdown', 'app', '#1557ff', 'Clock, weather, to-dos, notes and a focus timer'],
     ['📚', 'Study Buddy', 'study/', 'study learn flashcards quiz notes plan planner practice test mind map listen anki print brain dump tower duel homework revise revision school test exam math maths history science geography practice research wikipedia sources textbook textbooks openstax essay notes pdf word powerpoint summary', 'app', '#0f9f94', 'Type any topic: notes, flashcards, a quiz and more'],
     ['🌐', 'Browser', 'browser/', 'web browser internet proxy surf tabs bookmarks history search websites sites', 'app', '#16a7c9', 'Browse the web through a proxy, with tabs and bookmarks'],
@@ -44,6 +44,10 @@
     ['🃏', 'Card Corner', 'games/card-corner/', 'cards card games solitaire patience klondike spider freecell pyramid tripeaks golf yukon hearts crazy wild eights war battle memory pairs twenty-one 21 deck daily deal', 'game', '#1d7a56', 'Solitaire and friends: twelve card games'],
     ['🏆', 'Wobble Cup', 'games/wobble-cup/', 'sports two players 2 player soccer football basketball volleyball ice hockey tennis sumo tug of war dodgeball golf penalty race random funny wobbly ragdoll friends party tournament career hats one button', 'game', '#ff6d24', '15 silly sports for two, one key each'],
     ['🧠', 'Puzzle Pad', 'games/puzzle-pad/', 'sudoku mini sudoku killer sudoku cages mines minesweeper nonogram hidden picture logic lamps light up binary takuzu suns moons bridges hashi pipes pour water sort color tubes slide puzzle 15 puzzle daily puzzle brain teaser logic print', 'game', '#6d45c9', 'Sudoku, mines, hidden pictures and 7 more kinds'],
+    ['🌀', 'Flipway', 'games/flipway/', 'runner run 3d road tunnel cube ball slope jump dodge gravity flip upside down speed endless race ghost levels two players make your own road', 'game', '#6d45de', 'Run up the walls of a road that rolls up'],
+    ['📱', 'Phone Party', 'games/phone-party/', 'party games group friends family class trip bus one phone impostor spy secret word no clue charades act draw explain forehead guess would you rather most likely to truth or dare never have i ever hands up two truths and a lie werewolf mafia roles raccoon cookie water balloon drawing chain telephone finger duel reaction who starts finger picker teams multiplayer offline', 'game', '#c2336b', '16 party games with only one phone'],
+    ['🃏', 'Pocket Brigade', 'games/pocket-brigade/', 'cards card battler deck builder deckbuilding roguelike tank drone mech robots monsters boss map army military sci-fi strategy daily', 'game', '#5f8f2f', 'Build a deck, beat robots and bosses'],
+    ['🎲', 'Board Bench', 'games/board-bench/', 'board games boardgames checkers draughts reversi four in a row connect five in a row gomoku mill nine mens morris mancala hex dots and boxes ultimate tic-tac-toe tic tac toe noughts crosses fleet battle ships snails takeover tumble two players 2 player friend link computer puzzle win in 3 daily', 'game', '#a9743a', '13 board games for two or alone'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -51,6 +55,7 @@
     ['💻', 'Code with Bix', 'code/', 'learn to code coding programming javascript js blocks robot turtle beginner lessons functions loops variables make games', 'app', '#1c8ee0', 'Learn to code with a small robot'],
     ['🐾', 'Wobblings', 'evolve/', 'evolution simulator evolve natural selection learn to walk creature creatures animals neural network brain ai genetic algorithm biology science ecosystem predator prey draw your own', 'app', '#8a4be0', 'Little block creatures learn to walk by themselves'],
     ['🎛', 'Beat Bakery', 'beat-bakery/', 'beat maker music maker make beats drums song studio synth piano loop sequencer producer drum machine melody bass wav midi', 'app', '#ff5f8f', 'Tap blocks, make beats, share them with a link'],
+    ['💡', 'Lamp to Laptop', 'circuits/', 'circuit lab circuits logic gates and or not xor nand switch lamp wires electricity build a computer cpu processor binary adder memory counter chip simulator program truth table electronics', 'app', '#5650dd', 'Build circuits, from one lamp to your own computer'],
     ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
 
@@ -84,6 +89,10 @@
     { id: 'card-corner', page: 'games/card-corner/', tags: ['Relaxing', 'Brain', 'Strategy'] },
     { id: 'wobble-cup', page: 'games/wobble-cup/', tags: ['2 players', 'Action', 'Quick'] },
     { id: 'puzzlepad', page: 'games/puzzle-pad/', tags: ['Puzzle', 'Brain', 'Relaxing'], flag: 'Daily', best: 'Solved' },
+    { id: 'flipway', page: 'games/flipway/', tags: ['Action', 'Quick', '2 players'] },
+    { id: 'phone-party', page: 'games/phone-party/', tags: ['Quick', '2 players', 'Brain'] },
+    { id: 'pocket-brigade', page: 'games/pocket-brigade/', tags: ['Strategy', 'Brain'] },
+    { id: 'board-bench', page: 'games/board-bench/', tags: ['2 players', 'Strategy', 'Brain'], flag: 'New', best: 'Games won' },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -98,14 +107,14 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/board-bench/',
+    'games/pocket-brigade/',
+    'games/phone-party/',
+    'circuits/',
+    'games/flipway/',
     'games/puzzle-pad/',
     'games/wobble-cup/',
     'beat-bakery/',
-    'evolve/',
-    'games/card-corner/',
-    'rocket-yard/',
-    'games/blockwing/',
-    'games/flaglands/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
