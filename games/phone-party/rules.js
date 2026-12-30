@@ -47,6 +47,11 @@ const Rules = (() => {
     const steps = [...new Set(Object.values(points).filter(p => p > 0))].sort((a, b) => b - a), out = {};
     Object.keys(points).forEach(id => { const i = steps.indexOf(points[id]); out[id] = i < 0 || i > 2 ? 0 : 3 - i; }); return out;
   }
+  // The big finale: everybody gets one title, for the game where they were best compared with the others. tot = { game: { person: points } }
+  function titles(tot, ids) {
+    const all = []; for (const [game, p] of Object.entries(tot)) { const sum = ids.reduce((n, i) => n + (p[i] || 0), 0); if (sum) ids.forEach(i => { if (p[i] > 0) all.push([p[i] / sum, i, game]); }); }
+    const out = {}, taken = {}; all.sort((a, b) => b[0] - a[0]).forEach(([, i, g]) => { if (!out[i] && !taken[g]) { out[i] = g; taken[g] = 1; } }); return out;
+  }
   // "Mia, Ben, Ben" → Mia, Ben, Ben 2
   function names(text, have = [], max = 12) {
     const out = [];
@@ -136,6 +141,6 @@ const Rules = (() => {
   // ---- Mind Twins: everybody plays with both neighbors ----
   const pairs = ids => ids.length < 3 ? [ids] : ids.map((id, i) => [id, ids[(i + 1) % ids.length]]);
 
-  return { rng, int, shuffle, one, key, draw, pickFair, from, teams, stars, names, Odd, Night, Duel, Chain, fuse, pairs, COLORS, SHAPES };
+  return { rng, int, shuffle, one, key, draw, pickFair, from, teams, stars, titles, names, Odd, Night, Duel, Chain, fuse, pairs, COLORS, SHAPES };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;

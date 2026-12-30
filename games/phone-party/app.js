@@ -23,7 +23,7 @@ let S = (() => {
   people = people.filter((p, i) => people.findIndex(q => q.i === p.i) === i); if (people.length < MIN_PEOPLE) people = [0, 1, 2, 3].map(i => ({ i: i + 1, n: '', k: [0, 6, 2, 4][i] }));
   const own = {}; ownKinds.forEach(k => { own[k] = (Array.isArray(obj(s.own)[k]) ? s.own[k] : []).filter(t => typeof t === 'string' && t.trim()).slice(0, 300).map(t => t.slice(0, 160)); });
   const num = o => Object.fromEntries(Object.entries(obj(o)).filter(([, v]) => Number.isFinite(v))), count = {}; Object.keys(obj(s.count)).forEach(k => { count[k] = num(s.count[k]); });
-  return { v: 1, people, next: Math.max(1, ...people.map(p => p.i)) + 1, lv: s.lv in LEVELS ? s.lv : 'mix', stars: num(s.stars), games: (Array.isArray(s.games) ? s.games : []).slice(-60), used: num(s.used), own, opt: obj(s.opt), count, done: num(s.done), day: obj(s.day), both: !!s.both, now: s.now && Array.isArray(s.now.ids) ? s.now : null };
+  return { v: 1, people, next: Math.max(1, ...people.map(p => p.i)) + 1, lv: s.lv in LEVELS ? s.lv : 'mix', stars: num(s.stars), games: (Array.isArray(s.games) ? s.games : []).slice(-60), used: num(s.used), own, opt: obj(s.opt), count, done: num(s.done), day: obj(s.day), tot: Object.fromEntries(Object.entries(obj(s.tot)).map(([k, v]) => [k, num(v)])), both: !!s.both, now: s.now && Array.isArray(s.now.ids) ? s.now : null };
 })();
 const save = () => GS.store.set(KEY, S);
 const person = id => S.people.find(p => p.i === +id), name = id => { const i = S.people.findIndex(p => p.i === +id); return i < 0 ? 'Somebody' : S.people[i].n || 'Player ' + (i + 1); };
@@ -72,9 +72,9 @@ function screen({ body = [], foot = [], tint = null, cls = '', title, both, keep
   if (!keep) { clocks = []; $('#p-time').hidden = true; $('#p-right').textContent = ''; } else clocks = clocks.filter(c => c === keep);
   p.className = 'on ' + (tint ? 'tint ' : '') + cls + (GS.calm() ? ' calm' : ''); p.style.setProperty('--p', tint || ''); if (title != null) $('#p-name').textContent = title;
   const kids = [both && S.both ? h('div.flip', { 'aria-hidden': 'true' }, HUGE(both, 60, .2)) : null, body].flat(9).filter(Boolean);
-  b.replaceChildren(...kids); f.replaceChildren(...[foot].flat(9).filter(Boolean)); b.scrollTop = 0; b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
+  b.replaceChildren(...kids); f.replaceChildren(...[foot].flat(9).filter(Boolean)); b.scrollTop = 0; b.tabIndex = b.scrollHeight > b.clientHeight + 4 ? 0 : -1; b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
   if (both) $('#p-right').replaceChildren(h('button.icon-btn', { 'aria-label': 'Show the question to both sides of the table', title: 'For both sides of the table', 'aria-pressed': String(S.both), onclick: () => { S.both = !S.both; save(); screen({ body, foot, tint, cls, title, both }); } }, '⇅'));
-  fitAll(); const main = f.querySelector('.primary,.gold') || f.querySelector('.btn:not(.ghost)') || b.querySelector('button'); (byKey && main ? main : b).focus({ preventScroll: true }); return screenNo;
+  fitAll(); const main = f.querySelector('.primary:not(.ghost),.gold') || b.querySelector('.f-btn,.two button,.words .btn,.thumbs button') || f.querySelector('.btn:not(.ghost)') || b.querySelector('button'); (byKey && main ? main : b).focus({ preventScroll: true }); return screenNo;
 }
 const round = () => run ? GAMES[run.id].name + (run.round ? ' · round ' + (run.round + 1) : '') : '';
 
@@ -102,12 +102,12 @@ function openFor(id, note, open, label) {
 }
 // The faces of the people as buttons. With `multi` you can choose several
 function faces(ids, pick, { multi, on = [], mood } = {}) {
-  const wide = ids.length > 9 || ids.length === 4 ? 4 : 3, set = new Set(on), box = h('div.faces', { style: `--n:${innerWidth > 560 ? Math.min(6, ids.length) : ids.length === 4 ? 2 : wide > 3 && innerWidth > 400 ? 4 : Math.min(3, ids.length)};--l:${Math.min(ids.length > 6 ? 7 : 5, ids.length)}` });
+  const n = ids.length, set = new Set(on), across = innerWidth > 560 ? Math.min(6, n) : n > 9 ? 4 : n === 4 ? 2 : Math.min(3, n), box = h('div.faces' + (n > 9 ? '.many' : ''), { style: `--n:${across};--l:${Math.min(n > 6 ? 7 : 5, n)}` });
   box.append(...ids.map(id => { const b = h('button.f-btn', { type: 'button', 'aria-pressed': multi ? String(set.has(id)) : null }, art(face(id, mood)), h('span', null, name(id))); b.classList.toggle('on', set.has(id)); b.onclick = () => { if (!multi) return pick(id); set.has(id) ? set.delete(id) : set.add(id); b.classList.toggle('on', set.has(id)); b.setAttribute('aria-pressed', set.has(id)); GS.sfx('click'); pick([...set]); }; return b; })); return box;
 }
 // 3, 2, 1 … and then all of you point, show or shout at the same time
 function countdown(then, words = ['3', '2', '1', 'Point!'], tint = null) {
-  let i = 0; const step = () => { const lastOne = i === words.length - 1; screen({ tint, cls: 'solo', body: h('div.huge', { 'data-max': 260, 'data-h': .5 }, words[i]), title: round() }); snd.beep(lastOne); GS.say(words[i]); if (++i < words.length) later(750, step); else later(1100, then); }; step();
+  let i = 0; const step = () => { const lastOne = i === words.length - 1; screen({ tint, cls: 'solo', body: h('div.huge', { 'data-max': 260, 'data-h': .5 }, words[i]), title: round() }); snd.beep(lastOne); GS.say(words[i]); if (++i < words.length) later(i === 1 && words[0].length > 2 ? 1900 : 750, step); else later(1100, then); }; step();
 }
 // A little drum roll before the truth comes out
 function suspense(text, then, id) { screen({ cls: 'solo', body: [id ? art(face(id, 'think'), 'mid') : null, HUGE(text, 60, .3)], title: round() }); snd.drum(GS.calm() ? .6 : 1.5); later(GS.calm() ? 700 : 1700, then); }
@@ -127,7 +127,7 @@ function roundEnd({ title, text, node, pts = {}, next, label = 'Next round' }) {
 const remember = () => { S.now = { id: run.id, ids: run.ids, pts: run.pts, round: run.round, at: Date.now() }; save(); };
 function finish() {
   const g = GAMES[run.id], st = Rules.stars(run.pts), ids = Object.keys(run.pts).filter(person).sort((a, b) => run.pts[b] - run.pts[a]), best = ids.filter(i => st[i] === 3), id = run.id;
-  ids.forEach(i => { S.stars[i] = (S.stars[i] || 0) + (st[i] || 0); }); S.games.push({ id, at: Date.now() }); S.done[id] = (S.done[id] || 0) + 1; S.now = null;
+  ids.forEach(i => { S.stars[i] = (S.stars[i] || 0) + (st[i] || 0); }); S.games.push({ id, at: Date.now() }); const sum = S.tot[id] = S.tot[id] || {}; ids.forEach(i => { sum[i] = (sum[i] || 0) + run.pts[i]; }); S.done[id] = (S.done[id] || 0) + 1; S.now = null;
   const today = new Date().toDateString(); S.day = S.day.d === today ? { d: today, n: (S.day.n || 0) + 1 } : { d: today, n: 1 }; save(); GS.result('phone-party-done', S.day.n);
   const show = best.length > 3 ? ids.slice(0, 3) : ids.filter(i => st[i]).slice(0, 3), order = show.length === 3 ? [show[1], show[0], show[2]] : show;
   screen({ title: g.name, body: [H(!best.length ? 'What a game!' : best.length > 3 ? 'So many winners!' : best.length > 1 ? `${list(best)} win!` : `${name(best[0])} wins!`),
@@ -192,7 +192,18 @@ function namesDialog() {
 function starsDialog() {
   const d = $('#dlg'), any = S.people.some(p => S.stars[p.i]), n = S.games.length;
   d.replaceChildren(h('h2', null, 'Stars tonight'), P(any ? `After ${n} ${n === 1 ? 'game' : 'games'}. First place gives 3 stars, second 2, third 1.` : 'No stars yet. Win a game: first place gives 3 stars, second 2, third 1.', 'muted'), board(Object.fromEntries(S.people.map(p => [p.i, S.stars[p.i] || 0]))),
-    h('div.row', { style: 'margin-top:18px' }, any ? btn('New evening', e => { if (e.target.dataset.sure) { S.stars = {}; S.games = []; save(); d.close(); lobby(); GS.toast('Everybody starts at zero.'); } else { e.target.dataset.sure = 1; e.target.textContent = 'Really? Tap again'; } }) : null, btn('Close', () => d.close(), 'primary'))); d.showModal();
+    n > 1 && any ? h('div.row', { style: 'margin-top:18px' }, btn('🎉 The big finale', () => { d.close(); finale(); }, 'gold')) : null, h('div.row', { style: 'margin-top:14px' }, any ? btn('New evening', e => { if (e.target.dataset.sure) { S.stars = {}; S.games = []; S.tot = {}; save(); d.close(); lobby(); GS.toast('Everybody starts at zero.'); } else { e.target.dataset.sure = 1; e.target.textContent = 'Really? Tap again'; } }) : null, btn('Close', () => d.close(), 'primary'))); d.showModal();
+}
+// ---- The big finale: one title for everybody, then the winner of the evening ----
+// ✏️ EDIT: the titles
+const TITLES = { odd: 'Master detective', chain: 'Wild artist', act: 'Star of the stage', forehead: 'Mind reader', splash: 'Dry as the desert', line: 'One-line wonder', likely: 'Talk of the town', night: 'Keeper of the cookies', duel: 'Fastest finger', rather: 'Knows everybody', three: 'Lightning brain', sync: 'Lost twin', dare: 'Lion heart', lie: 'Best poker face', hands: 'Great adventurer', facts: 'Walking encyclopedia' };
+const KIND = ['Good soul of the evening', 'Best laugh of the evening', 'Heart of the group', 'Secret favorite', 'Hero behind the scenes', 'Calm in the storm'];
+function finale() {
+  const ids = S.people.map(p => p.i).sort((a, b) => (S.stars[a] || 0) - (S.stars[b] || 0)), t = Rules.titles(S.tot, ids), kind = Rules.shuffle(KIND), title = Object.fromEntries(ids.map((id, i) => [id, TITLES[t[id]] || kind[i % kind.length]])); enter(); run = null;
+  const top = S.stars[ids[ids.length - 1]] || 0, winners = ids.filter(i => (S.stars[i] || 0) === top);
+  const show = i => { if (i === ids.length) return end(); const id = ids[i]; screen({ title: 'The big finale', body: [P('The title'), HUGE(`“${title[id]}”`, 76, .3), P('goes to …')], foot: [] }); snd.drum(GS.calm() ? .5 : 1.1); later(GS.calm() ? 700 : 1500, () => { GS.sfx('level'); screen({ title: 'The big finale', tint: color(id), body: [art(face(id, 'laugh'), 'who'), HUGE(`${name(id)}!`, 100, .2), P(`“${title[id]}”${TITLES[t[id]] ? `, for ${GAMES[t[id]].name}` : ''}`)], foot: btn(i + 1 < ids.length ? 'Next title →' : 'And the winner is …', () => show(i + 1), 'primary wide') }); GS.say(`${title[id]}: ${name(id)}`); }); };
+  const end = () => { screen({ title: 'The big finale', body: [h('div.row', { style: 'justify-content:center;gap:14px' }, winners.slice(0, 4).map(i => art(face(i, 'laugh'), 'mid'))), HUGE(winners.length > 3 ? 'You all win!' : `${list(winners)} ${winners.length > 1 ? 'win' : 'wins'} the evening!`, 60, .24), h('div.titles', null, [...ids].reverse().map(i => h('div', null, art(face(i)), h('div', null, h('b', null, `${name(i)} · ★ ${S.stars[i] || 0}`), title[i]))))], foot: btn('Thank you all!', leave, 'gold wide') }); GS.sfx('win'); GS.confetti(160); };
+  screen({ title: 'The big finale', body: [h('div.row', { style: 'justify-content:center;gap:4px' }, ids.map(i => h('div', { style: 'width:54px' }, art(face(i, 'laugh'))))), HUGE('The big finale', 72, .2), P(`${S.games.length} games, ${S.people.length} people and one title for everybody. Put the phone where all of you can see it.`)], foot: [btn('Not yet', leave), btn('▶ Start the show', () => show(0), 'gold')] });
 }
 // ---- Own cards: they stay on this phone ----
 const OWN = { words: ['Secret words', 'grandma’s sofa'], likely: ['Most likely to', 'eat the whole pizza'], rather: ['Would you rather', 'be a cat or be a dog'], truth: ['Truth', 'What is your funniest memory?'], dare: ['Dare', 'Sing your favorite song.'], hands: ['Hands up if', 'eaten cold pizza'], splash: ['Splash', 'Things in our classroom'], three: ['Name three', 'teachers with glasses'], sync: ['Mind Twins', 'Name a teacher!'], scenes: ['Scribble Chain', 'our bus driver on the moon'] };
