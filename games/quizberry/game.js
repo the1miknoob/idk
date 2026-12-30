@@ -32,7 +32,7 @@ const QB = window.QB = (() => {
       <div class="modes two">${MODES.slice(0, 2).map(modeKey).join('')}</div>
       <h2 class="sec">Pick a topic</h2><div class="topics">${TIDS.map(t => `<button data-t="${t}" style="--tc:${TOPICS[t].color}"><span class="ic">${TOPICS[t].ic}</span><span>${TOPICS[t].name}<small>Level ${Q.levelOf(D.xp[t] || 0)}</small></span></button>`).join('')}</div>
       <h2 class="sec">More ways to play</h2><div class="modes">${MODES.slice(2).map(modeKey).join('')}</div>
-      <label class="toggle"><input type="checkbox" id="words" ${D.words ? 'checked' : ''}> Only questions with words (no flags, maps or pictures)</label><p class="muted" id="credits">Made from ${(Math.floor(Q.pool.length / 100) * 100).toLocaleString('en-US')} questions. Flags: country-flag-icons (MIT). Map shapes: world-atlas (ISC), made from Natural Earth. The quiz asks about the 193 members of the United Nations, Vatican City and Palestine.</p>`;
+      <label class="toggle"><input type="checkbox" id="words" ${D.words ? 'checked' : ''}> Only questions with words (no flags, maps or pictures)</label><p class="muted" id="credits">Made from ${(Math.floor(Q.pool.length / 100) * 100).toLocaleString('en-US')} questions. Flags: country-flag-icons (<a href="LICENSE-flags.txt">MIT</a>). Map shapes: world-atlas (<a href="LICENSE-world-atlas.txt">ISC</a>), made from Natural Earth. The quiz asks about the 193 members of the United Nations, Vatican City and Palestine.</p>`;
     home.querySelector('#start').onclick = () => { GS.sfx('click'); begin('ten'); };
     home.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => { D.lv = b.dataset.lv; save(); GS.sfx('click'); home.querySelectorAll('[data-lv]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); }; });
     home.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { GS.sfx('click'); begin('ten', { topic: b.dataset.t }); }; });
@@ -41,10 +41,11 @@ const QB = window.QB = (() => {
   }
 
   // ---------- choosing the next question ----------
-  const picture = e => /^(flag|flags|flagt|shape|map)$/.test(e.fam) || /pic$/.test(e.fam);
+  const picture = e => /^(flag|flags|flagt|shape|map|clock|bin|poly|pie|angle)$/.test(e.fam) || /pic$/.test(e.fam);
   function fresh(s, opt) {   // a question that hasn't been there for a long time
-    const not = D.words ? ['map'] : opt.not, used = new Set([...D.recent, ...s.used]); let id;
-    for (let i = 0; i < 40; i++) { id = Q.choose(Math.random, { ...opt, topic: opt.topic || s.bag(), used, last: s.last, not }); const e = Q.byId.get(id); if (!(D.words || s.noPics) || !picture(e)) break; used.add(id); }
+    const not = D.words ? ['map'].concat(opt.not || []) : opt.not, t = opt.topic || s.bag(), lo = opt.lo || 1, hi = opt.hi || 5, band = Q.byTopic[t].filter(e => e.d >= lo && e.d <= hi).length;
+    const used = new Set([...D.recent.filter(id => Q.byId.get(id).topic === t).slice(-Math.max(1, Math.floor(band * .6))), ...s.used]); let id;   // after a while the old ones come back, so an easy round stays easy
+    for (let i = 0; i < 40; i++) { id = Q.choose(Math.random, { ...opt, topic: t, used, last: s.last, not }); const e = Q.byId.get(id); if (!(D.words || s.noPics) || !picture(e)) break; used.add(id); }
     s.last = Q.byId.get(id).fam; s.used.add(id); return id;
   }
   const remember = id => { D.recent = D.recent.filter(x => x !== id); D.recent.push(id); if (D.recent.length > 700) D.recent.splice(0, 100); };
