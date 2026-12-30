@@ -3,7 +3,8 @@
 // It only uses + - * / and square roots (no sin, exp or pow), so the same match comes out the same on every phone. Duels by link need that.
 (function (root) {
   const N = typeof module !== 'undefined' && module.exports ? require('./names.js') : root.NAMES;
-  const W = 105, H = 68, CY = 34, DT = .1, G = 13, POST = 3.9, BAR = 2.5;   // meters and seconds. 2 seconds are one minute on the clock
+  const W = 105, H = 68, CY = 34, DT = .1, G = 13, POST = 3.9, BAR = 2.5;   // meters and seconds
+  const MIN = 3;   // ✏️ EDIT: this many seconds of play are one minute on the clock (the picture shows them a little faster)
   const PAC = 0, TEC = 1, PAS = 2, SHO = 3, DEF = 4, POW = 5, STA = 6, NER = 7, KEE = 8;   // the order of the abilities
   // what counts for each position
   const WEIGHT = { GK: [.05, 0, .06, 0, 0, .05, 0, .12, .72], CB: [.12, .06, .1, 0, .42, .22, 0, .08, 0], FB: [.22, .12, .16, 0, .3, .06, .14, 0, 0], CM: [0, .2, .32, .08, .14, 0, .16, .1, 0], WG: [.3, .28, .18, .14, 0, 0, .1, 0, 0], ST: [.2, .16, 0, .38, 0, .16, 0, .1, 0] };
@@ -31,6 +32,8 @@
   const WAYS = [[1, 0], [.87, .5], [.87, -.5], [.5, .87], [.5, -.87], [0, 1], [0, -1], [-.7, .7], [-.7, -.7]];
   // how good a chance is from here: dx to the goal line, v sideways from the middle
   const chance = (dx, v) => { const d = Math.sqrt(dx * dx + v * v) + .01, q = Math.max(0, 1 - d / 34), c = dx / d; return .92 * q * q * (.35 + .65 * q) * c * (.35 + .65 * c); };
+  // how often such a shot goes in, for the numbers people read
+  const goalChance = (dx, v) => { const d = Math.sqrt(dx * dx + v * v) + .01, q = Math.max(0, 1 - d / 34), c = dx / d; return 1.5 * q * q * (.1 + .9 * q) * c * (.35 + .65 * c); };
   const worth = (u, v) => .012 + .046 * (u / W) * (u / W) + (u > 60 ? .55 * chance(Math.max(.5, W - u), v) : 0) + (u > 82 && v > 16 ? .016 : 0);
 
   // o: { seed, home, away, weather, grass 0..1, big 0..1 (how important), neutral, cup, rec (keep every step for the picture), auto: [bool, bool] (somebody else changes players) }
@@ -45,7 +48,7 @@
     const stat = () => ({ shots: 0, on: 0, xg: 0, poss: 0, pass: 0, ok: 0, corner: 0, foul: 0, yellow: 0, red: 0, high: 0, tack: 0, side: [0, 0, 0], long: 0, off: 0, save: 0 });
     const teams = m.teams = [o.home, o.away].map((d, t) => ({ t, d, name: d.name, tac: { ...PLANS.even, ...d.tac }, form: d.form.map(s => ({ ...s })), bench: d.bench.slice(), P: [], flow: t ? 0 : 1, off: 60, goals: 0, subs: 0, st: stat(), ch: -1, ct: 9, cx: 0, cy: 0, start: { t: 0, u: 50, how: 'kick' }, press: [-1, -1], shout: null, cheer: 0, lift: 0, auto: !o.auto || o.auto[t], used: new Set(d.xi) }));
     const say = (type, t, p, more) => { const e = { n: m.n, min: clock(), type, t, p: p ? p.id : -1, k: p ? p.i : -1, x: b.x, y: b.y, ...more }; m.ev.push(e); return e; };
-    const clock = () => Math.min(45, Math.floor(m.th / 2) + 1) + (m.half ? 45 : 0);
+    const clock = () => Math.min(45, Math.floor(m.th / MIN) + 1) + (m.half ? 45 : 0);
     let mean = 0;
     function put(T, slot, id, old) {
       const d = T.d.players[id], s = T.form[slot];
@@ -55,7 +58,7 @@
     }
     // how good somebody is right now, in this match: 0.5 is normal for these two teams
     function tune(p) {
-      const T = teams[p.t], tired = p.e > 62 ? 0 : (62 - p.e) * .24, late = m.half && m.th > 60 && Math.abs(teams[0].goals - teams[1].goals) < 2 ? 1 : .35;
+      const T = teams[p.t], tired = p.e > 62 ? 0 : (62 - p.e) * .24, late = m.half && m.th > 30 * MIN && Math.abs(teams[0].goals - teams[1].goals) < 2 ? 1 : .35;
       const nerve = (p.a[NER] - mean) * .05 * (late + big) - (p.t && !o.neutral ? .5 : 0);
       const add = (p.t || o.neutral ? 0 : 1.7) + (p.mood - 60) * .05 - tired - lost(p.pos, p.role) + nerve + T.lift - (p.hurt ? 18 : 0);
       for (let i = 0; i < 9; i++) p.f[i] = clamp(.5 + ((p.a[i] + add - mean) * 1.3 + (mean - 55) * .16) / 100, .06, 1.1);
@@ -79,7 +82,8 @@
     }
     const kick = (vx, vy, vz, p) => { b.vx = vx; b.vy = vy; b.vz = vz; b.own = -1; if (vz > 0 && b.z < .2) b.z = .2; if (p) p.touch = .45; m.kicks++; path(); chase(); };
     const U = (t, x) => t ? W - x : x, V = (t, y) => t ? H - y : y;
-    const near = (t, x, y) => { let best = 1e9, who = -1; for (let i = t * 11, e = i + 11; i < e; i++) { const p = all[i]; if (!p.on) continue; const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y); if (d < best) { best = d; who = i; } } near.who = who; return Math.sqrt(best); };
+    let nearWho = -1;
+    const near = (t, x, y) => { let best = 1e9, who = -1; for (let i = t * 11, e = i + 11; i < e; i++) { const p = all[i]; if (!p.on) continue; const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y); if (d < best) { best = d; who = i; } } nearWho = who; return Math.sqrt(best); };
     function chase() {   // who gets to the free ball first, in each team
       for (const T of teams) {
         T.ch = -1; T.ct = 99; let far = 1e9, lone = -1;
@@ -102,27 +106,30 @@
       if (m.last !== p.t || how === 'dead') { T.start = { t: m.t, u, how: how || 'win', from: m.lostBy === undefined ? -1 : m.lostBy }; T.chain = 0; if (m.last !== p.t && how !== 'dead' && u > 60) T.st.high++; }
       p.prev = m.pass && m.pass.t === p.t ? m.pass.k : -1; p.way = m.pass && m.pass.t === p.t ? m.pass.kind : 'solo';
       m.last = p.t; m.pass = null; m.shot = null; b.own = p.i; b.z = 0; b.vx = b.vy = b.vz = 0; T.chain = (T.chain || 0) + 1; p.run = 0;
-      p.think = p.slot ? .12 + (1 - p.f[TEC]) * .3 + R() * .14 : .7 + R() * .5; p.dx = p.vx * .5; p.dy = p.vy * .5;
+      p.think = p.slot ? TUNE.think + (1 - p.f[TEC]) * .36 + R() * .2 : .7 + R() * .5; p.dx = p.vx * .5; p.dy = p.vy * .5;
     }
 
     // ---- what to do with the ball ----
     const safeLane = (x0, y0, x1, y1, t, lob, q) => {   // 0..1: does a pass get through?
-      const dx = x1 - x0, dy = y1 - y0, d = Math.sqrt(dx * dx + dy * dy) + .01, ux = dx / d, uy = dy / d, v = lob ? d / (.75 + d * .03) : (6.5 + d * .66) * .82; let s = 1;
+      const dx = x1 - x0, dy = y1 - y0, d = Math.sqrt(dx * dx + dy * dy) + .01, ux = dx / d, uy = dy / d, v = (6.5 + d * .66) * .82; let s = 1;
+      if (lob) {   // a high ball: who is there first?
+        const fly = .8 + d * .03, me = Math.max(fly, Math.sqrt((q.x - x1) * (q.x - x1) + (q.y - y1) * (q.y - y1)) / (q.max * .9)); let he = 99, pw = .5;
+        for (let i = (1 - t) * 11, e = i + 11; i < e; i++) { const o = all[i]; if (!o.on) continue; const a = Math.sqrt((o.x - x1) * (o.x - x1) + (o.y - y1) * (o.y - y1)) / (o.max * .95) + (o.slot ? .1 : -.25); if (a < he) { he = a; pw = o.f[POW]; } }
+        return clamp((he > me ? TUNE.lob + (he - me) * .75 : TUNE.lob * .6 + (he - me) * .3) + (q.f[POW] - pw) * .3, .05, .93);
+      }
       for (let i = (1 - t) * 11, e = i + 11; i < e; i++) {
         const o = all[i]; if (!o.on) continue; const ox = o.x - x0, oy = o.y - y0, a = clamp(ox * ux + oy * uy, 0, d); if (a < .8) continue;
-        if (lob && a < d - 6) continue;
-        const hx = ox - ux * a, hy = oy - uy * a, h = Math.sqrt(hx * hx + hy * hy), g = h - .9 - Math.max(0, a / v - .3) * o.max * .62;
+        const hx = ox - ux * a, hy = oy - uy * a, h = Math.sqrt(hx * hx + hy * hy), g = h - .95 - Math.max(0, a / v - TUNE.j2) * o.max * TUNE.j1;
         if (g < 1.4) s *= clamp(.93 + (g - 1.4) * .27, .16, 1);
       }
-      if (lob) { const me = Math.sqrt((q.x - x1) * (q.x - x1) + (q.y - y1) * (q.y - y1)); s *= me < 5 ? .82 : .66; }
       return s;
     };
     function decide(p, set) {
       const T = teams[p.t], t = p.t, foe = teams[1 - t], u = U(t, p.x), v = Math.abs(p.y - CY), press = near(1 - t, p.x, p.y), k = T.k, nz = .09 + (1.05 - (p.f[NER] + p.f[PAS]) / 2) * .28;
-      const bad = .8 * worth(W - u, v); let best = -9, act = null, tx = 0, ty = 0, to = null, lob = false; const mood = () => 1 + gauss() * nz;
+      const bad = TUNE.bad * worth(W - u, v); let best = -9, act = null, tx = 0, ty = 0, to = null, lob = false; const mood = () => 1 + gauss() * nz;
       if (p.slot && !set && u > 66) {   // shoot?
-        let x = chance(W - u, v) * (press < 1.8 ? .72 : press < 3 ? .88 : 1), s = (x * (1.02 + k.mind * .16) + (T.shout && T.shout.k === 'shoot' ? .035 : 0)) * mood();
-        if (W - u < 9 && v < 8) s += .1; if (s > best && x > .022) { best = s; act = 'shot'; }
+        let x = chance(W - u, v) * (press < 1.8 ? .72 : press < 3 ? .88 : 1), s = (x * (TUNE.shot + k.mind * .16) + (T.shout && T.shout.k === 'shoot' ? .035 : 0)) * mood();
+        if (W - u < 9 && v < 8) s += .1; if (s > best && x > TUNE.minx) { best = s; act = 'shot'; }
       }
       for (const q of T.P) {   // pass?
         if (q === p || !q.on || q.stun > .2) continue; const uq = U(t, q.x);
@@ -135,16 +142,16 @@
         const d = Math.sqrt((lx - p.x) * (lx - p.x) + (ly - p.y) * (ly - p.y)), ul = U(t, lx), free = near(1 - t, lx, ly);
         for (let l = wide || d > 34 ? 1 : 0; l < (d > 15 || wide ? 2 : 1); l++) {
           let s = safeLane(p.x, p.y, lx, ly, t, l, q) * (1 - Math.max(0, d - 12) * .009 * (1.4 - p.f[PAS])); if (free < 2.2) s *= .72 + free * .1;
-          let val = worth(ul, Math.abs(ly - CY)) * (l && wide ? .62 + (q.f[POW] - .5) * .5 : 1) * (1 + Math.min(free, 8) * .02);
-          val *= 1 + (k.mind - .5) * clamp((ul - u) / 40, -.5, .5) + clamp((k.long - .42) * (d - 17) / 26, -.3, .3) + (Math.abs(ly - CY) > 19 ? (k.wide - .5) * .4 : 0) + (q.job === 3 ? .25 : 0) + (q.id === p.pal ? .1 : 0);
+          let val = worth(ul, Math.abs(ly - CY)) * (l && wide ? TUNE.cross + k.wide * .7 + (q.f[POW] - .5) * .5 : 1) * (1 + Math.min(free, 8) * .02);
+          val *= 1 + (TUNE.prog + (k.mind - .5) * 1.1) * clamp((ul - u) / 34, -.6, .8) + clamp((k.long - .42) * (d - 17) / 26, -.3, .3) + (Math.abs(ly - CY) > 19 ? (k.wide - .5) * .4 : 0) + (q.job === 3 ? .25 : 0) + (q.id === p.pal ? .1 : 0);
           if (p.prev === q.i) val *= .9; if (set === 'throw') s = .5 + s * .5;
           const s2 = (s * val - (1 - s) * bad * (1.15 - k.mind * .4)) * (s * val > 0 ? mood() : 1); if (s2 > best) { best = s2; act = 'pass'; to = q; tx = lx; ty = ly; lob = !!l; }
         }
       }
       if (p.slot && !set) for (const w of WAYS) {   // run with it?
         const sx = t ? -1 : 1, ex = p.x + w[0] * sx * 6, ey = p.y + w[1] * sx * 6; if (ex < 1 || ex > W - 1 || ey < 1 || ey > H - 1) continue;
-        const c = Math.min(near(1 - t, p.x + (ex - p.x) * .5, p.y + (ey - p.y) * .5) + .4, near(1 - t, ex, ey)); let s = clamp((c - .8) / 4.6, .03, 1); s += (1 - s) * p.f[TEC] * .5;
-        const s2 = (s * worth(U(t, ex), Math.abs(ey - CY)) * (1 + (k.mind - .5) * w[0] * .2 - (k.long - .4) * .1) - (1 - s) * bad) * mood(); if (s2 > best) { best = s2; act = 'run'; tx = w[0] * sx; ty = w[1] * sx; }
+        const c = Math.min(near(1 - t, p.x + (ex - p.x) * .5, p.y + (ey - p.y) * .5) + .4, near(1 - t, ex, ey)); let s = clamp((c - .8) / 4.6, .03, 1); s += (1 - s) * p.f[TEC] * TUNE.drib;
+        const s2 = (s * worth(U(t, ex), Math.abs(ey - CY)) * (1 + (TUNE.prog * .3 + (k.mind - .5) * .25) * w[0] - (k.long - .4) * .1) - (1 - s) * bad) * mood(); if (s2 > best) { best = s2; act = 'run'; tx = w[0] * sx; ty = w[1] * sx; }
       }
       if (u < 30 && press < 2.4 && best < .004 && act !== 'shot' && !set) { const s = t ? -1 : 1; act = 'clear'; tx = p.x + s * (30 + R() * 14); ty = clamp(p.y + (p.y > CY ? 1 : -1) * (4 + R() * 14), 3, H - 3); }
       if (act === 'shot') return shoot(p); if (act === 'run') { p.dx = tx * p.max * .86; p.dy = ty * p.max * .86; p.think = .3 + R() * .25; return; }
@@ -158,15 +165,15 @@
     }
     function send(p, to, x, y, lob, kind) {
       const T = teams[p.t], dx = x - p.x, dy = y - p.y, d = Math.sqrt(dx * dx + dy * dy) + .01, press = near(1 - p.t, p.x, p.y);
-      const err = gauss() * (.03 + (1.02 - p.f[PAS]) * .075 + (press < 2 ? .022 : 0) + d * .0005) * slip, pw = 1 + gauss() * .045 * slip, ux = (dx - dy * err) / d, uy = (dy + dx * err) / d;
+      const err = gauss() * (.03 + (1.02 - p.f[PAS]) * .075 + (press < 2 ? .022 : 0) + d * .0005) * slip * TUNE.err, pw = 1 + gauss() * .045 * slip, ux = (dx - dy * err) / d, uy = (dy + dx * err) / d;
       m.shot = null; m.pass = { t: p.t, k: p.i, to: to ? to.i : -1, kind, n: m.n }; m.lostBy = p.i; T.st.pass++; p.ps++; p.gx = ux; p.gy = uy;
       if (lob) { const T2 = .75 + d * .03, s = d / T2 * pw; kick(ux * s, uy * s, G * T2 / 2, p); } else { const s = Math.min(28, 6.5 + d * .66) * pw * (.6 + .4 * drag); kick(ux * s, uy * s, 0, p); }
     }
     function shoot(p, kind) {
-      const t = p.t, T = teams[t], gx = t ? 0 : W, K = teams[1 - t].P[0], dx = gx - p.x, u = U(t, p.x), v = Math.abs(p.y - CY), d = Math.sqrt(dx * dx + v * v) + .01, press = near(1 - t, p.x, p.y), who = near.who, head = kind === 'head', pen = kind === 'pen';
+      const t = p.t, T = teams[t], gx = t ? 0 : W, K = teams[1 - t].P[0], dx = gx - p.x, u = U(t, p.x), v = Math.abs(p.y - CY), d = Math.sqrt(dx * dx + v * v) + .01, press = near(1 - t, p.x, p.y), who = nearWho, head = kind === 'head', pen = kind === 'pen';
       const far = R() < .68 ? (K.y > CY ? -1 : 1) : (K.y > CY ? 1 : -1), spread = pen ? .75 : (.75 + d * .085) * (1.32 - p.f[SHO] * .64) * (press < 2 ? 1.25 : 1) * (head ? 1.3 : 1) * (.6 + .4 * slip);
       const yt = CY + far * 2.5 + gauss() * spread, zt = Math.abs(gauss()) * (.75 + d * .034) * (pen ? .7 : 1), sp = head ? 17 : 23 + p.f[SHO] * 8, tm = d / sp;
-      const xg = pen ? .77 : clamp(chance(Math.max(1, W - u), v) * (press < 1.8 ? .72 : press < 3 ? .88 : 1.05) * (head ? .8 : 1) * (kind === 'free' ? 1.3 : 1), .01, .85);
+      const xg = pen ? .77 : clamp(goalChance(Math.max(1, W - u), v) * (press < 1.8 ? .72 : press < 3 ? .88 : 1.05) * (head ? .8 : 1) * (kind === 'free' ? 1.3 : 1), .01, .85);
       const how = kind && kind !== 'head' ? kind : T.start.how === 'corner' && m.t - T.start.t < 5 ? 'corner' : head || p.way === 'cross' ? 'cross' : p.way === 'through' ? 'through' : T.start.how === 'save' ? 'rebound' : m.t - T.start.t < 6.5 && T.start.how === 'win' && T.start.u > 55 ? 'steal' : m.t - T.start.t < 9 && T.start.how === 'win' && T.start.u < 45 ? 'counter' : d > 22 ? 'far' : p.way === 'solo' ? 'solo' : 'pass';
       const df = all[who], e = say('shot', t, p, { xg, d, how, head, q: p.prev >= 0 ? all[p.prev].id : -1, qk: p.prev, foe: df ? df.id : -1, foeE: df ? df.e : 99, gap: press, lost: how === 'steal' ? T.start.from : -1, line: teams[1 - t].k.high, last: T.chain });
       T.st.shots++; T.st.xg += xg; p.sh++; m.pass = null; p.gx = dx / d; p.gy = (yt - p.y) / d;
@@ -226,7 +233,7 @@
     function line(T) { let a = 0, c = 0; for (const p of teams[1 - T.t].P) if (p.on) { const u = U(T.t, p.x); if (u > a) { c = a; a = u; } else if (u > c) c = u; } T.off = Math.max(W / 2, c, U(T.t, b.x)); }
     function shape(T) {
       const t = T.t, foe = teams[1 - t], k = T.k, bu = U(t, b.x), bv = V(t, b.y), has = m.last === t, D = m.dead;
-      T.flow = clamp(T.flow + (has ? 1 : -1) * DT / 1.25, 0, 1); const at = T.flow, df = 1 - at; line(T);
+      T.flow = clamp(T.flow + (has ? 1 : -1) * DT / TUNE.hold, 0, 1); const at = T.flow, df = 1 - at; line(T);
       const low = clamp(bu - 17 + k.high * 8, 7 + k.high * 6, 21 + k.high * 27), top = clamp(bu - 26 + k.high * 9, 20, 42 + k.high * 19), base = low * df + top * at, len = (30 + k.mind * 7) * df + (43 + k.mind * 13) * at, wd = (.58 + k.wide * .16) * df + (.72 + k.wide * .36) * at, sh = .4 * df + .15 * at;
       const wing = at > .6 && bu > 76 && Math.abs(bv - CY) > 13;
       for (const p of T.P) {
@@ -257,7 +264,7 @@
         for (const q of men) { let bd = 190, w = null; for (const p of T.P) if (p.on && p.slot && p.mk < 0 && p.i !== T.press[0] && p.i !== T.press[1]) { const dx = p.hx - q.x, dy = p.hy - q.y, d = dx * dx + dy * dy + (p.role === 'ST' ? 120 : 0); if (d < bd) { bd = d; w = p; } } if (w) w.mk = q.i; }
       } else if (has && b.own >= 0 && !D) for (const p of T.P) if (p.on && p.slot && p.i !== b.own) {
         // run into the space behind them, or look for a free spot
-        if (p.run <= 0 && bu > 34 && (p.role === 'ST' || p.role === 'WG' || p.job === 2) && p.job !== 1 && T.off - U(t, p.x) < 8 && R() < .085 + k.mind * .05 + k.long * .05) { p.run = 1.7; const uu = Math.min(W - 6, T.off + 11), y = p.y + (CY - p.y) * .4 + gauss() * 3; p.rx = t ? W - uu : uu; p.ry = clamp(y, 4, H - 4); }
+        if (p.run <= 0 && bu > 34 && (p.role === 'ST' || p.role === 'WG' || p.job === 2) && p.job !== 1 && T.off - U(t, p.x) < 8 && R() < TUNE.run + k.mind * .05 + k.long * .05) { p.run = 1.7; const uu = Math.min(W - 6, T.off + 11), y = p.y + (CY - p.y) * .4 + gauss() * 3; p.rx = t ? W - uu : uu; p.ry = clamp(y, 4, H - 4); }
         if (R() < .3) { let bs = -99, bx = 0, by = 0; for (let c = 0; c < 4; c++) { const x = c ? (R() - .5) * 13 : p.ox, y = c ? (R() - .5) * 13 : p.oy, X = p.hx + (t ? -1 : 1) * (x - p.ox), Y = p.hy + (t ? -1 : 1) * (y - p.oy), s = Math.min(8, near(1 - t, X, Y)) + safeLane(b.x, b.y, X, Y, t, false, p) * 5 - (x * x + y * y) * .035; if (s > bs) { bs = s; bx = x; by = y; } } p.ox = bx; p.oy = by; }
       }
     }
@@ -277,27 +284,28 @@
       else if (p.run > 0) { go(p, p.rx, p.ry, true); if (U(p.t, p.x) > T.off + 1 && b.own >= 0) p.run = 0; }
       else if (T.press[0] === p.i && b.own >= 0 && all[b.own].slot) { const q = all[b.own], s = p.t ? 1 : -1, g = T.far ? 7 : 0; go(p, q.x + s * g + q.vx * .15, q.y + (CY - q.y) * (g ? .12 : 0) + q.vy * .15, !T.far || T.k.hard > .6); }
       else if (T.press[1] === p.i && b.own >= 0 && all[b.own].slot) { const q = all[b.own], s = p.t ? 1 : -1; go(p, q.x + s * 2.6 + q.vx * .3, q.y + (p.y > q.y ? 1.2 : -1.2) + q.vy * .3, true); }
-      else if (p.mk >= 0 && all[p.mk].on) { const q = all[p.mk], gx = U(p.t, 0), dx = gx - q.x, dy = CY - q.y, d = Math.sqrt(dx * dx + dy * dy) + .1, uq = U(p.t, q.x), w = p.job === 4 ? .9 : uq < 30 ? .84 : .52; go(p, p.hx * (1 - w) + (q.x + dx / d * 1.7) * w, p.hy * (1 - w) + (q.y + dy / d * 1.7) * w, uq < 34); }
+      else if (p.mk >= 0 && all[p.mk].on) { const q = all[p.mk], gx = U(p.t, 0), dx = gx - q.x, dy = CY - q.y, d = Math.sqrt(dx * dx + dy * dy) + .1, uq = U(p.t, q.x), w = p.job === 4 ? .9 : uq < 30 ? .84 : TUNE.mark; go(p, p.hx * (1 - w) + (q.x + dx / d * 1.7) * w, p.hy * (1 - w) + (q.y + dy / d * 1.7) * w, uq < 34); }
       else go(p, p.hx, p.hy, false);
       p.x = clamp(p.x + p.vx * DT, -1.5, W + 1.5); p.y = clamp(p.y + p.vy * DT, -1.5, H + 1.5);
       const s2 = p.vx * p.vx + p.vy * p.vy; p.dist += Math.sqrt(s2) * DT; if (s2 > 1) { const s = Math.sqrt(s2); p.gx = p.vx / s; p.gy = p.vy / s; }
-      p.e = Math.max(5, p.e - DT * (D ? .03 : .06 + .44 * s2 / (p.max * p.max)) * (1.42 - p.f[STA] * .75) * hot * (p.slot ? 1 : .4));
+      p.e = Math.max(5, p.e - DT * (D ? .02 : .045 + .33 * s2 / (p.max * p.max)) * (1.42 - p.f[STA] * .75) * hot * (p.slot ? 1 : .4));
     }
     function touches() {   // the ball is free: does somebody get it?
       if (b.z > 2.4) return; const sh = m.shot; let who = null, bd = 9, foeNear = 0;
       for (const p of all) {
-        if (!p.on || p.touch > 0 || p.stun > .2 || (sh && (sh.t === p.t || !p.slot || sh.pen))) continue; const dx = p.x - b.x, dy = p.y - b.y, d = Math.sqrt(dx * dx + dy * dy), r = p.slot ? sh ? .75 : b.z > 1.2 ? 1.5 : 1.15 : 1.9; if (d > r) continue;
+        if (!p.on || p.touch > 0 || p.stun > .2 || (sh && (sh.t === p.t || !p.slot || sh.pen))) continue; let dx = p.x - b.x, dy = p.y - b.y; if (sh) { const f = clamp(-(dx * b.vx + dy * b.vy) / (b.vx * b.vx + b.vy * b.vy + .1), 0, DT); dx += b.vx * f; dy += b.vy * f; }   // a shot flies 3 meters in one step
+        const d = Math.sqrt(dx * dx + dy * dy), r = p.slot ? sh ? .8 : b.z > 1.2 ? 1.5 : 1.15 : 1.9; if (d > r) continue;
         const s = d - (b.z > 1.2 ? p.f[POW] * 1.3 + R() * 1.2 + (p.slot ? 0 : 1) : (m.pass && m.pass.to === p.i ? .35 : 0) + p.f[DEF] * .2 + R() * .4); if (s < bd) { bd = s; who = p; }
       }
       if (!who) return; const p = who, u = U(p.t, p.x), sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-      if (sh) { p.touch = .5; if (R() < .42) { sh.e.res = 'block'; sh.e.by = p.id; const c = R(); m.shot = null; m.last = p.t; if (c < .3) { teams[sh.t].st.corner++; dead('corner', sh.t, sh.t ? .3 : W - .3, p.y > CY ? H - .3 : .3, 1.7); } else kick(-b.vx * .25 + gauss() * 4, gauss() * 6, 2); } return; }
+      if (sh) { p.touch = .5; if (R() < TUNE.block) { sh.e.res = 'block'; sh.e.by = p.id; const c = R(); m.shot = null; m.last = p.t; if (c < .3) { teams[sh.t].st.corner++; dead('corner', sh.t, sh.t ? .3 : W - .3, p.y > CY ? H - .3 : .3, 1.7); } else kick(-b.vx * .25 + gauss() * 4, gauss() * 6, 2); } return; }
       if (m.flag === p.i) { m.flag = -1; if (R() < .9) { say('off', p.t, p); teams[p.t].st.off++; dead('free', 1 - p.t, p.x, p.y, 1); return; } }
       if (b.z > 1.2 && p.slot) {   // a header
         const dg = W - u, v = Math.abs(p.y - CY); if (dg < 13 && v < 10 && m.last === p.t) { p.prev = m.pass ? m.pass.k : -1; p.way = 'cross'; if (m.pass) { teams[p.t].st.ok++; all[m.pass.k].po++; } return shoot(p, 'head'); }
         if (u < 22) { p.touch = .4; m.pass = null; m.last = p.t; const s = p.t ? -1 : 1; kick(s * (9 + R() * 7), (p.y > CY ? 1 : -1) * R() * 9, 4); return; }
         if (R() < .45) { p.touch = .5; m.pass = null; kick(b.vx * .4 + gauss() * 3, b.vy * .4 + gauss() * 3, 0); return; }
       }
-      const mate = m.pass && m.pass.t === p.t, ok = p.slot ? mate ? .97 + (p.f[TEC] - .5) * .16 - Math.max(0, sp - 14) * .014 - (slip - 1) * .15 : .68 + (p.f[DEF] - .5) * .5 - Math.max(0, sp - 12) * .02 : .98;
+      const mate = m.pass && m.pass.t === p.t, ok = p.slot ? mate ? .97 + (p.f[TEC] - .5) * .16 - Math.max(0, sp - 14) * .014 - (slip - 1) * .15 : TUNE.cut + (p.f[DEF] - .5) * .5 - Math.max(0, sp - 12) * .02 : .98;
       if (R() < ok) own(p, p.slot ? undefined : 'keeper'); else { p.touch = .4; const k = .45 + R() * .3; kick(b.vx * k + gauss() * 2.2, b.vy * k + gauss() * 2.2, 0); }
     }
     function out() {   // over the line?
@@ -316,7 +324,7 @@
     };
     m.tactic = (t, tac, places) => { const T = teams[t]; Object.assign(T.tac, tac); if (places) places.forEach((s, i) => { T.form[i] = { ...s }; T.P[i].role = roleAt(s.x, s.y); T.P[i].job = s.job || 0; tune(T.P[i]); }); keys(T); };
     // shouts: 'up' 'back' 'press' 'calm' 'shoot' 'go' (cheer). They work for 12 minutes, and each one more helps a little less
-    m.shout = (t, k) => { const T = teams[t]; if (T.shout && T.shout.end > m.t - 6) return false; T.loud = (T.loud || 0) + 1; T.shout = { k, end: m.t + 24 }; T.lift += k === 'go' ? 1.6 / T.loud : k === 'calm' ? .8 / T.loud : 0; keys(T); say('shout', t, null, { k }); return true; };
+    m.shout = (t, k) => { const T = teams[t]; if (T.shout && T.shout.end > m.t - 6) return false; T.loud = (T.loud || 0) + 1; T.shout = { k, end: m.t + 12 * MIN }; T.lift += k === 'go' ? 1.6 / T.loud : k === 'calm' ? .8 / T.loud : 0; keys(T); say('shout', t, null, { k }); return true; };
     m.talk = (t, add) => { teams[t].lift = clamp(teams[t].lift + add, -2.5, 2.5); };
     function bench(T) {   // a manager made of rules: fresh legs, more attack when behind, more care when ahead
       const lead = T.goals - teams[1 - T.t].goals, mn = clock();
@@ -338,7 +346,7 @@
         if (b.own >= 0) {
           const p = all[b.own]; if (!p.on) b.own = -1; else {
             b.x = p.x + p.gx * .75; b.y = p.y + p.gy * .75; if (!out()) { p.think -= DT; if (p.think <= 0) decide(p);
-              if (b.own === p.i && p.slot) for (let i = (1 - p.t) * 11, e = i + 11; i < e; i++) { const q = all[i]; if (!q.on || !q.slot || q.cool > 0 || q.stun > 0) continue; const dx = q.x - b.x, dy = q.y - b.y; if (dx * dx + dy * dy < 2.4 && R() < .16 + teams[q.t].k.hard * .13) { tackle(q, p); break; } } }
+              if (b.own === p.i && p.slot) for (let i = (1 - p.t) * 11, e = i + 11; i < e; i++) { const q = all[i]; if (!q.on || !q.slot || q.cool > 0 || q.stun > 0) continue; const dx = q.x - b.x, dy = q.y - b.y; if (dx * dx + dy * dy < 2.4 && R() < TUNE.rate * (.7 + teams[q.t].k.hard * .6)) { tackle(q, p); break; } } }
           }
           if (b.own < 0 && !m.dead && !m.shot && !m.pass) { path(); chase(); }
         } else {
@@ -349,7 +357,7 @@
       }
       if (m.frames) keep();
     };
-    const ends = () => { if (!m.added) m.added = 1 + m.ev.filter(e => e.n > m.n - 950 && (e.type === 'sub' || e.type === 'hurt' || e.res === 'goal')).length * .6; return m.th >= HALF + Math.min(9, m.added * 1.6); }, HALF = 90;
+    const ends = () => { if (!m.added) m.added = 1 + m.ev.filter(e => e.n > m.n - 1215 && (e.type === 'sub' || e.type === 'hurt' || e.res === 'goal')).length * .6; return m.th >= HALF + Math.min(9, m.added * MIN * .8); }, HALF = 45 * MIN;
     function finishHalf() {
       if (m.half) { m.over = true; m.full = true; say('end', 0); if (m.frames) keep(); return; }
       m.half = 1; m.th = 0; m.added = 0; say('half', 0); m.wait = true; for (const p of all) p.e = Math.min(100, p.e + 6); for (const p of all) p.run = 0; m.last = 1; dead('kick', 1, W / 2, CY, 2.4); for (const p of all) if (p.on) { p.x += (p.hx - p.x) * .3; }
@@ -362,7 +370,7 @@
     dead('kick', 0, W / 2, CY, 1.4); teams.forEach(shape); for (const p of all) { p.x = p.hx; p.y = p.hy; } if (m.frames) keep();
     return m;
   }
-  const TUNE = { save: .6, tackle: .4, hurt: 1 };
-  const M = { create, rating, lost, form, FORMS, PLANS, pick, roleAt, TUNE, chance, W, H, POST };
+  const TUNE = { save: .37, tackle: .32, rate: .055, cut: .48, hurt: .8, bad: .32, prog: 2.8, think: .13, run: .24, shot: 2.8, minx: .012, j1: .8, j2: .2, err: .65, mark: .52, hold: 1.25, drib: .25, cross: 1.4, lob: .3, block: .5 };
+  const M = { create, MIN, rating, lost, form, FORMS, PLANS, pick, roleAt, TUNE, chance, W, H, POST };
   if (typeof module !== 'undefined' && module.exports) module.exports = M; else root.MATCH = M;
 })(typeof window !== 'undefined' ? window : globalThis);
