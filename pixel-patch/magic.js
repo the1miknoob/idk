@@ -1,0 +1,91 @@
+'use strict';
+// Pixel Patch: one tap that changes the whole picture (outline, light, a face…), movements made from a single picture, and random creatures.
+const Magic = (() => {
+  const P = typeof PX !== 'undefined' ? PX : require('./core.js'), PL = typeof PALS !== 'undefined' ? PALS : require('./palettes.js'), INK = 0x1d1a33, TAU = Math.PI * 2;
+  const each = (d, fn) => ({ ...d, frames: d.frames.map((x, f) => ({ ...x, cels: x.cels.map((c, l) => l === d.l ? fn(c, f) : c) })) });
+  const around = (w, h, i, fn) => { const x = i % w; if (x) fn(i - 1); if (x < w - 1) fn(i + 1); if (i >= w) fn(i - w); if (i < w * h - w) fn(i + w); };
+  function bounds(d, cels) { let a = d.w, b = d.h, c = -1, e = -1; for (const p of cels) for (let i = 0; i < p.length; i++) if (p[i]) { const x = i % d.w, y = (i - x) / d.w; a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); e = Math.max(e, y); } return c < 0 ? null : { x: a, y: b, w: c - a + 1, h: e - b + 1, x1: c, y1: e, cx: (a + c) / 2, cy: (b + e) / 2 }; }
+  // everything outside of the thing: from the border through empty cells and dark outlines
+  function outside(d, c) { const out = new Uint8Array(c.length), todo = [], open = i => !c[i] || P.lab(d.colors[c[i]])[0] < .33; for (let i = 0; i < c.length; i++) { const x = i % d.w; if ((!x || x === d.w - 1 || i < d.w || i >= c.length - d.w) && open(i)) todo.push(i); } while (todo.length) { const i = todo.pop(); if (out[i]) continue; out[i] = 1; around(d.w, d.h, i, k => { if (!out[k] && open(k)) todo.push(k); }); } return out; }
+  function rim(d, c, color, corners) { const v = P.colorAt(d, color), out = c.slice(); for (let i = 0; i < c.length; i++) if (!c[i]) { let hit = false; around(d.w, d.h, i, k => { if (c[k]) hit = true; }); if (!hit && corners) { const x = i % d.w, y = (i - x) / d.w; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (x + a >= 0 && x + a < d.w && y + b >= 0 && y + b < d.h && c[(y + b) * d.w + x + a]) hit = true; } if (hit) out[i] = v; } return out; }
+  const tint = (d, fn) => { const memo = {}; return each(d, c => c.map(v => v ? memo[v] || (memo[v] = P.colorAt(d, fn(d.colors[v]))) : 0)); };
+  function behind(d, paint) { // a new layer below everything
+    if (d.layers.length >= P.MAX_LAYERS) return d; const c = P.blank(d.w, d.h), put = (x, y, col) => { if (x >= 0 && y >= 0 && x < d.w && y < d.h) c[y * d.w + x] = P.colorAt(d, col); }; paint(put, d.w, d.h, P.dice(d.w * 7 + d.h)); return { ...d, l: d.l + 1, layers: [{ name: 'Background', show: true, alpha: 1 }, ...d.layers], frames: d.frames.map(x => ({ ...x, cels: [c, ...x.cels] })) };
+  }
+  // rows of colors that melt into each other with dots
+  const melt = (put, w, h, list) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = y / h * (list.length - 1), k = Math.floor(t); put(x, y, list[Math.min(list.length - 1, k + (t - k > (P.BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16 ? 1 : 0))]); } };
+  const cloud = (put, x, y, s, a, b) => { for (const [dx, dy, r] of [[0, 0, 1], [1.1, -.5, 1.2], [2.3, 0, 1]]) P.shape('circle', Math.round(x + (dx - r) * s), Math.round(y + (dy - r * .7) * s), Math.round(x + (dx + r) * s), Math.round(y + (dy + r * .7) * s), true, (X, Y) => put(X, Y, Y > y + s * .2 ? b : a)); };
+
+  function light(d) {
+    return each(d, c => {
+      const b = bounds(d, [c]); if (!b) return c; const out = outside(d, c), s = Math.max(1, Math.round(Math.min(b.w, b.h) / 8)), q = c.slice(), up = {}, down = {}, free = (x, y) => x < 0 || y < 0 || x >= d.w || y >= d.h || out[y * d.w + x];
+      for (let i = 0; i < c.length; i++) if (c[i] && !out[i]) { const x = i % d.w, y = (i - x) / d.w; let lit = 9, dim = 9; for (let k = 1; k <= s * 2; k++) { if (lit > 8 && (free(x - k, y - k) || free(x, y - k))) lit = k; if (dim > 8 && (free(x + k, y + k) || free(x, y + k))) dim = k; } const v = c[i], col = d.colors[v]; if (P.lab(col)[0] < .33) continue; if (dim <= s || (dim <= s * 2 && s > 1 && dim === s + 1 && (x + y) & 1)) q[i] = down[v] || (down[v] = P.colorAt(d, PL.step(col, -1))); else if (lit <= s && free(x - lit, y - lit)) q[i] = up[v] || (up[v] = P.colorAt(d, PL.step(col, 1))); }
+      return q;
+    });
+  }
+  function face(d, seed = 1) {
+    const r = P.dice(seed * 7919 + 3), pickOne = list => list[Math.floor(r() * list.length)], kind = pickOne([0, 0, 1, 1, 2, 3]), mouth = pickOne([0, 0, 1, 2, 3]), cheeks = r() < .6; let memo = null;
+    const e = each(d, c => {
+      const b = bounds(d, [c]); if (!b || b.w < 5 || b.h < 4) return c; const q = c.slice(), v = x => P.colorAt(d, x), ink = v(INK), white = v(0xffffff), s = Math.max(1, Math.round(Math.min(b.w, b.h * 1.3) / 11)); let y = Math.round(b.y + b.h * .4), x0 = -1, x1 = -1;
+      for (let x = b.x; x <= b.x1; x++) if (c[y * d.w + x]) { let e = x; while (e < b.x1 && c[y * d.w + e + 1]) e++; if (e - x > x1 - x0) { x0 = x; x1 = e; } x = e; } if (x1 - x0 < 4) return c;
+      const put = (x, y, k) => { if (x >= 0 && y >= 0 && x < d.w && y < d.h) q[y * d.w + x] = k; }, box = (x, y, w, h, k) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, k); }, W = x1 - x0 + 1, sum = x0 + x1, gap = Math.max(1, Math.round(W * .17)), skin = c[y * d.w + (sum >> 1)] || ink, dark = P.lab(d.colors[skin])[0] < .38, line = dark ? white : ink;
+      const both = (dx, dy, w, h, k) => { const R = Math.ceil(sum / 2 + .01) + gap - 1 + dx + (sum & 1 ? 0 : 1); box(R, y + dy, w, h, k); box(sum - R - w + 1, y + dy, w, h, k); }; // left is always the mirror of right
+      if (kind === 1 || dark) { both(0, -s, 2 * s, 2 * s, white); both(0, -s + (s > 1 ? 1 : 0), s, s + (s > 1 ? s - 1 : 1), ink); } else if (kind === 2) { both(0, 0, s, s, ink); both(s, -s, s, s, ink); both(2 * s, 0, s, s, ink); } else { both(0, -s, s + (kind === 3 && s < 2 ? 1 : 0), 2 * s, ink); if (s > 1) both(0, -s, s >> 1, s >> 1, white); else if (kind === 3) both(1, -1, 1, 1, white); }
+      memo = memo || { y: y - s, h: 2 * s, x: Math.ceil(sum / 2 + .01) + gap - 1 + (sum & 1 ? 0 : 1), w: 2 * s, sum, skin: d.colors[skin] };
+      const my = y + 2 * s, half = Math.max(1, Math.round(W * .1)), L = Math.ceil(sum / 2) - half, mw = sum - 2 * L + 1; if (my <= b.y1 - 1) { if (mouth === 0) { box(L, my, mw, s, line); box(L - s, my - s, s, s, line); box(L + mw, my - s, s, s, line); } else if (mouth === 1) { box(L, my, mw, 2 * s, ink); box(L + (mw > 2 ? 1 : 0), my + 2 * s - Math.max(1, s >> 1), mw > 2 ? mw - 2 : mw, Math.max(1, s >> 1), v(0xe8506a)); } else if (mouth === 2) box(L, my, mw, s, line); else { box(L, my, mw, s, line); box(L, my + s, Math.max(1, s), s, white); } }
+      if (cheeks && !dark && W > 9) both(2 * s + (kind === 2 ? s : 0), s, s + (s < 2 ? 1 : 0), s, v(0xff8fa8)); return q;
+    });
+    return memo ? { ...e, face: memo } : e;
+  }
+  const FX = [ // ✏️ EDIT: the order in the Magic window
+    ['Face', (d, seed) => face(d, seed)], ['Outline', d => each(d, c => rim(d, c, INK))], ['Light', light], ['Sticker', d => each(d, c => rim(d, rim(d, c, 0xffffff, true), 0xffffff))],
+    ['Glow', (d, seed) => { const b = bounds(d, d.frames.map(x => x.cels[d.l])), h = b ? P.hue(P.usedColors(d)[0] || 0) : 0; return each(d, c => { const a = rim(d, c, P.lch(.93, .1, h), false), e = rim(d, a, P.lch(.82, .14, h), true); return e.map((v, i) => v && !a[i] && (i % d.w + Math.floor(i / d.w)) & 1 ? 0 : v); }); }],
+    ['Shadow', d => each(d, c => { const b = bounds(d, [c]); if (!b) return c; const q = c.slice(), v = P.colorAt(d, 0x2a2748), y = Math.min(d.h - 1, b.y1), r = Math.max(2, Math.round(b.w * .46)), t = Math.max(1, Math.round(b.h / 12)); P.shape('circle', Math.round(b.cx - r), y - t + 1, Math.round(b.cx + r), y + t, true, (X, Y) => { if (X >= 0 && Y >= 0 && X < d.w && Y < d.h && !q[Y * d.w + X]) q[Y * d.w + X] = v; }); return q; })],
+    ['Spots', (d, seed) => { const memo = {}; return each(d, c => { const r = P.dice(seed * 31 + 5), out = outside(d, c), q = c.slice(), s = Math.max(1, Math.round(d.w / 16)); for (let k = 0; k < 9; k++) { const x = Math.floor(r() * d.w), y = Math.floor(r() * d.h), R = s * (r() < .4 ? 1 : 2) - 1; P.shape('circle', x, y, x + R, y + R, true, (X, Y) => { const i = Y * d.w + X; if (X < d.w && Y < d.h && c[i] && !out[i] && P.lab(d.colors[c[i]])[0] > .33) q[i] = memo[c[i]] || (memo[c[i]] = P.colorAt(d, PL.step(d.colors[c[i]], -1))); }); } return q; }); }],
+    ['Stripes', d => { const memo = {}, s = Math.max(1, Math.round(d.h / 14)); return each(d, c => { const out = outside(d, c); return c.map((v, i) => v && !out[i] && Math.floor(i / d.w / s) % 3 === 1 && P.lab(d.colors[v])[0] > .33 ? memo[v] || (memo[v] = P.colorAt(d, PL.step(d.colors[v], -1))) : v); }); }],
+    ['Rainbow', d => { const b = bounds(d, d.frames.map(x => x.cels[d.l])); return b ? each(d, c => c.map((v, i) => { if (!v) return 0; const [L] = P.lab(d.colors[v]); if (L < .33 || L > .97) return v; const y = Math.floor(i / d.w), k = Math.floor((y - b.y) / b.h * 7); return P.colorAt(d, P.lch(.7 + (Math.round(L * 5) / 5 - .7) * .4, .16, [22, 55, 95, 145, 220, 262, 310][Math.min(6, k)])); })) : d; }],
+    ['Smooth', d => each(d, c => { const q = c.slice(), at = (x, y) => x < 0 || y < 0 || x >= d.w || y >= d.h ? 0 : c[y * d.w + x]; for (let i = 0; i < c.length; i++) { const x = i % d.w, y = (i - x) / d.w, n = {}; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (a || b) { const v = at(x + a, y + b); n[v] = (n[v] || 0) + (a && b ? 1 : 1.5); } const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; if (n[best] >= 6 && (n[c[i]] || 0) < 3) q[i] = +best; } return q; })],
+    ['Day sky', d => behind(d, (put, w, h) => { melt(put, w, h, [0x5cb8f5, 0x8fd2fa, 0xc8ecfd, 0xe9f8ff]); cloud(put, w * .16, h * .24, w * .085, 0xffffff, 0xdcecf8); cloud(put, w * .68, h * .5, w * .06, 0xffffff, 0xdcecf8); })],
+    ['Night sky', d => behind(d, (put, w, h, r) => { melt(put, w, h, [0x15153a, 0x23235c, 0x3d3585, 0x6a4a9e]); for (let k = 0; k < w * h / 42; k++) put(Math.floor(r() * w), Math.floor(r() * h * .8), r() < .6 ? 0xb9b4ee : 0xffffff); const s = Math.max(2, Math.round(w * .11)); P.shape('circle', w - 2 * s - 2, 1, w - 3, 2 * s, true, (x, y) => put(x, y, 0xffe9a8)); P.shape('circle', w - 2 * s - 2 - (s >> 1), 1 - (s >> 2), w - 3 - Math.ceil(s * .6), 2 * s - Math.ceil(s * .6), true, (x, y) => put(x, y, 0x23235c)); })],
+    ['Meadow', d => behind(d, (put, w, h, r) => { melt((x, y, c) => put(x, y, c), w, Math.ceil(h * .72), [0x7cc9f7, 0xb5e4fb, 0xe6f7ff]); const g = Math.round(h * .7); P.shape('circle', Math.round(-w * .3), Math.round(h * .6), Math.round(w * .7), Math.round(h * 1.4), true, (x, y) => put(x, y, 0x8fd06a)); for (let y = g; y < h; y++) for (let x = 0; x < w; x++) put(x, y, y === g || r() < .06 ? 0x86d15a : 0x58b04c); for (let k = 0; k < w / 5; k++) { const x = Math.floor(r() * w), y = g + 1 + Math.floor(r() * (h - g - 1)); put(x, y, [0xffe066, 0xffffff, 0xff9ec4][k % 3]); } })],
+    ['Sunset', d => behind(d, (put, w, h) => { melt(put, w, h, [0x4a3278, 0xa3467f, 0xf0705c, 0xffb256, 0xffe08a]); const s = Math.round(w * .17); P.shape('circle', Math.round(w / 2 - s), Math.round(h * .62 - s), Math.round(w / 2 + s) - 1, Math.round(h * .62 + s) - 1, true, (x, y) => put(x, y, 0xfff2b8)); for (let y = Math.round(h * .74); y < h; y++) for (let x = 0; x < w; x++) put(x, y, (x * 3 + y * 7) % 11 < 2 && Math.abs(x - w / 2) < s ? 0xffc873 : y === Math.round(h * .74) ? 0x7d3b78 : 0x3a2a66); })],
+    ['Soft', d => tint(d, c => { const [L] = P.lab(c); return P.lch(.55 + L * .42, P.strength(c) * .5, P.hue(c)); })], ['Old photo', d => tint(d, c => P.lch(.14 + P.lab(c)[0] * .82, .055, 68))], ['Moonlight', d => tint(d, c => P.lch(.1 + P.lab(c)[0] * .72, .035 + P.strength(c) * .35, 275))], ['Swap colors', (d, seed) => tint(d, c => P.strength(c) < .03 ? c : P.lch(P.lab(c)[0], P.strength(c), P.hue(c) + 47 * (seed % 7 + 1)))],
+  ];
+
+  // ---- movements. Each one says for every cell where its color comes from. k: which frame, u: a small step for this size
+  const lift = [0, 1, 3, 4, 3, 1, 0, 0], squash = [1, -1, -1, 0, 0, -1, 2, 1];
+  const MOVES = [
+    ['Hop', 8, 80, (b, k, u) => (x, y) => { const s = squash[k] * u, r = (b.y1 - y - lift[k] * u) * b.h / Math.max(1, b.h - s), q = b.w / Math.max(1, b.w + s); return [b.cx + (x - b.cx) * q, b.y1 - r]; }],
+    ['Jelly', 8, 90, (b, k, u) => (x, y) => [x - Math.sin(TAU * k / 8 + (b.y1 - y) / b.h * 3) * 1.4 * u * (b.y1 - y) / b.h, y]],
+    ['Breathe', 6, 170, (b, k, u) => (x, y) => { const s = [0, 1, 1, 1, 0, 0][k] * u; return [x, b.y1 - (b.y1 - y) * b.h / (b.h + s)]; }],
+    ['Dance', 8, 110, (b, k, u) => (x, y) => { const up = [0, 2, 0, 1][k % 4] * u, lean = (k % 4 < 2 ? 1 : -1) * u * (b.y1 - y) / b.h; return [k < 4 ? x - lean : 2 * b.cx - x + lean, y + up]; }],
+    ['Float', 8, 130, (b, k, u) => (x, y) => [x, y + Math.round(Math.sin(TAU * k / 8) * 1.5 * u)]], ['Sway', 8, 130, (b, k, u) => (x, y) => [x - Math.sin(TAU * k / 8) * 2.2 * u * (b.y1 - y) / b.h, y]],
+    ['Spin', 8, 90, (b, k) => (x, y) => { const c = Math.cos(TAU * k / 8); return Math.abs(c) < .1 ? [Math.abs(x - b.cx) < 1 ? b.cx : -9, y] : [b.cx + (x - b.cx) / c, y]; }], ['Heartbeat', 6, 110, (b, k, u) => (x, y) => { const s = 1 + [0, .16, .06, .14, 0, 0][k]; return [b.cx + (x - b.cx) / s, b.cy + (y - b.cy) / s]; }],
+    ['Flag', 8, 100, (b, k, u) => (x, y) => [x, y + Math.sin(TAU * k / 8 - (x - b.x) / b.w * 6.5) * 1.6 * u * Math.min(1, (x - b.x + 1) / b.w * 1.7)]], ['Shiver', 4, 60, (b, k, u) => (x, y) => [x + [0, 1, 0, -1][k] * u, y]], ['Walk by', 12, 90, (b, k, u, d) => (x, y) => [P.mod(x - Math.round(d.w * k / 12), d.w), y + (k % 3 === 1 ? u : 0)]],
+    ['Blink', 8, 160, null], ['Color party', 8, 100, null], ['Twinkle', 6, 130, null],
+  ];
+  const canMove = (d, name) => name !== 'Blink' || !!d.face;
+  function move(d, name) {
+    const [, n, ms, fn] = MOVES.find(m => m[0] === name), src = d.frames[d.f].cels, b = bounds(d, src); if (!b) return d; const u = Math.max(1, Math.round(b.h / 16)), frames = [], r = P.dice(11), tw = Array.from({ length: Math.max(4, d.w * d.h / 90 | 0) }, () => [Math.floor(r() * d.w), Math.floor(r() * d.h), Math.floor(r() * 6)]);
+    for (let k = 0; k < n; k++) frames.push({ ms, cels: src.map((c, l) => {
+      if (fn) { const at = fn(b, k, u, d); if (d.layers[l].name === 'Background') return c; const q = P.blank(d.w, d.h); for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) { const [a, e] = at(x, y), X = Math.round(a), Y = Math.round(e); if (X >= 0 && Y >= 0 && X < d.w && Y < d.h) q[y * d.w + x] = c[Y * d.w + X]; } return q; }
+      if (name === 'Blink') { if (l !== d.l || (k !== 3 && k !== 5)) return c; const f = d.face, q = c.slice(), skin = P.colorAt(d, f.skin), line = P.colorAt(d, P.lab(f.skin)[0] < .38 ? 0xffffff : INK); for (const X of [f.x, f.sum - f.x - f.w + 1]) for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const i = (f.y + y) * d.w + X + x; if (c[i]) q[i] = y === f.h - 1 ? line : skin; } return q; }
+      if (name === 'Color party') return c.map(v => { if (!v || P.strength(d.colors[v]) < .04) return v; const o = d.colors[v]; return P.colorAt(d, P.lch(P.lab(o)[0], P.strength(o), P.hue(o) + 45 * k)); });
+      if (l !== src.length - 1) return c; const q = c.slice(), white = P.colorAt(d, 0xffffff), soft = P.colorAt(d, 0xffe58a); for (const [x, y, t] of tw) { const p = (k + t) % 6, set = (X, Y, v) => { if (X >= 0 && Y >= 0 && X < d.w && Y < d.h) q[Y * d.w + X] = v; }; if (p === 1 || p === 3) set(x, y, soft); if (p === 2) { set(x, y, white); set(x - 1, y, soft); set(x + 1, y, soft); set(x, y - 1, soft); set(x, y + 1, soft); } } return q;
+    }) });
+    return { ...d, f: 0, frames };
+  }
+
+  // ---- a random creature: a body of round shapes, ears, feet, a belly, then outline, light and face from above
+  function critter(seed, w, h, list) {
+    const r = P.dice(seed), d = P.make(w, h, list), one = a => a[Math.floor(r() * a.length)], bright = list.filter(c => { const L = P.lab(c)[0]; return L > .5 && L < .9 && P.strength(c) > .05; }), main = one(bright.length ? bright : [0x8fd14f]), extra = one(bright.filter(c => P.far(c, main) > .02).concat(PL.step(main, -1))), s = Math.min(w, h) / 16, q = P.blank(w, h), mid = (w - 1) / 2;
+    const paint = c => { const v = P.colorAt(d, c); return (x, y) => { if (x >= 0 && y >= 0 && x < w && y < h) { q[y * w + x] = v; q[y * w + w - 1 - x] = v; } }; }, oval = (x, y, rx, ry, c) => P.shape('circle', Math.round(mid + (x - rx) * s), Math.round((y - ry) * s), Math.round(mid + (x + rx) * s), Math.round((y + ry) * s), true, paint(c)), tri = (x, y, W, H, c) => P.shape('tri', Math.round(mid + x * s), Math.round(y * s), Math.round(mid + (x + W) * s), Math.round((y + H) * s), true, paint(c)), bar = (x, y, W, H, c) => P.shape('box', Math.round(mid + x * s), Math.round(y * s), Math.round(mid + (x + W) * s) - 1, Math.round((y + H) * s) - 1, true, paint(c));
+    const rx = 3.6 + r() * 1.9, ry = 3.3 + r() * 1.6, cy = 13.2 - ry, top = cy - ry, dark = PL.step(main, -1), ears = one([0, 1, 2, 3, 4, 5]);
+    if (ears === 0) tri(1.6, top - 2.4, 2.6, 4.4, main); if (ears === 1) { oval(2.9, top + .2, 1.5, 1.7, main); oval(2.9, top + .3, .6, .8, extra); } if (ears === 2) { bar(1.6, top - 2, 1, 3, dark); oval(2.4, top - 2.3, .8, .8, extra); } if (ears === 3) { oval(2, top - 1.4, .9, 2.9, main); oval(2, top - 1.4, .3, 1.6, extra); } if (ears === 4) { bar(-.5, top - 1.6, 1.2, 2.4, extra); } if (ears === 5) for (const x of [0, 1.7]) tri(x - 1, top - 1.6, 2, 2.8, extra);
+    const feet = one([0, 1, 2]); if (feet === 0) bar(1.2, 12.4, 1.8, 2.4, dark); if (feet === 1) oval(2.4, 13.9, 1.6, 1, extra); if (feet === 2) for (const x of [1, 3]) bar(x, 12.3, 1, 2.2, dark); if (r() < .6) oval(rx + .5, cy + 1.2, 1.1, .8 + r() * 1.2, one([main, extra, dark]));
+    oval(0, cy, rx, ry, main); if (r() < .65) oval(0, cy + ry * .5, rx * .58, ry * .48, PL.step(PL.step(main, 1), 1)); else for (let i = 0; i < 3; i++) oval(rx * (.35 + .2 * i), cy + ry * (.7 - .35 * i), .55, .55, extra);
+    let e = P.setCel(d, q); e = light(e); e = face(e, seed); if (w > 15) e = { ...each(e, c => rim(e, c, INK)), face: e.face }; return e;
+  }
+  return { FX, MOVES, move, canMove, critter, face, light, rim, each, melt, cloud, bounds };
+})();
+if (typeof module !== 'undefined') module.exports = Magic;
