@@ -49,7 +49,7 @@
     S.clubs.forEach((c, i) => { for (const pos in NEED) for (let k = 0; k < (i ? NEED[pos] : NEED[pos] - (pos === 'CM' || pos === 'CB' ? 1 : 0)); k++) add(S, make(S, r, { c: i, pos, lvl: c.lvl - (k > 2 ? 4 : k > 1 ? 2.5 : 0) + (i ? 0 : .5) })); });
     for (const p of squad(S)) p.y = 1 + (p.id % 3); for (let i = 0; i < 26; i++) add(S, make(S, r, { c: -1, pos: Object.keys(NEED)[r() * 6 | 0], lvl: 37 + r() * 9 + (r() < .3 ? 10 : 0) }));
     const kid = squad(S).filter(p => p.pos !== 'GK').sort((a, b) => a.age - b.age)[0]; kid.age = 17; kid.pot = 74; kid.ch = 4;   // there's one big talent in the house
-    friends(S); numbers(S); season(S); auto(S); shop(S); return S;
+    friends(S); numbers(S); season(S); auto(S); shop(S); settle(S); return S;
   }
   function season(S) {   // fixtures, the cup, a clean table
     const r = R(S, 'season'); S.day = 0; S.order = [0, 1, 2, 3].map(l => S.clubs.map((c, i) => i).filter(i => S.clubs[i].lg === l).map(i => [r(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
@@ -156,7 +156,7 @@
       if (!mine.h && !(g && g.final)) { const n = S.crowd = income(S, g); if (!S.rec.crowd || n > S.rec.crowd[0]) S.rec.crowd = [n, mine.a, S.season]; } else S.crowd = 0; S.fan = clamp(S.fan + (d > 0 ? 2.2 : d < 0 ? -1.8 : .1), 5, 99); S.trust = clamp(S.trust + (d > 0 ? .9 : d < 0 ? -.8 : 0), 5, 99);
       if (d > 0 && (!S.rec.win || us - them > S.rec.win[0] - S.rec.win[1] || (us - them === S.rec.win[0] - S.rec.win[1] && us > S.rec.win[0]))) S.rec.win = [us, them, mine.h || mine.a, S.season]; if (d < 0 && (!S.rec.loss || them - us > S.rec.loss[1] - S.rec.loss[0])) S.rec.loss = [us, them, mine.h || mine.a, S.season];
     }
-    for (const p of S.pl) if (p.c !== 0) { p.fit = Math.min(100, p.fit + 32); if (p.hurt) p.hurt--; if (p.ban) p.ban--; } daily(S); S.day++; if (S.day % 2 === 0) shop(S); const b = bids(S, R(S, 'bid')); if (b) S.news.push(['bid', b]); auto(S, true); return { out, mine };
+    for (const p of S.pl) if (p.c !== 0) { p.fit = Math.min(100, p.fit + 32); if (p.hurt) p.hurt--; if (p.ban) p.ban--; } daily(S); S.day++; if (S.day % 2 === 0) shop(S); const b = bids(S, R(S, 'bid')); if (b) S.news.push(['bid', b]); auto(S, true); settle(S); return { out, mine };
   }
   // days without a match of yours go by alone
   const skip = S => { let n = 0; while (S.day < CAL.length && !next(S)) { const keep = S.news || []; finish(S); S.news = [...keep, ...S.news]; n++; } return n; };
@@ -173,7 +173,7 @@
     S.hist.push([S.season, lg0, pos, me.pts, sum.cup, sum.up ? 1 : sum.down ? -1 : 0, top ? top.n : 0, top ? top.g : 0]); S.season++; S.day = 0; S.goal = null; S.job = S.job && S.job.left > 6 ? S.job : S.job; if (S.job) { S.build[S.job.k]++; sum.built = S.job.k; S.job = null; }
     // everybody gets a year older
     for (const p of S.pl.slice()) { p.age++; p.fit = 92 + r() * 8; p.hurt = Math.max(0, p.hurt - 5); if (p.c !== 0) { const y = yearly(p.age - 1), gap = clamp((p.pot - rate(p)) / 9, 0, 1.15); grow(p, (y > 0 ? y * gap * (.55 + r() * .5) : y * (.7 + r() * .6)), []); } if (p.age > 32 && r() < (p.age - 32) * .22) { if (p.c === 0) { sum.old.push(p.n); leave(S, p); } drop(S, p); } else if (p.c === 0 && p.y < S.season) { sum.gone.push(p.n); leave(S, p); } else if (p.c < 0 && r() < .35) drop(S, p); }
-    if (squad(S).length < 14) fill(S, 0, r, 33); for (let i = 1; i < 40; i++) fill(S, i, r); friends(S); numbers(S); season(S); S.spon = S.spon && S.spon.end >= S.season ? S.spon : null; auto(S); shop(S); S.sum = sum; return sum;
+    if (squad(S).length < 14) fill(S, 0, r, 33); for (let i = 1; i < 40; i++) fill(S, i, r); friends(S); numbers(S); season(S); S.spon = S.spon && S.spon.end >= S.season ? S.spon : null; auto(S); shop(S); S.sum = sum; settle(S); return sum;
   }
   function fill(S, i, r, lvl) {   // computer clubs keep themselves at their level
     const c = S.clubs[i], L = lvl || c.lvl; let l = squad(S, i); if (i) { const best = l.slice().sort((a, b) => rate(b) - rate(a)), avg = best.slice(0, 13).reduce((s, p) => s + rate(p), 0) / Math.max(1, Math.min(13, best.length)); let n = avg > L + 2 ? 3 : avg > L + .8 ? 1 : 0; for (const p of best) if (n && p.pos !== 'GK') { p.c = -1; n--; } n = avg < L - 2 ? 5 : avg < L - .5 ? 3 : 1; for (const p of best.slice().reverse()) if (n-- > 0) { p.c = -1; if (rate(p) < L - 7) drop(S, p); } l = squad(S, i); }
@@ -183,9 +183,10 @@
   function kids(S, r) { const lv = S.build.youth, n = 2 + (lv > 1) + (lv > 3), base = 26 + lv * 3 + (3 - S.clubs[0].lg) * 4.5; return Array.from({ length: n }, () => { const p = make(S, r, { c: -2, pos: Object.keys(NEED)[r() * 6 | 0], lvl: base, age: 16 + (r() < .4), talent: 1.5 + lv * .28, wide: 3 }); p.pot = clamp(p.pot + 8, 0, 95); return p; }); }
 
   // ---- saving: every player is one short list of numbers ----
-  const KEYS = ['id', 'n', 'c', 'pos', 'age', 'pot', 'fit', 'mood', 'ch', 'w', 'y', 'hurt', 'ban', 'g', 'as', 'ap', 'ms', 'tg', 'ta', 'pal', 'foe', 'no', 'since', 'idle', 'cards', 'list', 'last'], PK = Object.keys(POS);
-  const pack = S => { const o = {}; for (const k in S) if (k[0] !== '_' && k !== 'pl') o[k] = S[k]; o.pl = S.pl.map(p => [...KEYS.map(k => k === 'pos' ? PK.indexOf(p.pos) : k === 'pot' || k === 'fit' || k === 'mood' || k === 'ms' ? Math.round(p[k] * 10) / 10 : p[k] || 0), ...p.a.map(v => Math.round(v * 20) / 20)]); return JSON.stringify(o); };
-  const unpack = t => { const o = typeof t === 'string' ? JSON.parse(t) : t; if (!o || o.v !== 1 || !Array.isArray(o.pl) || !Array.isArray(o.clubs) || o.clubs.length !== 40) return null; o.pl = o.pl.map(l => { const p = {}; KEYS.forEach((k, i) => { p[k] = l[i]; }); p.pos = PK[p.pos]; p.a = l.slice(KEYS.length, KEYS.length + 9); return p; }); return o; };
-  const W = { ATT, POS, NEED, CHAR, TRAIN, LV, INC, CAL, CUPNAME, CUPPAY, BUILD, PRICE, TICKET, R, G, rate, value, wage, nm, who, get, squad, add, drop, make, start, pairs, rounds, table, place, today, next, side, power, auto, fine, quick, played, finish, skip, endSeason, target, prize, kids, shop, open, ask, offer, wants, leave, join, pay, seats, crowd, rescue, numbers, friends, pack, unpack, clamp, round, season };
+  const KEYS = ['id', 'n', 'c', 'pos', 'age', 'pot', 'fit', 'ch', 'y', 'hurt', 'ban', 'g', 'as', 'ap', 'ms', 'cards'], MORE = ['mood', 'w', 'tg', 'ta', 'pal', 'foe', 'no', 'since', 'idle', 'list', 'last'], PK = Object.keys(POS);
+  const settle = S => { for (const p of S.pl) { for (let k = 0; k < 9; k++) p.a[k] = Math.round(p.a[k] * 100) / 100; for (const k of ['pot', 'fit', 'mood', 'ms']) p[k] = Math.round(p[k] * 10) / 10; if (p.c !== 0) Object.assign(p, { mood: 60, tg: 0, ta: 0, pal: -1, foe: -1, no: 0, since: 0, idle: 0, list: 0, last: 0, w: wage(p) }); } };
+  const pack = S => { settle(S); const o = {}; for (const k in S) if (k[0] !== '_' && k !== 'pl') o[k] = S[k]; o.pl = S.pl.map(p => [p.a.map(v => Math.round(v * 100).toString(36).padStart(3, '0')).join(''), ...KEYS.map(k => k === 'pos' ? PK.indexOf(p.pos) : p[k] || 0), ...(p.c === 0 ? MORE.map(k => p[k] || 0) : [])]); return JSON.stringify(o); };
+  const unpack = t => { const o = typeof t === 'string' ? JSON.parse(t) : t; if (!o || o.v !== 1 || !Array.isArray(o.pl) || !Array.isArray(o.clubs) || o.clubs.length !== 40) return null; o.pl = o.pl.map(l => { const p = { a: l[0].match(/.../g).map(x => parseInt(x, 36) / 100) }; KEYS.forEach((k, i) => { p[k] = l[i + 1]; }); MORE.forEach((k, i) => { p[k] = l[i + 1 + KEYS.length] || 0; }); p.pos = PK[p.pos]; if (p.c !== 0) { p.pal = p.foe = -1; } return p; }); settle(o); return o; };
+  const W = { ATT, POS, NEED, CHAR, TRAIN, LV, INC, CAL, CUPNAME, CUPPAY, BUILD, PRICE, TICKET, R, G, rate, value, wage, nm, who, get, squad, add, drop, make, start, pairs, rounds, table, place, today, next, side, power, auto, fine, quick, played, finish, skip, endSeason, target, prize, kids, settle, shop, open, ask, offer, wants, leave, join, pay, seats, crowd, rescue, numbers, friends, pack, unpack, clamp, round, season };
   if (node) module.exports = W; else root.WORLD = W;
 })(typeof window !== 'undefined' ? window : globalThis);
