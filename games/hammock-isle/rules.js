@@ -166,7 +166,7 @@
     for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) { if (!inside(i, j)) return 'That is too far out.'; const v = s.g[at(i, j)], q = v === PIER ? 1 : v >> 4; if (!q) return 'Not on the water. You can put a pier there first.'; if (h < 0) h = q; else if (h !== q) return 'The ground is not even here.'; const o = itemAt(s, i, j); if (o && !(o.i[0] === '+' || o.i === 'dig')) { if (!(t && !t.flat && TH.BY[o.i] && TH.BY[o.i].flat)) return 'Something is already here.'; } }
     return '';
   }
-  function place(s, id, x, y, r, c) { s.it = s.it.filter(o => !((o.i[0] === '+' || o.i === 'dig') && (() => { const [w, d] = size({ i: id, r }); return o.x >= x && o.y >= y && o.x < x + w && o.y < y + d; })())); const o = { i: id, x, y, r: r & 3, c: c || 0 }; s.it.push(o); touch(s); count(s, 'placed'); return o; }
+  function place(s, id, x, y, r, c) { s.it = s.it.filter(o => !((o.i[0] === '+' || o.i === 'dig') && (() => { const [w, d] = size({ i: id, r }); return o.x >= x && o.y >= y && o.x < x + w && o.y < y + d; })())); const o = { i: id, x, y, r: r & 3, c: c || 0 }; s.it.push(o); touch(s); if (s.st) count(s, 'placed'); return o; }
   const solidAt = (s, x, y) => s.it.some(o => { const [w, d] = size(o); return x >= o.x && y >= o.y && x < o.x + w && y < o.y + d && !(o.i[0] === '+' || o.i === 'dig'); });
   function shape(s, tool, x, y) {   // returns the old number, or a text that says why not
     if (!inside(x, y) || x < 2 || y < 2 || x > N - 3 || y > N - 3) return 'The sea is too deep out there.'; const i = at(x, y), v = s.g[i], h = v >> 4; let n = v;
