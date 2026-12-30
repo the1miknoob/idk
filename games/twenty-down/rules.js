@@ -39,10 +39,10 @@
 
   // ---------- hurting and healing ----------
   function heal(S, u, n) { const v = Math.min(n, u.max - u.hp); if (v > 0) { u.hp += v; ev('heal', { id: u.id, n: v }); } return v; }
-  function status(S, u, k, n) { if (u.dead) return; const C = X.C; if (u.k === 'hero') { if ((k === 'burn' && C.nofire) || (k === 'frz' && (C.nocold || u.s.warm)) || (k === 'poison' && C.nopoison) || (k === 'sleep' && C.nosleep) || (k === 'stuck' && u.s.slick)) return; }
+  function status(S, u, k, n) { if (u.dead) return; const C = X.C; if (u.k === 'hero') { if ((k === 'burn' && C.nofire) || (k === 'frz' && (C.nocold || u.s.warm || u.s.thaw)) || (k === 'poison' && C.nopoison) || (k === 'sleep' && (C.nosleep || u.s.fresh)) || (k === 'stuck' && u.s.slick)) return; }
     else { if ((k === 'burn' && can(u, 'fire')) || (k === 'frz' && can(u, 'cold')) || (k === 'poison' && (can(u, 'poison') || def(u).machine))) return; if (def(u).boss && (k === 'frz' || k === 'stun' || k === 'sleep' || k === 'fear' || k === 'charm' || k === 'stone' || k === 'harmless')) { if (k === 'charm' || k === 'fear' || k === 'sleep') return; n = 1; if (u.imm) return; u.imm = 4; } if (k === 'sleep') { u.z = 3 + n; u.aw = 0; u.p = null; ev('st', { id: u.id, k }); return; } }
     if (k === 'burn' && u.s.wet) { delete u.s.wet; ev('puff', { x: u.x, y: u.y }); return; } if (k === 'burn') { delete u.s.frz; if (u.k === 'hero') n = Math.min(n, 2); } if (k === 'wet') delete u.s.burn;
-    if (!u.s[k]) ev('st', { id: u.id, k }); u.s[k] = Math.max(u.s[k] || 0, n); }
+    if (k === 'frz' && u.k === 'hero') u.s.thaw = 7; if (!u.s[k]) ev('st', { id: u.id, k }); u.s[k] = Math.max(u.s[k] || 0, n); }
   /* one place where everything that hurts comes through. ty: hit, shot, fire, cold, spark, poison, blast, water, light, fall, acid */
   function hurt(S, u, n, ty, src, o = {}) { if (u.dead || u.hp <= 0 || n <= 0) return 0; const C = X.C;
     if (u.k === 'hero') { if ((ty === 'fire' && C.nofire) || (ty === 'cold' && (C.nocold || u.s.warm)) || (ty === 'spark' && C.nospark) || (ty === 'poison' && C.nopoison) || (ty === 'blast' && C.noblast) || (ty === 'fall' && C.nofall) || ty === 'water' || ty === 'light') return 0;
@@ -114,7 +114,7 @@
   // a trap goes off, for anybody and anything
   function spring(S, t, u) { ev('trap', { x: t.x, y: t.y, k: t.k }); if (u && u.k === 'hero') say(S, 'trap', { k: t.k }); const i = t.y * S.w + t.x;
     if (t.k === 'spike') { if (u) hurt(S, u, u.k === 'hero' ? 3 + S.world : 5 + S.world * 2, 'hit', null); } if (t.k === 'vent') { puff(S, t.x, t.y, S.world === 1 || S.world === 3 ? GAS.POISON : GAS.SLEEP, 9); t.n = (t.n || 0) + 1; if (t.n > 1) S.tr.splice(S.tr.indexOf(t), 1); } if (t.k === 'jet') for (const [a, b] of around(t.x, t.y, 1, 1)) ignite(S, a, b, 2);
-    if (t.k === 'chill') { for (const [a, b] of around(t.x, t.y, 1, 1)) freeze(S, a, b, 2); S.tr.splice(S.tr.indexOf(t), 1); } if (t.k === 'spring' && u) { const d = (t.x * 7 + t.y * 3 + S.depth) % 4; push(S, u, d, 4); } if (t.k === 'snap') { S.tr.splice(S.tr.indexOf(t), 1); if (u) { hurt(S, u, 6, 'hit', null); status(S, u, 'stuck', 5); } } return i; }
+    if (t.k === 'chill') { for (const [a, b] of around(t.x, t.y, 1, 1)) freeze(S, a, b, 2); S.tr.splice(S.tr.indexOf(t), 1); } if (t.k === 'spring' && u && (X.hops || 0) < 3) { X.hops = (X.hops || 0) + 1; push(S, u, (t.x * 7 + t.y * 3 + S.depth) % 4, 4); X.hops--; } if (t.k === 'snap') { S.tr.splice(S.tr.indexOf(t), 1); if (u) { hurt(S, u, 6, 'hit', null); status(S, u, 'stuck', 5); } } return i; }
 
   // ---------- picking up, walking, hitting ----------
   const small = it => ['potion', 'scroll', 'tool', 'food'].includes(I[it.k].c);
