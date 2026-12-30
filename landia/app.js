@@ -78,6 +78,7 @@ $('#zin').onclick = () => zoomAt(v.w / 2, v.h / 2, 1.6); $('#zout').onclick = ()
 
 // ---- what is here? ----
 App.here = (q, p) => { // everything near a point, the most special thing first
+  if (!App.w) return [];   // (a new world is being made)
   const w = App.w, l = [], r = App.look === 'paper' ? 20 / v.z : 3.4, y = App.year, st = L.yearState(w, y), c = Math.min(L.N - 1, Math.max(0, Math.floor(q.y) * W + Math.floor(q.x))), near = (list, x, yy, rr, k) => { let b = null, bd = rr * rr; for (const o of list) { let dx = Math.abs(x(o) - q.x); if (dx > W / 2) dx = W - dx; const d = dx * dx + (yy(o) - q.y) * (yy(o) - q.y); if (d < bd) { bd = d; b = o; } } if (b) l.push([k, b.id]); };
   const cx = o => o.c % W + .5, cy = o => Math.floor(o.c / W) + .5; if (L.edits.pins.length) { const i = L.edits.pins.findIndex(o => Math.hypot(o.x - q.x, o.y - q.y) < r); if (i >= 0) l.push(['pin', i]); } if (v.z > 3.4 || App.look !== 'paper') near(w.sights.filter(o => !o.gone), cx, cy, r, 'x'); near(w.cities.filter(o => o.from <= y && !o.gone && (v.z > 2.2 || st.caps.has(o.id) || o.score > 1)), cx, cy, r, 'p'); near(w.fires.filter(o => !o.gone), cx, cy, r * .9, 'f');
   let rv = -1, bd = Math.max(.8, 11 / v.z); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const d = c + dy * W + dx; if (d > 0 && d < L.N && w.river[d] >= 0) { const e = Math.hypot(d % W + .5 - q.x, Math.floor(d / W) + .5 - q.y); if (e < bd) { bd = e; rv = w.river[d]; } } } if (rv >= 0) l.push(['r', rv]);
