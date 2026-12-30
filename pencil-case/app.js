@@ -99,7 +99,7 @@ const padBtn = f => btn('⌨', () => { if (dock && !dock.hidden) undock(); else 
 // ---------- saving: only what has the right shape comes back, everything else is ignored ----------
 function clean(d, g, m) {
   if (Array.isArray(d)) return Array.isArray(g) ? g.slice(0, 300).filter(x => m === undefined || x !== null && typeof x === typeof m && Array.isArray(x) === Array.isArray(m)).map(x => m === undefined ? (typeof x === 'string' ? x.slice(0, 500) : typeof x === 'number' && Number.isFinite(x) ? x : '') : clean(m, x)) : d.map(x => typeof x === 'object' ? clean(x, x) : x);
-  if (d && typeof d === 'object') { const o = {}, ok = g && typeof g === 'object' && !Array.isArray(g); if (m !== undefined && !Object.keys(d).length) { if (ok) for (const k of Object.keys(g).slice(0, 400)) if (/^[\w.-]{1,40}$/.test(k) && k !== '__proto__' && typeof g[k] === typeof m) o[k] = clean(m, g[k]); return o; } for (const k in d) o[k] = clean(d[k], ok ? g[k] : undefined, MODEL[k]); return o; }
+  if (d && typeof d === 'object') { const o = {}, ok = g && typeof g === 'object' && !Array.isArray(g); if (m !== undefined && !Object.keys(d).length) { if (ok) for (const k of Object.keys(g).slice(0, 400)) if (/^[\wα-ωΑ-Ω.-]{1,40}$/.test(k) && k !== '__proto__' && typeof g[k] === typeof m) o[k] = clean(m, g[k]); return o; } for (const k in d) o[k] = clean(d[k], ok ? g[k] : undefined, MODEL[k]); return o; }
   if (typeof d === 'string') return typeof g === 'string' ? g.slice(0, 60000) : d; if (typeof d === 'number') return Number.isFinite(g) ? g : d; return typeof g === typeof d ? g : d;
 }
 /** what the entries of lists look like, by the name of the list */
