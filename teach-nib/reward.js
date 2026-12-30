@@ -4,7 +4,7 @@ const Reward = (() => {
   const MOVES = [[0, -1], [1, 0], [0, 1], [-1, 0]], W = 8, H = 6;
   // ✏️ EDIT: the mazes. S start, # wall, O hole, G big cheese, c crumb, * coin that comes back
   const MAZES = {
-    first: ['S...#...', '.##...#.', '....#.#.', '.##.#.#.', '.O....#G', '...#O...'],
+    first: ['S..#....', '.#....#.', '...#O.#.', '##.##.#.', '...O..#.', '.#....G.'],
     crumb: ['##...###', '#..#..##', 'c.S....G', '#..#..##', '##...###', '########'],
     cliff: ['........', '..#..#..', '........', '........', '........', 'SOOOOOOG'],
     coin: ['...*....', '.##.###.', '.#....#.', '.#.##.#.', 'S#..#.#.', '.....O.G']
@@ -14,17 +14,20 @@ const Reward = (() => {
 
   class Maze {
     constructor(rows, r) { this.r = r; this.cells = new Uint8Array(W * H); this.start = 0; rows.join('').split('').forEach((c, i) => { if (c === 'S') this.start = i; else this.cells[i] = CODE[c] || 0; }); this.pay = { cheese: 10, coin: 1, step: .1 }; this.curious = .2; this.ahead = .95; this.forget(); }
-    forget() { this.q = new Float32Array(W * H * 4); this.tries = 0; this.wins = 0; this.last = []; this.again(); }
+    forget() { this.q = new Float32Array(W * H * 4); this.tries = 0; this.wins = 0; this.last = []; this.past = new Map(); this.again(); }
     again() { this.at = this.start; this.steps = 0; this.sum = 0; this.trail = [this.at]; }
     go(i, m) { const x = i % W + MOVES[m][0], y = Math.floor(i / W) + MOVES[m][1]; if (x < 0 || y < 0 || x >= W || y >= H) return i; const t = y * W + x; return this.cells[t] === 1 ? i : t; }
     // one move: mostly the best one it knows, sometimes (curiosity) just any. Then it corrects its memory a bit.
     step() {
       const s = this.at, m = this.r() < this.curious ? Math.floor(this.r() * 4) : best(this.q, s * 4, 4, this.r), t = this.go(s, m), c = this.cells[t], end = c === 2 || c === 3 || c === 4; this.move = m;
       const got = (c === 3 ? this.pay.cheese : c === 4 ? 1 : c === 2 ? -10 : c === 5 && t !== s ? this.pay.coin : 0) - this.pay.step - (t === s ? .1 : 0);
-      const later = end ? 0 : this.ahead * this.q[t * 4 + best(this.q, t * 4, 4)], k = s * 4 + m; this.q[k] += .5 * (got + later - this.q[k]); this.at = t; this.steps++; this.sum += got; this.trail.push(t); if (this.trail.length > 40) this.trail.shift();
+      const later = end ? 0 : this.ahead * this.q[t * 4 + best(this.q, t * 4, 4)], k = s * 4 + m; this.q[k] += .5 * (got + later - this.q[k]); this.past.set(k, [got, t, end]); if (this.past.size > 1) this.dream(); this.at = t; this.steps++; this.sum += got; this.trail.push(t); if (this.trail.length > 40) this.trail.shift();
       if (end || this.steps >= 160) { const how = c === 3 ? 'cheese' : c === 4 ? 'crumb' : c === 2 ? 'hole' : 'time'; this.tries++; if (how === 'cheese') this.wins++; this.last.push({ how, steps: this.steps, sum: this.sum }); if (this.last.length > 60) this.last.shift(); this.again(); return how; }
       return '';
     }
+    // after every move it goes through a few old moves in its head once more. That way good news travels faster.
+    dream() { const all = [...this.past.keys()]; for (let i = 0; i < 4; i++) { const k = all[Math.floor(this.r() * all.length)], [got, t, end] = this.past.get(k); this.q[k] += .5 * (got + (end ? 0 : this.ahead * this.q[t * 4 + best(this.q, t * 4, 4)]) - this.q[k]); } }
+    set(i, c) { this.cells[i] = c; this.past.clear(); }
     // the way it would go without curiosity
     path() { let i = this.start; const p = [i], seen = new Set([i]); while (p.length < W * H) { const m = best(this.q, i * 4, 4), t = this.go(i, m); if (t === i || Math.abs(this.q[i * 4 + m]) < 1e-6) return { p, to: 'none' }; p.push(t); const c = this.cells[t]; if (c === 3 || c === 4 || c === 2) return { p, to: c === 3 ? 'cheese' : c === 4 ? 'crumb' : 'hole' }; if (seen.has(t)) return { p, to: p.some(z => this.cells[z] === 5) ? 'coin' : 'loop' }; seen.add(t); i = t; } return { p, to: 'loop' }; }
     // is there any way to the cheese at all?

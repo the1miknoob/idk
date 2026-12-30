@@ -102,15 +102,15 @@ const App = (() => {
   function open(id) {
     if (!rooms[id]) id = order[0]; const r = rooms[id], old = App.now; if (old === r) return; if (old) { old.box.classList.remove('on'); old.low.classList.remove('on'); if (old.hide) old.hide(); }
     if (!r.box) { r.box = el('div', { class: 'room' }); r.low = el('div', { class: 'under' }); $('#bench').append(r.box); $('#under').append(r.low); r.make(r.box, r.low); }
-    App.now = r; r.box.classList.add('on'); r.low.classList.add('on'); r.dirty = true; $('#bench').classList.remove('many'); $('#bench').dataset.room = id; face.busy = false; face.x = face.y = 0; for (const b of $('#rooms').children) { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+    App.now = r; r.box.classList.add('on'); r.low.classList.add('on'); r.dirty = true; $('#bench').classList.remove('many'); $('#bench').dataset.room = id; face.busy = false; face.x = face.y = 0; for (const b of $('#rooms').children) { const on = b.dataset.id === (r.quiet ? 'draw' : id); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
     save.room = id; keep(); r.show();
   }
   function tick(t) { requestAnimationFrame(tick); if (document.hidden || !App.now) return; drawFace(t); const r = App.now; if (r.frame) r.frame(t); }
   function begin() {
     colors(); const bar = $('#rooms');
-    for (const id of order) bar.append(el('button', { type: 'button', role: 'tab', 'data-id': id, on: { click: () => { GS.sfx('click'); open(id); } } }, el('span', { text: rooms[id].icon, 'aria-hidden': 'true' }), rooms[id].name));
-    bar.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const i = (order.indexOf(save.room) + d + order.length) % order.length; open(order[i]); bar.children[i].focus(); e.preventDefault(); });
-    App.stars(); open(save.room); if (document.fonts) document.fonts.ready.then(colors); requestAnimationFrame(tick);
+    for (const id of order) if (!rooms[id].quiet) bar.append(el('button', { type: 'button', role: 'tab', 'data-id': id, on: { click: () => { GS.sfx('click'); open(id); } } }, el('span', { text: rooms[id].icon, 'aria-hidden': 'true' }), rooms[id].name));
+    bar.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const n = bar.children.length, i = ([...bar.children].findIndex(b => b.classList.contains('on')) + d + n) % n; open(bar.children[i].dataset.id); bar.children[i].focus(); e.preventDefault(); });
+    App.stars(); open(location.hash.startsWith('#nib=') || rooms[save.room] && rooms[save.room].quiet ? 'draw' : save.room); if (document.fonts) document.fonts.ready.then(colors); requestAnimationFrame(tick);
   }
   return { TINT, C, face, save, keep, calm, pen, block, say, drawNet, drawInk, thumb, paper, stepper, slider, seg, lit, teach, quit, win, room, rooms, open, begin, star() {}, stars() {}, now: null };
 })();
