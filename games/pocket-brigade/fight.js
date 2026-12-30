@@ -30,7 +30,7 @@
   };
   UI.untip = () => { tipBox.hidden = true; };
   UI.explain = (k, at) => UI.tip(`<b>${WORDS[k][1]} ${WORDS[k][0]}</b><p>${WORDS[k][2]}</p>`, at);
-  stage.addEventListener('pointerdown', e => { if (!tipBox.hidden && !e.target.closest('[data-w]')) UI.untip(); }, true);
+  stage.addEventListener('pointerdown', e => { if (!tipBox.hidden && !e.target.closest('[data-w], #tip button')) UI.untip(); }, true);
   // a played card is gone when the finger lifts, and phones would then click on the key that lay under it. So no clicks right after touching the hand
   let quiet = 0; stage.addEventListener('click', e => { if (e.detail && performance.now() < quiet && !e.target.closest('.hand')) { e.stopPropagation(); e.preventDefault(); } }, true);
   // touching a word anywhere (outside of the hand, that has its own rules)
@@ -49,6 +49,15 @@
   UI.fly = (e, text, color = '#fff', big = 24, up = .4) => { const [x, y] = mid(e, up), f = make(`<span class="fly" style="left:${x + Math.random() * 26 - 13}px;top:${y}px;color:${color};font-size:${big}px">${text}</span>`); stage.append(f); f.animate([{ transform: 'translate(-50%,0) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-16px) scale(1.15)', opacity: 1, offset: .2 }, { transform: 'translate(-50%,-58px) scale(1)', opacity: 0 }], { duration: 950 / Math.sqrt(UI.speed()), easing: 'ease-out' }).onfinish = () => f.remove(); };
   const shake = (e, n) => { if (!calm() && e) e.animate([0, -1, 1, -.7, .5, 0].map(k => ({ transform: `translateX(${k * n}px)` })), { duration: 240 }); };
   const T = GS.tone, snd = { hit: () => { T(170, .1, 'square', .07, 0, 60); T(420, .05, 'sawtooth', .04, 0, 120); }, block: () => T(320, .08, 'triangle', .1, 0, 210), armor: () => { T(300, .09, 'triangle', .09); T(450, .1, 'triangle', .07, .05); }, st: () => T(520, .1, 'sine', .06, 0, 640), bad: () => T(300, .16, 'sawtooth', .04, 0, 150), card: () => T(700, .04, 'triangle', .06, 0, 500), boom: () => { T(120, .3, 'sawtooth', .1, 0, 40); T(70, .4, 'square', .08, .03, 30); }, drone: () => T(880, .06, 'square', .035, 0, 1200), heal: () => { T(520, .1, 'sine', .08); T(780, .14, 'sine', .08, .08); }, turn: () => T(440, .07, 'triangle', .06, 0, 560) };
+
+  // something flies from your commander to the enemy
+  const SHOT = { brick: '#f7bd3f', pip: '#6fd3f2', ember: '#ff7a2e', moss: '#6fd06a' };
+  function shoot(v) {
+    if (calm() || !v) return; const a = mid(me.el.querySelector('.pic'), .5), b = mid(v.el.querySelector('.pic'), .5), r = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const s = make(`<span class="shot" style="left:${a[0]}px;top:${a[1]}px;background:${SHOT[F.who]}"></span>`); stage.append(s);
+    s.animate([{ transform: `translate(20px,0) rotate(${r}rad)` }, { transform: `translate(${b[0] - a[0] - 14}px,${b[1] - a[1]}px) rotate(${r}rad)` }], { duration: 110 / UI.speed(), easing: 'ease-in' }).onfinish = () => s.remove();
+    me.el.querySelector('.pic').animate([{ transform: 'none' }, { transform: 'translateX(-7px)' }, { transform: 'none' }], 130);
+  }
 
   /* ---------- the landscape behind ---------- */
   const SCENE = [
@@ -134,13 +143,20 @@
   /* ---------- showing what happened, one thing after the other ---------- */
   const WAIT = { hit: 95, armor: 80, st: 70, heal: 130, die: 170, launch: 120, crash: 150, drone: 110, over: 350, move: 300, moved: 110, lunge: 90, enter: 150, turn: 180, discard: 130, stunned: 240, bubble: 100, junk: 120, strip: 80, heat: 50 };
   function go(ev) { queue.push(...ev); run(); }
-  async function run() { if (running) return; running = true; const G = F; while (queue.length && F === G) { const e = queue.shift(); show(e); const w = WAIT[e.t]; if (w) await new Promise(r => setTimeout(r, w * (busy ? 1.25 : .8) / UI.speed())); } running = false; if (F !== G) { if (queue.length) run(); return; } done(); }
-  function done() { busy = false; sync(); if (cards.length !== F.hand.length || cards.some((e, i) => e.dataset.id !== String(F.hand[i].i))) hand(); else cards.forEach((e, i) => e.classList.toggle('dim', !!PB.why(F, F.hand[i]))); refreshTexts(); measure(); coach(); if (F.over && !o.over) { o.over = 1; const G = F, end = o.end; setTimeout(() => { if (F === G) end(G); }, (F.over === 'win' ? 650 : 900) / UI.speed()); } }
+  async function run() { if (running) return; running = true; const G = F; while (queue.length && F === G) { const e = queue.shift(); show(e); const w = e.t === 'play' ? (e.type === 'A' ? 100 : 0) : WAIT[e.t]; if (w) await new Promise(r => setTimeout(r, w * (busy ? 1.25 : .8) / UI.speed())); } running = false; if (F !== G) { if (queue.length) run(); return; } done(); }
+  function done() { busy = false; sync(); if (cards.length !== F.hand.length || cards.some((e, i) => e.dataset.id !== String(F.hand[i].i))) hand(); else cards.forEach((e, i) => e.classList.toggle('dim', !!PB.why(F, F.hand[i]))); refreshTexts(); measure(); coach(); teach(); if (F.over && !o.over) { o.over = 1; const G = F, end = o.end; setTimeout(() => { if (F === G) end(G); }, (F.over === 'win' ? 650 : 900) / UI.speed()); } }
   function refreshTexts() { cards.forEach((e, i) => { const n = UI.card(F.hand[i], F, tgt); e.innerHTML = n.innerHTML; e.setAttribute('aria-label', n.getAttribute('aria-label')); }); }
+  // a word you've never met: say in one line what it does, once
+  function teach() {
+    if (!F || F.over || o.coach) return; const known = GS.store.get('pocket-brigade-words', []), l = Array.isArray(known) ? known : [], all = [F.me, ...F.foes.filter(f => !f.dead)];
+    const k = Object.keys(WORDS).find(k => !l.includes(k) && WORDS[k][3] !== undefined && all.some(u => u.s[k])); if (!k) return; GS.store.set('pocket-brigade-words', l.concat(k));
+    const h = $('#hint'); h.textContent = `${WORDS[k][1]} ${WORDS[k][0]}: ${WORDS[k][2]}`; h.className = 'hint coach'; GS.say(h.textContent); clearTimeout(hintT); hintT = setTimeout(() => { if (h.isConnected) hint(''); }, 7000);
+  }
   const unit = w => w === -1 ? me : V[w];
   function show(e) {
     const v = e.w !== undefined && e.w > -2 ? unit(e.w) : null; if (v && e.hp !== undefined) { v.u.hp = e.hp; v.u.armor = e.armor; }
     switch (e.t) {
+      case 'play': if (e.type === 'A') { if (e.w >= 0) shoot(V[e.w]); else V.forEach(x => { if (!x.dead) shoot(x); }); } break;
       case 'hit': if (!v) return; bars(v); if (e.loss) { UI.fly(v.el, '−' + e.loss, e.w < 0 ? '#ff8d94' : e.how === 'toxin' ? '#c9a2ff' : '#ffe08a', Math.min(46, 22 + e.loss * .7)); e.how === 'toxin' ? snd.bad() : snd.hit(); shake(v.el.querySelector('.pic'), Math.min(14, 4 + e.loss * .5)); const [x, y] = mid(v.el); burst(x, y, e.w < 0 ? ['#ff8d94', '#ffd0d4'] : PB.foeColor(v.id), Math.min(16, 3 + (e.loss >> 1)), .7); if (e.w < 0) GS.buzz(Math.min(60, 10 + e.loss * 2)); if (e.loss >= 25 && !calm()) shake(view, 7); } else { UI.fly(v.el, '🛡', '#a9ccff', 24); snd.block(); } break;
       case 'armor': bars(v); UI.fly(v.el, '+' + e.n + '🛡', '#a9ccff', 21, .55); snd.armor(); break;
       case 'st': if (!v) return; v.u.s[e.k] = (v.u.s[e.k] || 0) + e.n; if (!v.u.s[e.k]) delete v.u.s[e.k]; bars(v); if (e.n > 0 && WORDS[e.k]) { UI.fly(v.el, '+' + e.n + ' ' + WORDS[e.k][0], WORDS[e.k][3] ? '#b8f5a8' : '#e7b5ff', 17, .2); WORDS[e.k][3] ? snd.st() : snd.bad(); } break;
@@ -201,7 +217,7 @@
     h.addEventListener('click', e => { if (e.detail === 0) { const c = e.target.closest('.cd'); if (c) { if (sel === +c.dataset.i) tryPlay(sel); else select(+c.dataset.i); } } }); h.addEventListener('focusin', e => { const c = e.target.closest('.cd'); if (c && c.matches(':focus-visible') && !busy && sel !== +c.dataset.i) select(+c.dataset.i); });
     $('#foes').addEventListener('click', onFoe); $('#end').onclick = endTurn; $('#undo').onclick = undo; $('.field').addEventListener('pointerdown', e => { if (!e.target.closest('.foe') && sel >= 0) select(-1); const s = e.target.closest('[data-sys]'); if (s) { const [c, u] = s.dataset.sys.split('|'); UI.tip(`<b>${PB.CARDS[c].name}</b><p>${PB.text({ c, u: +u })}</p>`, s); } });
     $('#pdraw').onclick = () => o.pile('Cards still to draw', F.draw.slice().sort((a, b) => a.c < b.c ? -1 : 1)); $('#pdisc').onclick = () => o.pile('Played cards. They come back when the draw pile is empty', F.disc); $('#pgone').onclick = () => o.pile('Used up for this fight', F.gone);
-    coach(); if (F.over) done();
+    coach(); teach(); if (F.over) done();
   };
   UI.state = () => ({ busy, running, sel, tgt, picking: !!picking, left: queue.length, undo: U.length });   // for tests
   UI.stop = () => { F = null; o = null; queue = []; UI.untip(); };
