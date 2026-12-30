@@ -27,6 +27,7 @@
       ['beat-bakery/', '🎵', 'Make a beat and save or share it', 'beat-bakery-saved', 1],
       ['games/puzzle-pad/', '🧠', 'Solve 2 of today’s puzzles in Puzzle Pad', 'puzzle-pad-day', 2],
       ['games/flipway/', '🌀', 'Win a level in Flipway', 'flipway-won', 1],
+      ['circuits/', '💡', 'Solve a level in Lamp to Laptop', 'circuits-won', 1],
     ], [   // a round of a game
       ['music-player/', '🎚', 'Mix two songs in the DJ mode', 'music-mix', 1],
       ['games/snake/', '🐍', 'Score 12 in Snake', 'snake', 12],
@@ -56,6 +57,7 @@
       ['games/wobble-cup/', '🏆', 'Win a match against a bot in Wobble Cup', 'wobble-win', 1],
       ['games/puzzle-pad/', '🧠', 'Solve 3 puzzles in Puzzle Pad in one day', 'puzzle-pad-solved', 3],
       ['games/flipway/', '🌀', 'Get 300 m far on the Flipway road of the day', 'flipway-day', 300],
+      ['circuits/', '🧩', 'Make your own chip in Lamp to Laptop', 'circuits-chip', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/word-hunt/', '🔤', 'Finish 3 of today\'s word games', 'word-set', 3],
@@ -229,6 +231,8 @@
     ['flipway1500', '🌀', 'Far, far away', 'Get 1,500 m far on the endless road in Flipway', () => [num('game-best-flipway'), 1500], 'games/flipway/'],
     ['music600', '🎵', 'Ten hours in', 'Listen for 600 minutes in the Music Player', () => [(read('mp-totals', {}) || {}).minutes || 0, 600], 'music-player/'],
     ['music7', '🔥', 'Music every day', 'Listen 7 days in a row in the Music Player', () => [(read('mp-totals', {}) || {}).days || 0, 7], 'music-player/'],
+    ['circuits24', '💡', 'Bright idea', 'Solve 24 levels in Lamp to Laptop', () => [Object.keys((read('circuits', {}) || {}).done || {}).length, 24], 'circuits/'],
+    ['circuitscpu', '💻', 'Home made', 'Build your own computer in Lamp to Laptop', () => [((read('circuits', {}) || {}).done || {}).computer ? 1 : 0, 1], 'circuits/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

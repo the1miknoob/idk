@@ -52,6 +52,7 @@
     ['💻', 'Code with Bix', 'code/', 'learn to code coding programming javascript js blocks robot turtle beginner lessons functions loops variables make games', 'app', '#1c8ee0', 'Learn to code with a small robot'],
     ['🐾', 'Wobblings', 'evolve/', 'evolution simulator evolve natural selection learn to walk creature creatures animals neural network brain ai genetic algorithm biology science ecosystem predator prey draw your own', 'app', '#8a4be0', 'Little block creatures learn to walk by themselves'],
     ['🎛', 'Beat Bakery', 'beat-bakery/', 'beat maker music maker make beats drums song studio synth piano loop sequencer producer drum machine melody bass wav midi', 'app', '#ff5f8f', 'Tap blocks, make beats, share them with a link'],
+    ['💡', 'Lamp to Laptop', 'circuits/', 'circuit lab circuits logic gates and or not xor nand switch lamp wires electricity build a computer cpu processor binary adder memory counter chip simulator program truth table electronics', 'app', '#5650dd', 'Build circuits, from one lamp to your own computer'],
     ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
 
@@ -100,6 +101,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'circuits/',
     'games/flipway/',
     'games/puzzle-pad/',
     'games/wobble-cup/',
@@ -107,7 +109,6 @@
     'evolve/',
     'games/card-corner/',
     'rocket-yard/',
-    'games/blockwing/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
