@@ -23,8 +23,10 @@ function seg(label, opts, v, on) { const box = h('div', { class: 'seg', role: 'g
 const pick = (label, opts, v, on, hide) => { const s = h('select', { class: 'field', 'aria-label': label, onchange() { on(s.value); } }, opts.map(([id, t]) => h('option', { value: id }, t))); s.value = v; return hide ? s : h('label', { class: 'fl' }, h('span', {}, label), s); };
 /** a labelled box to type in, tied to s[key] */
 function inp(label, s, key, redo, o = {}) { const i = h('input', { class: 'field', type: 'text', inputmode: o.mode || 'decimal', value: s[key] || '', placeholder: o.ph, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': o.aria, oninput() { s[key] = i.value; redo(i); }, onkeydown(e) { if (e.key === 'Enter') i.blur(); } }); const l = h('label', { class: 'fl' }, label ? h('span', {}, label) : null, o.after ? h('div', { class: 'wu' }, i, o.after) : i); l.input = i; return l; }
+/** a sentence with `formulas` inside */
+const rich = t => String(t).split('`').map((x, i) => i % 2 ? M(x) : x);
 /** steps: each one is [sentence, formula, formula…] */
-const steps = list => h('ol', { class: 'steps' }, list.map(([say, ...f]) => h('li', {}, h('p', {}, say), f.map(t => h('div', { class: 'ml' }, M(t))))));
+const steps = list => h('ol', { class: 'steps' }, list.map(([say, ...f]) => h('li', {}, h('p', {}, rich(say)), f.map(t => h('div', { class: 'ml' }, M(t))))));
 const oops = e => { if (!(e instanceof P.Oops)) console.warn(e); return h('p', { class: 'err' }, e instanceof P.Oops ? e.say : 'I can\'t work with this. Check what you typed.'); };
 /** runs fn and shows what it gives, or the friendly sentence when something is wrong with the input */
 function show(box, fn) { let r; try { r = fn(); } catch (e) { r = oops(e); } box.replaceChildren(...[r].flat(3).filter(Boolean)); }
@@ -144,5 +146,5 @@ function build(t, keep) {
 }
 addEventListener('hashchange', route); GS.leaving(() => save());
 P.start = () => { $('#try').replaceChildren(h('span', {}, 'Try:'), ...TRY.map(t => h('button', { type: 'button', onclick() { find.value = t; ask(); } }, t))); route(); };
-Object.assign(P, { h, M, big, btn, copy, copyBtn, seg, pick, inp, steps, oops, show, num, S, mathField, key, padBtn, live, stops, touch });
+Object.assign(P, { h, M, big, btn, copy, copyBtn, rich, seg, pick, inp, steps, oops, show, num, S, mathField, key, padBtn, live, stops, touch });
 })(window.PC);

@@ -89,10 +89,10 @@ const PR = { '+': 1, '-': 1, '±': 1, '*': 2, '/': 2, '÷': 2, '^': 4 };
 function str(n, need = 0) {
   const wrap = (s, p) => p < need ? '(' + s + ')' : s;
   switch (n.t) {
-    case 'num': return n.v; case 'var': return n.n; case 'par': return str(n.a, need); case 'neg': return wrap('-' + str(n.a, 2), 1.5); case 'post': return str(n.a, 5) + n.op;
+    case 'num': return n.v; case 'k': return need > 1 && /[-+/]/.test(n.s) ? '(' + n.s + ')' : n.s; case 'var': return n.n; case 'par': return str(n.a, need); case 'neg': return wrap('-' + str(n.a, 2), 1.5); case 'post': return str(n.a, 5) + n.op;
     case 'fn': return n.n + '(' + n.args.map(a => str(a)).join(', ') + ')';
     case 'bin': {
-      const p = PR[n.op]; if (n.op === '^') return wrap(str(n.a, 5) + '^' + (/^(\w|pi)$/.test(str(n.b)) || /^\d+$/.test(str(n.b)) ? str(n.b) : '(' + str(n.b) + ')'), p);
+      const p = PR[n.op]; if (p === 2 && n.a.t === 'neg' && !n.a.pm) return wrap('-' + str({ ...n, a: n.a.a }, 2), 1.5); if (n.op === '^') return wrap(str(n.a, 5) + '^' + (/^(\w|pi)$/.test(str(n.b)) || /^\d+$/.test(str(n.b)) ? str(n.b) : '(' + str(n.b) + ')'), p);
       if (n.op === '/') return wrap(str(n.a, 2) + '/' + str(n.b, 3), p); const a = str(n.a, p), b = str(n.b, p + (n.op === '-' ? .6 : n.op === '*' ? .1 : 0));
       if (n.op === '*') return wrap(/^[(a-zα-ω]/i.test(b) && !(/[a-zα-ω]$/i.test(a) && /^[a-zα-ω]/i.test(b)) ? a + b : a + '*' + b, p); return wrap(a + ' ' + n.op + ' ' + b, p);
     }
