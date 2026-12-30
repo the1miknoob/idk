@@ -43,6 +43,7 @@
     ['🚀', 'Rocket Yard', 'rocket-yard/', 'rocket space orbit moon planet launch build simulator physics satellite station rover docking landing science spaceship', 'game', '#2f62d9', 'Build a rocket, fly it to the moon and beyond'],
     ['🃏', 'Card Corner', 'games/card-corner/', 'cards card games solitaire patience klondike spider freecell pyramid tripeaks golf yukon hearts crazy wild eights war battle memory pairs twenty-one 21 deck daily deal', 'game', '#1d7a56', 'Solitaire and friends: twelve card games'],
     ['🏆', 'Wobble Cup', 'games/wobble-cup/', 'sports two players 2 player soccer football basketball volleyball ice hockey tennis sumo tug of war dodgeball golf penalty race random funny wobbly ragdoll friends party tournament career hats one button', 'game', '#ff6d24', '15 silly sports for two, one key each'],
+    ['🧠', 'Puzzle Pad', 'games/puzzle-pad/', 'sudoku mini sudoku killer sudoku cages mines minesweeper nonogram hidden picture logic lamps light up binary takuzu suns moons bridges hashi pipes pour water sort color tubes slide puzzle 15 puzzle daily puzzle brain teaser logic print', 'game', '#6d45c9', 'Sudoku, mines, hidden pictures and 7 more kinds'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -82,6 +83,7 @@
     { id: 'rocket-yard', page: 'rocket-yard/', tags: ['Building', 'Brain'] },
     { id: 'card-corner', page: 'games/card-corner/', tags: ['Relaxing', 'Brain', 'Strategy'] },
     { id: 'wobble-cup', page: 'games/wobble-cup/', tags: ['2 players', 'Action', 'Quick'] },
+    { id: 'puzzlepad', page: 'games/puzzle-pad/', tags: ['Puzzle', 'Brain', 'Relaxing'], flag: 'Daily', best: 'Solved' },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -96,6 +98,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/puzzle-pad/',
     'games/wobble-cup/',
     'beat-bakery/',
     'evolve/',
@@ -103,7 +106,6 @@
     'rocket-yard/',
     'games/blockwing/',
     'games/flaglands/',
-    'games/beltyard/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
@@ -296,7 +298,10 @@
   const css = document.createElement('style');
   css.textContent = `
     .site-home { position: fixed; z-index: 99990; width: 46px; height: 46px; display: block; opacity: .85; transition: opacity .15s, transform .15s; -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35));
-      -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+      -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: none;
+      scroll-margin: calc(4px + env(safe-area-inset-top, 0px)) calc(4px + env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) calc(4px + env(safe-area-inset-left, 0px)); }   /* (this one only tells the script how close to the edges it may go) */
+    .site-home.drag { opacity: 1; transform: scale(1.15); transition: transform .15s; cursor: grabbing; }
+    .site-home.glide { transition: left .3s, top .3s, opacity .15s, transform .15s; }
     .site-home img { display: block; width: 100%; height: 100%; pointer-events: none; }
     .site-home:hover, .site-home:focus-visible { opacity: 1; transform: translateY(-2px); }
     .site-home:active { transform: translateY(2px); }
@@ -353,21 +358,99 @@
   }
   // "Deleted … · Undo": every tool on the site uses this one after removing something
   const undo = (msg, run) => toast(msg, 8000, { label: '↶ Undo', run });
-  let homeEl = null;
-  function homeButton(s = settings()) {   // a way home from every other page (the installed app has no address bar or back button on some phones)
+
+  // ---------- The home button (M) ----------
+  // A way home from every other page (the installed app has no address bar, and on some phones no back button). Tap: home. Hold: jump to any page. Drag: move it.
+  // Every page remembers its own spot, upright and sideways. Where you haven't moved it yet it uses the last spot you chose, and if it covers a button there it slides aside.
+  // A spot is [x, y] from 0 (left, top) to 1 (right, bottom), so it fits every screen; a third number means it got there by itself.
+  const SPOTS = 'site-home-spots', M = 46;
+  let homeEl = null, grab = null, inTheWay = 0, watching = false;
+  const spotName = () => (here() || ['', '', location.pathname])[2] + (innerWidth > innerHeight ? ' wide' : '');
+  const goodSpot = a => Array.isArray(a) && a.length > 1 && [a[0], a[1]].every(n => typeof n === 'number' && n >= 0 && n <= 1);
+  function spots() {
+    let s = null; try { s = JSON.parse(localStorage.getItem(SPOTS)); } catch (e) {}
+    return { last: s && goodSpot(s.last) ? s.last : null, at: Object.fromEntries(Object.entries((s && s.at) || {}).filter(([, a]) => goodSpot(a))) };
+  }
+  function keepSpot(spot) {   // (your own choice also counts for the pages where it only slid aside)
+    const s = spots(), own = !spot[2]; if (own) { s.last = spot; for (const k in s.at) if (s.at[k][2]) delete s.at[k]; }
+    s.at[spotName()] = spot; try { localStorage.setItem(SPOTS, JSON.stringify(s)); } catch (e) {}
+  }
+  const freshSpots = () => { try { localStorage.removeItem(SPOTS); } catch (e) {} };   // back to the corner from ⚙️ Customize, on every page
+  function space() {   // where the M may be: the first and the last possible place, in pixels
+    const c = getComputedStyle(homeEl), n = k => parseFloat(c['scrollMargin' + k]) || 4, d = document.documentElement;
+    return { l: n('Left'), t: n('Top'), w: Math.max(1, d.clientWidth - M - n('Left') - n('Right')), h: Math.max(1, d.clientHeight - M - n('Top') - n('Bottom')) };
+  }
+  function putHome(spot) { const a = space(), s = homeEl.style; s.right = s.bottom = 'auto'; s.left = a.l + spot[0] * a.w + 'px'; s.top = a.t + spot[1] * a.h + 'px'; }
+  function whereHome() { const a = space(), c = getComputedStyle(homeEl), part = n => Math.min(1, Math.max(0, n)); return [part((parseFloat(c.left) - a.l) / a.w), part((parseFloat(c.top) - a.t) / a.h)]; }
+
+  // What would the M hide, standing here? 0: nothing. 1: something small that you could still scroll away. 2: something you can't get at
+  let hidden = null;
+  function covers(x, y, some = 1 / 4) {   // (some: how much of it is too much)
+    let worst = 0; hidden = null;
+    for (const dx of [2, M / 2, M - 2]) for (const dy of [2, M / 2, M - 2]) {
+      const el = document.elementsFromPoint(x + dx, y + dy).find(e => !homeEl.contains(e)), tap = el && el.closest('a, button, input, select, textarea, summary, label, [role=button], [role=tab], [role=gridcell], [onclick]'); if (!tap || tap === hidden) continue;
+      const r = tap.getBoundingClientRect(); if (r.width * r.height > innerWidth * innerHeight / 4) continue;   // (a whole board)
+      let e = tap, stuck = true;
+      for (; e && stuck; e = e.parentElement) {
+        const root = e === document.documentElement, c = getComputedStyle(e); if (c.position === 'fixed' || c.position === 'sticky') break;
+        if (root ? !/hidden|clip/.test(c.overflowY + getComputedStyle(document.body).overflowY) : /auto|scroll/.test(c.overflowY)) { const left = y > innerHeight / 2 ? e.scrollHeight - e.clientHeight - e.scrollTop : e.scrollTop; if (left > M) stuck = false; }
+      }
+      if (stuck) { hidden = tap; return 2; }
+      const wide = Math.min(r.right, x + M) - Math.max(r.left, x), high = Math.min(r.bottom, y + M) - Math.max(r.top, y); if (wide * high > r.width * r.height * some) { hidden = tap; worst = 1; }
+    }
+    return worst;
+  }
+  let before = null;
+  function sidestep() {   // looks every second. In the way for 2 seconds (4 if you could scroll): slide to the nearest free place at the edge of the screen
+    if (!homeEl || grab || document.hidden || document.querySelector('dialog[open], .sj-back.open')) return;
+    const mine = spots().at[spotName()]; if (mine && !mine[2]) return;   // (you put it there, so there it stays)
+    const a = space(), [x, y] = whereHome(), from = [x * a.w, y * a.h], how = covers(a.l + from[0], a.t + from[1]);
+    if (!how || (how === 1 && hidden !== before)) { inTheWay = how; before = hidden; return; }
+    if (++inTheWay !== (how === 2 ? 2 : 4)) { if (inTheWay > 20) inTheWay = 0; return; }   // (no free place: look again in 20 seconds)
+    const to = [], far = p => Math.hypot(p[0] - from[0], p[1] - from[1]);
+    for (let v = 0; v <= a.h; v += 12) to.push([0, v], [a.w, v]);
+    for (let u = 12; u < a.w; u += 12) to.push([u, 0], [u, a.h]);
+    to.sort((p, q) => far(p) - far(q)); const ok = some => p => !covers(a.l + p[0], a.t + p[1], some), free = to.filter(p => far(p) < 180).find(ok(0)) || to.find(ok()); if (!free) return;   // (best: touching nothing at all)
+    inTheWay = 0; const now = getComputedStyle(homeEl), s = homeEl.style; [s.left, s.top] = [now.left, now.top]; s.right = s.bottom = 'auto'; homeEl.offsetWidth; homeEl.classList.add('glide');
+    const spot = [free[0] / a.w, free[1] / a.h, 1]; putHome(spot); keepSpot(spot); setTimeout(() => homeEl && homeEl.classList.remove('glide'), 400);
+  }
+
+  function makeHome() {
+    const el = document.createElement('a'); el.href = ROOT; el.draggable = false; el.innerHTML = `<img src="${icon('')}" alt="" draggable="false">`; el.title = 'Home (drag it to move it, hold it to jump anywhere)'; el.setAttribute('aria-label', 'Home');
+    let hold = 0, busy = false;   // busy: it was held or dragged, so letting go doesn't open the home page
+    el.addEventListener('pointerdown', e => {
+      if (e.button) return; e.stopPropagation(); busy = false; const r = [parseFloat(getComputedStyle(el).left), parseFloat(getComputedStyle(el).top)]; grab = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r[0], dy: e.clientY - r[1] };
+      try { el.setPointerCapture(e.pointerId); } catch (er) {}
+      hold = setTimeout(() => { busy = true; grab = null; open(); }, 550);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!grab || e.pointerId !== grab.id) return; e.stopPropagation();
+      if (!grab.moving) { if (Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 9) return; grab.moving = busy = true; clearTimeout(hold); el.classList.add('drag'); }
+      const a = space(), part = n => Math.min(1, Math.max(0, n)); grab.spot = [part((e.clientX - grab.dx - a.l) / a.w), part((e.clientY - grab.dy - a.t) / a.h)]; putHome(grab.spot);
+    });
+    ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, e => {
+      clearTimeout(hold); e.stopPropagation(); const g = grab; grab = null;
+      if (busy) { const stop = ev => { ev.preventDefault(); ev.stopPropagation(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 300); }   // (letting go isn't a tap on what's under the finger now)
+      if (!g || !g.moving) return;
+      el.classList.remove('drag'); el.blur(); keepSpot(g.spot.map(n => Math.round(n * 1000) / 1000));
+    }));
+    ['touchstart', 'mousedown'].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: true }));   // (so a game doesn't take it for a move)
+    el.addEventListener('click', e => { if (busy) e.preventDefault(); });
+    el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('keydown', e => {   // Shift and an arrow key moves it too
+      const d = e.shiftKey && { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation();
+      const a = space(), p = whereHome(), spot = [p[0] + d[0] * 16 / a.w, p[1] + d[1] * 16 / a.h].map(n => Math.min(1, Math.max(0, n))); putHome(spot); keepSpot(spot);
+    });
+    document.body.appendChild(el); return el;
+  }
+  function homeButton(s = settings()) {
     const show = here() !== PAGES[0] && (s.homeBtn === 'always' || (s.homeBtn === 'auto' && inApp()));
     if (!show) { if (homeEl) { homeEl.remove(); homeEl = null; } return; }
-    if (!homeEl) {
-      homeEl = document.createElement('a'); homeEl.href = ROOT; homeEl.innerHTML = `<img src="${icon('')}" alt="">`; homeEl.title = 'Home (hold it to jump anywhere)'; homeEl.setAttribute('aria-label', 'Home');
-      let hold = 0, held = false;
-      homeEl.addEventListener('pointerdown', () => { held = false; hold = setTimeout(() => { held = true; open(); }, 550); });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => homeEl.addEventListener(t, () => clearTimeout(hold)));
-      homeEl.addEventListener('click', e => { if (held) e.preventDefault(); });
-      homeEl.addEventListener('contextmenu', e => e.preventDefault());
-      document.body.appendChild(homeEl);
-    }
+    if (!homeEl) homeEl = makeHome();
+    if (!watching) { watching = true; setInterval(sidestep, 1000); addEventListener('resize', () => { if (homeEl && !grab) homeButton(); }); }
     homeEl.className = 'site-home ' + (['tl', 'tr', 'bl', 'br'].includes(s.corner) ? s.corner : 'bl');
     if (s.accent) homeEl.style.setProperty('--site-accent', s.accent);
+    const all = spots(), spot = all.at[spotName()] || all.last; if (spot) putHome(spot); else homeEl.style.left = homeEl.style.top = homeEl.style.right = homeEl.style.bottom = '';
   }
   (function shell() {
     const s = settings();
@@ -535,11 +618,12 @@
   function open() { if (!box) build(); if (box.classList.contains('open')) return; fit(); opener = document.activeElement; box.classList.toggle('dark', darkNow()); box.classList.add('open'); input.value = ''; sel = 0; render(); input.focus(); }
   function close() { if (!box || !box.classList.contains('open')) return; box.classList.remove('open'); input.blur(); if (opener && opener.focus) opener.focus({ preventScroll: true }); }
   addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.defaultPrevented && box && box.classList.contains('open')) { e.preventDefault(); close(); return; }   // (wherever the focus is)
     const a = document.activeElement, typing = !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
     else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && document.body.dataset.noSlash === undefined) { e.preventDefault(); open(); }
   });
   hearts();
   window.SiteJump = { open, close, here, door, signs, icon, hearts, favorites, visited, news, similar, onShelf, match, kindLink, whenShown, offline: { can: canSave, ask: askOffline, note: offlineNote, works },
-    pages: PAGES, games: GAMES, kinds: KINDS, shelves: SHELVES, fresh: NEW, root: ROOT, settings, saveSettings, DEFAULTS, inApp, standalone, recent, toast, undo, applyCalm, homeButton, christmas };
+    pages: PAGES, games: GAMES, kinds: KINDS, shelves: SHELVES, fresh: NEW, root: ROOT, settings, saveSettings, DEFAULTS, inApp, standalone, recent, toast, undo, applyCalm, homeButton, freshSpots, christmas };
 })();

@@ -408,7 +408,7 @@
     if (S.sound === false) { GS.setMuted(true); S.sound = true; saveS(); }   // (chess used to have its own sound switch; now it's the 🔊 at the top, like in every game)
     if (typeof S.kind !== 'string' || !/^[a-z]?$/.test(S.kind)) S.kind = ''; if (!/^(\d{1,3}(\.5)?\+\d{1,2})?$/.test(S.clock)) S.clock = ''; if (!['ai', 'friend', 'far'].includes(S.mode)) S.mode = 'ai';
     S.level = ChessPeople.idOf(S.level);   // (there used to be four levels; now there are opponents)
-    let stats = store.get('chess-stats', {});
+    let stats = Object.fromEntries(Object.entries(store.get('chess-stats', {})).filter(([, s]) => s && typeof s === 'object'));   // (a damaged save must not stop the page)
 
     let puzzle = null; // the puzzle on the board, if there is one: { k, n, left, side, tries, done, daily }
     let game;          // { positions, moves: [{m, san}], mode, level, human, over, result }

@@ -82,7 +82,7 @@
     Look.refresh();
   }
   function change(key, value, redraw = true) {   // one setting changed in ⚙️ Customize: save it and show it straight away
-    set[key] = value; S.saveSettings(set);
+    set[key] = value; S.saveSettings(set); if (key === 'corner') S.freshSpots();
     applyLook();
     if (key === 'view') chooseView();
     if (key === 'homeBtn' || key === 'corner' || key === 'accent') S.homeButton(set);
@@ -537,7 +537,7 @@
       <h3>📱 Every page</h3>
       <div class="a-label">🏠 Home button on the other pages</div>${chips('homeBtn', [['auto', 'In the app'], ['always', 'Always'], ['never', 'Never']])}
       ${chips('corner', [['tl', '↖ Top left'], ['tr', '↗ Top right'], ['bl', '↙ Bottom left'], ['br', '↘ Bottom right']])}
-      <p class="a-help">Hold the home button to jump to any page.</p>
+      <p class="a-help">Drag the home button to any spot you like: every page remembers its own. Picking a corner here puts it back. Hold it to jump to any page.</p>
       <div class="a-switches" style="grid-template-columns:1fr">${toggle('calm', '🧘 Calm mode: no animations anywhere')}${'vibrate' in navigator ? toggle('buzz', '📳 Vibrate in games (on phones)') : ''}</div>
 
       <h3>📴 Without internet</h3>
@@ -581,7 +581,7 @@
       if (e.target.closest('#s-wipe')) { SiteData.wipe(); return; }
       if (e.target.closest('#s-reset-home') && confirm('Put every app back where it started, and undo your names, icons and colors?')) { try { localStorage.removeItem('app-home'); } catch (er) {} L = loadLayout(); set.groups = 'auto'; S.saveSettings(set); drawHome(); redraw(); S.toast('Home screen reset'); return; }
       if (e.target.closest('#s-reset-look') && confirm('Reset all these settings (and remove your wallpaper photo)? Your home screen and everything else you saved stays.')) {
-        set = { ...S.DEFAULTS }; S.saveSettings(set); try { localStorage.removeItem('app-wallpaper'); } catch (er) {}
+        set = { ...S.DEFAULTS }; S.saveSettings(set); S.freshSpots(); try { localStorage.removeItem('app-wallpaper'); } catch (er) {}
         Look.setTheme('auto'); applyLook(); chooseView(); S.homeButton(set); drawHome(); redraw(); S.toast('Settings reset');
       }
     });
