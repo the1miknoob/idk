@@ -77,17 +77,17 @@ const Rules = (() => {
   // ---- Cookie Thieves: raccoons at night, votes by day ----
   const Night = {
     roles(n) {
-      const list = Array(n < 7 ? 1 : n < 11 ? 2 : 3).fill('thief'); list.push('owl');
+      const list = Array(n < 8 ? 1 : 2).fill('thief'); list.push('owl');
       if (n > 5) list.push('dog'); if (n > 6) list.push('goose'); if (n > 8) list.push('squirrel');
       while (list.length < n) list.push('neighbor'); return list;
     },
     start(ids, count, r = Math.random) {
       const all = Night.roles(ids.length), bad = pickFair(ids, count, r, all.filter(x => x === 'thief').length), role = {};
       const rest = shuffle(all.filter(x => x !== 'thief'), r); ids.forEach(i => { role[i] = bad.includes(i) ? 'thief' : rest.pop(); });
-      return { ids: [...ids], role, out: [], night: 1, quiet: ids.length < 7, picks: {}, seen: {}, dog: null, spare: true, goose: false };
+      return { ids: [...ids], role, out: [], night: 1, quiet: ids.length < 10, picks: {}, seen: {}, dog: null, spare: true, goose: false };
     },
     alive: s => s.ids.filter(i => !s.out.includes(i)),
-    raid: s => !(s.quiet && s.night === 1), // in small groups the first night is quiet, so nobody is out before it starts
+    raid: s => !(s.quiet && s.night === 1), // up to nine people the first night is quiet, so nobody is out before it starts
     // Everybody picks somebody at night. That way nobody can see who has a special role
     targets(s, id) {
       const others = Night.alive(s).filter(i => i !== id), role = s.role[id];
