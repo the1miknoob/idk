@@ -41,7 +41,7 @@ SF.SONGS = [
     plan: ['a4 K=1 d=0', 'a8 K=1 B=3 d=1111111f L:a', '!b8 K=2 B=4 d=2222222f L:b O=5', 'a8 K=1 B=3 d=1111111f L:a V:c O=5', '!b8 K=2 B=4 d=2222222f L:b V:b O=5', '!e1 K=5 B=5 L:e O=5'] },
 
   { id: 'fridge', name: 'Funky Fridge', line: 'Kitchen funk', bpm: 106, key: 64, scale: 'dorian', art: 'kitchen', kit: { ...kit, s: 'tight', w: 'cowbell' }, kitMix: { w: { db: -4, pan: .3 } }, room: .45,
-    tracks: { L: { i: 'brass', db: 3, rev: .12 }, V: { i: 'talk', db: 3, rev: .12, echo: .14 }, K: { i: 'clav', db: 0, lo: 57, pan: -.3 }, B: { i: 'funkb', db: 2 }, E: { i: 'epiano', db: -3, lo: 57, pan: .25, rev: .15 } },
+    tracks: { L: { i: 'brass', db: 5, rev: .12 }, V: { i: 'talk', db: 4.5, rev: .12, echo: .14 }, K: { i: 'clav', db: 0, lo: 57, pan: -.3 }, B: { i: 'funkb', db: 2 }, E: { i: 'epiano', db: -3, lo: 57, pan: .25, rev: .15 } },
     chords: { a: 'Em7 A7', b: 'CM7 D7 Em7 Em7 CM7 D7 G B7', e: 'Em7' },
     tunes: { a: '1..3..4..3..1...|4..6..4..3..1...|1..3..4.5-4-3-1-|_7.1-......_7.1-..|1..3..4..3..1...|4..6..7..6..4...|7-7-5-4-5-4-3-1-|1-......1-1-....', b: '5---5-3---1-3---|4---4-2---2-4---|5-------3---1---|....3-4-5-4-3-1-|5---5-3---1-3---|4---4-7---7-4---|^1---7-5---3-5---|2-------#7---5---', e: '1-..............' },
     patterns: { 1: 'x..x..x..xx.x...', 2: '..x..x.x..x..x.x', 3: 'R..R..O..R.S-O..', 4: 'R...R.OR..R.S.O.', 5: 'R--.R.F.O-S-F-<-', 6: 'x-----..x---....' , 7: 'x---------------' },
@@ -64,7 +64,7 @@ SF.SONGS = [
     beats: { 0: { k: 'x...x...x...x...' }, 1: { k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' }, 2: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.xxx.xxx.xxx.xx', o: '..x...x...x...x.' }, f: { k: 'x...x...x...x...', s: '....x.......x.xx', t: '........xx......', u: '..........xx....' } },
     plan: ['a4 A=5 P=4', 'a8 A=5 B=1 P=4 d=1111111f L:a', '!b8 A=3 B=2 P=4 d=2222222f L:b', 'a4 A=5 P=4 d=000f G:g', '!b8 A=3 B=2 P=4 d=2222222f L:b +hit', 'a4 A=3 B=2 P=4 d=222f L:a', '!e1 P=4 B=4 L:e'] },
   { id: 'disco', name: 'Kitchen Disco', line: 'House party', bpm: 124, key: 65, scale: 'minor', art: 'disco', kit: { ...kit, k: 'thump' }, room: .7, duck: .5,
-    tracks: { L: { i: 'piano', db: 6, rev: .15 }, V: { i: 'strings', db: 5, up: 1, rev: .25 }, S: { i: 'stab', db: -1, lo: 60, rev: .15, echo: .15 }, B: { i: 'rubber', db: 2 }, P: { i: 'pad', db: -4, lo: 53 }, K: { i: 'piano', db: -3, lo: 60, pan: -.15 } },
+    tracks: { L: { i: 'piano', db: 8, rev: .15 }, V: { i: 'strings', db: 7, up: 1, rev: .25 }, S: { i: 'stab', db: -1, lo: 60, rev: .15, echo: .15 }, B: { i: 'rubber', db: 2 }, P: { i: 'pad', db: -4, lo: 53 }, K: { i: 'piano', db: -3, lo: 60, pan: -.15 } },
     chords: { a: 'Fm7 Bbm7 Eb7 AbM7', b: 'Fm7 Bbm7 Eb7 AbM7', e: 'Fm7' },
     tunes: { a: '5..5..4..3..1...|4..4..3..1.._7...|2..2..4..2.._7...|3...5...7-......|5..5..4..3..1...|4..4..6..4..^1...|7..7..6..4..2...|3-......3-3-....', b: '^1---7-5---5-7---|^1---^1-7-6---4---|7---7-6-4---2---|5-------3-5-7---|^1---7-5---5-7---|^1---^1-^2-^3---^1---|^2---7-^2-^4---^2---|^3-------........', e: '1---------------' },
     patterns: { 1: '..x...x...x...x.', 2: 'x..x..x...x..x..', 3: 'R.OOR.OOR.OOR.O<', 4: 'R..R..R.O..R..<.', 5: 'x---------------' },

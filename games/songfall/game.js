@@ -22,13 +22,13 @@ SF.wake = () => {   // (browsers only allow sound after a tap or a key)
   if (au.ctx.state !== 'running') au.ctx.resume(); return au.ctx;
 };
 SF.HITS = [['None', null], ['Tick', 'wood'], ['Clap', 'clap'], ['Snap', 'snap'], ['Bubble', 'bubble'], ['Drum', 'conga']];
-SF.toBuf = m => { const b = SF.wake().createBuffer(m.ch.length, m.ch[0].length, m.sr); m.ch.forEach((x, i) => b.copyToChannel(x, i)); return b; };
+SF.toBuf = m => { const b = new AudioBuffer({ numberOfChannels: m.ch.length, length: m.ch[0].length, sampleRate: m.sr }); m.ch.forEach((x, i) => b.copyToChannel(x, i)); return b; };
 SF.getHits = async () => { if (hitBufs) return; hitBufs = []; try { (await SF.ask('hits', { list: SF.HITS.slice(1).map(h => h[1]) })).forEach((x, i) => { hitBufs[i + 1] = SF.toBuf({ ch: [x], sr: 44100 }); }); } catch (e) { hitBufs = null; } };
 const hitSound = (v = 1) => { if (!S.hit || !hitBufs || !hitBufs[S.hit] || GS.muted) return; const s = au.ctx.createBufferSource(), g = au.ctx.createGain(); s.buffer = hitBufs[S.hit]; g.gain.value = S.hitVol * v; s.connect(g); g.connect(au.hits); s.start(); }; SF.hitSound = hitSound;
 const still = SF.still = () => { if (src) { try { src.stop(); } catch (e) {} src.disconnect(); src = null; } };
 /** Plays the song from a second on. lead: so many seconds of only blocks before the sound starts */
 const roll = SF.roll = (from, lead = 0, gain = 1) => {
-  still(); const ctx = SF.wake(), when = ctx.currentTime + .06 + lead; au.music.gain.cancelScheduledValues(0); au.music.gain.setValueAtTime(gain, ctx.currentTime);
+  still(); if (heard === 0) heard = lag(); const ctx = SF.wake(), when = ctx.currentTime + .06 + lead; au.music.gain.cancelScheduledValues(0); au.music.gain.setValueAtTime(gain, ctx.currentTime);
   if (G.buf) { src = ctx.createBufferSource(); src.buffer = G.buf; src.connect(au.music); src.start(when, max(0, from)); if (from < 0) { still(); src = ctx.createBufferSource(); src.buffer = G.buf; src.connect(au.music); src.start(when - from, 0); } } G.t0 = when - from; clock.off = null; clock.s = [];
 };
 const lag = () => { const l = au.ctx && au.ctx.outputLatency; return l > 0 && l < .6 ? l : (au.ctx && au.ctx.baseLatency) || 0; };
@@ -110,7 +110,7 @@ function early(p) { const P = G.play; for (let i = P.first; i < P.notes.length &
 // ---- The loop ----
 let lastT = 0, looping = false; const frame = ms => {
   looping = false; const t = ms / 1000, dt = clamp(t - lastT, 0, .05); lastT = t; const n = now(), st = G.state; g.mode = G.mode || 'fall';
-  if (au.ctx) { au.out.gain.value = GS.muted ? 0 : 1; if (au.ctx.state === 'running') { clock.feed(n, au.ctx.currentTime); heard += ((st === 'play' ? heard : lag()) - heard) * .2; } }
+  if (au.ctx) { au.out.gain.value = GS.muted ? 0 : 1; if (au.ctx.state === 'running') { clock.feed(n, au.ctx.currentTime); heard += (lag() - heard) * (st === 'play' ? .03 : .2); } }
   for (let l = 0; l < 4; l++) G.pads[l] = G.down[l] ? 1 : max(0, G.pads[l] - dt * 6); G.bump = max(0, G.bump - dt * 5);
   if (st === 'play') {
     const p = G.pos = posAt(n), P = G.play; P.tick(p); if (SF.auto) SF.auto(p); news(); early(p);
