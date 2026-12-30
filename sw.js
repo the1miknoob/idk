@@ -233,6 +233,7 @@ async function openPage(e, key) {
     used = true; await came(id, changed(res) ? 'new' : 'net'); return res;
   } catch (err) {
     if (have) { slowUntil = Date.now() + 10000; return saved(); }
+    if (PAGES.includes(page + '/')) return Response.redirect(key + '/' + new URL(e.request.url).search);   // (typed without the last /)
     return (await anywhere(BASE + '404.html')) || Response.error();   // (404.html says if it's just not saved yet)
   }
 }
