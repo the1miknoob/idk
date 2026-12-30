@@ -46,13 +46,14 @@
     .worlds { flex-wrap: wrap; } .dlg-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; } .dlg-top h2 { font-size: 22px; font-weight: 800; }
     .list { display: grid; gap: 8px; } .list .big-key small { white-space: normal; }
     @media (max-width: 760px) and (orientation: portrait) {
-      .on.wrap { padding-left: 8px; padding-right: 8px; } .game { grid-template-columns: minmax(0, 1fr); gap: 11px; } .side { height: auto; min-height: 0; gap: 9px; }
-      .stage { height: calc(100dvh - 172px); } .menu .big-key { gap: 7px; padding: 9px 7px 9px 9px; font-size: 14.5px; } .menu .big-key .ic { font-size: 19px; width: 24px; } .menu .big-key small { display: none; } .on .stage { height: calc(100dvh - 232px); } .on.free .stage { height: calc(100dvh - 278px); }
+      .on.wrap { padding-left: 8px; padding-right: 8px; padding-bottom: 6px; } .game { grid-template-columns: minmax(0, 1fr); gap: 11px; } .side { height: auto; min-height: 0; gap: 9px; }
+      .stage { height: calc(100dvh - 172px); } .menu .big-key { gap: 7px; padding: 9px 7px 9px 9px; font-size: 14.5px; } .menu .big-key .ic { font-size: 19px; width: 24px; } .menu .big-key small { display: none; } .on .stage { height: calc(100dvh - 232px); } .on.free .stage { height: calc(100dvh - 284px); }
       .bar, .bar.run { display: flex; flex: none; height: 92px; overflow-x: auto; overflow-y: hidden; padding: 8px 8px 10px; touch-action: pan-x; } .bar .part { flex: 0 0 74px; height: 70px; } .bar.run .btn { flex: 1; height: 66px; padding: 0 4px; } .bar .note { align-self: center; }
       .acts { flex-wrap: nowrap; } .acts .icon-btn { flex: 0 1 44px; } .acts .go { flex: 1 1 110px; height: 44px; font-size: 18px; }
     }
+    @media (max-width: 380px) { .menu .big-key { font-size: 13.5px; } .card.wide { padding: 18px 14px 20px; } }
     @media (orientation: landscape) and (max-height: 520px) {
-      main > .game { display: grid; grid-template-columns: minmax(0, 1fr) 232px; grid-template-rows: minmax(0, 1fr); gap: 10px; } main > .game > .side { grid-column: 2; grid-row: 1; height: calc(100dvh - 62px); min-height: 0; } main > .game > .stage { grid-column: 1; grid-row: 1; } .stage { height: calc(100dvh - 96px); min-height: 220px; } .on .stage { height: calc(100dvh - 62px); } .bar { grid-auto-rows: 66px; gap: 6px; padding: 6px; } .bar .part { font-size: 10.5px; } .bar.run { grid-auto-rows: 52px; } .acts { gap: 6px; } .acts .icon-btn { height: 40px; } .acts .go { height: 44px; font-size: 17px; } .side { gap: 7px; }
+      main > .game { display: grid; grid-template-columns: minmax(0, 1fr) 232px; grid-template-rows: minmax(0, 1fr); gap: 10px; } main > .game > .side { grid-column: 2; grid-row: 1; height: calc(100dvh - 66px); min-height: 0; } main > .game > .stage { grid-column: 1; grid-row: 1; } .stage { height: calc(100dvh - 96px); min-height: 220px; } .on .stage { height: calc(100dvh - 66px); } .on.wrap { padding-bottom: 6px; } .bar { grid-auto-rows: 66px; gap: 6px; padding: 6px; } .bar .part { font-size: 10.5px; } .bar.run { grid-auto-rows: 52px; } .acts { gap: 6px; } .acts .icon-btn { height: 40px; } .acts .go { height: 44px; font-size: 17px; } .side { gap: 7px; }
       .card.wide { max-width: 560px; } .menu .big-key small { display: none; } .menu .wide-key { height: 42px; } main.demo > .game { grid-template-columns: minmax(0, 1fr); }
     }
   </style>

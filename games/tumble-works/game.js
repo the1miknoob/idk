@@ -21,7 +21,7 @@
   }
   function grab(e, b) { // a short tap puts the part in the middle, pulling takes it along, sliding sideways scrolls the bar
     let from = null, moved = false; const go = ev => { from = null; if (mode !== 'free' && left(b) < 1) { tip('None left. Move the ones you have.'); return; } moved = true; Edit.pull(b, ev, b.pic.parentNode); };
-    e.addEventListener('pointerdown', ev => { if (ev.button) return; Snd.wake(); from = [ev.clientX, ev.clientY]; moved = false; if (ev.pointerType === 'mouse') { ev.preventDefault(); } });
+    e.addEventListener('pointerdown', ev => { if (ev.button) return; Snd.wake(); from = [ev.clientX, ev.clientY]; moved = false; if (ev.pointerType === 'mouse') { ev.preventDefault(); e.focus({ preventScroll: true }); try { e.setPointerCapture(ev.pointerId); } catch { /* fine */ } } }); // (a quick mouse would leave the button before we notice)
     const mv = ev => { if (!from) return; const dx = Math.abs(ev.clientX - from[0]), dy = Math.abs(ev.clientY - from[1]), flat = getComputedStyle($('bar')).display === 'flex'; if (ev.pointerType === 'mouse' ? dx + dy > 5 : flat ? dy > 9 && dy > dx * 0.8 : dx > 9 && dx > dy * 0.8) { try { e.releasePointerCapture(ev.pointerId); } catch { /* fine */ } go(ev); } };
     e.addEventListener('pointermove', mv); e.addEventListener('pointerup', () => { from = null; }); e.addEventListener('pointercancel', () => { from = null; }); e.addEventListener('contextmenu', ev => ev.preventDefault());
     e.addEventListener('click', () => { if (moved) { moved = false; return; } if (mode !== 'free' && left(b) < 1) { tip('None left. Move the ones you have.'); return; } if (Edit.drop(b)) { $('c').focus({ preventScroll: true }); } }); }
@@ -53,8 +53,8 @@
   }
   function frame(t) { requestAnimationFrame(frame); if (document.hidden) return; if (sized || View.W < 11) { sized = false; if (View.size() && M) { View.fit(M, mode === 'demo' ? 8 : 40); drawTools(); } } if (!M) return; const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t; let mix = 1;
     if (run === 'run' || mode === 'demo') { acc += dt * speed; let n = 0; while (acc >= 1 / 60 && S && n++ < 6) { acc -= 1 / 60; tick(mode !== 'demo'); } if (n > 5) acc = 0; mix = Math.min(1, acc * 60); if (mode === 'demo' && S.won && S.t > S.won + 170) startDemo(); }
-    const X = S || Edit.R; if (!X) return; if (S && now.follow) now.follow(S); View.scene(X, M, { edit: !S && Edit.live, sel: Edit.sel, bad: Edit.bad, ghost: S ? null : ghost, mix, over: !S && now.over }); }
-  let sized = true; new ResizeObserver(() => { sized = true; }).observe($('stage'));
+    if (!S && !Edit.busy && t - drawn < 30) return; drawn = t; /* nothing runs: half the pictures save battery */ const X = S || Edit.R; if (!X) return; if (S && now.follow) now.follow(S); View.scene(X, M, { edit: !S && Edit.live, sel: Edit.sel, bad: Edit.bad, ghost: S ? null : ghost, mix, over: !S && now.over }); }
+  let sized = true, drawn = 0; new ResizeObserver(() => { sized = true; }).observe($('stage'));
 
   // --- levels ---
   const readSize = s => s.split('x').map(Number); const build = (l, sol) => { const [w, h] = readSize(l.size), p = Machine.parse(l.fixed, h); return { w, h, g: l.w.g, k: l.w.k, p: sol ? p.concat(Machine.parse(l.sol, h, 100, 0)) : p }; };
