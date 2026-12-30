@@ -58,7 +58,7 @@ const Think = (() => {
     const all = G.moves(s); if (all.length === 1) return { m: all[0], v: 0, d: 0 }; const id = Object.keys(Games).find(k => Games[k] === G);
     const P = { ...LEVELS[level - 1], ...((OWN[id] || [])[level - 1]) }; if (ms) P.ms = ms; if (over) Object.assign(P, over); else if (level === 1) { P.miss = Math.min(.8, P.miss + soft * .12); P.fuzz *= 1 + Math.min(3, soft) * .25; }
     if (id === 'four' && s.n < 2 && level > 2) return { m: 3, v: 6, d: 1 };   // (the middle is known to be the best start)
-    if (id === 'fleet') return fleet(G, s, level, rnd); if (id === 'dots') return dots(G, s, level, P, rnd); if (id === 'hex' && level > 2) return hex(G, s, level === 3 ? { n: 700 } : { ms: P.ms }, rnd);
+    if (id === 'fleet') return fleet(G, s, level, rnd); if (id === 'dots') return dots(G, s, level, P, rnd); if (id === 'hex' && level > 2) return hex(G, s, level === 3 ? { n: 350 } : { ms: P.ms }, rnd);
     if (level === 4) return deepen(G, s, P.ms, P.d, rnd);
     const { M, out, plain } = scores(G, s, P.d, P.ms || 900, P.loose && rnd() < P.loose); let best = -INF, k = 0;
     for (let i = 0; i < M.length; i++) {

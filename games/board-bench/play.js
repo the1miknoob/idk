@@ -100,7 +100,7 @@ function extras() {   // moves that are buttons: turning the wheel, swapping
 function lookBack() {   // when the game is over: step through all moves again
   const n = g.moves.length, box = $('extra'); let at = n; if (g.id === 'fleet' || n < 2) { box.hidden = true; return; }
   const to = v => { at = Math.max(0, Math.min(n, v)); const s = g.states[at], m = g.moves[at - 1], prev = g.states[at - 1]; board.stop(); board.ui = {}; board.show(s); if (prev) { const p = g.G.path(prev, m).filter(i => typeof i === 'number'); board.ui.last = g.V.last ? g.V.last(prev, m, s) : s.at >= 0 && p.length < 2 ? [s.at] : p; } if (at === n) { const l = g.G.line ? g.G.line(s) : []; board.ui.win = l.length ? l : null; board.wake(); } board.draw(); say(prev ? `Move ${at} of ${n}. ${nameOf(prev.t)}: ${g.G.tell(prev, m)}.` : 'The start.'); };
-  const key = (label, name, d) => { const b = el('button', { className: 'btn', textContent: label, 'aria-label': name, title: name }); b.onclick = () => { $('overlay').classList.remove('show'); to(at + d); GS.sfx('click'); }; return b; }; box.hidden = false; box.replaceChildren(key('◀', 'One move back', -1), key('▶', 'One move on', 1), el('small', { className: 'muted', textContent: 'Look at the moves again' }));
+  const key = (label, name, d) => { const b = el('button', { className: 'btn', textContent: label, 'aria-label': name, title: name }); b.onclick = () => { clearTimeout(begin.t); $('overlay').classList.remove('show'); to(at + d); GS.sfx('click'); }; return b; }; box.hidden = false; box.replaceChildren(key('◀', 'One move back', -1), key('▶', 'One move on', 1), el('small', { className: 'muted', textContent: 'Look at the moves again' }));
 }
 
 // ---------- Choosing squares: tap, drag, mouse, keyboard ----------
