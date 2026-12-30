@@ -66,13 +66,12 @@ SF.mix = (song, { speed = 1, say = () => {}, from = 0, to = 1e9 } = {}) => {
     }
   });
   // echo (left, right, left…) and the room around it
-  const D = floor(60 / slow.bpm * (song.echo || .75) * SR), eL = new Float32Array(D), eR = new Float32Array(D), size = song.room || .8, comb = [1557, 1617, 1491, 1422, 1277, 1356].map((x, i) => [new Float32Array(floor(x * 1.15)), new Float32Array(floor(x * 1.15) + 23), 0, 0]), alls = [225, 556, 441].map(x => [new Float32Array(x), new Float32Array(x + 23)]), low = [0, 0]; say(.88);
-  const fb = .7 + .2 * size; for (let i = 0, d = 0; i < n; i++) {
-    const x = ech[i] + eR[d] * .42, y = eL[d]; eL[d] = x; eR[d] = y; if (++d === D) d = 0; const inL = wetL[i] + y * .25, inR = wetR[i] + x * .1; let oL = 0, oR = 0;
-    for (const c of comb) { const P = c[0], Q = c[1], a = i % P.length, b = i % Q.length, u = P[a], v = Q[b]; oL += u; oR += v; c[2] = u * .72 + c[2] * .28; c[3] = v * .72 + c[3] * .28; P[a] = inL + c[2] * fb; Q[b] = inR + c[3] * fb; }
-    for (const [P, Q] of alls) { const a = i % P.length, b = i % Q.length, u = P[a], v = Q[b]; P[a] = oL + u * .5; oL = u - oL; Q[b] = oR + v * .5; oR = v - oR; }
-    L[i] += y * .8 + oL * .16; R[i] += x * .8 + oR * .16;
-  }
+  const D = floor(60 / slow.bpm * (song.echo || .75) * SR), eL = new Float32Array(D), eR = new Float32Array(D), size = song.room || .8, fb = .7 + .2 * size, h = n >> 1, wL = new Float32Array(h + 1), wR = new Float32Array(h + 1); say(.88);
+  for (let i = 0, d = 0; i < n; i++) { const x = ech[i] + eR[d] * .42, y = eL[d]; eL[d] = x; eR[d] = y; if (++d === D) d = 0; wL[i >> 1] += (wetL[i] + y * .25) * .5; wR[i >> 1] += (wetR[i] + x * .1) * .5; L[i] += y * .8; R[i] += x * .8; }
+  const ring = (inp, extra) => {   // (the room is calculated with half as many numbers: nobody hears that, and phones are ready sooner)
+    const out = new Float32Array(h + 1); for (const x of [778, 808, 745, 711, 638, 678]) { const len = floor(x * 1.15) + extra, P = new Float32Array(len); let q = 0, f = 0; for (let i = 0; i < h; i++) { const u = P[q]; out[i] += u; f = u * .62 + f * .38; P[q] = inp[i] + f * fb; if (++q === len) q = 0; } }
+    for (const x of [225, 441]) { const len = (x >> 1) + (extra >> 1), P = new Float32Array(len); let q = 0; for (let i = 0; i < h; i++) { const u = P[q], v = out[i] + u * .5; P[q] = v; out[i] = u - v; if (++q === len) q = 0; } } return out;
+  }, oL = ring(wL, 0), oR = ring(wR, 12); for (let i = 0; i + 1 < n; i++) { const k = i >> 1, m = i & 1 ? .5 : 0; L[i] += (oL[k] * (1 - m) + (oL[k + 1] || 0) * m) * .16; R[i] += (oR[k] * (1 - m) + (oR[k + 1] || 0) * m) * .16; }
   let e = 0, c = 0; for (let i = 0; i < n; i += 7) { const v = L[i] + R[i]; if (v * v > 1e-6) { e += v * v / 4; c++; } } const g = 10 ** (-13.5 / 20) / Math.sqrt(e / max(1, c) || 1); let lim = 1; const edge = floor(1.6 * SR);   // every song equally loud, and no crackling in the loudest moments
   for (let i = 0; i < n; i++) { const l = L[i] * g, r = R[i] * g, m = max(abs(l), abs(r)), t = m > .8 ? .8 / m : 1; lim = t < lim ? t : lim + (1 - lim) * .00012; const f = i > n - edge ? (n - i) / edge : 1; L[i] = tanh(l * lim * 1.05) * f; R[i] = tanh(r * lim * 1.05) * f; }
   say(1); return { ch: [L, R], sr: SR, dur };

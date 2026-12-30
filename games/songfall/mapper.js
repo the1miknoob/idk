@@ -11,13 +11,13 @@ const RULE = SF.RULE = [
   { gap: .46, hand: .46, lane: .56, rate: 1.5, fine: 1, two: 0, hold: 1.4, slide: 0, swipe: 0, rest: .5 },
   { gap: .25, hand: .32, lane: .4, rate: 2.7, fine: 2, two: .4, hold: 1.1, slide: .25, swipe: .3, rest: .34 },
   { gap: .15, hand: .235, lane: .28, rate: 4.4, fine: 4, two: 1, hold: .9, slide: .5, swipe: .4, rest: .26 },
-  { gap: .105, hand: .17, lane: .19, rate: 6.6, fine: 4, two: 1.6, hold: .8, slide: .6, swipe: .4, rest: .2 },
+  { gap: .105, hand: .17, lane: .19, rate: 6.6, fine: 4, two: 2.6, hold: .8, slide: .6, swipe: .4, rest: .2 },
 ];
 const hand = (l, lanes) => lanes === 2 ? l : l >> 1;
 
 SF.write = (info, level, { lanes = 4, seed = 7 } = {}) => {
   const R = { ...RULE[level] }, rnd = SF.rng(seed * 31 + level * 7 + lanes), B = info.beats, sub = info.sub, notes = []; if (info.quiet || B.length < 2) return { lanes, notes };
-  if (lanes === 2) { R.hand = R.lane = max(R.gap, R.hand); R.gap = max(R.gap, [.5, .3, .2, .15][level]); R.rate *= .85; R.slide = R.swipe = 0; R.two *= .5; }
+  if (lanes === 2) { R.hand = max(R.gap, R.hand); R.gap = max(R.gap, [.5, .3, .2, .15][level]); R.rate *= .85; R.slide = R.swipe = 0; R.two *= .5; }
   const pos = [...info.pos, 1], len = i => i + 1 < B.length ? B[i + 1] - B[i] : B[i] - B[i - 1], when = k => { const b = floor(k / sub); return b < B.length ? B[b] + pos[k % sub] * len(b) : 1e9; };
   // ---- 1. Put everything that sounds on the grid of the song ----
   const slots = new Map(), slot = (k, t) => { let s = slots.get(k); if (!s) slots.set(k, s = { k, t, w: 0, lo: 0, hi: 0, p: null, pw: 0, d: 0, main: 0 }); return s; };
@@ -67,7 +67,7 @@ SF.write = (info, level, { lanes = 4, seed = 7 } = {}) => {
     take(l, s.t, n.d || 0); if (n.to !== undefined) freeL[n.to] = s.t + n.d + R.rest;
     // big moments get two blocks at once, one for each hand
     twos = min(2, twos + R.two * (got[i + 1] ? min(1, (got[i + 1].t - s.t) / (L * info.meter)) : 0));
-    const m = lanes - 1 - l, big = s.pow > .5 && !n.s && s.j === 0 && s.v > 1.3; if (R.two && twos >= 1 && big && can(m, s.t) && (!last || s.t - last.t > R.gap * 1.3) && room > R.gap * 1.3) { const b = { t: s.t, l: m }; if (n.d && level > 1 && n.to === undefined && rnd() < .4) b.d = n.d; notes.push(b); take(m, s.t, b.d || 0); twos -= 1; }
+    const m = lanes - 1 - l, big = s.pow > .5 && !n.s && (s.j === 0 || level > 2) && s.v > (level > 2 ? .9 : 1.3); if (R.two && twos >= 1 && big && can(m, s.t) && (!last || s.t - last.t > R.gap * 1.3) && room > R.gap * 1.3) { const b = { t: s.t, l: m }; if (n.d && level > 1 && n.to === undefined && rnd() < .4) b.d = n.d; notes.push(b); take(m, s.t, b.d || 0); twos -= 1; }
     last = n;
   });
   notes.sort((a, b) => a.t - b.t || a.l - b.l); for (const n of notes) { n.t = round(n.t * 1000) / 1000; if (n.d) n.d = round(n.d * 1000) / 1000; } return { lanes, notes };

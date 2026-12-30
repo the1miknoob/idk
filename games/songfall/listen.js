@@ -17,7 +17,7 @@ const fft = N => {   // splits a bit of sound into its tones
   };
 };
 const EDGE = [30, 60, 90, 130, 180, 240, 310, 390, 480, 590, 720, 870, 1050, 1270, 1530, 1850, 2230, 2700, 3250, 3900, 4700, 5700, 6900, 8300, 10000], NB = EDGE.length - 1;
-const LATE = .0085;   // the loudest change is seen a little after the sound really starts (measured with sounds whose start is known)
+const LATE = .0018;   // the loudest change is seen a little after the sound really starts (measured with sounds whose start is known)
 
 /** x: one ear, sr: samples per second, say(0..1): how far. Gives { dur, bpm, steady, sure, beats, meter, down, sub, pos, events, power, view, parts } or { quiet: true } */
 SF.listen = (x, sr, say = () => {}) => {
@@ -55,20 +55,24 @@ SF.listen = (x, sr, say = () => {}) => {
   const acs = (from, to) => { const A = new Float32Array(maxLag + 2), z = ac(from, to, 0) || 1; for (let L = round(fps * .12); L <= maxLag; L++) A[L] = ac(from, to, L) / z; return A; };
   const at = (A, l) => { const i = floor(l); return i + 1 < A.length ? max(A[i], A[i + 1], A[max(0, i - 1)] * .9) : 0; };
   const PER = []; for (let b = 56; b <= 208; b *= 1.006) PER.push(60 / b);
-  const rate = A => PER.map(T => { const L = T * fps; return (at(A, L) + .75 * at(A, 2 * L) + .35 * at(A, 3 * L) + .6 * at(A, 4 * L) + .35 * at(A, L / 2)) * exp(-.5 * (Math.log2(T / .5) / .62) ** 2) + 1e-4; });
-  const A = acs(0, F), S = rate(A), bi = S.indexOf(max(...S)); let T = PER[bi];
+  const rate = A => PER.map(T => { const L = T * fps; return (at(A, L) + .75 * at(A, 2 * L) + .35 * at(A, 3 * L) + .6 * at(A, 4 * L) + .35 * at(A, L / 2)) * exp(-.5 * (Math.log2(T / .5) / .85) ** 2) + 1e-4; });
+  const A = acs(0, F), S = rate(A), tops3 = PER.map((T, i) => [S[i], T, i]).filter(([v, , i]) => v >= (S[i - 1] || 0) && v >= (S[i + 1] || 0)).sort((a, b) => b[0] - a[0]).slice(0, 5); let T = .5;
   const W = ons.map(n => n.s * (.6 + .8 * n.lo + .3 * n.mi)), wave = (fr, h, a = 0, b = ons.length) => { let c = 0, s = 0; for (let i = a; i < b; i++) { const p = 2 * PI * h * fr * ons[i].t; c += W[i] * cos(p); s += W[i] * sin(p); } return [c, s]; }, big = z => sqrt(z[0] ** 2 + z[1] ** 2);
-  const fit = fr => big(wave(fr, 1)) + 1.1 * big(wave(fr, 2)) + .7 * big(wave(fr, 4)) + .5 * big(wave(fr, 3));
-  let f0 = 1 / T, step = min(.004, .25 / dur), bestF = f0, bestV = 0; for (let fr = f0 * .965; fr <= f0 * 1.035; fr += step) { const v = fit(fr); if (v > bestV) { bestV = v; bestF = fr; } }
-  for (let k = 0; k < 5; k++) { step /= 3; for (const fr of [bestF - 2 * step, bestF - step, bestF + step, bestF + 2 * step]) { const v = fit(fr); if (v > bestV) { bestV = v; bestF = fr; } } }
+  const fit = fr => big(wave(fr, 1)) + 1.1 * big(wave(fr, 2)) + .7 * big(wave(fr, 4)) + .5 * big(wave(fr, 3)), all1 = W.reduce((a, b) => a + b, 0); let bestF = 2, bestV = 0, top1 = -1;
+  for (const [v0, T0] of tops3) {   // the five best guesses, measured exactly over the whole song: which one do the hits really follow?
+    const f0 = 1 / T0; let step = min(.004, .25 / dur), F1 = f0, V1 = 0; const tr = fr => { const v = fit(fr); if (v > V1) { V1 = v; F1 = fr; } }; for (let fr = f0 * .965; fr <= f0 * 1.035; fr += step) tr(fr);
+    for (let k = 0; k < 5; k++) { step /= 3; const c = F1; for (const m of [-2, -1, 1, 2]) tr(c + m * step); }
+    const u = v0 * (.12 + (big(wave(F1, 1)) + big(wave(F1, 2)) + .6 * big(wave(F1, 4))) / all1); if (u > top1) { top1 = u; bestF = F1; bestV = V1; }
+  }
+  T = 1 / bestF;
   // ---- 4. Is the speed the same all the time? Look at short pieces: do they still sit on the same grid? ----
-  const drift = []; for (let a = 0, w0 = 0; w0 < dur; w0 += 5) { while (a < ons.length && ons[a].t < w0) a++; let b = a; while (b < ons.length && ons[b].t < w0 + 10) b++; if (b - a < 5) continue; const z = wave(bestF, 2, a, b), q = wave(bestF, 4, a, b); let sw = 0; for (let i = a; i < b; i++) sw += W[i]; const whole = wave(bestF, 2), d = Math.atan2(z[0] * whole[1] - z[1] * whole[0], z[0] * whole[0] + z[1] * whole[1]) / (4 * PI * bestF); drift.push([abs(d), max(big(z), big(q)) / sw]); }
-  const clear = drift.filter(d => d[1] > .25), off = clear.length ? pick(clear.map(d => d[0]), .8) : 1; let beats, steady = clear.length >= drift.length * .5 && off < .033;
+  const drift = []; for (let a = 0, w0 = 0; w0 < dur; w0 += 5) { while (a < ons.length && ons[a].t < w0) a++; let b = a; while (b < ons.length && ons[b].t < w0 + 10) b++; if (b - a < 5) continue; const z = wave(bestF, 2, a, b), q = wave(bestF, 4, a, b); let sw = 0; for (let i = a; i < b; i++) sw += W[i]; const whole = wave(bestF, 2), d = Math.atan2(z[0] * whole[1] - z[1] * whole[0], z[0] * whole[0] + z[1] * whole[1]) / (4 * PI * bestF); drift.push([abs(d), max(big(z), big(q), big(wave(bestF, 3, a, b)), big(wave(bestF, 1, a, b))) / sw]); }
+  const clear = drift.filter(d => d[1] > .25), off = clear.length ? pick(clear.map(d => d[0]), .8) : 1; let beats, steady = clear.length >= drift.length * .75 && off < .033;
   const near = t => { const f = round((t + LATE) * fps); let m = 0; for (let g = max(0, f - 3); g <= min(F - 1, f + 3); g++) m = max(m, o[g] * (.7 + lo[g] / (all[g] + 1e-9))); return m; };
   if (steady) {
     T = 1 / bestF; let bp = 0, bv = -1; for (let p = 0; p < 1; p += 1 / 48) { let c = 0; for (const [i, n] of ons.entries()) { let u = (n.t * bestF - p) % 1; if (u < 0) u += 1; const d = min(u, 1 - u), h = abs(u - .5); c += W[i] * (exp(-((d * T / .022) ** 2)) + .42 * exp(-((h * T / .022) ** 2))); } if (c > bv) { bv = c; bp = p; } }
     let c = 0, w = 0; for (const [i, n] of ons.entries()) { let u = (n.t * bestF - bp) % 1; if (u < 0) u += 1; if (u > .5) u--; if (abs(u) * T < .035) { c += u * W[i]; w += W[i]; } } bp += w ? c / w : 0;
-    beats = []; for (let t = (bp - floor(bp)) * T; t < dur + T; t += T) beats.push(t);
+    beats = []; for (let t = (bp - floor(bp)) * T - T; t < dur + T; t += T) if (t > -.04) beats.push(max(0, t));
   } else {   // the speed changes: follow it piece by piece, then walk from beat to beat on the strongest path
     const seg = 8 * fps, hopS = fps, paths = []; let cost = null; const G = []; for (let c = 0; c < F; c += hopS) { const a = round(max(0, min(c - seg / 2, F - seg))), R = rate(acs(a, round(min(F, a + seg)))), m = max(...R); G.push(R.map(v => v / m)); }
     for (const g of G) { const n = new Float32Array(PER.length), from = new Int16Array(PER.length); for (let i = 0; i < PER.length; i++) { let b = -1e9, k = i; if (cost) for (let j = max(0, i - 14); j < min(PER.length, i + 15); j++) { const v = cost[j] - .02 * abs(i - j); if (v > b) { b = v; k = j; } } else b = 0; n[i] = b + g[i]; from[i] = k; } cost = n; paths.push(from); }
@@ -77,22 +81,25 @@ SF.listen = (x, sr, say = () => {}) => {
     let f = F - 1, m = -1; for (let g = max(0, F - round(fps * 1.5)); g < F; g++) if (C[g] > m) { m = C[g]; f = g; } beats = []; while (f >= 0) { beats.unshift(f / fps - LATE); f = back[f]; }
     for (let k = 0; k < beats.length; k++) { let bestO = null; for (const n of ons) { if (n.t > beats[k] + .035) break; if (n.t > beats[k] - .035 && (!bestO || n.s > bestO.s)) bestO = n; } if (bestO) beats[k] = bestO.t; }
     beats = beats.map((b, k) => k && k < beats.length - 1 ? b * .5 + (beats[k - 1] + beats[k + 1]) * .25 : b);
-    const d0 = beats.length > 1 ? beats[1] - beats[0] : .5, d1 = beats.length > 1 ? beats[beats.length - 1] - beats[beats.length - 2] : .5; while (beats[0] > d0 * .9) beats.unshift(beats[0] - d0); while (beats[beats.length - 1] < dur) beats.push(beats[beats.length - 1] + d1); if (beats[0] < 0) beats.shift();
+    const d0 = beats.length > 1 ? beats[1] - beats[0] : .5, d1 = beats.length > 1 ? beats[beats.length - 1] - beats[beats.length - 2] : .5; while (beats[0] > d0 * .9) beats.unshift(beats[0] - d0); while (beats[beats.length - 1] < dur) beats.push(beats[beats.length - 1] + d1); if (beats[0] < -.04) beats.shift();
     T = pick(beats.slice(1).map((b, k) => b - beats[k]), .5);
   }
-  // the beat is where the low hits are, not in the middle between them
-  const sumAt = B => { let s = 0; for (const t of B) s += near(t); return s / B.length; }, mids = beats.slice(1).map((b, i) => (b + beats[i]) / 2); if (sumAt(mids) > sumAt(beats) * 1.12) beats = mids;
+  // the beat is where the kicks and snares are, not in the middle between them
+  const avg = [lo, mi, hi].map(a => { let s = 0; for (const v of a) s += v; return s / F + 1e-9; }), hitAt = t => { const f = round((t + LATE) * fps); let v = 0; [lo, mi, hi].forEach((a, k) => { let m = 0; for (let g = max(0, f - 3); g <= min(F - 1, f + 3); g++) m = max(m, a[g]); v += sqrt(m / avg[k]) * [1, .55, .35][k]; }); return v; };
+  const sumAt = B => { let s = 0; for (const t of B) s += hitAt(t); return s / max(1, B.length); }, mids = beats.slice(1).map((b, i) => (b + beats[i]) / 2); if (SF.debug) console.log('on/off', (sumAt(beats) / sumAt(mids)).toFixed(3)); if (sumAt(mids) > sumAt(beats)) beats = mids;
   if (T > 60 / 76) { const b = []; beats.forEach((t, i) => { b.push(t); if (i + 1 < beats.length) b.push((t + beats[i + 1]) / 2); }); beats = b; T /= 2; } else if (T < 60 / 190) { const ev = beats.filter((t, i) => !(i & 1)), od = beats.filter((t, i) => i & 1); beats = sumAt(ev) >= sumAt(od) ? ev : od; T *= 2; }
   say(.8);
   // ---- 5. Bars: where is the one? In 4 or in 3? ----
-  const Bn = beats.length, fr = t => min(F - 1, max(0, round((t + LATE) * fps))), spec = [], low = [], tall = []; for (let i = 0; i < Bn; i++) { const a = fr(beats[i]), b = i + 1 < Bn ? fr(beats[i + 1]) : F, v = new Float32Array(NB); for (let f = a; f < b; f++) for (let k = 0; k < NB; k++) v[k] += Y[f * NB + k]; for (let k = 0; k < NB; k++) v[k] /= max(1, b - a); spec.push(v); let m = 0; for (let g = max(0, a - 4); g <= min(F - 1, a + 4); g++) m = max(m, lo[g]); low.push(m); tall.push(near(beats[i])); }
-  const far = (a, b) => { let s = 0; for (let k = 0; k < NB; k++) s += abs(a[k] - b[k]); return s; }, chg = spec.map((v, i) => i ? far(v, spec[i - 1]) : 0), nrm = a => { const m = a.reduce((x, y) => x + y, 0) / a.length, s = sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) || 1; return a.map(v => (v - m) / s); };
-  const zl = nrm(low), zc = nrm(chg), za = nrm(tall), feel = zl.map((v, i) => v + 1.1 * zc[i] + .4 * za[i]); let meter = 4, down = 0, bm = -9;
+  const Bn = beats.length, fr = t => min(F - 1, max(0, round((t + LATE) * fps))), spec = [], low = []; for (let i = 0; i < Bn; i++) { const a = fr(beats[i]), b = i + 1 < Bn ? fr(beats[i + 1]) : F, v = new Float32Array(NB); for (let f = a; f < b; f++) for (let k = 0; k < NB; k++) v[k] += Y[f * NB + k]; for (let k = 0; k < NB; k++) v[k] /= max(1, b - a); spec.push(v); let m = 0; for (let g = max(0, a - 4); g <= min(F - 1, a + 4); g++) m = max(m, lo[g]); low.push(m); }
+  const far = (a, b) => { let s = 0; for (let k = 0; k < NB; k++) s += abs(a[k] - b[k]); return s; }, nrm = a => { const m = a.reduce((x, y) => x + y, 0) / a.length, s = sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) || 1; return a.map(v => (v - m) / s); };
+  const Q = 4096, go4 = fft(Q), tones = beats.map((t, i) => { const R = new Float32Array(Q), I = new Float32Array(Q), v = new Float32Array(12), p = round((t + .05) * sr); for (let j = 0; j < Q; j++) R[j] = (x[p + j] || 0) * (.5 - .5 * cos(2 * PI * j / Q)); go4(R, I); for (let k = round(80 * Q / sr); k < 1400 * Q / sr; k++) v[((round(12 * Math.log2(k * sr / Q / 440)) % 12) + 12) % 12] += (R[k] ** 2 + I[k] ** 2) ** .25; let s = 0; for (const q of v) s += q * q; s = sqrt(s) || 1; return v.map(q => q / s); });
+  const chg = tones.map((v, i) => { if (!i) return 0; let s = 0; for (let k = 0; k < 12; k++) s += abs(v[k] - tones[i - 1][k]); return s; }), snare = beats.map(t => { const f = fr(t); let m = 0; for (let g = max(0, f - 4); g <= min(F - 1, f + 4); g++) m = max(m, mi[g] + hi[g]); return m; });   // (a new chord mostly starts with a new bar, the snare never does)
+  const zl = nrm(low), zc = nrm(chg), zs = nrm(snare), feel = zl.map((v, i) => .7 * v + 1.4 * zc[i] - .25 * zs[i]); let meter = 4, down = 0, bm = -9;
   for (const m of [4, 3]) for (let p = 0; p < m; p++) { let s = 0, n = 0; for (let i = p; i < Bn; i += m) { s += feel[i]; n++; } let same = 0, c = 0; for (let i = m; i < Bn; i++) { same += feel[i] * feel[i - m]; c++; } const v = s / max(1, n) + .35 * same / max(1, c) - (m === 3 ? .22 : 0); if (v > bm) { bm = v; meter = m; down = p; } }
   // ---- 6. How is a beat divided? In 4 or in 3, and with how much swing: learned from where the hits really are ----
   const inBeat = n => { let a = 0, b = Bn - 1; while (a < b) { const m = a + b + 1 >> 1; if (beats[m] <= n.t + .001) a = m; else b = m - 1; } const len = (beats[a + 1] || beats[a] + T) - beats[a]; return [a, (n.t - beats[a]) / len]; }, U = ons.map(inBeat);
   const learn = k => { const pos = [0]; let miss = 0, w = 0; for (let j = 1; j < k; j++) { const c = []; ons.forEach((n, i) => { const d = U[i][1] - j / k; if (d > -.45 / k && d < .45 / k) c.push([U[i][1], n.s]); }); c.sort((a, b) => a[0] - b[0]); let s = c.reduce((a, b) => a + b[1], 0) / 2, p = j / k; if (c.length >= 4) for (const q of c) { s -= q[1]; if (s <= 0) { p = q[0]; break; } } pos.push(p * .85 + j / k * .15); } ons.forEach((n, i) => { const u = U[i][1]; let d = min(u, 1 - u); for (const p of pos) d = min(d, abs(u - p)); miss += n.s * min(.1, d); w += n.s; }); return { pos, miss: miss / w }; };
-  const q4 = learn(4), q3 = learn(3), three = q3.miss * 1.12 < q4.miss - .004, sub = three ? 3 : 4, pos = three ? q3.pos : q4.pos;
+  const q4 = learn(4), q3 = learn(3), zone = (a, b) => ons.reduce((s, n, i) => s + (U[i][1] > a && U[i][1] < b ? n.s : 0), 0), three = zone(.29, .38) + zone(.615, .72) > 1.6 * (zone(.42, .58) + zone(.2, .285) + zone(.725, .8)), sub = three ? 3 : 4, pos = three ? q3.pos : q4.pos;
   // ---- 7. How loud is it where, and which tone starts with every hit ----
   const pw = []; for (let i = 0; i < Bn; i++) { const a = fr(beats[i]), b = i + 1 < Bn ? fr(beats[i + 1]) : F; let s = 0; for (let f = a; f < b; f++) s += tot[f]; pw.push(log(1 + 25 * s / max(1, b - a))); }
   const p0 = pick(pw, .06), p1 = pick(pw, .92), flat = (p1 - p0) / (p1 || 1) < .12, power = pw.map((v, i) => { const s = (pw[max(0, i - 1)] + 2 * v + pw[min(Bn - 1, i + 1)]) / 4; return pw[i] < p1 * .1 ? 0 : flat ? .7 : max(.05, min(1, (s - p0) / (p1 - p0 || 1))); });
