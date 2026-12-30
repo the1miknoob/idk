@@ -1,7 +1,7 @@
 'use strict';
 /* The screen of a case: the map, the notebook, the keys below it, and the clues. It only knows the case that is open (G), game.js does the rest. */
 const BOOK = (() => {
-  const L = LOGIC, $ = id => document.getElementById(id), LIE = 9, wide = matchMedia('(min-width: 900px)'), HEAD = { place: 'Where?', thing: 'With what?', time: 'When?' }, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const L = LOGIC, $ = id => document.getElementById(id), LIE = 9, wide = matchMedia('(min-width: 900px)'), short = matchMedia('(max-width: 899px) and (max-height: 480px) and (orientation: landscape)'), HEAD = { place: 'Where?', thing: 'With what?', time: 'When?' }, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   let G = null, changed = () => {};
   const name = p => CASE.person(G.P, p).name, look = p => CASE.person(G.P, p).look, marks = p => { const m = {}; for (const k in G.P.marks) m[k] = G.P.marks[k] >> p & 1; return m; };
   const full = () => (1 << G.P.n) - 1, face = (p, o = {}) => ART.face(look(p), { marks: marks(p), ...o });
@@ -28,16 +28,20 @@ const BOOK = (() => {
   function open(g, onChange) {
     G = g; changed = onChange; const P = G.P; derive(); G.sel = G.sel || [0, 1]; G.clue = G.clue || 0;
     $('play').innerHTML = `<div class="bar"><button class="icon-btn" data-a="back" aria-label="Back to the office" title="Back">←</button><div class="ttl"><b></b><small></small></div><button class="icon-btn" data-a="undo" aria-label="Undo" title="Undo">↶</button><button class="icon-btn" data-a="hint" aria-label="Ask Potato for a hint" title="Ask Potato (H)">${ART.dog()}</button><button class="btn gold" data-a="accuse">Accuse</button></div>
-      <div class="cols"><div class="left"><div class="map" id="map" role="list" aria-label="Map, from left to right"></div><div class="book${P.k > 2 ? ' k3' : ''}" id="book" style="--k:${P.k}${P.lies ? ';--l:44px' : ''}" role="group" aria-label="Notebook"></div><div class="pick" id="pick" role="group"></div></div>
-      <div class="right"><div class="potato" id="coach" hidden></div><div class="tabs" id="tabs" role="group" aria-label="Clues"></div><div id="clues"></div><div class="potato" id="hint" hidden></div></div></div>`;
+      <div class="cols"><div class="lhs"><div class="map" id="map" role="list" aria-label="Map, from left to right"></div><div class="book${P.k > 2 ? ' k3' : ''}" id="book" style="--k:${P.k}${P.lies ? `;--l:${wide.matches ? 52 : 40}px` : ''}" role="group" aria-label="Notebook"></div><div class="pick" id="pick" role="group"></div></div>
+      <div class="rhs"><div class="potato" id="coach" hidden></div><div class="tabs" id="tabs" role="group" aria-label="Clues"></div><div id="clues"></div><div class="potato" id="hint" hidden></div></div></div>`;
     $('play').querySelector('.ttl b').textContent = G.title;
     $('map').innerHTML = P.places.map((id, v) => `<div role="listitem" class="${P.cols[P.goal[0]] === 'place' && P.goal[1] === v ? 'goal' : ''}" data-v="${v}">${ART.room(id)}<div class="in"></div><span>${PLACES[id][0]}</span></div>`).join('');
     let h = '<span class="h"></span>' + P.cols.slice(1).map(k => `<span class="h">${HEAD[k]}</span>`).join('') + (P.lies ? '<span class="h">Liar?</span>' : '');
     for (let p = 0; p < P.n; p++) { h += `<button class="who" data-look="${p}">${face(p)}<b>${esc(name(p))}</b></button>`; for (let c = 1; c <= P.k; c++) h += `<button class="cell" data-c="${c}" data-p="${p}">${P.vals[c].map((_, v) => tile(P, c, v)).join('')}<span class="n"></span></button>`; if (P.lies) h += `<button class="cell lie" data-c="${LIE}" data-p="${p}"></button>`; }
-    $('book').innerHTML = h; if (P.lies && !wide.matches) $('book').style.setProperty('--l', '40px');
+    $('book').innerHTML = h;
     drawClues(); paint(); size();
   }
-  function size() { if (!G || $('play').hidden) return; const cell = $('book').querySelector('.cell'); if (!cell) return; const n = G.P.n, s = Math.min(30, Math.floor((cell.clientWidth - 4 - 2 * (n - 1)) / n)); $('book').style.setProperty('--s', s + 'px'); $('book').classList.toggle('slim', cell.clientWidth < 104); const m = $('map').clientWidth / n; $('map').style.maxHeight = Math.min(172, Math.round(m * 1.3)) + 'px'; }
+  function size() {   // rows and pictures as big as this screen allows
+    if (!G || $('play').hidden) return; const cell = $('book').querySelector('.cell'); if (!cell) return; const n = G.P.n, h = innerHeight, other = wide.matches ? (h < 700 ? 375 : 460) : short.matches ? 130 : (h < 700 ? 432 : 470) + ($('coach').hidden ? 0 : 60);
+    $('book').style.setProperty('--row', Math.max(short.matches ? 38 : 42, Math.min(wide.matches ? 54 : 58, Math.floor((h - other) / n) - 4)) + 'px');
+    $('book').style.setProperty('--s', Math.min(32, Math.floor((cell.clientWidth - 4 - 2 * (n - 1)) / n)) + 'px'); $('book').classList.toggle('slim', cell.clientWidth < 104); $('map').style.maxHeight = Math.min(180, Math.round($('map').clientWidth / n * 1.25)) + 'px';
+  }
   function paint(before) {
     const P = G.P, N = G.N, ref = new Set(CASE.about(P, P.clues[G.clue]).map(r => r.join(' ')));
     $('book').querySelectorAll('.cell').forEach(b => {
@@ -61,19 +65,19 @@ const BOOK = (() => {
   }
   function card(i) {
     const P = G.P, cl = P.clues[i], s = CASE.say(P, i), used = G.used >> i & 1;
-    return `<div class="clue${used ? ' used' : ''}${i === G.clue ? ' on' : ''}" data-clue="${i}"><div class="by">${cl.by < 0 ? ART.dog() : face(cl.by)}${cl.by < 0 ? 'Potato' : esc(name(cl.by))}</div><p>${s.pre ? esc(s.pre) + ' ' : ''}<b>${esc(s.fact)}</b>${s.post ? ' ' + esc(s.post) : ''}</p><div class="acts">${cl.see ? '<button class="icon-btn" data-look="-1" aria-label="Look at everybody" title="Look at everybody">👀</button>' : ''}<button class="icon-btn${used ? ' on' : ''}" data-used="${i}" aria-pressed="${!!used}" aria-label="Clue ${i + 1}: done with it" title="Done with this clue">✓</button></div></div>`;
+    return `<div class="clue${used ? ' used' : ''}${i === G.clue ? ' on' : ''}" data-clue="${i}"><div class="by">${cl.by < 0 ? ART.dog() : face(cl.by)}${cl.by < 0 ? 'Potato' : esc(name(cl.by))}</div><div class="acts">${cl.see ? '<button class="icon-btn" data-look="-1" aria-label="Look at everybody" title="Look at everybody">👀</button>' : ''}<button class="icon-btn${used ? ' on' : ''}" data-used="${i}" aria-pressed="${!!used}" aria-label="Clue ${i + 1}: done with it" title="Done with this clue">✓</button></div><p>${s.pre ? esc(s.pre) + ' ' : ''}<b>${esc(s.fact)}</b>${s.post ? ' ' + esc(s.post) : ''}</p></div>`;
   }
   function drawClues() {
     const P = G.P; $('tabs').innerHTML = P.clues.map((cl, i) => `<button data-tab="${i}" class="${i === G.clue ? 'on' : ''}${G.used >> i & 1 ? ' used' : ''}" aria-label="Clue ${i + 1}, ${cl.by < 0 ? 'Potato' : esc(name(cl.by))}" aria-pressed="${i === G.clue}">${cl.by < 0 ? ART.dog() : face(cl.by)}<small>${i + 1}</small></button>`).join('');
     $('clues').className = wide.matches ? 'list' : ''; $('clues').innerHTML = wide.matches ? P.clues.map((_, i) => card(i)).join('') : card(G.clue);
   }
-  function clue(i, quiet) { const n = G.P.clues.length; G.clue = (i + n) % n; drawClues(); paint(); if (!quiet) { GS.sfx('click'); const s = CASE.say(G.P, G.clue), by = G.P.clues[G.clue].by; GS.say(`${by < 0 ? 'Potato' : name(by)}: ${s.fact}`); } changed(); }
+  function clue(i, quiet) { const n = G.P.clues.length; G.clue = (i + n) % n; drawClues(); paint(); const on = wide.matches && $('clues').querySelector('.on'); if (on) on.scrollIntoView({ block: 'center' }); if (!quiet) { GS.sfx('click'); const s = CASE.say(G.P, G.clue), by = G.P.clues[G.clue].by; GS.say(`${by < 0 ? 'Potato' : name(by)}: ${s.fact}`); } changed(); }
   function select(p, c) { G.sel = [p, c]; shut(); paint(); }
   // the line-up: everybody next to each other, big enough to see a missing button
   function lineup(p) {
     shut(); const d = document.createElement('div'); d.className = 'lineup'; d.id = 'lineup'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Look at everybody');
     d.innerHTML = `<header>Look closely<button class="icon-btn" data-a="shut" aria-label="Close">✕</button></header><div class="men">${G.P.S[0].map(q => `<button data-row="${q}">${ART.body(look(q), { marks: marks(q) })}<span><b>${esc(name(q))}</b>${esc(CASE.look(G.P, q))}</span></button>`).join('')}</div>`;
-    $('play').querySelector('.left').append(d); GS.sfx('click'); (d.querySelector(`[data-row="${p}"]`) || d.querySelector('[data-a]')).focus({ preventScroll: true });
+    $('play').querySelector(short.matches ? '.cols' : '.lhs').append(d); GS.sfx('click'); (d.querySelector(`[data-row="${p}"]`) || d.querySelector('[data-a]')).focus({ preventScroll: true });
   }
   function shut() { const d = $('lineup'); if (d) d.remove(); return !!d; }
   wide.addEventListener('change', () => { if (G && !$('play').hidden) { drawClues(); size(); } }); addEventListener('resize', size);
