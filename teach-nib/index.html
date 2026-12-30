@@ -12,10 +12,58 @@
   <script src="../look.js"></script>
   <link rel="stylesheet" href="../games/shared.css">
   <style>
-    .game { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    /* the stage is as big as fits: --below is the room everything above and under it needs */
-    .stage { width: min(100%, calc((100dvh - var(--below, 250px)) * 1.6)); min-width: min(100%, 300px); aspect-ratio: 1.6; border-radius: 16px; }
-    canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); }
+    .g-nav { height: 56px; }
+    .top { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; margin: 0 0 12px; }
+    .top h1 { display: flex; align-items: center; gap: 9px; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+    .rooms { display: grid; grid-template-columns: repeat(6, 1fr); flex: 1; }
+    .rooms button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 3px 4px; }
+    /* the bench: paper on the left, Nib and its glass forehead on the right (all under each other on a phone) */
+    .bench { --pad: clamp(300px, calc(100dvh - 150px), 520px); --glass: 190px; display: grid; grid-template-columns: var(--pad) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 10px 18px; }
+    .room { display: none; } .room.on { display: contents; }
+    .nib { grid-column: 2; display: flex; align-items: center; gap: 10px; min-height: 64px; }
+    #face { width: 78px; height: 62px; flex: none; }
+    #say { position: relative; flex: 1; min-width: 0; background: var(--surface); border-radius: 14px; padding: 9px 13px; font-weight: 500; line-height: 1.32; min-height: 44px; display: flex; align-items: center; }
+    #say::before { content: ""; position: absolute; left: -7px; top: 50%; width: 14px; height: 14px; background: var(--surface); transform: translateY(-50%) rotate(45deg); border-radius: 3px; }
+    .star-key { flex: none; padding: 6px 11px; min-width: 62px; }
+    .pad { grid-column: 1; grid-row: 1 / span 3; position: relative; height: var(--pad); border-radius: 18px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); overflow: hidden; }
+    .pad canvas, .glass canvas { width: 100%; height: 100%; display: block; }
+    .pad canvas { touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    canvas:focus:not(:focus-visible) { outline: 0; }
+    .pad .hint { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; color: var(--muted); font-size: 21px; font-weight: 600; padding: 20px; }
+    .glass { grid-column: 2; height: var(--glass); border-radius: 18px; background: #161d3d; box-shadow: 0 0 0 5px var(--accent), 0 10px 0 var(--accent-edge); margin: 5px 5px 12px; overflow: hidden; }   /* (Nib's forehead is always dark, so that the lights show) */
+    .ctl { grid-column: 2; display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+    .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 9px 7px; }
+    .kind { position: relative; display: flex; align-items: center; gap: 7px; min-height: 46px; padding: 5px 9px; border: 0; border-radius: 12px; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); font-weight: 600; font-size: 15px; cursor: pointer; text-align: left; min-width: 0; }
+    .kind:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 1px var(--border); }
+    .kind i { flex: none; width: 14px; height: 14px; border-radius: 4px; } .kind span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; } .kind small { color: var(--muted); font-weight: 600; }
+    .kind.next { box-shadow: 0 3px 0 var(--gold-edge), inset 0 0 0 3px var(--gold); } .kind.add { justify-content: center; color: var(--muted); }
+    .tools { display: flex; gap: 8px; } .tools .btn { padding: 8px 12px; min-height: 44px; } .tools .go { flex: 1; white-space: nowrap; } .tools .sq { width: 44px; padding: 0; flex: none; }
+    .go.next, .btn.next { animation: call 1.1s infinite alternate ease-in-out; } @keyframes call { to { transform: translateY(-3px); } }
+    .calm .go.next, .calm .btn.next { animation: none; }
+    #under { margin-top: 22px; display: grid; gap: 14px; } .under { display: none; } .under.on { display: grid; gap: 12px; }
+    .trays { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 11px; }
+    .tray { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 58px; padding: 6px 10px; border: 0; border-radius: 13px; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; overflow: hidden; text-align: left; }
+    .tray b { flex: none; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tray i { flex: none; width: 14px; height: 14px; border-radius: 4px; }
+    .thumb { width: 40px; height: 40px; flex: none; color: var(--text); background: var(--bg); border-radius: 8px; }
+    .thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; } .thumbs button { position: relative; border: 0; background: none; padding: 0; width: 52px; height: 52px; cursor: pointer; } .thumbs .thumb { width: 52px; height: 52px; }
+    .thumbs button::after { content: "×"; position: absolute; right: -3px; top: -5px; width: 19px; height: 19px; border-radius: 6px; background: var(--text); color: var(--bg); font: 700 15px/19px Rubik, sans-serif; text-align: center; }
+    dialog h2 { font-size: 22px; font-weight: 800; margin-bottom: 8px; padding-right: 44px; } dialog .shut { position: absolute; right: 14px; top: 14px; } dialog p { margin: 6px 0 12px; } dialog .picks { margin: 10px 0 4px; } dialog .row { margin-top: 12px; }
+    .line { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1.5px solid var(--border); } .line > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .line small { display: block; color: var(--muted); }
+    .fact { background: var(--surface); border-radius: 14px; padding: 13px 16px; line-height: 1.45; max-width: 74ch; } .fact b { font-weight: 700; } .fact a, #under a { text-decoration: underline; text-underline-offset: 3px; }
+    .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    @media (max-width: 760px) {
+      .g-nav { height: 52px; } .top { gap: 7px; margin-bottom: 9px; } .top h1 { font-size: 21px; } .top h1 img { width: 27px; height: 27px; } .rooms { flex-basis: 100%; padding: 3px; } .rooms button { flex-direction: column; gap: 0; font-size: 12.5px; min-height: 46px; line-height: 1.25; }
+      .bench { --pad: clamp(212px, calc(100dvh - 452px), 460px); --glass: 112px; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 8px; } .bench > *, .bench .room > * { grid-column: 1; grid-row: auto; }
+      .bench.many { --glass: 158px; } .nib { min-height: 54px; gap: 8px; } #face { width: 64px; height: 52px; } #say { font-size: 15px; padding: 6px 11px; } .glass { margin: 4px 4px 9px; box-shadow: 0 0 0 4px var(--accent), 0 8px 0 var(--accent-edge); }
+      .star-key { padding: 4px 8px; min-width: 52px; }
+    }
+    @media (max-width: 760px) and (max-height: 700px) { .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+    @media (orientation: landscape) and (max-height: 520px) {   /* a phone on its side */
+      .g-nav { height: 48px; } .top { position: absolute; top: 3px; left: 150px; right: 156px; margin: 0; } .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .rooms { padding: 2px; } .rooms button { flex-direction: row; font-size: 13px; min-height: 38px; gap: 4px; } .wrap { position: relative; }
+      .bench { --pad: calc(100dvh - 60px); --glass: 96px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-template-rows: auto auto 1fr; gap: 6px 14px; } .bench > .nib, .glass, .ctl { grid-column: 2 !important; } .pad { grid-column: 1 !important; grid-row: 1 / span 3 !important; } .bench.many { --glass: 96px; }
+      .nib { min-height: 46px; } #face { width: 54px; height: 44px; } #say { font-size: 14px; padding: 4px 10px; } .glass { margin: 4px 4px 9px; box-shadow: 0 0 0 4px var(--accent), 0 8px 0 var(--accent-edge); } .ctl { gap: 8px; } .kind { min-height: 40px; font-size: 14px; } .tools .btn { min-height: 40px; }
+    }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Teach Nib · Mishmash">
@@ -39,24 +87,22 @@
         <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
       </div>
     </nav>
-    <div class="g-title">
-      <h1><img class="h-ico" src="../icons/teach-nib.svg" width="36" height="36" alt="">Teach Nib</h1>
-      <div class="hud">
-        <div class="chip"><small>Score</small><b id="score">0</b></div>
-        <div class="chip"><small>Best</small><b id="best">0</b></div>
-      </div>
+    <div class="top">
+      <h1><img src="../icons/teach-nib.svg" width="34" height="34" alt="">Teach Nib</h1>
+      <div class="seg rooms" id="rooms" role="tablist" aria-label="Rooms"></div>
     </div>
-    <div class="game">
-      <div class="stage" id="stage">
-        <canvas id="c" aria-label="Teach Nib"></canvas>
-        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
-      </div>
-      <div class="row" id="tools"></div>
-      <p class="help"><span class="keys">With a keyboard…</span><span class="touch">With your fingers…</span></p>
+    <div class="bench" id="bench">
+      <div class="nib"><canvas id="face" aria-hidden="true"></canvas><p id="say">Hi, I'm Nib.</p><button class="btn star-key" id="stars" aria-label="Stars"><span>⭐ <b>0</b></span></button></div>
     </div>
+    <div id="under"></div>
   </main>
 
   <script src="../games/shared.js"></script>
+  <script src="net.js"></script>
+  <script src="ink.js"></script>
+  <script src="digits.js"></script>
+  <script src="teacher.js"></script>
   <script src="app.js"></script>
+  <script src="draw.js"></script>
 </body>
 </html>
