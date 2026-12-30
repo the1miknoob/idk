@@ -30,7 +30,7 @@ const around = (w, h, far = 1) => range(w * h).map(i => { const r = i / w | 0, c
       if (from < 24) b[from] = 0; b[to] = s.t + 1; if (take < 24) b[take] = 0;
       let left = this.hand(z, z.t); for (const x of b) if (x === z.t + 1) left++; if (left < 3 || !this.moves(z).length) z.w = s.t; else if (z.q >= QUIET) z.w = 2; return z;
     },
-    line: () => [],
+    line: () => [], count(s) { const n = [this.hand(s, 0), this.hand(s, 1)]; for (const x of s.b) if (x) n[x - 1]++; return n; },
     value(s) {
       const { b, t } = s, me = t + 1, n = [0, this.hand(s, 0), this.hand(s, 1)]; let v = 0;
       for (let i = 0; i < 24; i++) if (b[i]) { n[b[i]]++; let free = 0; for (const j of NB[i]) if (!b[j]) free++; v += (b[i] === me ? 1 : -1) * (free * 4 + NB[i].length * 2 - (free ? 0 : 5)); }

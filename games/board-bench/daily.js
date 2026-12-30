@@ -28,6 +28,6 @@ const Daily = (() => {
   on('undo', () => { if (!mine()) return; if (g.moves.length > g.extra.base) again(); else say('This is the start of the problem.'); return true; }); on('again', () => { if (mine()) { again(); return true; } });
   on('hint', () => { if (!mine()) return; const at = g, n = g.moves.length, s = cur(); g.extra.helped = true; ask({ game: g.id, pos: posText(s), kind: 'forced', n: g.extra.left }, r => { if (g !== at || g.moves.length !== n || !r.all) return; const m = g.G.moves(s)[r.all[0]], p = m === undefined ? [] : g.G.path(s, m); sel = []; marks(); if (typeof p[0] === 'number') { board.ui.hint = p.slice(0, 1); board.wake(); say(p.length > 1 ? 'Start with this one.' : 'Look here.'); } else say(p[0] ? 'Turn the wheel ' + p[0] + '.' : 'No idea this time.'); }); return true; });
   on('route', h => { if (h !== 'daily') return; if (!mine()) open(of(today())); return true; });
-  return { key() { const p = of(today()), done = solvedToday(); special('k-daily', '🧩', 'Win in 3', done ? run() > 1 ? `Solved! ${run()} days in a row` : 'Solved for today!' : `Today: ${INFO[p.id].name}`, () => done ? next() : open(p)).classList.toggle('done', done); }, open, of, today, next };
+  return { key() { const p = of(today()), done = solvedToday(); special('k-daily', '🧩', 'Win in 3', done ? run() > 1 ? `Solved! ${run()} days in a row` : 'Solved for today!' : INFO[p.id].name, () => done ? next() : open(p)).classList.toggle('done', done); }, open, of, today, next };
 })();
 window.Daily = Daily;

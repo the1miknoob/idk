@@ -1,7 +1,7 @@
 // Everything around the games: rules, options, your results, and the match with five mixed games.
 'use strict';
 const dlg = document.body.appendChild(el('dialog', { id: 'dlg', 'aria-labelledby': 'dlg-t' }));
-function dialog(title, ...kids) { const x = el('button', { className: 'icon-btn close', textContent: '✕', 'aria-label': 'Close' }); x.onclick = () => dlg.close(); dlg.replaceChildren(el('div', { className: 'dlg-top' }, el('h2', { id: 'dlg-t', textContent: title }), x), ...kids); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; return dlg; }
+function dialog(title, ...kids) { const x = el('button', { className: 'icon-btn close', textContent: '✕', 'aria-label': 'Close' }); x.onclick = () => dlg.close(); dlg.replaceChildren(el('div', { className: 'dlg-top' }, el('h2', { id: 'dlg-t', textContent: title }), x), ...kids); if (!dlg.open) dlg.showModal(); const first = dlg.querySelector('.primary'); if (first) first.focus({ preventScroll: true }); dlg.scrollTop = 0; return dlg; }   // (Enter does the main thing)
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 const toggle = (label, on, f, note) => { const i = el('input', { type: 'checkbox', checked: on }); i.onchange = () => f(i.checked); return el('label', { className: 'toggle' }, el('span', {}, label, note ? el('small', { className: 'muted', textContent: note }) : null), i); };
 
@@ -49,5 +49,5 @@ on('again', () => { if (g && g.extra === 'match') { begin(g.id, { foe: g.foe, le
 
 // ---------- The keys on the shelf ----------
 const special = (id, icon, title, line, f) => { let b = $(id); if (!b) { b = el('button', { className: 'big-key', id }, el('span', { className: 'ic' }), el('span', {}, el('b'), el('small'))); $('specials').append(b); } b.querySelector('.ic').textContent = icon; b.querySelector('b').textContent = title; b.querySelector('small').textContent = line; b.onclick = () => { GS.sfx('click'); f(); }; return b; };
-on('shelf', () => { if (window.Daily) Daily.key(); const m = goodMatch(S.more.match); special('k-match', '🏆', 'Best of 5', m ? `Go on: ${m.score[0]} to ${m.score[1]}` : 'Five mixed games in a row', match); });
+on('shelf', () => { if (window.Daily) Daily.key(); const m = goodMatch(S.more.match); special('k-match', '🏆', 'Best of 5', m ? `Go on: ${m.score[0]} to ${m.score[1]}` : 'Five mixed games', match); });
 $('rules').onclick = () => rules(); $('options').onclick = options; $('wins').closest('.chip').replaceWith(el('button', { className: 'btn', id: 'res', 'aria-label': 'Your results' }, '📊 ', el('span', { id: 'wins', textContent: '0' }), ' won')); $('res').onclick = results;

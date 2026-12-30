@@ -20,7 +20,7 @@ Looks.snails = {
 
 // ---------- Dots and boxes ----------
 Looks.dots = {
-  w: 6.3, h: 6.5, n: 60, dot: .1, showAll: false, at(i) { if (i < 30) return [1.15 + i % 5, .65 + (i / 5 | 0)]; if (i < 60) return [.65 + (i - 30) % 6, 1.15 + ((i - 30) / 6 | 0)]; return [1.15 + (i - 60) % 5, 1.15 + ((i - 60) / 5 | 0)]; },
+  w: 6.3, h: 6.5, n: 60, dot: .1, side: .9, showAll: false, at(i) { if (i < 30) return [1.15 + i % 5, .65 + (i / 5 | 0)]; if (i < 60) return [.65 + (i - 30) % 6, 1.15 + ((i - 30) / 6 | 0)]; return [1.15 + (i - 60) % 5, 1.15 + ((i - 60) / 5 | 0)]; },
   keys: s => range(60).filter(i => !s.b[i]), shape(c, i, g = 0) { const [x, y] = this.at(i), l = .34 + g, w = .085 + g; Draw.box(c, x - (i < 30 ? l : w), y - (i < 30 ? w : l), 2 * (i < 30 ? l : w), 2 * (i < 30 ? w : l), w); },
   items: s => { const o = []; for (let i = 0; i < 85; i++) if (s.b[i]) o.push({ c: i, o: s.b[i] - 1, z: i < 60 ? 0 : -1 }); return o; },
   base(c) { Draw.slab(c, .1, .1, 6.1, 6.1, .35, PAINT.birch, .2, 9); c.lineWidth = .05; c.strokeStyle = 'rgba(120,80,30,.35)'; c.setLineDash([.06, .1]); for (let i = 0; i < 60; i++) { const [x, y] = this.at(i); c.beginPath(); if (i < 30) { c.moveTo(x - .36, y); c.lineTo(x + .36, y); } else { c.moveTo(x, y - .36); c.lineTo(x, y + .36); } c.stroke(); } c.setLineDash([]); },

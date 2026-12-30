@@ -9,8 +9,8 @@ const Think = (() => {
   // ✏️ EDIT: the four levels. d: how many moves it looks ahead · miss: how often it overlooks an answer · blind: how often it overlooks its own win · fuzz: how much its judgement wobbles · ms: time
   const LEVELS = [{ d: 2, miss: .5, blind: .25, fuzz: 2.2 }, { d: 2, miss: .1, blind: .03, fuzz: .8 }, { d: 4, miss: 0, blind: 0, fuzz: .25, ms: 600 }, { d: 60, ms: 1500 }];
   const OWN = {   // games that need other numbers
-    four: [{ miss: .45 }, { d: 3 }, { d: 6 }], tumble: [{}, { d: 3, fuzz: .6 }, { d: 5 }], five: [{ miss: .5, fuzz: 4.5, loose: .35 }, { miss: .08, fuzz: 1.2 }, { d: 3 }], reversi: [{ fuzz: 3 }, { fuzz: 1.6 }, { d: 3 }], checkers: [{ miss: .4, fuzz: 1.6 }, { d: 3, miss: .06, fuzz: .5 }, { d: 5 }],
-    mill: [{}, { d: 2, fuzz: .7 }, { d: 3 }], mancala: [{ d: 1, fuzz: 1.6 }, { d: 2, fuzz: 1 }, { d: 5 }], ultimate: [{ fuzz: 2 }, { d: 2 }, { d: 4 }], hex: [{ miss: .5, fuzz: 1.5 }, { fuzz: .6 }], snails: [{ fuzz: 2.4 }, { d: 2 }, { d: 3 }], takeover: [{ d: 1, miss: 0, fuzz: 1.8 }, { d: 1, miss: 0, fuzz: .6 }, { d: 2, miss: 0, fuzz: .15 }],
+    four: [{ miss: .6, fuzz: 2.6 }, { d: 3 }, { d: 6 }], tumble: [{ miss: .62, fuzz: 2.8 }, { d: 3, fuzz: .6 }, { d: 5 }], five: [{ miss: .5, fuzz: 4.5, loose: .35 }, { miss: .08, fuzz: 1.2 }, { d: 3 }], reversi: [{ fuzz: 3 }, { fuzz: 1.6 }, { d: 3 }], checkers: [{ miss: .55, fuzz: 2.6 }, { d: 3, miss: .06, fuzz: .5 }, { d: 5 }],
+    mill: [{ miss: .6, fuzz: 3 }, { d: 2, fuzz: .7 }, { d: 3 }], mancala: [{ d: 1, fuzz: 1.6 }, { d: 2, fuzz: 1 }, { d: 5 }], ultimate: [{ fuzz: 2 }, { d: 2 }, { d: 4 }], hex: [{ miss: .85, fuzz: 3.6 }, { fuzz: .6 }], snails: [{ miss: .7, fuzz: 3.8 }, { d: 2 }, { d: 3 }], takeover: [{ d: 1, miss: 0, fuzz: 3 }, { d: 1, miss: 0, fuzz: .6 }, { d: 2, miss: 0, fuzz: .15 }],
   };
   function hash(s) {
     const b = s.b; let h = s.t ? 0x51ed270b : 0x2f0b4c47, k = Math.imul(s.e + 7, 0x9e3779b1); for (let i = 0; i < b.length; i++) if (b[i]) { h = Math.imul(h ^ (b[i] * 977 + i * 31), 0x5bd1e995); h ^= h >>> 15; k = Math.imul(k ^ (b[i] * 131 + i * 7919), 0x01000193); k ^= k >>> 13; } H = (h ^ s.e * 131) >>> 0; K = k | 1;
