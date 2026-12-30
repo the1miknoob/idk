@@ -30,6 +30,8 @@
       ['circuits/', '💡', 'Solve a level in Lamp to Laptop', 'circuits-won', 1],
       ['games/songfall/', '🎵', 'Play a song to the end in Songfall', 'songfall-done', 1],
     ], [   // a round of a game
+      ['games/merge-drop/', '🗺', 'Win a level in Merge Drop', 'mergedrop-level', 1],
+      ['games/merge-drop/', '📅', 'Play the daily drop in Merge Drop', 'mergedrop-daily', 1],
       ['games/flipway/', '🌀', 'Win a level in Flipway', 'flipway-won', 1],
       ['games/board-bench/', '🎲', 'Win a game in Board Bench', 'bench-won', 1],
       ['games/pocket-brigade/', '🃏', 'Beat an elite in Pocket Brigade', 'pocket-brigade-elite', 1],
@@ -250,6 +252,8 @@
     ['songfall30', '🎵', 'In the rhythm', 'Collect 30 stars in Songfall', () => [num('game-best-songfall'), 30], 'games/songfall/'],
     ['songfallfull', '💯', 'Not one missed', 'Hit every block in 5 songs in Songfall', () => [Object.values((read('songfall', {}) || {}).got || {}).filter(g => g && g.f).length, 5], 'games/songfall/'],
     ['pencil15', '✏', 'Full pencil case', 'Try 15 different tools in Pencil Case', () => [[].concat(read('pencil-case-used', [])).length, 15], 'pencil-case/'],
+    ['merge24', '🗺', 'World traveler', 'Win 24 levels in Merge Drop', () => [Object.keys((read('mergedrop-save', {}) || {}).stars || {}).length, 24], 'games/merge-drop/'],
+    ['mergeduel', '⚔', 'Rock thrower', 'Beat the hard computer in a Merge Drop duel', () => [(((read('mergedrop-save', {}) || {}).duel || {}).hard || [0])[0], 1], 'games/merge-drop/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
