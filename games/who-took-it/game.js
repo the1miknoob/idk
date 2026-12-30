@@ -57,7 +57,7 @@ const GAME = (() => {
       try { if (o.M && o.M.length === P.k + 1 && o.M.every(r => r.length === P.n) && o.seed === P.seed) for (const k of ['M', 'Y', 'LM', 'LY', 'used', 't', 'hints', 'wrong', 'clue']) if (o[k] !== undefined) G[k] = o[k]; BOOK.derive(G); } catch (e) { Object.assign(G, BOOK.blank(P)); }
       if (!(G.clue < P.clues.length)) G.clue = 0; const again = o.t > 0; GS.played(KEY);
       if (id === 'c1' && !again) return enter();   // (the very first one starts at once, Potato explains it on the way)
-      show(`${scene(P.places[P.goal[0] === 1 ? P.goal[1] : 0], P.who)}<div class="in"><h2>${esc(I.title)}</h2><p>${esc(I.start)}</p><p>${esc(I.where)} <b>${esc(I.ask)}</b></p>${NEW[id] ? `<p class="new"><b>${NEW[id]}</b></p>` : ''}${I.rules.filter(Boolean).map(r => `<p class="rule">${esc(r)}</p>`).join('')}<div class="row"><button class="btn primary" data-s="enter">▶ ${again ? 'Go on' : 'Start'}</button><button class="btn" data-s="close">Not now</button></div></div>`);
+      show(`${scene(P.places[P.goal[0] === 1 ? P.goal[1] : 0], P.who)}<div class="in"><h2>${esc(I.title)}</h2><p>${esc(I.start)}</p><p>${esc(I.where)} <b>${esc(I.ask)}</b></p>${NEW[id] ? `<p class="fresh"><b>${NEW[id]}</b></p>` : ''}${I.rules.filter(Boolean).map(r => `<p class="rule">${esc(r)}</p>`).join('')}<div class="row"><button class="btn primary" data-s="enter">▶ ${again ? 'Go on' : 'Start'}</button><button class="btn" data-s="close">Not now</button></div></div>`);
     });
   }
   function enter() {

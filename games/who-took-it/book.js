@@ -38,7 +38,8 @@ const BOOK = (() => {
     drawClues(); paint(); size();
   }
   function size() {   // rows and pictures as big as this screen allows
-    if (!G || $('play').hidden) return; const cell = $('book').querySelector('.cell'); if (!cell) return; const n = G.P.n, h = innerHeight, other = wide.matches ? (h < 700 ? 375 : 460) : short.matches ? 130 : (h < 700 ? 432 : 470) + ($('coach').hidden ? 0 : 60);
+    if (!G || $('play').hidden) return; const cell = $('book').querySelector('.cell'); if (!cell) return; const n = G.P.n, h = innerHeight, pk = $('pick'), side = $('play').querySelector(short.matches ? '.rhs' : '.lhs'); if (pk.parentNode !== side) { if (short.matches) side.prepend(pk); else side.append(pk); }   // (on a phone on its side the keys go next to the notebook)
+    const other = wide.matches ? (h < 700 ? 375 : 460) : short.matches ? 164 : (h < 700 ? 432 : 470) + ($('coach').hidden ? 0 : 60);
     $('book').style.setProperty('--row', Math.max(short.matches ? 38 : 42, Math.min(wide.matches ? 54 : 58, Math.floor((h - other) / n) - 4)) + 'px');
     $('book').style.setProperty('--s', Math.min(32, Math.floor((cell.clientWidth - 4 - 2 * (n - 1)) / n)) + 'px'); $('book').classList.toggle('slim', cell.clientWidth < 104); $('map').style.maxHeight = Math.min(180, Math.round($('map').clientWidth / n * 1.25)) + 'px';
   }
