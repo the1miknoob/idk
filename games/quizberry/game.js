@@ -91,18 +91,18 @@ const QB = window.QB = (() => {
   function begin(mode, o = {}) {
     stop(); const s = { mode, o, i: 0, score: 0, streak: 0, top_: 0, marks: [], missed: [], used: new Set(), ups: [], bag: Q.bag(Math.random, topics()) };
     if ((start[mode] || extra.start[mode])(s, o) === false) return; S = s; GS.played('quizberry'); show('play'); play.className = mode;
-    $('#tower').hidden = mode !== 'tower'; nextQ();
+    $('#tower').hidden = mode !== 'tower'; S.title = o.title || ''; nextQ();
   }
   function stop() { if (S) { cancelAnimationFrame(S.raf); clearTimeout(S.timer); S = null; } if (map) { map.stop(); map = null; } q = null; close(); }
 
   async function nextQ() {
     const s = S; if (!s) return; clearTimeout(s.timer); const id = s.next(); if (!id) return finish();
-    let n = Q.ask(id, s.rand || Math.random); const needF = n.pic && n.pic.flag || n.a && n.a.some(x => x.flag), needS = n.k === 'map' || n.pic && n.pic.shape;
+    let n = s.make ? s.make(id) : Q.ask(id, s.rand || Math.random); const needF = n.pic && n.pic.flag || n.a && n.a.some(x => x.flag), needS = n.k === 'map' || n.pic && n.pic.shape;
     if (needF && !A.ready.flags() || needS && !A.ready.shapes()) {
       try { await Promise.race([Promise.all([needF && A.needFlags(), needS && A.needShapes()]), new Promise((_, no) => setTimeout(no, 9000))]); } catch (e) { if (needF && !(n.pic && n.pic.flag) && n.k === 'two') { /* fine without the little flags */ } else { s.noPics = true; GS.toast('No internet for the pictures. Here is another question.'); const id2 = fresh(s, { lo: 1, hi: 3 }); if (s.ids) s.ids[s.i] = id2; n = Q.ask(id2); } }
       if (S !== s) return;
     }
-    q = n; q.done = false; order = []; remember(id); draw(); drawTop();
+    q = n; q.done = false; order = []; if (!s.make) remember(n.id); draw(); drawTop();
     if (s.i < 3 && (!A.ready.flags() || !A.ready.shapes()) && !D.words) setTimeout(() => { A.needFlags().then(() => A.needShapes()).catch(() => {}); }, 600);
   }
   function drawTop() { if (!S) return; top.innerHTML = `<button class="icon-btn" id="quit" aria-label="Pause or stop" title="Pause or stop">⏸</button>` + S.top(); top.querySelector('#quit').onclick = pause; }
@@ -191,6 +191,6 @@ const QB = window.QB = (() => {
 
   const api = { $, D, S: () => S, q: () => q, save, esc, one, start, extra, begin, stop, goHome, show, pop, close, nextQ, next, finish, endCard, fresh, draw, drawTop, answer, today, topics, ans, page, play, card, overlay, map: () => map };
   extra.start = {}; window.__t = api;
-  addEventListener('DOMContentLoaded', () => { if (!home.innerHTML) goHome(); const h = location.hash; if (h.startsWith('#r=')) { const p = GS.unpack(h.slice(3)), ids = p && Array.isArray(p.r) ? p.r.filter(id => Q.byId.has(id)).slice(0, 10) : []; if (ids.length === 10) pop(`<h2>A friend sent you ten questions</h2><p>${p.s >= 0 && p.s <= 10 ? `They had ${Math.floor(p.s)} right. Can you do better?` : 'How many do you know?'}</p><div class="row"><button class="btn primary" data-do="go">▶ Play</button><button class="btn" data-do="home">🏠 Menu</button></div>`, { go: () => begin('ten', { ids, score: p.s >= 0 && p.s <= 10 ? Math.floor(p.s) : undefined }), home: goHome }); else GS.toast('This link is broken. Play a new round instead!'); history.replaceState(null, '', location.pathname); } });
+  addEventListener('DOMContentLoaded', () => { if (!home.innerHTML) goHome(); const h = location.hash; if (h.startsWith('#r=')) { const p = GS.unpack(h.slice(3)), ids = p && Array.isArray(p.r) ? p.r.filter(id => Q.byId.has(id)).slice(0, 10) : []; if (ids.length === 10) pop(`<h2>A friend sent you ten questions</h2><p>${p.s >= 0 && p.s <= 10 ? `They had ${Math.floor(p.s)} right. Can you do better?` : 'How many do you know?'}</p><div class="row"><button class="btn primary" data-do="go">▶ Play</button><button class="btn" data-do="home">🏠 Menu</button></div>`, { go: () => begin('ten', { ids, score: p.s >= 0 && p.s <= 10 ? Math.floor(p.s) : undefined }), home: goHome }); else GS.toast('This link is broken. Play a new round instead!'); } else if (h.startsWith('#q=') && extra.open) extra.open(h.slice(3)); if (/^#[rq]=/.test(h)) history.replaceState(null, '', location.pathname); });
   return api;
 })();
