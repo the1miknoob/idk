@@ -48,6 +48,7 @@
     ['📱', 'Phone Party', 'games/phone-party/', 'party games group friends family class trip bus one phone impostor spy secret word no clue charades act draw explain forehead guess would you rather most likely to truth or dare never have i ever hands up two truths and a lie werewolf mafia roles raccoon cookie water balloon drawing chain telephone finger duel reaction who starts finger picker teams multiplayer offline', 'game', '#c2336b', '16 party games with only one phone'],
     ['🃏', 'Pocket Brigade', 'games/pocket-brigade/', 'cards card battler deck builder deckbuilding roguelike tank drone mech robots monsters boss map army military sci-fi strategy daily', 'game', '#5f8f2f', 'Build a deck, beat robots and bosses'],
     ['🎲', 'Board Bench', 'games/board-bench/', 'board games boardgames checkers draughts reversi four in a row connect five in a row gomoku mill nine mens morris mancala hex dots and boxes ultimate tic-tac-toe tic tac toe noughts crosses fleet battle ships snails takeover tumble two players 2 player friend link computer puzzle win in 3 daily', 'game', '#a9743a', '13 board games for two or alone'],
+    ['🎵', 'Songfall', 'games/songfall/', 'songfall rhythm music song beat tap lanes notes own song mp3 blocks fall keys drum dance runner map maker editor level daily', 'game', '#6d4cf0', 'Blocks fall in time with the music, even with your own songs'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -93,6 +94,7 @@
     { id: 'phone-party', page: 'games/phone-party/', tags: ['Quick', '2 players', 'Brain'] },
     { id: 'pocket-brigade', page: 'games/pocket-brigade/', tags: ['Strategy', 'Brain'] },
     { id: 'board-bench', page: 'games/board-bench/', tags: ['2 players', 'Strategy', 'Brain'], flag: 'New', best: 'Games won' },
+    { id: 'songfall', page: 'games/songfall/', tags: ['Action', 'Quick'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -107,6 +109,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/songfall/',
     'games/board-bench/',
     'games/pocket-brigade/',
     'games/phone-party/',
@@ -114,7 +117,6 @@
     'games/flipway/',
     'games/puzzle-pad/',
     'games/wobble-cup/',
-    'beat-bakery/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
