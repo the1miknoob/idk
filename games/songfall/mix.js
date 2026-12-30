@@ -58,9 +58,12 @@ SF.mix = (song, { speed = 1, say = () => {}, from = 0, to = 1e9 } = {}) => {
   const slow = { ...song, bpm: song.bpm * speed }, { ev, dur } = SF.score(slow), n = floor(dur * SR), L = new Float32Array(n), R = new Float32Array(n), wetL = new Float32Array(n), wetR = new Float32Array(n), ech = new Float32Array(n), kicks = ev.filter(e => e.drum === 'k').map(e => e.t);
   const duck = new Float32Array((n >> 6) + 2).fill(1); if (song.duck) for (const k of kicks) for (let i = floor(k * SR / 64), j = 0; j < 220 && i + j < duck.length; j++) duck[i + j] = min(duck[i + j], 1 - song.duck * exp(-j * 64 / SR / .1));
   ev.forEach((e, q) => {
-    if (!(q & 31)) say(.86 * q / ev.length); const s = sound(e.inst, e.key), T = e.drum || e.fx ? (song.kitMix || {})[e.drum] || {} : song.tracks[e.tr], hum = e.main ? 1 : .94 + .12 * ((q * 7919 % 97) / 97), g = e.v * hum * 10 ** ((T.db || 0) / 20), pan = T.pan !== undefined ? T.pan : { h: .22, p: -.3, q: .35, t: -.25, o: .22 }[e.drum] || 0, gl = g * min(1, 1 - pan), gr = g * min(1, 1 + pan), wet = T.rev !== undefined ? T.rev : e.drum ? (e.drum === 'k' ? 0 : .07) : .16, dl = T.echo || 0, dk = T.duck !== false && !e.drum && !e.fx && song.duck;
+    if (!(q & 31)) say(.86 * q / ev.length); const zone = e.drum || e.fx || e.main ? e.key : round(e.key / 3) * 3, rate = 2 ** ((e.key - zone) / 12), s = sound(e.inst, zone), T = e.drum || e.fx ? (song.kitMix || {})[e.drum] || {} : song.tracks[e.tr], hum = e.main ? 1 : .94 + .12 * ((q * 7919 % 97) / 97), g = e.v * hum * 10 ** ((T.db || 0) / 20), pan = T.pan !== undefined ? T.pan : { h: .22, p: -.3, q: .35, t: -.25, o: .22 }[e.drum] || 0, gl = g * min(1, 1 - pan), gr = g * min(1, 1 + pan), wet = T.rev !== undefined ? T.rev : e.drum ? (e.drum === 'k' ? 0 : .07) : .16, dl = T.echo || 0, dk = T.duck !== false && !e.drum && !e.fx && song.duck;
     const a = floor(e.t * SR), A = s.ch[0], Bc = s.ch[1] || A, loop = s.loop && [floor(s.loop[0] * SR), floor(s.loop[1] * SR)], rel = T.rel || (s.loop ? .09 : .16), stop = e.drum || e.fx ? A.length : floor((e.d + (T.ring || 0)) * SR), end = stop + floor(rel * SR * 4), k = exp(-1 / (rel * SR)); let f = 1, p = 0;
-    for (let i = 0; i < end && a + i < n; i++, p++) {
+    if (rate !== 1) { const len = A.length - 1; for (let i = 0; i < end && a + i < n; i++, p += rate) {   // (three neighbour tones share one sound, played a bit faster or slower: half the work before a song is ready)
+      if (loop) { if (p >= loop[1]) p -= loop[1] - loop[0]; } else if (p >= len) break; if (i > stop) f *= k; const d = dk ? duck[a + i >> 6] * f : f, q0 = p | 0, z = p - q0, l = (A[q0] + (A[q0 + 1] - A[q0]) * z) * gl * d, r = (Bc[q0] + (Bc[q0 + 1] - Bc[q0]) * z) * gr * d;
+      L[a + i] += l; R[a + i] += r; if (wet) { wetL[a + i] += l * wet; wetR[a + i] += r * wet; } if (dl) ech[a + i] += (l + r) * .5 * dl;
+    } } else for (let i = 0; i < end && a + i < n; i++, p++) {
       if (loop) { if (p >= loop[1]) p -= loop[1] - loop[0]; } else if (p >= A.length) break; if (i > stop) f *= k; const d = dk ? duck[a + i >> 6] * f : f, l = A[p] * gl * d, r = Bc[p] * gr * d;
       L[a + i] += l; R[a + i] += r; if (wet) { wetL[a + i] += l * wet; wetR[a + i] += r * wet; } if (dl) ech[a + i] += (l + r) * .5 * dl;
     }
@@ -76,6 +79,6 @@ SF.mix = (song, { speed = 1, say = () => {}, from = 0, to = 1e9 } = {}) => {
   for (let i = 0; i < n; i++) { const l = L[i] * g, r = R[i] * g, m = max(abs(l), abs(r)), t = m > .8 ? .8 / m : 1; lim = t < lim ? t : lim + (1 - lim) * .00012; const f = i > n - edge ? (n - i) / edge : 1; L[i] = tanh(l * lim * 1.05) * f; R[i] = tanh(r * lim * 1.05) * f; }
   say(1); return { ch: [L, R], sr: SR, dur };
 };
-SF.forget = () => bank.clear();
+SF.forget = () => { for (const k of [...bank.keys()]) if (!/60$/.test(k)) bank.delete(k); };   // (the drums stay, every song needs them)
 }
 if (typeof module !== 'undefined') module.exports = globalThis.SF;
