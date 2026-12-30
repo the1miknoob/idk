@@ -30,6 +30,8 @@
       ['circuits/', '💡', 'Solve a level in Lamp to Laptop', 'circuits-won', 1],
       ['games/songfall/', '🎵', 'Play a song to the end in Songfall', 'songfall-done', 1],
     ], [   // a round of a game
+      ['games/2048/', '🗺', 'Win a level in 2048', '2048-level', 1],
+      ['games/2048/', '📅', 'Finish the daily board in 2048', '2048-daily', 1],
       ['games/merge-drop/', '🗺', 'Win a level in Merge Drop', 'mergedrop-level', 1],
       ['games/merge-drop/', '📅', 'Play the daily drop in Merge Drop', 'mergedrop-daily', 1],
       ['games/flipway/', '🌀', 'Win a level in Flipway', 'flipway-won', 1],
@@ -254,6 +256,8 @@
     ['pencil15', '✏', 'Full pencil case', 'Try 15 different tools in Pencil Case', () => [[].concat(read('pencil-case-used', [])).length, 15], 'pencil-case/'],
     ['merge24', '🗺', 'World traveler', 'Win 24 levels in Merge Drop', () => [Object.keys((read('mergedrop-save', {}) || {}).stars || {}).length, 24], 'games/merge-drop/'],
     ['mergeduel', '⚔', 'Rock thrower', 'Beat the hard computer in a Merge Drop duel', () => [(((read('mergedrop-save', {}) || {}).duel || {}).hard || [0])[0], 1], 'games/merge-drop/'],
+    ['2048lv24', '🗺', 'Tile traveler', 'Win 24 levels in 2048', () => [Object.keys((read('2048-levels', {}) || {}).stars || {}).length, 24], 'games/2048/'],
+    ['2048race', '🏁', 'Faster than the robot', 'Beat the hard computer in a 2048 race', () => [((read('2048-race', {}) || {}).hard || {}).won || 0, 1], 'games/2048/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
