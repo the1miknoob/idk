@@ -62,12 +62,12 @@
       const nerve = (p.a[NER] - mean) * .05 * (late + big) - (p.t && !o.neutral ? .8 : 0);
       const add = (p.t || o.neutral ? 0 : 2.6) + (p.mood - 60) * .05 - tired - lost(p.pos, p.role) + nerve + T.lift - (p.hurt ? 18 : 0);
       for (let i = 0; i < 9; i++) p.f[i] = clamp(.5 + ((p.a[i] + add - mean) * 1.08 + (mean - 55) * .16) / 100, .06, 1.1);
-      p.max = (5.6 + p.f[PAC] * 3.5) * (.85 + .15 * Math.min(1, p.e / 55)) * (wx === 'snow' ? .95 : 1);
+      p.f[DEF] = Math.max(.05, p.f[DEF] + ((.5 - T.k.mind) + (.5 - T.k.high) * .6) * TUNE.care);   // careful teams help each other, bold ones leave gaps
+      p.max = (5.6 + p.f[PAC] * 3.5) * (1 - T.k.hard * TUNE.shy) * (.85 + .15 * Math.min(1, p.e / 55)) * (wx === 'snow' ? .95 : 1);
     }
-    for (const T of teams) T.d.xi.forEach((id, slot) => put(T, slot, id));
+    teams.forEach(keys); for (const T of teams) T.d.xi.forEach((id, slot) => put(T, slot, id));
     mean = all.reduce((s, p) => s + rating(p.a, p.role), 0) / 22; all.forEach(tune);
-    const keys = T => { const c = T.tac, s = T.shout, a = { high: c.high / 100, hard: c.hard / 100, wide: c.wide / 100, long: c.long / 100, mind: c.mind / 100 }; if (s) { if (s.k === 'up') { a.high = Math.min(1, a.high + .22); a.mind = Math.min(1, a.mind + .22); } if (s.k === 'back') { a.high = Math.max(0, a.high - .25); a.mind = Math.max(0, a.mind - .25); } if (s.k === 'press') a.hard = Math.min(1, a.hard + .35); if (s.k === 'calm') { a.long = Math.max(0, a.long - .25); a.hard = Math.max(0, a.hard - .15); } } T.k = a; };
-    teams.forEach(keys);
+    function keys(T) { const c = T.tac, s = T.shout, a = { high: c.high / 100, hard: c.hard / 100, wide: c.wide / 100, long: c.long / 100, mind: c.mind / 100 }; if (s) { if (s.k === 'up') { a.high = Math.min(1, a.high + .22); a.mind = Math.min(1, a.mind + .22); } if (s.k === 'back') { a.high = Math.max(0, a.high - .25); a.mind = Math.max(0, a.mind - .25); } if (s.k === 'press') a.hard = Math.min(1, a.hard + .35); if (s.k === 'calm') { a.long = Math.max(0, a.long - .25); a.hard = Math.max(0, a.hard - .15); } } T.k = a; }
 
     // ---- the ball ----
     function path() {   // where the ball will be in the next 4 seconds if nobody touches it
@@ -236,7 +236,7 @@
     function shape(T) {
       const t = T.t, foe = teams[1 - t], k = T.k, bu = U(t, b.x), bv = V(t, b.y), has = m.last === t, D = m.dead;
       T.flow = clamp(T.flow + (has ? DT / TUNE.hold : -DT / (.6 + k.mind * TUNE.open + k.high * .7)), 0, 1); const at = T.flow, df = 1 - at; line(T);
-      const low = clamp(bu - 17 + k.high * 8, 7 + k.high * 6, 21 + k.high * 27), top = clamp(bu - 26 + k.high * 9, 20, 42 + k.high * 19), base = low * df + top * at, len = (30 + k.mind * 7) * df + (43 + k.mind * 13) * at, wd = (.58 + k.wide * .16) * df + (.72 + k.wide * .36) * at, sh = .4 * df + .15 * at;
+      const low = clamp(bu - 17 + k.high * 8, 7 + k.high * 6, 21 + k.high * 27), top = clamp(bu - 26 + k.high * 9, 20, 42 + k.high * 19), base = low * df + top * at, len = (30 + k.mind * 7) * df + (43 + k.mind * 13) * at, wd = (.62 + k.wide * .08) * df + (.72 + k.wide * .36) * at, sh = .4 * df + .15 * at;
       const wing = at > .6 && bu > 76 && Math.abs(bv - CY) > 13;
       for (const p of T.P) {
         if (!p.on) continue; const s = T.form[p.slot]; let u, v;
@@ -266,12 +266,13 @@
         for (const q of men) { let bd = 190, w = null; for (const p of T.P) if (p.on && p.slot && p.mk < 0 && p.i !== T.press[0] && p.i !== T.press[1]) { const dx = p.hx - q.x, dy = p.hy - q.y, d = dx * dx + dy * dy + (p.role === 'ST' ? 120 : 0); if (d < bd) { bd = d; w = p; } } if (w) w.mk = q.i; }
       } else if (has && b.own >= 0 && !D) for (const p of T.P) if (p.on && p.slot && p.i !== b.own) {
         // run into the space behind them, or look for a free spot
-        if (p.run <= 0 && bu > 34 && (p.role === 'ST' || p.role === 'WG' || p.job === 2) && p.job !== 1 && T.off - U(t, p.x) < 8 && R() < (TUNE.run + k.mind * .05 + k.long * .08) * (T.start.how === 'win' && m.t - T.start.t < 5 ? 2.2 : 1)) { p.run = 1.7; const uu = Math.min(W - 6, T.off + 11), y = p.y + (CY - p.y) * .4 + gauss() * 3; p.rx = t ? W - uu : uu; p.ry = clamp(y, 4, H - 4); }
+        if (p.run <= 0 && bu > 34 && (p.role === 'ST' || p.role === 'WG' || p.job === 2) && p.job !== 1 && T.off - U(t, p.x) < 8 && R() < (TUNE.run + k.mind * .05 + k.long * .08) * (T.start.how === 'win' && m.t - T.start.t < 5 ? 2.2 : 1)) { p.run = 1.7; const uu = Math.min(W - 6, T.off + 11 + (W - T.off) * TUNE.hole), y = p.y + (CY - p.y) * .4 + gauss() * 3; p.rx = t ? W - uu : uu; p.ry = clamp(y, 4, H - 4); }
         if (R() < .3) { let bs = -99, bx = 0, by = 0; for (let c = 0; c < 4; c++) { const x = c ? (R() - .5) * 13 : p.ox, y = c ? (R() - .5) * 13 : p.oy, X = p.hx + (t ? -1 : 1) * (x - p.ox), Y = p.hy + (t ? -1 : 1) * (y - p.oy), s = Math.min(8, near(1 - t, X, Y)) + safeLane(b.x, b.y, X, Y, t, false, p) * 5 - (x * x + y * y) * .035; if (s > bs) { bs = s; bx = x; by = y; } } p.ox = bx; p.oy = by; }
       }
     }
     function go(p, x, y, fast) {
-      const dx = x - p.x, dy = y - p.y, d = Math.sqrt(dx * dx + dy * dy) + .001, v = p.max * (d < .5 ? d * .5 : fast ? 1 : d > 9 ? .9 : d > 4 ? .68 : .42);
+      const dx = x - p.x, dy = y - p.y, d = Math.sqrt(dx * dx + dy * dy) + .001, back = m.last !== p.t && p.slot && (p.t ? dx : -dx) > d * .5;   // defenders who have to turn around and run back are slower
+      const v = p.max * (d < .5 ? d * .5 : fast ? 1 : d > 9 ? .9 : d > 4 ? .68 : .42) * (back ? TUNE.back : 1);
       let ax = dx / d * v - p.vx, ay = dy / d * v - p.vy; const a = Math.sqrt(ax * ax + ay * ay), lim = (11 + p.f[PAC] * 5) * DT; if (a > lim) { ax *= lim / a; ay *= lim / a; } p.vx += ax; p.vy += ay;
     }
     function move(p) {
@@ -372,7 +373,7 @@
     dead('kick', 0, W / 2, CY, 1.4); teams.forEach(shape); for (const p of all) { p.x = p.hx; p.y = p.hy; } if (m.frames) keep();
     return m;
   }
-  const TUNE = { save: .27, tackle: .32, rate: .055, cut: .48, hurt: .8, bad: .32, prog: 2.8, think: .13, run: .24, shot: 2.8, minx: .012, j1: .8, j2: .2, err: .65, mark: .52, hold: 1.25, drib: .25, cross: 1.4, lob: .3, block: .45, wall: .14, open: 1.25 };
+  const TUNE = { save: .27, tackle: .32, rate: .055, cut: .48, hurt: .8, bad: .32, prog: 2.8, think: .13, run: .24, shot: 2.8, minx: .012, j1: .8, j2: .2, err: .65, mark: .52, hold: 1.25, drib: .25, cross: 1.4, lob: .3, block: .45, wall: .14, open: 1.25, back: 1, hole: 0, shy: 0, care: 0 };
   const M = { create, MIN, rating, lost, form, FORMS, PLANS, pick, roleAt, TUNE, chance, W, H, POST };
   if (typeof module !== 'undefined' && module.exports) module.exports = M; else root.MATCH = M;
 })(typeof window !== 'undefined' ? window : globalThis);

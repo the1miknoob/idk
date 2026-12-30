@@ -33,3 +33,4 @@ const STADIUM = (() => {
   };
   return { draw, idea };
 })();
+window.STADIUM = STADIUM;

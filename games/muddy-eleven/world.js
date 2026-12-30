@@ -13,7 +13,7 @@
   const CHAR = [['Easygoing', 'Gets along with everybody.'], ['Leader', 'Keeps the others calm when it gets close.'], ['Joker', 'Lifts the mood in the locker room.'], ['Hothead', 'Fights for every ball. Gets more cards.'], ['Hard worker', 'Learns more in training.'], ['Dreamer', 'Lots of talent, late for training.'], ['Star', 'Loves big matches and hates the bench.'], ['Shy', 'Loyal and quiet. Big crowds are scary.']];
   // ✏️ EDIT: training: name | what gets better | how much it tires
   const TRAIN = { all: ['A bit of everything', [], 0], speed: ['Running', [0, 6], -3], ball: ['Ball and passing', [1, 2], 0], goals: ['Shooting', [3, 5], 0], defend: ['Defending', [4, 5], -1], nerves: ['Staying calm', [7, 2], 2], rest: ['Rest and fun', null, 12] };
-  const LV = [70, 60, 50, 39.5], INC = [27, 9, 3, 1];   // ✏️ EDIT: how strong a league is, and how much money there is, from the top league to the bottom
+  const LV = [67, 58, 49, 40], INC = [27, 9, 3, 1];   // ✏️ EDIT: how strong a league is, and how much money there is, from the top league to the bottom
   const CAL = 'LLCLLLCLLLCLLLCLLLCLLLCL';   // the days of a season: L league, C cup
   const CUPPAY = [3, 8, 25, 80, 250, 900], CUPNAME = ['First round', 'Round of 32', 'Round of 16', 'Quarter-final', 'Semi-final', 'Final'];
   // ✏️ EDIT: what you can build: name, what it does, price and days for each level
