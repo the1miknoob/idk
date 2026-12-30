@@ -1,0 +1,17 @@
+/* the game takes all the room it can get: --bar is what the menu and the title above it need */
+.game { display: block; }
+.stage { width: 100%; height: calc(100dvh - var(--bar, 124px)); min-height: 280px; border-radius: 16px; overflow: hidden; background: #9fc4e8; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; }
+#h { pointer-events: none; } #c:focus:not(:focus-visible) { outline: 0; }
+.stage:fullscreen { height: 100dvh; border-radius: 0; } .stage:fullscreen canvas { border-radius: 0; }
+@media (max-width: 560px) and (orientation: portrait) { .stage { --bar: 112px; } }
+@media (orientation: landscape) and (max-height: 520px) { main > .game { display: block; } main.wrap { padding-bottom: 6px; } .g-title { display: none; } .stage { height: calc(100dvh - 54px); min-height: 200px; } .g-nav { margin: 0; } }
+/* keys for thumbs */
+#pad { position: absolute; inset: 0; pointer-events: none; z-index: 5; } #pad[hidden] { display: none; }
+.acts { position: absolute; right: 112px; bottom: 12px; display: grid; grid-template-columns: repeat(2, 58px); gap: 8px; direction: rtl; }
+.pk { pointer-events: auto; position: relative; width: 58px; height: 54px; border: 0; border-radius: 14px; padding: 0; background: rgba(14, 22, 42, .72); color: #fff; box-shadow: 0 4px 0 rgba(6, 10, 24, .75); direction: ltr; touch-action: none; font-family: inherit; cursor: pointer; } .pk[hidden] { display: none; }
+.pk i { display: block; font-style: normal; font-size: 20px; line-height: 25px; } .pk span { display: block; font-size: 11px; font-weight: 600; line-height: 13px; } .pk b { position: absolute; top: 2px; right: 6px; font-size: 12.5px; color: #ffd45e; }
+.pk.main { position: absolute; right: 12px; bottom: 14px; width: 90px; height: 90px; border-radius: 26px; background: #ffd45e; color: #3a2a00; box-shadow: 0 6px 0 #b98a1c; } .pk.main i { font-size: 34px; line-height: 40px; } .pk.main span { font-size: 14px; } .pk.on { transform: translateY(4px); box-shadow: none; } .pk.dim i, .pk.dim span { opacity: .6; }
+@media (orientation: portrait) { .acts { right: 12px; bottom: 116px; grid-template-columns: repeat(2, 58px); } .pk.main { bottom: 14px; width: 124px; height: 92px; } }
+.pbar { position: absolute; top: 8px; right: 8px; z-index: 6; display: flex; gap: 6px; } .pbar button { width: 44px; height: 44px; border: 0; border-radius: 12px; background: rgba(14, 22, 42, .78); color: #fff; font-size: 19px; box-shadow: 0 3px 0 rgba(6, 10, 24, .75); cursor: pointer; } .pbar[hidden] { display: none; }
+.stage .overlay { background: color-mix(in srgb, var(--bg) 26%, transparent); overflow: auto; border-radius: 16px; }
