@@ -38,7 +38,7 @@ class View {
     c.addEventListener('pointermove', e => {
       const p = F.get(e.pointerId), [x, y] = this.px(e); if (!p) { if (e.pointerType !== 'touch') on.hover(...this.cell(e)); return; }
       const dx = x - p.x, dy = y - p.y; moved += Math.abs(dx) + Math.abs(dy);
-      if (mode === 'draw') { for (const q of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]) || [e]) on.move(...this.cell(q), q, dx / this.z, dy / this.z); on.move(...this.cell(e), e, 0, 0); }
+      if (mode === 'draw') { for (const q of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]) || [e]) on.move(...this.cell(q), q, 0, 0); on.move(...this.cell(e), e, dx / this.z, dy / this.z); }
       p.x = x; p.y = y;
       if (mode === 'pinch' && F.size > 1) { const n = pair(); this.ox += n.x - pinch.x; this.oy += n.y - pinch.y; this.zoom(n.x, n.y, pinch.d > 10 ? n.d / pinch.d : 1); pinch = n; }
       if (mode === 'pan') { this.ox += dx; this.oy += dy; this.fitted = false; this.stay(); }

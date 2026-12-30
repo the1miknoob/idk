@@ -24,7 +24,7 @@
     /* the studio. --stage: how high the drawing area gets, so that everything fits on the screen */
     #studio { --rows: 2; gap: 7px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "task" "bar" "stage" "opts" "colors" "tools" "strip"; }
     #right { display: contents; } #task { grid-area: task; } #bar { grid-area: bar; } .stage { grid-area: stage; } #opts { grid-area: opts; } #colors { grid-area: colors; } #tools { grid-area: tools; } #strip { grid-area: strip; } #side { display: none; }
-    .stage { width: 100%; height: clamp(236px, calc(100dvh - 446px), min(100vw - 16px, 640px)); border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+    .stage { width: 100%; height: clamp(236px, calc(100dvh - 446px - var(--task, 0px)), min(100vw - 16px, 640px)); border-radius: 14px; background: var(--surface-2); overflow: hidden; }
     .stage canvas#c { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; border-radius: 14px; }
     .k { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; min-height: 45px; padding: 2px 0; border: 0; border-radius: 10px; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); color: var(--text); font-family: inherit; font-weight: 400; font-size: 17px; line-height: 1.25; cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
     .k small { font-size: 10.5px; font-weight: 500; line-height: 1.2; color: var(--muted); } .k:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 1px var(--border); } .k:disabled { opacity: .4; cursor: default; }
@@ -49,8 +49,8 @@
     #dab { position: absolute; right: 10px; bottom: 12px; width: 82px; height: 74px; display: none; border: 0; border-radius: 16px; background: var(--gold); color: var(--on-gold); box-shadow: 0 5px 0 var(--gold-edge); font: 700 16px Rubik, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; } #dab.show { display: block; } #dab.hold { transform: translateY(5px); box-shadow: none; }
     #hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: calc(100% - 20px); width: max-content; padding: 8px 14px; border-radius: 11px; background: var(--surface); box-shadow: 0 3px 0 var(--edge); font-size: 14.5px; font-weight: 500; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s; } #hint.show { opacity: 1; } #dab.show ~ #hint { left: 10px; transform: none; max-width: calc(100% - 112px); text-align: left; }
     #task { display: none; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 13px; background: var(--surface); min-height: 58px; } #studio.task #task { display: flex; } #task .txt { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.35; } #task .txt b { display: block; font-size: 15.5px; } #task canvas { flex: none; width: 74px; height: 74px; object-fit: contain; border-radius: 8px; background: var(--surface-2); image-rendering: pixelated; } #task .btn { min-height: 40px; padding: 8px 13px; font-size: 15px; }
-    #studio.task { --task: 66px; }
-    @media (max-height: 740px) and (orientation: portrait) { #studio { --rows: 1; } .stage { height: clamp(236px, calc(100dvh - 400px), calc(100vw - 16px)); } }
+    #studio.task { --task: 84px; }
+    @media (max-height: 740px) and (orientation: portrait) { #studio { --rows: 1; } .stage { height: clamp(236px, calc(100dvh - 400px - var(--task, 0px)), calc(100vw - 16px)); } }
 
     /* a phone on its side: picture left, keys right */
     @media (orientation: landscape) and (max-height: 520px) {
@@ -60,10 +60,17 @@
     /* computers: tools left, colors and layers right */
     @media (min-width: 1000px) and (min-height: 521px) {
       .g-nav { height: 58px; } .top { margin-top: -58px; height: 58px; }
-      #studio { gap: 9px 12px; grid-template-columns: 116px minmax(0, 1fr) 300px; grid-template-rows: auto auto auto 1fr; grid-template-areas: "tools task right" "tools bar right" "tools stage right" "tools strip right"; } .stage { height: calc(100dvh - 58px - 82px - var(--strip, 0px) - var(--task, 0px)); min-height: 300px; } #studio.film { --strip: 72px; } #studio.task { --task: 94px; }
+      #studio { gap: 9px 12px; grid-template-columns: 116px minmax(0, 1fr) 300px; grid-template-rows: auto auto auto 1fr; grid-template-areas: "tools task right" "tools bar right" "tools stage right" "tools strip right"; } .stage { height: calc(100dvh - 58px - 82px - var(--strip, 0px) - var(--task, 0px)); min-height: 300px; } #studio.film { --strip: 72px; } #studio.task { --task: 98px; }
       #tools { grid-template-columns: 1fr 1fr; align-content: start; gap: 8px 6px; } .k { min-height: 46px; } #right { grid-area: right; display: flex; flex-direction: column; gap: 10px; min-width: 0; max-height: calc(100dvh - 72px); overflow: auto; padding: 0 2px 4px; }
       #opts { flex-wrap: wrap; overflow: visible; min-height: 44px; } .o { min-height: 36px; min-width: 36px; padding: 4px 9px; } #pal { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); grid-auto-rows: 32px; max-height: 190px; overflow: auto; } #now { height: 66px; } #side { display: block; }
     }
+
+    /* lessons and games: only the keys that help there */
+    #studio.task #bar { grid-template-columns: repeat(3, 1fr); } #studio.task :is(#b-menu, #b-magic, #b-move, #b-layers, #b-share, #b-photo, #b-tile, #b-dice, #b-look, #t-text), #studio.task #side { display: none; }
+    #nums { display: none; grid-area: colors; gap: 7px 6px; flex-wrap: wrap; justify-content: center; align-content: flex-start; padding-bottom: 4px; } #studio.numbers #nums { display: flex; } #studio.numbers :is(#bar, #opts, #colors, #tools, #strip, #right) { display: none; } #studio.numbers { --task: 66px; } #studio.numbers .stage { height: clamp(240px, calc(100dvh - 330px), 700px); }
+    .nu { position: relative; width: 50px; height: 50px; border: 0; border-radius: 12px; cursor: pointer; background: var(--c); color: var(--i); font-family: inherit; font-weight: 700; font-size: 19px; box-shadow: inset 0 -7px 0 rgba(12, 16, 32, .2), inset 0 0 0 1px rgba(12, 16, 32, .15); padding: 0 0 5px; touch-action: manipulation; } .nu.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--text), inset 0 -7px 0 rgba(12, 16, 32, .2); } .nu.ok { opacity: .45; } .nu small { position: absolute; right: 3px; bottom: 1px; font-size: 10.5px; font-weight: 600; }
+    @media (orientation: landscape) and (max-height: 520px) { #studio.numbers .stage { height: calc(100dvh - 58px); } } @media (min-width: 1000px) and (min-height: 521px) { #studio.numbers { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "stage task" "stage colors"; grid-template-rows: auto 1fr; } #studio.numbers .stage { height: calc(100dvh - 82px); } #nums { justify-content: flex-start; } }
+    .picks button.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2.5px var(--accent); }
 
     /* lists of pictures, lessons and games */
     .sec { margin: 14px 0 9px; font-size: 19px; font-weight: 700; } .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 10px; } .tile { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 7px 7px 8px; border: 0; border-radius: 14px; background: var(--key); box-shadow: 0 4px 0 var(--edge), inset 0 0 0 1px var(--border); color: var(--text); font-family: inherit; font-weight: 500; font-size: 13.5px; line-height: 1.25; text-align: center; cursor: pointer; } .tile:active { transform: translateY(4px); box-shadow: 0 0 0 var(--edge), inset 0 0 0 1px var(--border); }
@@ -105,6 +112,7 @@
         <canvas id="c" tabindex="0" role="application" aria-label="Drawing area. Arrow keys move, space paints."></canvas>
         <button id="dab" aria-label="Paint at the cursor">Paint</button>
         <div id="hint"></div>
+        <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
       </div>
       <div id="right"><div id="opts" role="group" aria-label="How the tool works"></div><div id="colors"><button id="now" aria-label="Change this color"></button><div id="pal" role="group" aria-label="Colors"></div></div><div id="side"></div></div>
       <div id="tools" role="toolbar" aria-label="Tools"><button class="k " id="t-pen" aria-label="Pencil (B)" title="Pencil (B)"><i>✏</i><small>Pencil</small></button><button class="k " id="t-erase" aria-label="Eraser (E)" title="Eraser (E)"><i>🧽</i><small>Eraser</small></button><button class="k " id="t-fill" aria-label="Fill (G)" title="Fill (G)"><i>🪣</i><small>Fill</small></button><button class="k " id="t-shape" aria-label="Shapes (U)" title="Shapes (U)"><i>🔷</i><small>Shape</small></button><button class="k " id="t-shade" aria-label="Shade: lighter or darker (H)" title="Shade: lighter or darker (H)"><i>💡</i><small>Shade</small></button><button class="k " id="t-dither" aria-label="Dots: a pattern that mixes colors (D)" title="Dots: a pattern that mixes colors (D)"><i>▦</i><small>Dots</small></button><button class="k " id="t-spray" aria-label="Spray (A)" title="Spray (A)"><i>💨</i><small>Spray</small></button><button class="k " id="b-undo" aria-label="Undo (Z)" title="Undo (Z)"><i>↶</i><small>Undo</small></button><button class="k " id="t-select" aria-label="Select, move and turn a part (S)" title="Select, move and turn a part (S)"><i>⛶</i><small>Select</small></button><button class="k " id="t-text" aria-label="Small letters (T)" title="Small letters (T)"><i>🔤</i><small>Letters</small></button><button class="k " id="t-pick" aria-label="Pick a color from the picture (I)" title="Pick a color from the picture (I)"><i>💧</i><small>Pick</small></button><button class="k " id="b-photo" aria-label="Turn a photo into pixels" title="Turn a photo into pixels"><i>📷</i><small>Photo</small></button><button class="k " id="b-tile" aria-label="Tiles: a pattern that repeats" title="Tiles: a pattern that repeats"><i>🧱</i><small>Tiles</small></button><button class="k " id="b-look" aria-label="Show blocks or flat dots" title="Show blocks or flat dots"><i>🎨</i><small>Look</small></button><button class="k " id="b-dice" aria-label="Random creatures" title="Random creatures"><i>🎲</i><small>Random</small></button><button class="k back" id="b-redo" aria-label="Redo (Y)" title="Redo (Y)"><i>↶</i><small>Redo</small></button></div>
@@ -126,6 +134,9 @@
   <script src="film.js"></script>
   <script src="share.js"></script>
   <script src="photo.js"></script>
+  <script src="art.js"></script>
+  <script src="play.js"></script>
+  <script src="learn.js"></script>
   <script src="store.js"></script>
 </body>
 </html>

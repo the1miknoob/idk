@@ -6,7 +6,7 @@ function el(tag, props = {}, ...kids) { const n = document.createElement(tag); f
 const main = $('main'), studio = $('#studio'), touchy = matchMedia('(pointer: coarse)');
 
 // ✏️ EDIT: how the studio starts for somebody new (mirror 1 = left and right are drawn at once)
-const START = { tool: 'pen', size: 1, round: true, color: 0x2f6bff, last: 0xffffff, mirror: 1, exact: false, shape: 'circle', full: true, dir: -1, level: 2, all: false, wrap: false, look: true, onion: true, pal: 'Patch', letters: 1, strokes: 0, fps: 7 };
+const START = { tool: 'pen', size: 1, round: true, color: 0x2f6bff, last: 0xffffff, mirror: 1, exact: false, shape: 'circle', full: true, dir: -1, level: 2, all: false, wrap: false, look: true, onion: true, pal: 'Patch', letters: 1, strokes: 0, areas: false };
 const saved = GS.store.get('pixel-patch', {}), S = { ...START }; if (saved && typeof saved === 'object') for (const k in START) if (typeof saved[k] === typeof START[k]) S[k] = saved[k];
 const keep = () => GS.store.set('pixel-patch', S);
 if (!document.getElementById('t-' + S.tool)) S.tool = 'pen'; S.size = P.clamp(S.size | 0, 1, 12); S.color &= 0xffffff;
@@ -91,7 +91,7 @@ function release() { const was = from; from = null; if (S.tool === 'select' && !
 const drop = () => { path = from = null; live = null; if (sel && sel.drag) sel.drag = null; refresh(); };
 const view = new View($('#c'), {
   paint, down,
-  move(x, y, e, dx, dy) { if (cur.move) return cur.move(x, y, e); if (S.exact && e.pointerType === 'touch') { const d = doc(); if (!cursor) return; const a = Math.floor(cursor.x), b = Math.floor(cursor.y); cursor.x = P.clamp(cursor.x + dx, 0, d.w - .01); cursor.y = P.clamp(cursor.y + dy, 0, d.h - .01); if (dabbing && (a !== Math.floor(cursor.x) || b !== Math.floor(cursor.y))) drag(Math.floor(cursor.x), Math.floor(cursor.y)); view.show(Math.floor(cursor.x), Math.floor(cursor.y)); return; } if (cursor && e.pointerType !== 'touch') { cursor.x = x; cursor.y = y; } drag(x, y, e); },
+  move(x, y, e, dx, dy) { if (cur.move) return cur.move(x, y, e, dx, dy); if (S.exact && e.pointerType === 'touch') { const d = doc(); if (!cursor) return; const a = Math.floor(cursor.x), b = Math.floor(cursor.y); cursor.x = P.clamp(cursor.x + dx, 0, d.w - .01); cursor.y = P.clamp(cursor.y + dy, 0, d.h - .01); if (dabbing && (a !== Math.floor(cursor.x) || b !== Math.floor(cursor.y))) drag(Math.floor(cursor.x), Math.floor(cursor.y)); view.show(Math.floor(cursor.x), Math.floor(cursor.y)); return; } if (cursor && e.pointerType !== 'touch') { cursor.x = x; cursor.y = y; } drag(x, y, e); },
   up(e, moved, ms) { if (cur.up) return cur.up(e); if (S.exact && e.pointerType === 'touch') { if (moved < 9 && ms < 320 && cursor && !dabbing) { press(Math.floor(cursor.x), Math.floor(cursor.y)); release(); } return; } release(); },
   cancel: drop, tap(n) { if (cur.kind !== 'numbers') n > 2 ? redo() : undo(); },
   long(x, y, e) { if (cur.down || S.exact || S.tool === 'select') return; if (e.pointerType === 'touch' && ['pen', 'shade', 'dither', 'spray'].includes(S.tool)) { drop(); pick(x, y); GS.buzz(15); } },
