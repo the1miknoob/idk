@@ -9,7 +9,7 @@ const Think = (() => {
   // ✏️ EDIT: the four levels. d: how many moves it looks ahead · miss: how often it overlooks an answer · blind: how often it overlooks its own win · fuzz: how much its judgement wobbles · ms: time
   const LEVELS = [{ d: 2, miss: .5, blind: .25, fuzz: 2.2 }, { d: 2, miss: .1, blind: .03, fuzz: .8 }, { d: 4, miss: 0, blind: 0, fuzz: .25, ms: 600 }, { d: 60, ms: 1500 }];
   const OWN = {   // games that need other numbers
-    four: [{ miss: .6, fuzz: 2.6 }, { d: 3 }, { d: 6 }], tumble: [{ miss: .62, fuzz: 2.8 }, { d: 3, fuzz: .6 }, { d: 5 }], five: [{ miss: .5, fuzz: 4.5, loose: .35 }, { miss: .08, fuzz: 1.2 }, { d: 3 }], reversi: [{ fuzz: 3 }, { fuzz: 1.6 }, { d: 3 }], checkers: [{ miss: .72, fuzz: 3.4 }, { d: 3, miss: .06, fuzz: .5 }, { d: 5 }],
+    four: [{ miss: .6, fuzz: 2.6 }, { d: 3 }, { d: 6 }], tumble: [{ miss: .62, fuzz: 2.8 }, { d: 3, fuzz: .6 }, { d: 5 }], five: [{ miss: .5, fuzz: 4.5, loose: .35 }, { miss: .08, fuzz: 1.2 }, { d: 2, fuzz: .45 }], reversi: [{ fuzz: 3 }, { fuzz: 1.6 }, { d: 3 }], checkers: [{ miss: .72, fuzz: 3.4 }, { d: 3, miss: .06, fuzz: .5 }, { d: 5 }],
     mill: [{ miss: .6, fuzz: 3 }, { d: 2, fuzz: .7 }, { d: 3 }], mancala: [{ d: 1, fuzz: 1.6 }, { d: 2, fuzz: 1 }, { d: 5 }], ultimate: [{ fuzz: 2 }, { d: 2 }, { d: 4 }], hex: [{ miss: .85, fuzz: 3.6 }, { fuzz: .6 }], snails: [{ miss: .7, fuzz: 3.8 }, { d: 2 }, { d: 3 }], takeover: [{ d: 1, miss: 0, fuzz: 3 }, { d: 1, miss: 0, fuzz: .6 }, { d: 2, miss: 0, fuzz: .15 }],
   };
   function hash(s) {
@@ -150,8 +150,8 @@ const Think = (() => {
   function fleet(G, s, level, rnd) {
     const { v, left } = G.view(s, s.t), free = G.moves(s), h = heat(G, v, left), any = l => l[rnd() * l.length | 0], beside = free.filter(i => [[-1, i & 7], [1, (i & 7) < 7], [-8, 1], [8, 1]].some(([d, ok]) => ok && v[i + d] === 2));
     if (level === 1) return { m: beside.length && rnd() < .72 ? any(beside) : any(free), v: 0, d: 1 };
-    if (level === 2) { const good = free.filter(i => ((i >> 3) + i & 1) === 0 && h[i]); return { m: beside.length ? any(beside) : any(good.length && rnd() < .6 ? good : free), v: 0, d: 1 }; }
-    let best = -1, m = free[0]; for (const i of free) { const x = h[i] * (1 + rnd() * (level === 3 ? .9 : .02)); if (x > best) { best = x; m = i; } } return { m, v: 0, d: 1 };
+    if (level === 2 || level === 3 && !beside.length && rnd() < .5) { const good = free.filter(i => ((i >> 3) + i & 1) === 0 && h[i]); return { m: beside.length ? any(beside) : any(good.length && rnd() < .6 ? good : free), v: 0, d: 1 }; }
+    let best = -1, m = free[0]; for (const i of free) { const x = h[i] * (1 + rnd() * (level === 3 ? 1.5 : .02)); if (x > best) { best = x; m = i; } } return { m, v: 0, d: 1 };
   }
 
   // ---------- "Win in n": is it proven? The attacker needs one good move, the defender may try everything ----------
