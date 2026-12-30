@@ -1,7 +1,7 @@
 // Quizberry: the question machine. Takes the tables (world.js, tables.js, facts.js) and makes questions out of them. No page needed, so it runs in Node too.
 (function (root) {
   'use strict';
-  const node = typeof module !== 'undefined', W = node ? require('./world.js') : root.QWorld, T = node ? require('./tables.js') : root.QTables, F = node ? require('./facts.js') : root.QFacts;
+  const node = typeof module !== 'undefined', W = node ? require('./world.js') : root.QWorld, T = node ? require('./tables.js') : root.QTables, T2 = node ? require('./tables2.js') : root.QTables2, F = node ? require('./facts.js') : root.QFacts;
 
   // ---------- chance ----------
   const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
@@ -95,7 +95,7 @@
   table('stateof', 'capitals', S, { q: s => `${s.capital} is the capital of which state of the USA?`, a: s => s.name, ok: s => !s.capital.includes(s.name), d: s => s.f + .6, why: s => `${s.capital} is the capital of ${s.name}.` });
 
   const kit = { add, table, combos, wrongs, one, shuffle, rng, hash, rows, num, cap, C, LIST, the, The, fact, others };
-  if (T && T.build) T.build(kit);
+  T.build(kit); T2.build(kit);
   // ---------- questions written by hand: topic|how hard|question|right|wrong|wrong|wrong|why ----------
   if (F) {
     rows(F.PICK).forEach(([t, d, q, a, b, c, e, why]) => add('q:' + hash(q).toString(36), t, +d, 'pick', () => ({ q, a: [a, b, c, e], why })));
@@ -112,7 +112,7 @@
   }
 
   // ---------- choosing: topics take turns, and so do the ways to ask ----------
-  const WEIGHT = { flag: 3, flags: 3, flagt: 1, cap: 3, capof: 2, capt: 1, capyes: 1, state: .7, stateof: .5, map: 4, shape: 2.5, cont: 1, near: 1.4, notnear: .7, dry: .5, area: 1.3, byarea: 1, people: 1, q: 5, t: 2.5, ...(T && T.WEIGHT) };
+  const WEIGHT = { flag: 3, flags: 3, flagt: 1, cap: 3, capof: 2, capt: 1, capyes: 1, state: .7, stateof: .5, map: 4, shape: 2.5, cont: 1, near: 1.4, notnear: .7, dry: .5, area: 1.3, byarea: 1, people: 1, q: 5, t: 2.5, ...T.WEIGHT, ...T2.WEIGHT };
   function choose(r, { topic, lo = 1, hi = 5, used = new Set(), kinds, last, not }) {
     let list = [];
     for (let grow = 0; grow < 5 && !list.length; grow++) list = byTopic[topic].filter(e => e.d >= lo - grow && e.d <= hi + grow && !used.has(e.id) && (!kinds || kinds.includes(e.k)) && !(not && not.includes(e.k)));
