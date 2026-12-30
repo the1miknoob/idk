@@ -20,7 +20,7 @@ Looks.snails = {
 
 // ---------- Dots and boxes ----------
 Looks.dots = {
-  w: 6.3, h: 6.5, n: 60, dot: .1, side: .9, showAll: false, at(i) { if (i < 30) return [1.15 + i % 5, .65 + (i / 5 | 0)]; if (i < 60) return [.65 + (i - 30) % 6, 1.15 + ((i - 30) / 6 | 0)]; return [1.15 + (i - 60) % 5, 1.15 + ((i - 60) / 5 | 0)]; },
+  w: 6.3, h: 6.5, n: 60, dot: .1, side: .9, lean: i => i < 30 ? -1 : 1, showAll: false, at(i) { if (i < 30) return [1.15 + i % 5, .65 + (i / 5 | 0)]; if (i < 60) return [.65 + (i - 30) % 6, 1.15 + ((i - 30) / 6 | 0)]; return [1.15 + (i - 60) % 5, 1.15 + ((i - 60) / 5 | 0)]; },
   keys: s => range(60).filter(i => !s.b[i]), shape(c, i, g = 0) { const [x, y] = this.at(i), l = .34 + g, w = .085 + g; Draw.box(c, x - (i < 30 ? l : w), y - (i < 30 ? w : l), 2 * (i < 30 ? l : w), 2 * (i < 30 ? w : l), w); },
   items: s => { const o = []; for (let i = 0; i < 85; i++) if (s.b[i]) o.push({ c: i, o: s.b[i] - 1, z: i < 60 ? 0 : -1 }); return o; },
   base(c) { Draw.slab(c, .1, .1, 6.1, 6.1, .35, PAINT.birch, .2, 9); c.lineWidth = .05; c.strokeStyle = 'rgba(120,80,30,.35)'; c.setLineDash([.06, .1]); for (let i = 0; i < 60; i++) { const [x, y] = this.at(i); c.beginPath(); if (i < 30) { c.moveTo(x - .36, y); c.lineTo(x + .36, y); } else { c.moveTo(x, y - .36); c.lineTo(x, y + .36); } c.stroke(); } c.setLineDash([]); },
@@ -48,7 +48,7 @@ const STONES = ['#ff9f43', '#f368a0', '#54c7ec', '#7bd36b', '#ffe066', '#b18cff'
 Looks.mancala = {
   w: 8.8, h: 5.75, mirror: 5.3, turns: true, showAll: false, dot: .14, at: i => i === 6 ? [8.02, 2.65] : i === 13 ? [.78, 2.65] : i < 6 ? [1.9 + i, 3.72] : [6.9 - (i - 7), 1.58], keys: () => [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12],
   shape(c, i, g = 0) { const [x, y] = this.at(i), w = i % 7 === 6 ? .52 : .43, h = i % 7 === 6 ? 2.05 : .8; Draw.box(c, x - w - g, y - h - g, 2 * (w + g), 2 * (h + g), w); },
-  seat(i, j) { const [x, y] = this.at(i), big = i % 7 === 6, k = big ? 24 : 9, l = j / k | 0, q = j % k, n = i * 31 + j * 17, jx = (n % 5 - 2) * .018, jy = (n % 7 - 3) * .018; return [x + (q % 3 - 1) * (big ? .3 : .26) + jx + l * .1, y + ((q / 3 | 0) - (big ? 3.5 : 1)) * (big ? .46 : .4) + jy - l * .12]; },
+  seat(i, j) { const [x, y] = this.at(i), big = i % 7 === 6, k = big ? 24 : 9, l = j / k | 0, q = j % k, row = (big ? [3, 4, 2, 5, 1, 6, 0, 7] : [1, 2, 0])[q / 3 | 0], n = i * 31 + j * 17, jx = (n % 5 - 2) * .018, jy = (n % 7 - 3) * .018; return [x + (q % 3 - 1) * (big ? .3 : .26) + jx + l * .1, y + (row - (big ? 3.5 : 1)) * (big ? .46 : .4) + jy - l * .12]; },
   items(s) { const o = []; for (let i = 0, n = 0; i < 14; i++) for (let j = 0; j < s.b[i]; j++, n++) { const [x, y] = this.seat(i, j); o.push({ c: i, o: 0, x, y, col: STONES[(i * 5 + j) % 6] }); } return o; },
   base(c) { Draw.slab(c, .1, .1, 8.6, 5.1, .9, PAINT.walnut, .28, 12); for (let i = 0; i < 14; i++) { this.shape(c, i, .05); c.fillStyle = PAINT.walnut.line; c.fill(); const [x, y] = this.at(i); c.save(); this.shape(c, i); c.clip(); c.fillStyle = '#6d4426'; c.fill(); c.translate(0, .13); this.shape(c, i); c.fillStyle = '#7d5030'; c.fill(); c.restore(); } },
   under(c, B) { const { s, ui } = B; for (const i of ui.last || []) { this.shape(c, i, .03); c.strokeStyle = 'rgba(255,208,74,.8)'; c.lineWidth = .08; c.stroke(); } if (s.w < 0 && !B.busy()) for (let i = s.t * 7; i < s.t * 7 + 6; i++) if (s.b[i]) { this.shape(c, i, .03); c.strokeStyle = B.hue(s.t).top; c.lineWidth = .1; c.stroke(); } },

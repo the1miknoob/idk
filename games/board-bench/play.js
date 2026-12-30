@@ -92,9 +92,15 @@ function marks() {
 }
 function extras() {   // moves that are buttons: turning the wheel, swapping
   if (g.id === 'fleet') return extraFleet(); if (Hook.extras && Hook.extras()) return;
-  const s = cur(), box = $('extra'), own = g.id === 'tumble' ? [['left', '↺ Turn left'], ['right', 'Turn right ↻']] : g.id === 'hex' && g.opt && s.n === 1 ? [['swap', '⇄ Take over this piece']] : []; box.hidden = !own.length; if (!own.length) return box.replaceChildren();
+  if (cur().w >= 0 && g.foe !== 'daily') return lookBack(); const s = cur(), box = $('extra'), own = g.id === 'tumble' ? [['left', '↺ Turn left'], ['right', 'Turn right ↻']] : g.id === 'hex' && g.opt && s.n === 1 ? [['swap', '⇄ Take over this piece']] : []; box.hidden = !own.length; if (!own.length) return box.replaceChildren();
   const left = g.id === 'tumble' ? Games.tumble.left(s, s.t) : 1; box.replaceChildren(...own.map(([key, label]) => { const mv = live() && g.P && g.P.find(x => x.p[0] === key), b = el('button', { className: 'btn', textContent: label, disabled: !mv }); b.onclick = () => mv && live() && play(mv.m); return b; }));
   if (g.id === 'tumble') box.append(el('small', { className: 'muted', textContent: left === 1 ? '1 turn of the wheel left' : `${left} turns of the wheel left` }));
+}
+
+function lookBack() {   // when the game is over: step through all moves again
+  const n = g.moves.length, box = $('extra'); let at = n; if (g.id === 'fleet' || n < 2) { box.hidden = true; return; }
+  const to = v => { at = Math.max(0, Math.min(n, v)); const s = g.states[at], m = g.moves[at - 1], prev = g.states[at - 1]; board.stop(); board.ui = {}; board.show(s); if (prev) { const p = g.G.path(prev, m).filter(i => typeof i === 'number'); board.ui.last = g.V.last ? g.V.last(prev, m, s) : s.at >= 0 && p.length < 2 ? [s.at] : p; } if (at === n) { const l = g.G.line ? g.G.line(s) : []; board.ui.win = l.length ? l : null; board.wake(); } board.draw(); say(prev ? `Move ${at} of ${n}. ${nameOf(prev.t)}: ${g.G.tell(prev, m)}.` : 'The start.'); };
+  const key = (label, name, d) => { const b = el('button', { className: 'btn', textContent: label, 'aria-label': name, title: name }); b.onclick = () => { $('overlay').classList.remove('show'); to(at + d); GS.sfx('click'); }; return b; }; box.hidden = false; box.replaceChildren(key('◀', 'One move back', -1), key('▶', 'One move on', 1), el('small', { className: 'muted', textContent: 'Look at the moves again' }));
 }
 
 // ---------- Choosing squares: tap, drag, mouse, keyboard ----------
@@ -132,9 +138,13 @@ function lift(e, off) {
 }
 cv.addEventListener('pointerup', e => lift(e)); cv.addEventListener('pointercancel', e => lift(e, true)); cv.addEventListener('pointerleave', e => { if (!drag && g) { board.ui.aim = -1; board.draw(); } });
 function name(i) { const s = cur(), v = g.V.name ? g.V.name(s, i) : null; if (v !== null) return v; const j = s.b[i]; return `${g.G.spot(i)}, ${j ? COLORS[(j - 1 & 1) ^ g.swap] + (g.id === 'checkers' && j > 2 ? ' king' : '') : 'empty'}`; }
+function nav(at, D) {   // the next square in the direction of an arrow key (works on every board, whatever its shape)
+  const V = board.V, all = V.keys ? V.keys(cur()) : range(V.n || cur().b.length), from = V.drop ? at % 7 : at, [x, y] = V.at(from); let best = -1, bd = 1e9;
+  for (const i of all) { if (i === from) continue; const [a, b] = V.at(i), along = (a - x) * D[0] + (b - y) * D[1], side = Math.abs((a - x) * D[1]) + Math.abs((b - y) * D[0]); if (along > .2) { const q = along + side * (V.side || 2.2) + (V.lean && (D[0] ? b - y : a - x) * V.lean(from) < 0 ? .05 : 0); if (q < bd) { bd = q; best = i; } } } return best;
+}
 cv.addEventListener('keydown', e => {
   if (!g) return; const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; const V = board.V, all = V.keys ? V.keys(cur()) : range(V.n || cur().b.length);
-  if (D) { e.preventDefault(); keysUsed = true; if (cursor < 0) { cursor = norm(all[all.length >> 1]); } else { const from = V.drop ? cursor % 7 : cursor, [x, y] = V.at(from); let best = -1, bd = 1e9; for (const i of all) { if (i === from) continue; const [a, b] = V.at(i), along = (a - x) * D[0] + (b - y) * D[1], side = Math.abs((a - x) * D[1]) + Math.abs((b - y) * D[0]); if (along > .2) { const q = along + side * (V.side || 2.2); if (q < bd) { bd = q; best = i; } } } if (best >= 0) cursor = norm(best) >= 0 ? norm(best) : best; } marks(); board.ui.aim = aimed(cursor); board.draw(); const can = live() && step().some(x => x.p[sel.length] === cursor); GS.say(name(cursor) + (can ? ', possible' : '')); }
+  if (D) { e.preventDefault(); keysUsed = true; if (cursor < 0) { cursor = norm(all[all.length >> 1]); } else { const best = nav(cursor, D); if (best >= 0) cursor = norm(best) >= 0 ? norm(best) : best; } marks(); board.ui.aim = aimed(cursor); board.draw(); const can = live() && step().some(x => x.p[sel.length] === cursor); GS.say(name(cursor) + (can ? ', possible' : '')); }
   else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); keysUsed = true; if (cursor < 0) { cursor = norm(all[all.length >> 1]); marks(); GS.say(name(cursor)); } else { if (board.busy()) board.stop(); touch(cursor); } }
   else if (e.key === 'Escape' && sel.length) { e.preventDefault(); sel = []; marks(); } else if (e.key === 'u' || e.key === 'Backspace') { e.preventDefault(); undo(); } else if (e.key === 'h') hint();
 });
@@ -165,5 +175,6 @@ function go() {
   for (const [box, key, num] of [['foe', 'foe'], ['levels', 'level', 1]]) $(box).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = num ? +b.dataset.v : b.dataset.v; save(); GS.sfx('click'); tiles(); });
   $('back').onclick = shelf; $('undo').onclick = undo; $('hint').onclick = hint; $('again').onclick = () => { if (Hook.again && Hook.again()) return; begin(g.id, { foe: g.foe, level: g.level }); };
   const route = () => { const h = location.hash.slice(1); if (Hook.route && Hook.route(h)) return; if (IDS.includes(h)) { if (!g || g.id !== h) choose(h); } else if (g) shelf(); else tiles(); }; addEventListener('popstate', route); addEventListener('hashchange', route);
+  addEventListener('resize', () => { const v = g && Looks[g.id].pick && Looks[g.id].pick(); if (v && v !== g.V) { g.V = v; $('stage').style.setProperty('--ar', (v.w / v.h).toFixed(4)); board.set(v, cur(), { swap: g.swap }); marks(); } });   // (hex turns its board when the phone is turned)
   new ResizeObserver(() => { if (g) board.size(); }).observe($('stage')); (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { if (g) board.size(true); }); route();
 }

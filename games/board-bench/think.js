@@ -9,7 +9,7 @@ const Think = (() => {
   // ✏️ EDIT: the four levels. d: how many moves it looks ahead · miss: how often it overlooks an answer · blind: how often it overlooks its own win · fuzz: how much its judgement wobbles · ms: time
   const LEVELS = [{ d: 2, miss: .5, blind: .25, fuzz: 2.2 }, { d: 2, miss: .1, blind: .03, fuzz: .8 }, { d: 4, miss: 0, blind: 0, fuzz: .25, ms: 600 }, { d: 60, ms: 1500 }];
   const OWN = {   // games that need other numbers
-    four: [{ miss: .6, fuzz: 2.6 }, { d: 3 }, { d: 6 }], tumble: [{ miss: .62, fuzz: 2.8 }, { d: 3, fuzz: .6 }, { d: 5 }], five: [{ miss: .5, fuzz: 4.5, loose: .35 }, { miss: .08, fuzz: 1.2 }, { d: 3 }], reversi: [{ fuzz: 3 }, { fuzz: 1.6 }, { d: 3 }], checkers: [{ miss: .55, fuzz: 2.6 }, { d: 3, miss: .06, fuzz: .5 }, { d: 5 }],
+    four: [{ miss: .6, fuzz: 2.6 }, { d: 3 }, { d: 6 }], tumble: [{ miss: .62, fuzz: 2.8 }, { d: 3, fuzz: .6 }, { d: 5 }], five: [{ miss: .5, fuzz: 4.5, loose: .35 }, { miss: .08, fuzz: 1.2 }, { d: 3 }], reversi: [{ fuzz: 3 }, { fuzz: 1.6 }, { d: 3 }], checkers: [{ miss: .72, fuzz: 3.4 }, { d: 3, miss: .06, fuzz: .5 }, { d: 5 }],
     mill: [{ miss: .6, fuzz: 3 }, { d: 2, fuzz: .7 }, { d: 3 }], mancala: [{ d: 1, fuzz: 1.6 }, { d: 2, fuzz: 1 }, { d: 5 }], ultimate: [{ fuzz: 2 }, { d: 2 }, { d: 4 }], hex: [{ miss: .85, fuzz: 3.6 }, { fuzz: .6 }], snails: [{ miss: .7, fuzz: 3.8 }, { d: 2 }, { d: 3 }], takeover: [{ d: 1, miss: 0, fuzz: 3 }, { d: 1, miss: 0, fuzz: .6 }, { d: 2, miss: 0, fuzz: .15 }],
   };
   function hash(s) {
