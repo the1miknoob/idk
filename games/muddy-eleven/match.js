@@ -17,7 +17,7 @@
   const form = name => [{ x: 4, y: 50, job: 0 }, ...(FORMS[name] || FORMS['4-4-2']).split(' ').map(s => ({ x: +s.split(',')[0], y: +s.split(',')[1], job: 0 }))];
   const roleAt = (x, y) => { const v = Math.abs(y - 50); return x < 9 ? 'GK' : x < 34 ? v > 27 ? 'FB' : 'CB' : x < 67 ? v > 30 ? 'WG' : 'CM' : v > 24 ? 'WG' : 'ST'; };
   // ✏️ EDIT: ready-made plans, 0 to 100: how high the team stands, how hard it hunts the ball, how wide it plays, how long the passes are, how much it attacks
-  const PLANS = { even: { name: 'Balanced', high: 50, hard: 50, wide: 50, long: 40, mind: 50 }, hunt: { name: 'Hunt the ball', high: 78, hard: 88, wide: 50, long: 35, mind: 58 }, wait: { name: 'Wait and strike', high: 22, hard: 28, wide: 45, long: 75, mind: 48 }, wings: { name: 'Over the wings', high: 52, hard: 50, wide: 95, long: 55, mind: 60 }, short: { name: 'Short and safe', high: 62, hard: 52, wide: 60, long: 5, mind: 44 }, wall: { name: 'Brick wall', high: 8, hard: 35, wide: 25, long: 65, mind: 14 }, storm: { name: 'All forward', high: 85, hard: 72, wide: 70, long: 55, mind: 95 } };
+  const PLANS = { even: { name: 'Balanced', high: 50, hard: 50, wide: 50, long: 40, mind: 50 }, hunt: { name: 'Hunt the ball', high: 72, hard: 88, wide: 50, long: 35, mind: 56 }, wait: { name: 'Wait and strike', high: 28, hard: 38, wide: 48, long: 58, mind: 52 }, wings: { name: 'Over the wings', high: 50, hard: 50, wide: 88, long: 44, mind: 55 }, short: { name: 'Short and safe', high: 62, hard: 52, wide: 60, long: 5, mind: 44 }, wall: { name: 'Brick wall', high: 10, hard: 46, wide: 34, long: 48, mind: 20 }, storm: { name: 'All forward', high: 74, hard: 66, wide: 60, long: 44, mind: 92 } };
   // the best eleven for a formation: the strongest pairs of player and place first
   function pick(squad, places, tired = .12) {
     const pairs = [], xi = Array(11).fill(-1), used = new Set();
@@ -33,7 +33,7 @@
   // how good a chance is from here: dx to the goal line, v sideways from the middle
   const chance = (dx, v) => { const d = Math.sqrt(dx * dx + v * v) + .01, q = Math.max(0, 1 - d / 34), c = dx / d; return .92 * q * q * (.35 + .65 * q) * c * (.35 + .65 * c); };
   // how often such a shot goes in, for the numbers people read
-  const goalChance = (dx, v) => { const d = Math.sqrt(dx * dx + v * v) + .01, q = Math.max(0, 1 - d / 34), c = dx / d; return 1.5 * q * q * (.1 + .9 * q) * c * (.35 + .65 * c); };
+  const goalChance = (dx, v) => { const d = Math.sqrt(dx * dx + v * v) + .01, q = Math.max(0, 1 - d / 34), c = dx / d; return 1.95 * q * q * (.1 + .9 * q) * c * (.35 + .65 * c); };
   const worth = (u, v) => .012 + .046 * (u / W) * (u / W) + (u > 60 ? .55 * chance(Math.max(.5, W - u), v) : 0) + (u > 82 && v > 16 ? .016 : 0);
 
   // o: { seed, home, away, weather, grass 0..1, big 0..1 (how important), neutral, cup, rec (keep every step for the picture), auto: [bool, bool] (somebody else changes players) }
@@ -58,7 +58,7 @@
     }
     // how good somebody is right now, in this match: 0.5 is normal for these two teams
     function tune(p) {
-      const T = teams[p.t], tired = p.e > 62 ? 0 : (62 - p.e) * .24, late = m.half && m.th > 30 * MIN && Math.abs(teams[0].goals - teams[1].goals) < 2 ? 1 : .35;
+      const T = teams[p.t], tired = p.e > 66 ? 0 : (66 - p.e) * .3, late = m.half && m.th > 30 * MIN && Math.abs(teams[0].goals - teams[1].goals) < 2 ? 1 : .35;
       const nerve = (p.a[NER] - mean) * .05 * (late + big) - (p.t && !o.neutral ? .8 : 0);
       const add = (p.t || o.neutral ? 0 : 2.6) + (p.mood - 60) * .05 - tired - lost(p.pos, p.role) + nerve + T.lift - (p.hurt ? 18 : 0);
       for (let i = 0; i < 9; i++) p.f[i] = clamp(.5 + ((p.a[i] + add - mean) * 1.08 + (mean - 55) * .16) / 100, .06, 1.1);
@@ -332,7 +332,7 @@
     function bench(T) {   // a manager made of rules: fresh legs, more attack when behind, more care when ahead
       const lead = T.goals - teams[1 - T.t].goals, mn = clock();
       for (const p of T.P) if (p.on && p.hurt && m.t > p.wait) { const id = swap(T, p); if (id >= 0) m.sub(T.t, p.slot, id); else p.wait = 1e9; }
-      if (!T.auto) return; if (mn >= 56 && T.subs < 4) { const p = T.P.filter(q => q.on && q.slot && q.e < 47 + (mn - 56) * .3).sort((a, c) => a.e - c.e)[0]; if (p) { const id = swap(T, p); if (id >= 0 && rating(T.d.players[id].a, p.role) - lost(T.d.players[id].pos, p.role) > rating(p.a, p.role) - lost(p.pos, p.role) - (62 - p.e) * .34) m.sub(T.t, p.slot, id); } }
+      if (!T.auto) return; if (mn >= 56 && T.subs < 4) { const p = T.P.filter(q => q.on && q.slot && q.e < 47 + (mn - 56) * .3).sort((a, c) => a.e - c.e)[0]; if (p) { const id = swap(T, p); if (id >= 0 && rating(T.d.players[id].a, p.role) - lost(T.d.players[id].pos, p.role) > rating(p.a, p.role) - lost(p.pos, p.role) - (66 - p.e) * .2) m.sub(T.t, p.slot, id); } }
       if (mn >= 68 && !T.turn && lead) { T.turn = true; const c = T.tac; if (lead < 0) { c.mind = Math.min(95, c.mind + 26); c.high = Math.min(88, c.high + 16); } else if (lead === 1) { c.mind = Math.max(12, c.mind - 18); c.high = Math.max(12, c.high - 12); } keys(T); }
     }
     const swap = (T, p) => { let bs = -99, id = -1; for (const i of T.bench) { const d = T.d.players[i]; if ((d.pos === 'GK') !== (p.role === 'GK')) continue; const s = rating(d.a, p.role) - lost(d.pos, p.role) - (100 - d.fit) * .1; if (s > bs) { bs = s; id = i; } } return id; };
@@ -373,7 +373,7 @@
     dead('kick', 0, W / 2, CY, 1.4); teams.forEach(shape); for (const p of all) { p.x = p.hx; p.y = p.hy; } if (m.frames) keep();
     return m;
   }
-  const TUNE = { save: .27, tackle: .32, rate: .055, cut: .48, hurt: .8, bad: .32, prog: 2.8, think: .13, run: .24, shot: 2.8, minx: .012, j1: .8, j2: .2, err: .65, mark: .52, hold: 1.25, drib: .25, cross: 1.4, lob: .3, block: .45, wall: .14, open: 1.25, back: 1, hole: 0, shy: 0, care: 0 };
+  const TUNE = { save: .27, tackle: .32, rate: .055, cut: .48, hurt: .8, bad: .32, prog: 2.8, think: .13, run: .24, shot: 2.8, minx: .012, j1: .8, j2: .2, err: .65, mark: .52, hold: 1.25, drib: .25, cross: 1.6, lob: .3, block: .45, wall: .14, open: 1.25, back: .9, hole: .02, shy: .05, care: .16 };
   const M = { create, MIN, rating, lost, form, FORMS, PLANS, pick, roleAt, TUNE, chance, W, H, POST };
   if (typeof module !== 'undefined' && module.exports) module.exports = M; else root.MATCH = M;
 })(typeof window !== 'undefined' ? window : globalThis);
