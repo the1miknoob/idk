@@ -58,6 +58,7 @@
     ['🎛', 'Beat Bakery', 'beat-bakery/', 'beat maker music maker make beats drums song studio synth piano loop sequencer producer drum machine melody bass wav midi', 'app', '#ff5f8f', 'Tap blocks, make beats, share them with a link'],
     ['💡', 'Lamp to Laptop', 'circuits/', 'circuit lab circuits logic gates and or not xor nand switch lamp wires electricity build a computer cpu processor binary adder memory counter chip simulator program truth table electronics', 'app', '#5650dd', 'Build circuits, from one lamp to your own computer'],
     ['✏️', 'Pencil Case', 'pencil-case/', 'school tools homework calculator scientific graphing graph equation solver steps algebra percent fractions unit converter periodic table elements chemistry balance molar mass physics formulas triangle geometry statistics matrix binary hex grade gpa final exam citation apa mla chicago bibliography word counter presentation timer random groups math maths', 'app', '#5b3df5', 'Every school tool in one place, with steps'],
+    ['🎨', 'Pixel Patch', 'pixel-patch/', 'pixel art draw paint picture sprite animation frames gif color by numbers photo to pixels lessons learn drawing icon tiles palette', 'app', '#7c3aed', 'Draw pixel pictures and make them move'],
     ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
 
@@ -110,6 +111,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'pixel-patch/',
     'pencil-case/',
     'games/songfall/',
     'games/board-bench/',
@@ -117,7 +119,6 @@
     'games/phone-party/',
     'circuits/',
     'games/flipway/',
-    'games/puzzle-pad/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.

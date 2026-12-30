@@ -66,6 +66,7 @@
       ['games/puzzle-pad/', '🧠', 'Solve 3 puzzles in Puzzle Pad in one day', 'puzzle-pad-solved', 3],
       ['games/flipway/', '🌀', 'Get 300 m far on the Flipway road of the day', 'flipway-day', 300],
       ['games/songfall/', '⭐', 'Get 3 stars for a song in Songfall', 'songfall-three', 1],
+      ['pixel-patch/', '🎨', 'Finish a picture by numbers in Pixel Patch', 'pixel-patch-number', 1],
     ], [   // something to think about, or a bit longer
       ['pencil-case/', '⚖', 'Type an equation in Pencil Case and see the steps', 'pencil-case-solve', 1],
       ['games/board-bench/#daily', '🧩', 'Solve "Win in 3" in Board Bench', 'bench-daily', 1],
@@ -99,6 +100,7 @@
       ['games/card-corner/', '📅', 'Win the deal of the day in Card Corner', 'card-day', 1],
       ['beat-bakery/', '🎛', 'Finish a lesson in Beat Bakery', 'beat-bakery-lesson', 1],
       ['games/wobble-cup/', '🎯', 'Get 400 points in a Wobble Cup solo run', 'wobble-cup', 400],
+      ['pixel-patch/', '📅', 'Fill the tiny canvas of the day in Pixel Patch', 'pixel-patch-day', 1],
     ],
   ];
 
@@ -258,6 +260,8 @@
     ['mergeduel', '⚔', 'Rock thrower', 'Beat the hard computer in a Merge Drop duel', () => [(((read('mergedrop-save', {}) || {}).duel || {}).hard || [0])[0], 1], 'games/merge-drop/'],
     ['2048lv24', '🗺', 'Tile traveler', 'Win 24 levels in 2048', () => [Object.keys((read('2048-levels', {}) || {}).stars || {}).length, 24], 'games/2048/'],
     ['2048race', '🏁', 'Faster than the robot', 'Beat the hard computer in a 2048 race', () => [((read('2048-race', {}) || {}).hard || {}).won || 0, 1], 'games/2048/'],
+    ['pixels20', '🎨', 'Twenty finished', 'Finish 20 pictures by numbers in Pixel Patch', () => [num('game-best-pixel-patch'), 20], 'pixel-patch/'],
+    ['pixellearn', '🎓', 'Pixel pupil', 'Finish all 16 lessons in Pixel Patch', () => [read('pixel-patch-lessons', []).length, 16], 'pixel-patch/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
