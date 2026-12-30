@@ -3,8 +3,8 @@
 (function (root) {
   const M = typeof module !== 'undefined' && module.exports ? require('./match.js') : root.MATCH, N = typeof module !== 'undefined' && module.exports ? require('./names.js') : root.NAMES;
   // ✏️ EDIT: what helps against a plan: what Pip says, and the plan he offers
-  // (each of these was the better plan in 90 test matches of equal teams)
-  const against = { even: ['play a bit of everything. Let\'s keep the ball better than they do.', 'short'], hunt: ['hunt the ball high up. If we stand deep, our long balls find space behind them.', 'wait'], wait: ['stand deep and wait for a mistake. Let\'s be patient and keep the ball.', 'short'], wings: ['play over the wings. While we have the ball, no cross can come.', 'short'], short: ['like short, safe passes. If we close the gaps, they find no way through.', 'wall'], wall: ['put everybody in front of their goal. No tricks, just our normal game.', 'even'], storm: ['throw everybody forward and leave gaps. Let\'s win the ball early!', 'hunt'] };
+  // (the best answers we found in 150 test matches per pair of plans; against short passes nothing really wins)
+  const against = { even: ['play a bit of everything. Let\'s keep the ball better than they do.', 'short'], hunt: ['hunt the ball high up and get tired from it. Let\'s stay calm and play our normal game.', 'even'], wait: ['stand deep and wait for a mistake. Let\'s be patient and keep the ball.', 'short'], wings: ['play over the wings. While we have the ball, no cross can come.', 'short'], short: ['like short, safe passes. If we close the gaps, they find no way through.', 'wall'], wall: ['put everybody in front of their goal. No tricks, just our normal game.', 'even'], storm: ['throw everybody forward and leave gaps. Let\'s win the ball early!', 'hunt'] };
   const last = (m, t, i) => i < 0 ? 'somebody' : N.person(m.teams[t].d.players[i].n).l, pick = (l, k) => l[k % l.length];
   // one line for the ticker
   function line(m, e) {
