@@ -4,7 +4,7 @@ App.room('draw', (() => {
   const MAX = 10, NEED = 3, READY = 6, dice = Net.dice(Date.now() & 0xffffff), cap = s => s[0].toUpperCase() + s.slice(1);
   // ✏️ EDIT: sets people can start with (every name needs a drawing helper in ink.js)
   const SETS = [['Cat and house', ['cat', 'house']], ['Happy and sad', ['happy', 'sad']], ['Circle, square, triangle', ['circle', 'square', 'triangle']], ['Fish, boat, car, rocket', ['fish', 'boat', 'car', 'rocket']], ['Ten things at once', ['sun', 'moon', 'cloud', 'tree', 'flower', 'fish', 'snail', 'umbrella', 'cup', 'heart']]];
-  let kinds = [], net = null, ink = [], probs = null, learn = null, pick = null, view = null, glass, pad, ui = {}, stale = false, guessAt = 0, told = '', streak = 0, robot = null, from = 0, seen = new Float32Array(Ink.IN), layout, me;
+  let kinds = [], net = null, ink = [], probs = null, learn = null, pick = null, view = null, glass, pad, ui = {}, stale = false, guessAt = 0, told = '', streak = 0, robot = null, sheet = null, seen = new Float32Array(Ink.IN), layout, me;
   const drawn = () => kinds.reduce((n, k) => n + k.ex.length, 0), clean = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 14);
   const keepNow = () => GS.store.set('teach-nib-now', { k: kinds.map(k => [k.name, k.ex.map(e => Ink.toText(e))]), net: net && !stale ? net.save(16) : '' });
   function read(o) {   // (checks everything: it may come from a link or an old save)
@@ -41,7 +41,7 @@ App.room('draw', (() => {
     if (kinds.filter(k => k.ex.length).length < 2) { App.say('I need two different things. Then I can learn what makes them different.', 'puzzled'); GS.sfx('error'); return; }
     if (show) { ink = []; probs = null; robot = null; pick = null; GS.played('teach-nib'); }
     learn = { show, hist: [], pass: 0, of: Teacher.PASSES, card: null, t0: 0 }; App.face.busy = true; ui.go.disabled = show; ui.hint.textContent = ''; if (show) App.say('I look at your drawings again and again. After every mistake I change my blocks a tiny bit.', 'calm');
-    App.teach({ kinds: kinds.map(k => ({ ex: k.ex })), seed: 11 + drawn(), pace: show ? 72 : 8, passes: show ? 40 : 26 }, m => {
+    App.teach({ kinds: kinds.map(k => ({ ex: k.ex })), seed: 11 + drawn(), pace: show ? 72 : 8, passes: !show ? 26 : kinds.length > 4 ? 52 : 40, gentle: show }, m => {
       if (!learn) return; if (!view || view.sizes.join() !== m.sizes.join()) view = new Net(m.sizes, { act: m.act }); view.w.forEach((w, l) => w.set(m.w[l])); learn.pass = m.pass; learn.of = m.of; learn.hist.push(m.wrong); me.dirty = true;
       if (show && (!App.calm() || m.pass % 5 === 0)) { const k = kinds[m.y] || kinds[0], e = k.ex[m.pass % k.ex.length]; if (e) { Ink.look(e, seen); view.run(seen); learn.card = { e, y: m.y, ok: view.top() === m.y }; if (!App.calm()) GS.tone(learn.card.ok ? 520 + m.pass * 9 : 190, .05, 'triangle', .035); } App.face.x = Math.sin(m.pass * 1.3); }
       if (m.done) { net = view; view = null; learn = null; stale = false; App.face.busy = false; App.face.x = 0; ui.go.disabled = false; if (show) { told = ''; GS.sfx('win'); App.star('teach'); if (kinds.length > 2) App.star('three'); if (kinds.length > 9) App.star('ten'); if (kinds.some(k => !Ink.KINDS.includes(k.name.toLowerCase()))) App.star('own'); GS.result('teach-nib-taught', 1); } keepNow(); keys(); if (ink.length) guess(); guide(); }
@@ -79,7 +79,7 @@ App.room('draw', (() => {
   // ----- pictures -----
   function paint(t) {
     if (robot) { const l = robot.s[robot.l]; for (let q = 0; q < 2 && l; q++) if (robot && robot.i === 2) { ink.push(l.slice(0, 4)); robot.i = 4; } else if (robot && robot.i < l.length) { ink[ink.length - 1].push(l[robot.i], l[robot.i + 1]); robot.i += 2; } else if (robot) { robot.l++; robot.i = 2; if (robot.l >= robot.s.length) { robot = null; } break; } if (net) guess(); else if (!robot) guide(); me.dirty = true; }
-    if (guessAt && t > guessAt && probs && !from) { guessAt = 0; GS.say($('#say').textContent); }
+    if (guessAt && t > guessAt && probs && !sheet.busy) { guessAt = 0; GS.say($('#say').textContent); }
     if (!me.dirty) return; me.dirty = false;
     const { x, w, h } = App.pen(pad), C = App.C; x.fillStyle = C.border; for (let a = 22; a < w; a += 26) for (let b = 22; b < h; b += 26) x.fillRect(a, b, 2, 2);
     if (learn && learn.show) {
@@ -98,11 +98,7 @@ App.room('draw', (() => {
       ui = { keys: el('div', { class: 'kinds', role: 'group', 'aria-label': 'What is it?' }), go: key('Teach Nib', () => teach(true), 'gold go'), ready: key('✨ Ready-made', ready, '', 'Use ready-made drawings'), one: key('🎲 Draw one', robotDraws, '', 'Let the program draw one'), hint: el('div', { class: 'hint' }), trays: el('div', { class: 'trays' }) };
       box.append(el('div', { class: 'glass' }, glass), el('div', { class: 'pad' }, pad, ui.hint), el('div', { class: 'ctl' }, ui.keys, el('div', { class: 'tools' }, key('↶', () => { robot = null; ink.pop(); if (ink.length) { guess(); me.dirty = true; if (!net) guide(); } else wipe(); }, 'sq', 'Undo the last line'), key('🗑', wipe, 'sq', 'Clear the paper'), ui.ready, ui.one, ui.go)));
       low.append(el('div', { class: 'row' }, el('h2', { style: 'font-size:21px;font-weight:700;flex:1', text: 'What Nib learns from' }), key('📂 My Nibs', library)), ui.trays);
-      // drawing: strokes in units of the paper's height
-      const at = e => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.height * 100, (e.clientY - r.top) / r.height * 100]; }; let line = null;
-      pad.addEventListener('pointerdown', e => { if (learn && learn.show || e.button > 0 || from) return; e.preventDefault(); if (robot) { robot = null; ink = []; } from = e.pointerId; try { pad.setPointerCapture(from); } catch (z) {} pick = null; line = at(e); ink.push(line); ui.hint.textContent = ''; me.dirty = true; });
-      pad.addEventListener('pointermove', e => { const r = pad.getBoundingClientRect(); App.face.x = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)); App.face.y = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - .4)); if (e.pointerId !== from || !line) return; for (const q of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) { const p = at(q), n = line.length; if (Math.hypot(p[0] - line[n - 2], p[1] - line[n - 1]) > .7 && n < 1600) line.push(...p); } me.fresh = me.dirty = true; });
-      const up = e => { if (e.pointerId !== from) return; from = 0; line = null; if (net && !stale) guess(); else guide(); me.dirty = true; }; pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+      sheet = App.paper(pad, { can: () => !(learn && learn.show), down: l => { if (robot) { robot = null; ink = []; } pick = null; ink.push(l); ui.hint.textContent = ''; me.dirty = true; }, move: () => { me.fresh = me.dirty = true; }, up: () => { if (net && !stale) guess(); else guide(); me.dirty = true; } });
       glass.addEventListener('pointerdown', e => { if (!net || learn || !layout) return; const r = glass.getBoundingClientRect(), i = layout.find(e.clientX - r.left, e.clientY - r.top); pick = i < 0 || i === pick ? null : i; me.dirty = true; if (pick != null) { App.say('This block wakes up when there are lines in the yellow places. Lines in the blue places put it to sleep.', 'wow'); App.star('block'); } });
       let friend = null; if (location.hash.startsWith('#nib=')) { friend = read(GS.unpack(location.hash.slice(5, 40000))); history.replaceState(null, '', location.pathname); if (!friend) GS.toast('This link is broken, sorry'); }
       const mine = read(GS.store.get('teach-nib-now', null)); if (mine) { kinds = mine.kinds; net = mine.net; stale = !net && kinds.filter(k => k.ex.length >= NEED).length > 1; if (friend && drawn()) store('Before the link'); } else start(SETS[0][1]);
@@ -114,4 +110,3 @@ App.room('draw', (() => {
     test: { get s() { return { kinds, net, ink, probs, learn }; }, ready, library, link: () => link(kinds) }
   };
 })());
-App.begin();

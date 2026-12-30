@@ -20,11 +20,12 @@ const Teacher = (() => {
     });
     return { X, Y };
   }
+  // gentle: slow at first, so that people can see the mistakes go down
   function lesson(kinds, o = {}) {
     const r = N.dice(o.seed || 11), { X, Y } = practice(kinds, r, o), size = X.length ? X[0].length : I.IN, of = o.passes || PASSES;
     const net = o.net || new N([size, ...(o.hidden || [HIDDEN]), Math.max(2, kinds.length)], { seed: o.seed || 11, act: o.act });
     let pass = 0;
-    return { net, X, Y, step() { pass++; const q = net.pass(X, Y, { dice: r, batch: 12, how: 'smart', rate: (o.rate || .1) * (pass > of * .7 ? .35 : 1), decay: 2e-4 }); return { pass, of, loss: q.loss, wrong: q.wrong, done: pass >= of || !X.length }; } };
+    return { net, X, Y, step() { pass++; const q = net.pass(X, Y, { dice: r, batch: 12, how: 'smart', rate: (o.rate || .1) * (pass > of * .7 ? .35 : o.gentle ? Math.min(1, .004 + (pass / of / .5) ** 3) : 1), decay: 2e-4 }); return { pass, of, loss: q.loss, wrong: q.wrong, done: pass >= of || !X.length }; } };
   }
   // the whole lesson with pauses in between, so that people can watch and the page keeps answering
   function start(o, post) {

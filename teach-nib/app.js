@@ -45,7 +45,7 @@ const App = (() => {
   const lit = v => { const a = Math.min(1, Math.abs(v)) ** .75, to = v > 0 ? [255, 214, 64] : [72, 140, 255]; return `rgb(${[46, 57, 104].map((c, i) => Math.round(c + (to[i] - c) * a)).join()})`; };
   // o: { pic: 14×14 numbers, hid: blocks, out: chances, w: weights of the last layer, w0: first layer, names, pick }
   function drawNet(c, o) {
-    const { x, w: W, h: H } = pen(c), G = Ink.G, S = Math.min(H - 22, W * .29), px = 13, py = (H - S) / 2, b = S / G, n = o.hid.length, hx = px + S + W * .075, hw = W * .27, k = o.names.length, ox = hx + hw + W * .075, rh = Math.min(38, (H - 10) / k), oy = (H - rh * k) / 2;
+    const { x, w: W, h: H } = pen(c), G = Ink.G, tight = W < 430, S = Math.min(H - 20, W * (tight ? .25 : .29)), px = tight ? 9 : 13, py = (H - S) / 2, b = S / G, n = o.hid.length, hx = px + S + W * (tight ? .05 : .075), hw = W * (tight ? .23 : .27), k = o.names.length, ox = hx + hw + W * (tight ? .055 : .075), rh = Math.min(38, (H - 10) / k), oy = (H - rh * k) / 2;
     let cols = 1, s = 0; for (let q = 1; q <= n; q++) { const z = Math.min(hw / q, (H - 18) / Math.ceil(n / q)); if (z > s) { s = z; cols = q; } } s = Math.min(s, 34);
     const rows = Math.ceil(n / cols), hy = (H - rows * s) / 2, sx = hx + (hw - cols * s) / 2, at = i => [sx + (i % cols + .5) * s, hy + (Math.floor(i / cols) + .5) * s];
     // threads: the ones that count most for this guess
@@ -59,10 +59,10 @@ const App = (() => {
     let most = 1e-6; if (o.pick != null) for (let i = 0; i < G * G; i++) most = Math.max(most, Math.abs(o.w0[o.pick * (Ink.IN + 1) + i]));
     for (let i = 0; i < G * G; i++) { const v = o.pick != null ? o.w0[o.pick * (Ink.IN + 1) + i] / most : o.pic[i]; block(x, px + (i % G) * b + .4, py + Math.floor(i / G) * b + .4, b - .8, b - .8, b * .22, o.pick != null ? lit(v) : v > .02 ? lit(v) : '#242e5c'); }
     for (let i = 0; i < n; i++) { const [a, q] = at(i), z = s * .82; block(x, a - z / 2, q - z / 2 + z * .1, z, z, z * .24, 'rgba(0,0,0,.35)'); block(x, a - z / 2, q - z / 2, z, z * .94, z * .24, lit(o.hid[i])); if (o.pick === i) { x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.strokeRect(a - z / 2 - 2, q - z / 2 - 2, z + 4, z + 4); } }
-    const f = Math.max(10.5, Math.min(15, rh * .55)), bw = W - ox - 12; let best = 0; for (let j = 1; j < k; j++) if (o.out[j] > o.out[best]) best = j;
+    const f = Math.max(10.5, Math.min(15, rh * .55)), bw = W - ox - (tight ? 8 : 12); let best = 0; for (let j = 1; j < k; j++) if (o.out[j] > o.out[best]) best = j;
     for (let j = 0; j < k; j++) {
       const p = o.out[j] || 0, y = oy + j * rh, h = Math.min(28, rh - 2), q = y + (rh - h) / 2; block(x, ox, q, bw, h, 6, '#242e5c'); x.globalAlpha = .55; if (p > .01) block(x, ox, q, Math.max(6, bw * p), h, 6, TINT[j % 10]); x.globalAlpha = 1; block(x, ox - 3, q, 6, h, 2, TINT[j % 10]);
-      x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = `${j === best && o.sure ? 800 : 600} ${f}px Rubik, sans-serif`; const t = o.sure || o.busy ? Math.round(p * 100) + '%' : ''; x.textAlign = 'right'; x.fillText(t, ox + bw - 6, q + h / 2 + 1); const room = bw - 16 - x.measureText('100%').width; x.textAlign = 'left'; let nm = o.names[j]; while (nm.length > 2 && x.measureText(nm).width > room) nm = nm.slice(0, -1); x.fillText(nm, ox + 9, q + h / 2 + 1);
+      x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = `${j === best && o.sure ? 800 : 600} ${f}px Rubik, sans-serif`; const t = o.sure || o.busy ? Math.round(p * 100) + '%' : ''; x.textAlign = 'right'; x.fillText(t, ox + bw - 6, q + h / 2 + 1); const room = bw - 16 - (t ? x.measureText('100%').width : 0); x.textAlign = 'left'; let nm = o.names[j]; while (nm.length > 2 && x.measureText(nm).width > room) nm = nm.slice(0, -1); x.fillText(nm, ox + 9, q + h / 2 + 1);
     }
     return { find: (X, Y) => { for (let i = 0; i < n; i++) { const [a, q] = at(i); if (Math.abs(X - a) < s / 2 && Math.abs(Y - q) < s / 2) return i; } return -1; } };
   }
@@ -80,6 +80,19 @@ const App = (() => {
     if (worker) worker.postMessage({ ...o, id, do: 'teach' }); else here(o);
   }
   const quit = () => { job++; if (stop) stop(); if (worker) worker.postMessage({ do: 'stop' }); };
+
+  // paper to draw on: gives strokes in units of the paper's height (0 to 100), and Nib's eyes follow the pen
+  function paper(c, o) {
+    let id = 0, line = null; const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.height * 100, (e.clientY - r.top) / r.height * 100]; };
+    c.addEventListener('pointerdown', e => { if (e.button > 0 || id || !o.can()) return; e.preventDefault(); id = e.pointerId; try { c.setPointerCapture(id); } catch (z) {} line = at(e); o.down(line); });
+    c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); face.x = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)); face.y = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - .4)); if (e.pointerId !== id || !line) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const q of all.length ? all : [e]) { const p = at(q), n = line.length; if (Math.hypot(p[0] - line[n - 2], p[1] - line[n - 1]) > .7 && n < 1600) line.push(...p); } o.move(); });
+    const up = e => { if (e.pointerId !== id) return; id = 0; line = null; o.up(); }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+    return { get busy() { return !!id; } };
+  }
+  // − 3 + and a slider, both with a name
+  const stepper = (name, get, set) => { const b = el('b', { text: get() }), go = d => { set(d); b.textContent = get(); GS.sfx('click'); }; return el('div', { class: 'step', role: 'group', 'aria-label': name }, el('button', { type: 'button', text: '−', 'aria-label': name + ' less', on: { click: () => go(-1) } }), el('span', {}, el('small', { text: name }), b), el('button', { type: 'button', text: '+', 'aria-label': name + ' more', on: { click: () => go(1) } })); };
+  const slider = (name, min, max, value, write, on) => { const b = el('b', { text: write(value) }), i = el('input', { type: 'range', min, max, step: 1, value, 'aria-label': name, on: { input: () => { b.textContent = write(+i.value); on(+i.value); } } }); return el('label', { class: 'slide' }, el('span', {}, name + ' ', b), i); };
+  const seg = (name, list, now, on) => { const box = el('div', { class: 'seg', role: 'group', 'aria-label': name }, ...list.map(([id, text]) => el('button', { type: 'button', text, class: id === now ? 'on' : '', 'aria-pressed': String(id === now), on: { click: e => { for (const b of box.children) { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-pressed', b === e.currentTarget); } GS.sfx('click'); on(id); } } }))); return box; };
 
   // a window on top of the page
   function win(title, ...kids) { const d = el('dialog', { 'aria-label': title }, el('h2', { text: title }), el('button', { class: 'icon-btn shut', 'aria-label': 'Close', text: '✕', on: { click: () => d.close() } }), ...kids); d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); return d; }
@@ -99,5 +112,5 @@ const App = (() => {
     bar.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const i = (order.indexOf(save.room) + d + order.length) % order.length; open(order[i]); bar.children[i].focus(); e.preventDefault(); });
     if (App.stars) App.stars(); open(save.room); if (document.fonts) document.fonts.ready.then(colors); requestAnimationFrame(tick);
   }
-  return { TINT, C, face, save, keep, calm, pen, block, lit, say, drawNet, drawInk, thumb, teach, quit, win, room, rooms, open, begin, star() {}, now: null };
+  return { TINT, C, face, save, keep, calm, pen, block, say, drawNet, drawInk, thumb, paper, stepper, slider, seg, lit, teach, quit, win, room, rooms, open, begin, star() {}, now: null };
 })();
