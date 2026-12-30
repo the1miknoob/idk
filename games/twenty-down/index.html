@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Twenty Down · Mishmash</title>
+  <meta name="description" content="Twenty floors down, one step at a time. Everything moves only when you move.">
+  <link rel="icon" href="../../icons/twenty-down.svg" type="image/svg+xml">
+  <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../look.css">
+  <script src="../../look.js"></script>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .game { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .stage { position: relative; width: 100%; height: calc(100dvh - var(--below, 236px)); min-height: 300px; max-height: 900px; border-radius: 16px; background: #0b0c16; box-shadow: 0 6px 0 var(--edge); overflow: hidden; }
+    canvas#c { width: 100%; height: 100%; display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    canvas#c, canvas#c:focus-visible { outline: 0; } body.kb canvas#c:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); outline: 3px solid var(--accent); outline-offset: -3px; }
+    body.run .g-title, body.run .help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+    body.run .stage { --below: 156px; } body.run main { padding-top: 6px; padding-bottom: 0; } body.run .g-nav { margin-bottom: 6px; }
+    /* what stands in the corners of the picture */
+    .top { position: absolute; inset: 8px 8px auto 8px; display: flex; gap: 6px; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 5; } .top > div { display: flex; gap: 6px; } .top button { pointer-events: auto; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 10px; background: #151827e6; color: #fff; font-weight: 700; font-size: 14px; border: 0; font-variant-numeric: tabular-nums; } .pill i { font-style: normal; }
+    #hp { position: relative; min-width: 92px; justify-content: center; overflow: hidden; isolation: isolate; } #hpbar { position: absolute; inset: 0 auto 0 0; width: 100%; background: #c92a3d; z-index: -1; transition: width .2s; } #hp.low #hpbar { background: #e8452a; }
+    .tool { width: 40px; height: 40px; border: 0; border-radius: 11px; background: #151827e6; color: #fff; font-size: 17px; cursor: pointer; display: grid; place-items: center; } .tool:active { transform: translateY(2px); } .tool:focus-visible { outline: 3px solid var(--gold); }
+    #st { position: absolute; left: 8px; top: 44px; height: 26px; font-size: 12.5px; z-index: 5; pointer-events: none; } #st[hidden] { display: none; }
+    #tip { position: absolute; left: 50%; top: 76px; transform: translateX(-50%); width: max-content; max-width: min(92%, 420px); background: #fff; color: #1b1d2c; border-radius: 12px; padding: 8px 12px; font-weight: 600; font-size: 14.5px; line-height: 1.35; text-align: center; z-index: 6; box-shadow: 0 4px 0 #0006; pointer-events: none; } #tip[hidden] { display: none; }
+    #line { position: absolute; left: 10px; right: 10px; bottom: 8px; margin: 0; text-align: center; z-index: 4; pointer-events: none; } #line span { display: inline-block; background: #151827d9; color: #eef0fa; border-radius: 9px; padding: 3px 10px; font-size: 13px; font-weight: 500; }
+    #sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; max-width: 460px; margin: 0 auto; background: var(--surface); color: var(--text); border-radius: 14px; padding: 10px 12px 12px; z-index: 8; box-shadow: 0 5px 0 #0007; } #sheet[hidden] { display: none; } #sheet h3 { margin: 0; font-size: 16px; } #sheet p { margin: 2px 0 8px; font-size: 14px; line-height: 1.35; } #sheet .hd { display: flex; gap: 10px; align-items: flex-start; } #sheet .hd canvas { width: 44px; height: 44px; flex: none; } #sheet .hd > div { flex: 1; min-width: 0; } #sheet .btns { display: flex; flex-wrap: wrap; gap: 8px; } #sheet .btns .btn { flex: 1 1 auto; min-height: 42px; padding: 6px 12px; font-size: 14.5px; } #sheet .btns small { display: block; font-weight: 500; font-size: 12px; opacity: .85; }
+    #go { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 7; } #go[hidden] { display: none; }
+    #banner { position: absolute; left: 0; right: 0; top: 34%; text-align: center; color: #fff; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .35s; text-shadow: 0 2px 0 #000, 0 0 14px #000; } #banner.on { opacity: 1; } #banner b { display: block; font-size: 30px; } #banner small { font-size: 15px; font-weight: 600; }
+    /* the row of keys under the picture */
+    .bar { display: flex; gap: 6px; width: 100%; max-width: 620px; } .bar[hidden] { display: none; } .slot { position: relative; flex: 1 1 0; min-width: 40px; height: 54px; border: 0; border-radius: 12px; background: var(--key); box-shadow: 0 4px 0 var(--edge); color: var(--text); font: 600 11px Rubik, sans-serif; cursor: pointer; padding: 0; display: grid; place-items: center; touch-action: manipulation; } .slot:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); } .slot canvas { width: 34px; height: 34px; } .slot em { position: absolute; right: 4px; bottom: 3px; font-style: normal; font-size: 12px; font-weight: 700; background: var(--surface); border-radius: 6px; padding: 0 4px; } .slot kbd { position: absolute; left: 3px; top: 2px; font-size: 10px; padding: 0 3px; min-width: 0; line-height: 14px; } .slot.on { outline: 3px solid var(--accent); } .slot.empty { opacity: .45; } .slot:focus-visible { outline: 3px solid var(--accent); }
+    .slot.skill { background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 0 var(--accent-edge); flex: 1.4 1 0; font-size: 13px; } .slot.skill.wait { filter: saturate(.35); } .slot.skill b { font-size: 20px; line-height: 1; } .slot.word { font-size: 11px; } .slot.word i { font-style: normal; font-size: 18px; line-height: 1.1; display: block; } .slot > span { display: grid; place-items: center; gap: 1px; }
+    .pick { display: grid; gap: 8px; margin: 10px 0 0; text-align: left; } .pick .big-key { width: 100%; } .pick + .row { margin-top: 14px; } .card .row + .row { margin-top: 10px; } .card .big + .row, .card .new-best + .row { margin-top: 10px; } .card .row + p { margin-top: 14px; } .bk > p { grid-column: 1 / -1; margin: 8px 0 2px; } .pick .ic canvas { width: 40px; height: 40px; display: block; } .card { max-width: 440px; width: 100%; } .card .pic { width: 72px; height: 72px; } .story { text-align: left; margin: 8px 0; padding: 0; list-style: none; font-size: 14px; max-height: 24vh; overflow: auto; } .story li { padding: 3px 0; }
+    dialog.td { width: min(96vw, 560px); max-height: 90dvh; overflow: auto; } dialog.td h2 { margin: 0 0 8px; } .heroes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; } .heroes button { min-width: 0; } .heroes canvas { width: 48px; height: 48px; } .dh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; } .grid .slot { height: 58px; } .eq { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; } .eq .slot { height: auto; min-height: 74px; padding: 6px 2px; align-content: center; } .bk { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; } .bk > div { display: flex; gap: 8px; align-items: center; background: var(--surface-2); border-radius: 10px; padding: 6px 8px; font-size: 13px; line-height: 1.3; } .bk canvas { width: 40px; height: 40px; flex: none; } .bk b { display: block; font-size: 14px; } .log { list-style: none; padding: 0; margin: 0; font-size: 14px; } .log li { padding: 4px 0; border-top: 1px solid var(--border); }
+    #overlay { background: #0b0c16a8; } #overlay.home { place-items: end center; padding-bottom: 14px; } #overlay.home > * { margin: 0 auto; }
+    @media (max-width: 640px) { .top > div { gap: 4px; } .pill { padding: 0 7px; font-size: 13px; gap: 4px; } #hp { min-width: 80px; } body.run .stage { --below: 134px; border-radius: 12px; } body.run .g-nav { margin-bottom: 4px; } body.run main { padding: 6px 6px 0; } .stage { --below: 210px; } .slot kbd { display: none; } }
+    @media (hover: none) { .slot kbd { display: none; } }
+    @media (orientation: landscape) and (max-height: 520px) { body.run main > .game { display: grid !important; grid-template-columns: 1fr 132px; gap: 8px; align-items: start; } body.run .stage { --below: 60px; min-height: 250px; } body.run .g-nav { margin: 0 0 2px; } body.run .bar { flex-wrap: wrap; grid-column: 2; } body.run .bar .slot { flex: 1 1 44px; height: 50px; } body.run .bar .skill { flex: 1 1 100%; } .pick { gap: 6px; } }
+  </style>
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Twenty Down · Mishmash">
+  <meta property="og:description" content="Twenty floors down, one step at a time. Everything moves only when you move.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/twenty-down.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <script src="../../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
+      <a href="../">← Games</a>
+      <div class="right">
+        <button class="icon-btn" data-full aria-label="Full screen" title="Full screen" hidden>⛶</button>
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div class="g-title">
+      <h1><img class="h-ico" src="../../icons/twenty-down.svg" width="36" height="36" alt="">Twenty Down</h1>
+      <div class="hud">
+        <div class="chip"><small>Best floor</small><b id="deep">0</b></div>
+        <div class="chip"><small>Best score</small><b id="best">0</b></div>
+      </div>
+    </div>
+    <div class="game">
+      <div class="stage" id="stage">
+        <canvas id="c" tabindex="0" role="application" aria-label="The dungeon. Arrow keys walk and hit, space waits a step, 1 to 5 use an item, Q is your skill, E looks around, G goes down the stairs."></canvas>
+        <div class="top" id="top" hidden>
+          <div><span class="pill" id="hp"><span id="hpbar"></span><i>❤</i><b id="hpn">20/20</b></span><span class="pill"><i>🪙</i><b id="coins">0</b></span><span class="pill" id="floorp">Floor <b id="floor">1</b></span></div>
+          <div><button class="tool" id="bUndo" aria-label="One step back" title="One step back (Z)" hidden>↶</button><button class="tool" id="bLamp" aria-label="Lamp" title="Lamp (L)">🔦</button><button class="tool" id="bMenu" aria-label="Menu" title="Menu (P)">⏸</button></div>
+        </div>
+        <div class="pill" id="st" hidden></div>
+        <div id="tip" role="status" hidden></div>
+        <div id="banner"><b></b><small></small></div>
+        <p id="line" aria-live="polite"><span hidden></span></p>
+        <button class="btn gold" id="go" hidden>⬇ Go down</button>
+        <div id="sheet" hidden></div>
+        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+      </div>
+      <div class="bar" id="bar" hidden></div>
+      <p class="help"><span class="keys"><kbd>Arrows</kbd> walk and hit · <kbd>Space</kbd> wait · <kbd>1</kbd> to <kbd>5</kbd> items · <kbd>Q</kbd> skill · <kbd>E</kbd> look around · <kbd>B</kbd> bag</span><span class="touch">Tap a place to walk there, tap a monster to hit it. Hold a finger on anything to see what it is.</span></p>
+    </div>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script src="data.js"></script>
+  <script src="items.js"></script>
+  <script src="maps.js"></script>
+  <script src="words.js"></script>
+  <script src="rules.js"></script>
+  <script src="foes.js"></script>
+  <script src="use.js"></script>
+  <script src="art.js"></script>
+  <script src="view.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
