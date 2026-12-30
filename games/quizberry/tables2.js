@@ -63,7 +63,7 @@
 1939|World War Two began in Europe|1
 1945|World War Two ended|1
 1947|India became independent|2
-1948|The United Nations agreed on the human rights|3
+1948|The United Nations wrote down the rights that every person has|3
 1953|People first reached the top of Mount Everest|2
 1955|Rosa Parks didn't give up her seat on the bus|3
 1957|The first satellite flew into space|2
@@ -184,7 +184,7 @@ Florence Nightingale|lead|made hospitals cleaner and safer|2|She was called the 
 Anne Frank|lead|wrote a famous diary while she was hiding|1|She was hiding from the Nazis in Amsterdam.
 Christopher Columbus|expl|sailed from Spain to America in 1492|1|He thought he had reached Asia.
 Marco Polo|expl|traveled from Venice to China|2|He was away for 24 years.
-Ferdinand Magellan|expl|led the first trip around the world, but died on the way|2|Only one of his five ships came home.
+Ferdinand Magellan|expl|led the first trip around the world, but died on the way|2|Only one of his five ships made it all the way around.
 James Cook|expl|made maps of New Zealand and the east of Australia|3|He sailed around the world twice.
 Roald Amundsen|expl|led the first group to the South Pole|3|He used dogs to pull the sleds.
 Neil Armstrong|expl|was the first person on the Moon|1|That was on July 20, 1969.

@@ -178,7 +178,7 @@ world|1|On which continent is the South Pole?|Antarctica|Africa|Australia|South 
 world|1|Which big river flows through the rainforest of Brazil?|The Amazon|The Nile|The Rhine|The Mississippi|It carries more water than any other river.
 world|1|Which line goes around the middle of Earth?|The equator|The date line|The Arctic Circle|The North Pole|It is about 40,000 km long.
 world|2|What is the largest hot desert?|The Sahara|The Gobi|The Kalahari|The Atacama|It is about as big as the USA.
-world|2|What is the largest island in the world?|Greenland|Madagascar|Iceland|Great Britain|It belongs to Denmark, but governs itself.
+world|2|What is the largest island in the world?|Greenland|Madagascar|Iceland|Great Britain|It is part of the Kingdom of Denmark, but governs itself.
 world|2|Which country do people call the Land of the Rising Sun?|Japan|Thailand|India|Egypt|The sun is on its flag too.
 world|2|Which ocean is between Africa and Australia?|The Indian Ocean|The Pacific|The Atlantic|The Arctic Ocean|It is the warmest ocean.
 world|4|What is the deepest lake in the world?|Lake Baikal|Lake Victoria|Lake Superior|Loch Ness|It is in Russia and more than 1,600 meters deep.
@@ -301,7 +301,7 @@ tech|1|T|It's safer to use another password for every website.|Then one stolen p
 tech|2|F|One kilobyte is more than one megabyte.|One megabyte is about 1,000 kilobytes.
 tech|2|F|0.5 is bigger than 3/4.|3/4 is the same as 0.75.
 tech|3|T|Zero is an even number.|You can divide it by 2 and nothing is left over.
-tech|3|T|The first computer mouse was made of wood.|Doug Engelbart built it in the 1960s.
+tech|3|T|The first computer mouse was made of wood.|Doug Engelbart and his team built it in the 1960s.
 tech|3|F|A private window makes you invisible on the internet.|It only forgets what you did on this device. Websites can still see you.
 tech|4|T|The first big electronic computer in the USA was programmed by six women.|The machine was called ENIAC and filled a whole room.
 tech|4|F|After five heads in a row, a coin is more likely to show tails.|A coin has no memory. It is always half and half.
