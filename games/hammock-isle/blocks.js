@@ -51,7 +51,7 @@
   }
   const models = {};   // the parsed boxes of things, by "id rotation"
   const model = (id, r) => { const k = id + (r & 3); if (models[k]) return models[k]; const t = root.THINGS.BY[id]; return models[k] = turn(parse(t.m), t.w, t.d, r & 3); };
-  const colorAt = (t, c) => PAL[t.colors[c % Math.max(1, t.colors.length)]] || '#c58a4f';
+  const colorAt = (t, c) => c === 9 ? '#ffc62e' : PAL[t.colors[c % Math.max(1, t.colors.length)]] || '#c58a4f';
   const thing = (id, r, c, S) => { const t = root.THINGS.BY[id]; return sprite(id + (r & 3), S, () => model(id, r), colorAt(t, c || 0)); };
 
   // ---- Small things as blocks: fish, insects, shells, food, plants. {1} and {2} are their two colors ----

@@ -35,8 +35,8 @@
   const purse = s => 1 - .5 * R.clamp(((s.st.purse || 0) - 1200) / 2400, 0, 1);   // after a big day Clack's purse gets empty and he pays less
   const sellPrice = (s, id) => Math.max(1, Math.round(ALL[id].price * purse(s) * Math.max(.5, 1 - .08 * (s.sold[id] || 0))));
   function sell(s, id, n = 1) { let sum = 0; while (n-- && R.take(s, id)) { const p = sellPrice(s, id); sum += p; s.sold[id] = (s.sold[id] || 0) + 1; R.count(s, 'soldn'); } s.beads += sum; if (sum) { R.count(s, 'earned', sum); R.count(s, 'purse', sum); } return sum; }
-  const forSale = s => T.THINGS.filter(t => t.lv <= level(s) && !t.in), price = (s, id) => Math.round(T.BY[id].price * (s.picks.includes(id) ? .75 : 1));
-  function buy(s, id, c) { const p = price(s, id); if (s.beads < p) return false; s.beads -= p; R.keep(s, id, c || 0); R.count(s, 'spent', p); return true; }
+  const forSale = s => T.THINGS.filter(t => t.lv <= level(s) && !t.in), price = (s, id, c) => Math.round(T.BY[id].price * (s.picks.includes(id) ? .75 : 1) * (c === 9 ? 10 : 1));   // color 9 is solid gold, for people with too many beads
+  function buy(s, id, c) { const p = price(s, id, c); if (s.beads < p) return false; s.beads -= p; R.keep(s, id, c || 0); R.count(s, 'spent', p); return true; }
   const SEEDS = s => D.CROPS.slice(0, 4 + level(s) * 2).map(c => 'seed-' + c.id).concat(Object.keys(D.FLOWERS).slice(0, 3 + level(s)).flatMap(k => ['x', 'y', 'r'].map(c => 'fs-' + k + '-' + c)), Object.keys(D.TREES).map(k => 'sap-' + k));
   const seedPrice = id => ALL[id].kind === 'seed' ? ALL['seed-' + ALL[id].crop] && ALL[ALL[id].crop].seed : ALL[id].kind === 'fseed' ? 12 : 60;
   function buySeed(s, id, n = 1) { const p = seedPrice(id) * n; if (s.beads < p) return false; s.beads -= p; R.give(s, id, n); R.count(s, 'spent', p); return true; }
