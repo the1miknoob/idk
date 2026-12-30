@@ -47,7 +47,7 @@
     const m = { o, all, b, t: 0, n: 0, half: 0, th: 0, min: 0, over: false, wait: false, dead: null, shot: null, pass: null, last: 0, ev: [], frames: o.rec ? [] : null, added: 0, kicks: 0, wind };
     const stat = () => ({ shots: 0, on: 0, xg: 0, poss: 0, pass: 0, ok: 0, corner: 0, foul: 0, yellow: 0, red: 0, high: 0, tack: 0, side: [0, 0, 0], long: 0, off: 0, save: 0 });
     const teams = m.teams = [o.home, o.away].map((d, t) => ({ t, d, name: d.name, tac: { ...PLANS.even, ...d.tac }, form: d.form.map(s => ({ ...s })), bench: d.bench.slice(), P: [], flow: t ? 0 : 1, off: 60, goals: 0, subs: 0, st: stat(), ch: -1, ct: 9, cx: 0, cy: 0, start: { t: 0, u: 50, how: 'kick' }, press: [-1, -1], shout: null, cheer: 0, lift: 0, auto: !o.auto || o.auto[t], used: new Set(d.xi) }));
-    const say = (type, t, p, more) => { const e = { n: m.n, min: clock(), type, t, p: p ? p.id : -1, k: p ? p.i : -1, x: b.x, y: b.y, ...more }; m.ev.push(e); return e; };
+    const say = (type, t, p, more) => { const e = { n: m.n, f: m.frames ? m.frames.length : m.n, min: clock(), type, t, p: p ? p.id : -1, k: p ? p.i : -1, x: b.x, y: b.y, ...more }; m.ev.push(e); return e; };
     const clock = () => Math.min(45, Math.floor(m.th / MIN) + 1) + (m.half ? 45 : 0);
     let mean = 0;
     function put(T, slot, id, old) {
@@ -183,7 +183,7 @@
       kick(dx / tm, (yt - p.y) / tm, (zt + G * tm * tm / 2) / tm, p);
     }
     function atGoal() {   // the shot arrives at the line: in, saved or wide?
-      const s = m.shot, t = s.t, T = teams[t], K = teams[1 - t].P[0], kf = K.f[KEE], e = s.e; b.x = t ? 0 : W; b.y = s.yt; b.z = Math.max(0, s.zt); m.shot = null;
+      const s = m.shot, t = s.t, T = teams[t], K = teams[1 - t].P[0], kf = K.f[KEE], e = s.e; b.x = t ? 0 : W; b.y = s.yt; b.z = Math.max(0, s.zt); m.shot = null; e.f2 = m.frames ? m.frames.length : m.n;
       if (!s.on) { e.res = Math.abs(Math.abs(s.yt - CY) - POST) < .22 && s.zt < BAR ? 'post' : 'wide'; if (e.res === 'post') { b.vx = (t ? 1 : -1) * 9; b.vy = gauss() * 5; b.vz = 1; b.x += t ? .6 : -.6; m.last = t; T.start.how = 'save'; kick(b.vx, b.vy, b.vz); return; } return dead('goal', 1 - t, U(1 - t, 0) ? W - 5.5 : 5.5, CY + (s.yt > CY ? 5 : -5), 1.1); }
       T.st.on++; const gap = Math.abs(s.yt - s.ky), reach = .9 + Math.max(0, s.tm - .24 + (kf - .5) * .14) * (4.4 + kf * 3), ok = s.pen ? .2 + (kf - .5) * .4 - (all[s.k].f[NER] - .5) * .3 : clamp(TUNE.save + (reach - gap) * .28 + (kf - .5) * .62 - Math.max(0, s.zt - 1.5) * .14 - (wx === 'rain' ? .025 : 0), .06, .95);
       if (R() < ok) {
@@ -300,7 +300,7 @@
         const s = d - (b.z > 1.2 ? p.f[POW] * 1.3 + R() * 1.2 + (p.slot ? 0 : 1) : (m.pass && m.pass.to === p.i ? .35 : 0) + p.f[DEF] * .2 + R() * .4); if (s < bd) { bd = s; who = p; }
       }
       if (!who) return; const p = who, u = U(p.t, p.x), sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-      if (sh) { p.touch = .5; if (R() < TUNE.block) { sh.e.res = 'block'; sh.e.by = p.id; const c = R(); m.shot = null; m.last = p.t; if (c < .3) { teams[sh.t].st.corner++; dead('corner', sh.t, sh.t ? .3 : W - .3, p.y > CY ? H - .3 : .3, 1.7); } else kick(-b.vx * .25 + gauss() * 4, gauss() * 6, 2); } return; }
+      if (sh) { p.touch = .5; if (R() < TUNE.block) { sh.e.res = 'block'; sh.e.f2 = m.frames ? m.frames.length : m.n; sh.e.by = p.id; const c = R(); m.shot = null; m.last = p.t; if (c < .3) { teams[sh.t].st.corner++; dead('corner', sh.t, sh.t ? .3 : W - .3, p.y > CY ? H - .3 : .3, 1.7); } else kick(-b.vx * .25 + gauss() * 4, gauss() * 6, 2); } return; }
       if (m.flag === p.i) { m.flag = -1; if (R() < .9) { say('off', p.t, p); teams[p.t].st.off++; dead('free', 1 - p.t, p.x, p.y, 1); return; } }
       if (b.z > 1.2 && p.slot) {   // a header
         const dg = W - u, v = Math.abs(p.y - CY); if (dg < 13 && v < 10 && m.last === p.t) { p.prev = m.pass ? m.pass.k : -1; p.way = 'cross'; if (m.pass) { teams[p.t].st.ok++; all[m.pass.k].po++; } return shoot(p, 'head'); }
@@ -365,7 +365,7 @@
       m.half = 1; m.th = 0; m.added = 0; say('half', 0); m.wait = true; for (const p of all) p.e = Math.min(100, p.e + 6); for (const p of all) p.run = 0; m.last = 1; dead('kick', 1, W / 2, CY, 2.4); for (const p of all) if (p.on) { p.x += (p.hx - p.x) * .3; }
     }
     m.go = () => { m.wait = false; };
-    function keep() { const f = new Int16Array(50); for (let i = 0; i < 22; i++) { const p = all[i]; f[i * 2] = p.on ? p.x * 100 : -9999; f[i * 2 + 1] = p.y * 100; } f[44] = b.x * 100; f[45] = b.y * 100; f[46] = b.z * 100; f[47] = b.own; f[48] = m.last; f[49] = m.dead ? 1 : m.shot ? 2 : 0; m.frames.push(f); }
+    function keep() { const f = new Int16Array(51); f[50] = m.min; for (let i = 0; i < 22; i++) { const p = all[i]; f[i * 2] = p.on ? p.x * 100 : -9999; f[i * 2 + 1] = p.y * 100; } f[44] = b.x * 100; f[45] = b.y * 100; f[46] = b.z * 100; f[47] = b.own; f[48] = m.last; f[49] = m.dead ? 1 : m.shot ? 2 : 0; m.frames.push(f); }
     m.run = () => { while (!m.over) { if (m.wait) m.go(); m.step(); } return m; };
     // school marks for everybody who played, 1 to 10
     m.marks = () => teams.map(T => [...(T.gone || []), ...T.P].map(p => { const back = p.role === 'GK' || p.role === 'CB' || p.role === 'FB', c = teams[1 - T.t].goals, d = T.goals - c; let s = 6 + p.g * 1.15 + p.as * .75 + p.po * .035 - p.bad * .09 + p.tk * .13 + p.sv * .34 + d * .16 + (back ? c ? -c * .22 : .7 : 0) + (p.sh - p.g) * .05 - (p.yel === 2 ? 1.6 : p.yel * .2); return { id: p.id, k: p.i, mark: Math.round(clamp(s, 2.5, 10) * 10) / 10, g: p.g, as: p.as, e: Math.round(p.e), yel: p.yel, hurt: p.hurt, min: (p.to || 90) - p.from + 1, sv: p.sv, tk: p.tk, ps: p.ps, po: p.po, sh: p.sh, km: p.dist }; }));
