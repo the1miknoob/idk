@@ -14,10 +14,10 @@ window.Film = {
   step(d) { settle(); if (commit(d)) return true; },
   add(copy) { const d = doc(); if (d.frames.length >= P.MAX_FRAMES) return hint('60 frames is the most.'); settle(); commit(P.addFrame(doc(), copy)); GS.sfx('place'); },
   draw() {
-    const s = $('#strip'), d = doc(), many = d.frames.length > 1, mini = $('#mini'); if (many && cur.kind === 'draw') studio.classList.add('film'); mini.classList.toggle('show', many && !playing && !cur.under); if (many && mini.pics !== d) { mini.pics = d; reel($('canvas', mini), d); }
+    const s = $('#strip'), d = doc(), many = d.frames.length > 1; if (many && cur.kind === 'draw') studio.classList.add('film');
     if (!studio.classList.contains('film')) return; const at = s.firstChild ? $('#frames').scrollLeft : 0, k = (ic, t, fn, c = '') => el('button', { class: 'k ' + c, 'aria-label': t, title: t, onclick: fn }, ic);
     const list = el('div', { id: 'frames' }, d.frames.map((f, i) => { const b = el('button', { class: 'fr' + (i === d.f ? ' on' : ''), 'aria-label': 'Frame ' + (i + 1) + ' of ' + d.frames.length, 'aria-pressed': i === d.f, onclick: () => this.go(i) }); b.append(thumbOf(d, i), el('b', {}, String(i + 1))); return b; }));
-    s.replaceChildren(k(playing ? '⏹' : '▶', playing ? 'Stop (P)' : 'Play (P)', () => this.play(!playing), playing ? 'on' : ''), list, k('➕', 'New frame, a copy of this one', () => this.add(true)), k('🗑', 'Delete this frame', () => { settle(); if (doc().frames.length < 2) return hint('That’s the only frame.'); commit(P.dropFrame(doc())); }), k('✨', 'Ready-made movements', () => this.moves()), k('⚙', 'Speed and order', () => this.options()));
+    s.replaceChildren(el('button', { class: 'fr', id: 'mini', 'aria-label': playing ? 'Stop' : 'Play', title: playing ? 'Stop (P)' : 'Play (P)', onclick: () => this.play(!playing) }, reel(el('canvas'), d), el('i', {}, playing ? '⏹' : '▶')), list, k('➕', 'New frame, a copy of this one', () => this.add(true)), k('🗑', 'Delete this frame', () => { settle(); if (doc().frames.length < 2) return hint('That’s the only frame.'); commit(P.dropFrame(doc())); }), k('✨', 'Ready-made movements', () => this.moves()), k('⚙', 'Speed and order', () => this.options()));
     $('#frames').scrollLeft = at; const on = $('.fr.on', s); if (on) { const a = on.offsetLeft - list.offsetLeft; if (a < list.scrollLeft || a + 56 > list.scrollLeft + list.clientWidth) list.scrollLeft = a - list.clientWidth / 2 + 25; }
   },
   toggle() { const open = studio.classList.toggle('film'); if (doc().frames.length > 1 && !open) studio.classList.add('film'); this.draw(); view.size(); refresh(); if (doc().frames.length < 2 && open) this.moves(); else if (doc().frames.length > 1) this.play(!playing); },
@@ -41,7 +41,6 @@ window.Film = {
 };
 // small pictures of single frames are kept, so the strip stays fast
 const thumbs = new WeakMap(); function thumbOf(d, f) { const key = d.frames[f].cels[0], sign = d.layers.map(l => l.show + '/' + l.alpha).join() + d.frames[f].cels.length, old = thumbs.get(key); if (old && old.sign === sign && old.cels.every((c, i) => c === d.frames[f].cels[i]) && old.colors === d.colors && !old.cv.isConnected) return old.cv; const cv = thumb(d, f); thumbs.set(key, { sign, cv, cels: d.frames[f].cels, colors: d.colors }); return cv; }
-$('#mini').onclick = () => Film.play(true);
 
 window.Layers = {
   draw() { document.querySelectorAll('.layers').forEach(n => this.fill(n)); },

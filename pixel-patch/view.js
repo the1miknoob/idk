@@ -60,9 +60,9 @@ class View {
   blocks(data) {
     const { x, z, w, ox } = this, lo = Math.max(1, Math.round(z * .17)), thin = Math.max(1, Math.round(z / 22)), hi = Math.max(1, Math.round(z * .07)), dark = [];
     this.rows((y, Y) => { for (let a = 0; a < w; a++) { if (data[y * w + a] >>> 24 < 128) continue; const s = a; while (a < w && data[y * w + a] >>> 24 > 127) a++; dark.push(s, Y, a - s); } });
-    x.fillStyle = 'rgba(12,16,32,.21)'; for (let i = 0; i < dark.length; i += 3) x.fillRect(ox + dark[i] * z, dark[i + 1] + z - lo, dark[i + 2] * z, lo);
+    const soft = Math.max(.5, Math.min(1, z / this.d / 22)); x.fillStyle = `rgba(12,16,32,${.21 * soft})`; for (let i = 0; i < dark.length; i += 3) x.fillRect(ox + dark[i] * z, dark[i + 1] + z - lo, dark[i + 2] * z, lo);
     x.fillStyle = 'rgba(255,255,255,.2)'; for (let i = 0; i < dark.length; i += 3) x.fillRect(ox + dark[i] * z, dark[i + 1], dark[i + 2] * z, hi);
-    x.fillStyle = 'rgba(12,16,32,.17)'; for (let i = 0; i < dark.length; i += 3) for (let k = 0; k < dark[i + 2]; k++) x.fillRect(Math.round(ox + (dark[i] + k) * z), dark[i + 1], thin, z);
+    x.fillStyle = `rgba(12,16,32,${.17 * soft})`; for (let i = 0; i < dark.length; i += 3) for (let k = 0; k < dark[i + 2]; k++) x.fillRect(Math.round(ox + (dark[i] + k) * z), dark[i + 1], thin, z);
   }
   grid(color, step = 1) { const { x, z, w, h, ox, oy } = this, t = Math.max(1, Math.round(this.d * (step > 1 ? 1.5 : 1))); x.fillStyle = color; for (let i = step; i < w; i += step) x.fillRect(Math.round(ox + i * z), oy, t, h * z); for (let i = step; i < h; i += step) x.fillRect(ox, Math.round(oy + i * z), w * z, t); }
   box(cx, cy, w, h, color, t = 2, dash) { const { x, z } = this; t *= this.d; x.strokeStyle = color; x.lineWidth = t; x.setLineDash(dash ? dash.map(v => v * this.d) : []); x.strokeRect(this.ox + cx * z, this.oy + cy * z, w * z, h * z); x.setLineDash([]); }
