@@ -3,12 +3,12 @@
 (function (root) {
   const node = typeof module !== 'undefined';
   // ✏️ EDIT: how hard the fish pull, by size (small, medium, big, huge): reel speed, seconds between pulls, seconds a pull lasts, how fast the line gets tight
-  const SIZE = [null, { reel: .62, gap: 9, pull: 0, tight: .9 }, { reel: .42, gap: 1.7, pull: .55, tight: 1.15 }, { reel: .29, gap: 1.5, pull: .75, tight: 1.3 }, { reel: .21, gap: 1.35, pull: .9, tight: 1.45 }];
+  const SIZE = [null, { reel: .62, gap: 9, pull: 0, tight: .9 }, { reel: .42, gap: 1.7, pull: .55, tight: 1.15 }, { reel: .29, gap: 1.5, pull: .75, tight: 1.3 }, { reel: .2, gap: 1.35, pull: .85, tight: 1.45 }];
   const start = (size, easy) => ({ size, easy, left: 1, tight: 0, wait: SIZE[size].gap * .8, pulling: 0, t: 0 });
   // one moment of the fight. Returns 'got', 'lost' or ''
   function reel(f, hold, dt, rnd) {
     const q = SIZE[f.size], e = f.easy ? .45 : 1; f.t += dt; if (f.pulling > 0) { f.pulling -= dt; if (f.pulling <= 0) f.wait = q.gap * (.7 + rnd() * .6); } else if (q.pull && (f.wait -= dt) <= 0) f.pulling = q.pull * (.8 + rnd() * .4);
-    if (hold) { if (f.pulling > 0) f.tight += q.tight * e * dt; else { f.tight += .1 * e * dt; f.left -= q.reel * dt; } } else { f.tight -= 1.25 * dt; f.left += (f.pulling > 0 ? .07 : .025) * f.size * dt; }
+    if (hold) { if (f.pulling > 0) f.tight += q.tight * e * dt; else { f.tight += .1 * e * dt; f.left -= q.reel * dt; } } else { f.tight -= 1.25 * dt; f.left += (f.pulling > 0 ? .03 + f.size * .018 : .02) * dt; }
     f.tight = Math.max(0, f.tight); f.left = Math.min(1.15, f.left); return f.left <= 0 ? 'got' : f.tight >= 1 ? 'lost' : '';
   }
   if (node) { module.exports = { start, reel, SIZE }; return; }
