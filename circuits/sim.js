@@ -332,10 +332,10 @@ const Sim = (() => {
     const io = levelIO(L), n = io.ins.length, r = seeded(7), arr = x => Array.isArray(x) ? x : [x];
     if (L.run) { const f = L.run(), clocked = io.ins[n - 1].n === 'clock', list = typeof L.seq === 'function' ? L.seq(r) : L.seq.split(' ').map(s => [...s].map(Number)); const all = [];
       for (const i of list) { if (clocked && !L.raw) { all.push([...i, 0]); all.push([...i, 1]); } else all.push(i); }
-      let was = 0; return all.map(i => { const c = clocked ? i[n - 1] : 0, up = c && !was; was = c; return { i, w: arr(f(i, up)).slice() }; }); }
+      let was = 0; return all.map(i => { const c = clocked ? i[n - 1] : 0, up = c && !was; was = c; return { i, w: arr(f(i, up)).map(x => x === null ? null : +x) }; }); }
     let rows = L.rows; if (!rows) { rows = []; const thick = io.ins.map(q => q.t === 'num'), pickN = [0, 1, 2, 3, 5, 7, 8, 15, 16, 31, 64, 100, 127, 128, 200, 254, 255];
       if (!thick.includes(true)) for (let k = 0; k < 1 << n; k++) rows.push(io.ins.map((_, j) => k >> (L.low ? j : n - 1 - j) & 1));
-      else for (let k = 0; k < (L.tries || 60); k++) rows.push(io.ins.map((q, j) => thick[j] ? (n === 1 || k < 12 ? pickN[(k * (j ? 5 : 1) + j * 3) % 17] : Math.floor(r() * 256)) : k < 12 ? (k >> j) & 1 : r() < .5 ? 1 : 0)); }
+      else for (let k = 0; k < (L.tries || 60); k++) rows.push(io.ins.map((q, j) => thick[j] ? (k > 11 && k < 17 && n > 1 ? pickN[k * 3 % 17] : n === 1 || k < 12 ? pickN[(k * (j ? 5 : 1) + j * 3) % 17] : Math.floor(r() * 256)) : k < 12 ? (k >> j) & 1 : r() < .5 ? 1 : 0)); }
     if (L.only) rows = rows.filter(q => L.only(...q)); return rows.map(i => ({ i, w: arr(L.f(...i)).map(x => x === null ? null : +x) }));
   }
   function check(L, c, lib) {
