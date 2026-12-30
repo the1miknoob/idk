@@ -27,6 +27,7 @@ const sw = read('sw.js'), files = new Function(sw.slice(sw.indexOf('const FILES'
 for (const [a, list] of [...Object.entries(files.FILES), ...Object.entries(files.ONLY)]) { say(all.includes(a), wrong, `sw.js: FILES has ${a}, but that page isn't in PAGES`); for (const f of list) say(there(path.join(a, f)), wrong, `sw.js: ${a} has no file ${f}`); }
 for (const a of all) if (a && there(a + 'index.html') && !files.ONLY[a]) {
   const html = read(a + 'index.html'), code = [html, ...fs.readdirSync(root + a).filter(f => f.endsWith('.js')).map(f => read(a + f))].join('\n');
+  for (const [, n] of code.matchAll(/indexedDB\.open\((?:'([\w-]+)')?/g)) { const name = n || (/\bKEY = '([\w-]+)'/.exec(code) || [])[1]; if (name && !new RegExp(`\\[[^\\]]*'${name}'[^\\]]*\\], '`).test(read('data.js'))) wrong.push(`${a} keeps a database "${name}": give it a line in GROUPS in data.js, or "Delete everything" forgets it`); }
   for (const [, f] of code.matchAll(/(?:new (?:Shared)?Worker\(|importScripts\(|fetch\(|import\()\s*(?:new URL\(\s*)?["'`]([\w./-]+\.(?:js|json|txt|csv|bin|wasm))["'`]/g)) if (there(path.join(a, f)) && !html.includes(`src="${f}"`) && !(files.FILES[a] || []).includes(f)) maybe.push(`${a} loads ${f} from a script: add it to FILES in sw.js, or it won't work offline`);
 }
 // can the browser read every script? (a missing comma would stop a whole page. Scripts inside the pages count too)

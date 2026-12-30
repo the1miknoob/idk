@@ -8,6 +8,10 @@
     ['📊', 'Dashboard', 'dashboard/', /^dash-/, 'To-dos, notes, links, countdowns, focus time, your weather place and settings', [], 'Open-Meteo, for the weather, once you pick a place.'],
     ['📚', 'Study Buddy', 'study/', /^study-/, 'Your topics, your own cards, notes, scores and review days', [], 'Wikipedia, free school textbooks, NASA and other free places, for the topics you look up. They get the topic, nothing else. Your own texts and files stay on your device.'],
     ['🎵', 'Music Player', 'music-player/', /^mp-/, 'Your songs, their covers and order, and the player\'s look', ['music-player'], ''],
+    ['🎨', 'Pixel Patch', 'pixel-patch/', /^pixel-patch/, 'Your pictures, films and lessons', ['pixel-patch'], ''],
+    ['🧱', 'Chunkworks', 'chunkworks/', /^chunkworks/, 'Everything you built', ['chunkworks'], ''],
+    ['🥁', 'Beat Bakery', 'beat-bakery/', /^beat-?bakery/, 'Your beats, songs and own sounds', ['beat-bakery'], ''],
+    ['🎶', 'Songfall', 'games/songfall/', /^songfall/, 'Songs you keep there, your maps and results', ['songfall'], ''],
     ['🎮', 'Games and trophies', 'games/', /^(game-best-(?!armor)|games?-|goals|trophies|chess-|cvt-|wordhunt-|blockpop-|merge|swarm-|skyhop-|snake-|2048-|lab-)/, 'Best scores, trophies, streaks, saved games and settings', [], ''],
     ['🏆', 'Tier List Maker', 'tier-list/', /^tierlist/, 'Your lists and the pictures in them', [], ''],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', /^wheel/, 'Your wheels and past winners', [], ''],
@@ -34,24 +38,59 @@
   const bytes = keys => keys.reduce((n, k) => n + k.length + (localStorage.getItem(k) || '').length, 0);
   const dropDB = name => new Promise(res => { try { const d = indexedDB.deleteDatabase(name); d.onsuccess = d.onerror = d.onblocked = res; } catch (e) { res(); } setTimeout(res, 2500); });
 
-  function backup() {
+  // ---- the databases of some pages, as text for the backup file. Songs aren't in it, they're too big ----
+  // ✏️ EDIT: which databases a backup has
+  const IN_BACKUP = ['pixel-patch', 'chunkworks', 'beat-bakery'];
+  const KINDS = { Uint8Array, Uint8ClampedArray, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array };   // (lists of numbers: JSON can't hold them, so they become text)
+  const text64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+  const flat = v => {
+    if (v instanceof ArrayBuffer) return { $: 'ArrayBuffer', b: text64(new Uint8Array(v)) };
+    if (ArrayBuffer.isView(v)) return { $: v.constructor.name, b: text64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) };
+    if (v instanceof Date) return { $: 'Date', b: +v };
+    return Array.isArray(v) ? v.map(flat) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, flat(x)])) : v;
+  };
+  const full = v => {
+    if (Array.isArray(v)) return v.map(full); if (!v || typeof v !== 'object') return v;
+    if (v.$ === 'Date') return new Date(+v.b);
+    if (v.$ === 'ArrayBuffer' || Object.hasOwn(KINDS, v.$)) { const u = Uint8Array.from(atob(String(v.b)), c => c.charCodeAt(0)), K = KINDS[v.$]; return K ? new K(u.buffer, 0, Math.floor(u.length / K.BYTES_PER_ELEMENT)) : u.buffer; }
+    return Object.fromEntries(Object.entries(v).filter(([k]) => k !== '__proto__').map(([k, x]) => [k, full(x)]));
+  };
+  const answer = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  async function readDB(name) {   // null: there's none on this device (and none is made)
+    const r = indexedDB.open(name); r.onupgradeneeded = () => r.transaction.abort(); let db; try { db = await answer(r); } catch (e) { return null; }
+    try {
+      const stores = []; for (const n of db.objectStoreNames) { const s = db.transaction(n).objectStore(n), [keys, rows] = await Promise.all([answer(s.getAllKeys()), answer(s.getAll())]); stores.push({ n, path: s.keyPath, auto: s.autoIncrement, rows: rows.map((x, i) => [keys[i], flat(x)]) }); }
+      return stores.some(s => s.rows.length) ? { v: db.version, stores } : null;
+    } catch (e) { return null; } finally { db.close(); }
+  }
+  async function writeDB(name, d) {
+    let r = indexedDB.open(name, d.v), db; r.onupgradeneeded = () => { for (const s of d.stores) if (!r.result.objectStoreNames.contains(s.n)) r.result.createObjectStore(s.n, { keyPath: s.path, autoIncrement: !!s.auto }); };
+    try { db = await answer(r); } catch (e) { db = await answer(indexedDB.open(name)); }   // (a newer one is here already)
+    let n = 0; for (const s of d.stores) if (db.objectStoreNames.contains(s.n)) { const t = db.transaction(s.n, 'readwrite'), box = t.objectStore(s.n); for (const [k, v] of s.rows) { try { await answer(box.keyPath ? box.put(full(v)) : box.put(full(v), k)); n++; } catch (e) {} } }
+    db.close(); return n;
+  }
+
+  async function backup() {
     const data = {}; for (const k of all()) data[k] = localStorage.getItem(k);
-    const blob = new Blob([JSON.stringify({ site: 'mishmash', version: 1, saved: new Date().toISOString(), data })], { type: 'application/json' });
+    const dbs = {}, big = []; for (const n of IN_BACKUP) { const d = await readDB(n); if (!d) continue; const g = GROUPS.find(g => g[5].includes(n)); if (JSON.stringify(d).length > 9e7) big.push(g[1]); else dbs[n] = d; }
+    const blob = new Blob([JSON.stringify({ site: 'mishmash', version: 1, saved: new Date().toISOString(), data, dbs })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mishmash-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    say(`⬇️ Backed up ${Object.keys(data).length} things`);
+    const made = Object.values(dbs).reduce((n, d) => n + d.stores[0].rows.length, 0); say(`⬇️ Backed up ${Object.keys(data).length + made} things${big.length ? `. Too big for it: ${big.join(' and ')}` : ''}`, big.length ? 7000 : undefined);
   }
   async function restore(file) {
     let b = null; try { b = JSON.parse(await file.text()); } catch (e) {}
     if (!b || !['mishmash', 'mikaeel'].includes(b.site) || !b.data || typeof b.data !== 'object') { say('That isn\'t a backup from this site.'); return; }   // ("mikaeel" was the site's old name: backups from then still work)
     const items = Object.entries(b.data).filter(([k, v]) => typeof k === 'string' && typeof v === 'string');
+    const dbs = Object.entries(b.dbs && typeof b.dbs === 'object' ? b.dbs : {}).filter(([n, d]) => IN_BACKUP.includes(n) && d && Array.isArray(d.stores) && d.stores.every(s => s && typeof s.n === 'string' && Array.isArray(s.rows) && s.rows.every(Array.isArray))), made = dbs.reduce((n, [, d]) => n + (d.stores[0] ? d.stores[0].rows.length : 0), 0);
     const when = b.saved ? new Date(b.saved).toLocaleDateString() : 'an earlier day';
-    if (!confirm(`Restore ${items.length} things from the backup made on ${when}? Anything with the same name on this device is replaced.`)) return;
+    if (!confirm(`Restore ${items.length + made} things from the backup made on ${when}? Anything with the same name on this device is replaced.`)) return;
     let n = 0; for (const [k, v] of items) { try { localStorage.setItem(k, v); n++; } catch (e) {} }
+    for (const [name, d] of dbs) { try { if (await writeDB(name, d)) n += d.stores[0].rows.length; } catch (e) {} }
     say(`⬆️ Restored ${n} things. Reloading…`); setTimeout(() => location.reload(), 900);
   }
   async function wipe() {   // everything this site keeps in this browser: saved data, songs, and what the Browser's websites left behind
-    if (!confirm('Delete everything you\'ve saved on this site, in this browser?\n\nThat\'s your scores, trophies, to-dos, notes, study cards, tier lists, songs, settings: all of it. It can\'t be undone, so press Cancel and make a backup first if you might want it back.')) return;
+    if (!confirm('Delete everything you\'ve saved on this site, in this browser?\n\nThat\'s your scores, trophies, to-dos, notes, study cards, tier lists, pictures, builds, songs, settings: all of it. It can\'t be undone, so press Cancel and make a backup first if you might want it back.')) return;
     try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
     await Promise.all(GROUPS.flatMap(g => g[5]).map(dropDB));
     location.href = location.pathname;
