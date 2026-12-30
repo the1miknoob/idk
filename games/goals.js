@@ -30,6 +30,7 @@
       ['circuits/', '💡', 'Solve a level in Lamp to Laptop', 'circuits-won', 1],
       ['games/phone-party/', '📱', 'Finish a game in Phone Party', 'phone-party-done', 1],
       ['games/pocket-brigade/', '🃏', 'Beat an elite in Pocket Brigade', 'pocket-brigade-elite', 1],
+      ['games/board-bench/', '🎲', 'Win a game in Board Bench', 'bench-won', 1],
     ], [   // a round of a game
       ['music-player/', '🎚', 'Mix two songs in the DJ mode', 'music-mix', 1],
       ['games/snake/', '🐍', 'Score 12 in Snake', 'snake', 12],
@@ -62,6 +63,7 @@
       ['circuits/', '🧩', 'Make your own chip in Lamp to Laptop', 'circuits-chip', 1],
       ['games/phone-party/', '🎉', 'Finish 3 party games today', 'phone-party-done', 3],
       ['games/pocket-brigade/', '👑', 'Beat a boss in Pocket Brigade', 'pocket-brigade-boss', 1],
+      ['games/board-bench/#daily', '🧩', 'Solve "Win in 3" in Board Bench', 'bench-daily', 1],
     ], [   // something to think about, or a bit longer
       ['games/word-hunt/', '🔤', 'Solve a word in Word Hunt', 'word-solved', 1],
       ['games/word-hunt/', '🔤', 'Finish 3 of today\'s word games', 'word-set', 3],
@@ -241,6 +243,8 @@
     ['party30', '📱', 'One more round', 'Finish 30 games in Phone Party', () => [Object.values(read('phone-party', {}).done || {}).reduce((a, b) => a + b, 0), 30], 'games/phone-party/'],
     ['brigade4', '🎖', 'Whole brigade', 'Win Pocket Brigade with all 4 commanders', () => [Object.values(Object(read('pocket-brigade', {}).w)).filter(x => x && x.wins > 0).length, 4], 'games/pocket-brigade/'],
     ['brigadelog', '📖', 'Card collector', 'Find 120 cards in Pocket Brigade', () => [Object.keys(Object(read('pocket-brigade', {}).cards)).length, 120], 'games/pocket-brigade/'],
+    ['bench-beat', '🎲', 'Board boss', 'Beat 13 computer players in Board Bench', () => [Object.values(read('board-bench', {}).stats || {}).reduce((a, x) => a + ((x && Array.isArray(x.by) ? x.by : []).filter(n => n > 0).length), 0), 13], 'games/board-bench/'],
+    ['bench-daily', '🧩', 'Three moves ahead', 'Solve 20 problems of "Win in 3" in Board Bench', () => [((((read('board-bench', {}).more || {}).daily || {}).done) || []).length, 20], 'games/board-bench/#daily'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
