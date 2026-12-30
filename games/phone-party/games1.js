@@ -80,7 +80,7 @@ GAMES.act = {
 function actTurn(r) {
   const n = r.turns = r.turns || 0, team = r.teams ? r.teams[n % r.teams.length] : null, id = team ? team[Math.floor(n / r.teams.length) % team.length] : nextUp(); r.turns++;
   const kinds = Object.keys(DO).filter(x => x !== r.lastKind), kind = r.opt.how === 'mix' ? Rules.one(kinds) : r.opt.how, [label, rule, use] = DO[kind], pts = {}, log = []; r.lastKind = kind; let t = null, sketch = null;
-  const word = () => kind === 'explain' ? deal(Words.taboo(levels()), own('words')) : deal(Words.list(use, levels()), own('words')); let c = null;
+  const fresh = l => l.some(c => !S.used[Rules.key(c)]), word = () => kind === 'explain' ? deal(fresh(Words.taboo(levels())) ? Words.taboo(levels()) : Words.list('s', levels()), own('words')) /* all cards with forbidden words seen? Then normal words */ : deal(Words.list(use, levels()), own('words')); let c = null;
   const next = () => { c = word(); kind === 'draw' ? look() : view(); };
   const tag = () => h('span.tag', null, label), keys = extra => [extra, btn('✕ Skip', () => { log.push([c.t, 0]); snd.no(); next(); }, 'bad', { 'data-key': 'ArrowLeft' }), btn('✓ Got it', got, 'good', { 'data-key': 'ArrowRight' })];
   const view = () => { if (t) t.wait = false; screen({ keep: t, body: [tag(), HUGE(c.t, 110, kind === 'explain' ? .24 : .4), c.no ? h('div.paper', null, P('Don’t say', 'muted'), h('b', { style: 'font-size:clamp(19px,4.6vmin,30px);line-height:1.35' }, c.no.join(' · '))) : null], foot: keys(), title: `${name(id)} · ${label.toLowerCase()}` }); };
@@ -104,7 +104,8 @@ GAMES.forehead = {
   how: ['Hold the phone on your forehead, screen to the others. They explain the word, you guess.', 'Right? Nod, so that the screen looks at the floor. Skip? Tilt it up to the ceiling. Or a friend taps the keys.'],
   opts: [{ id: 'by', name: 'Next word by', picks: [['tilt', 'Tilting the phone'], ['tap', 'Tapping']], def: matchMedia('(pointer: coarse)').matches ? 'tilt' : 'tap' }, { id: 'time', name: 'Seconds', picks: [[45, '45'], [60, '60'], [90, '90']], def: 60 }],
   play(r) {
-    const id = nextUp(), lv = levels(), topics = Rules.shuffle(Object.keys(WORDS).filter(t => Words.list('f', lv, [t]).length > 14)).slice(0, 3); let pool = null, off = () => {};
+    const id = nextUp(), lv = levels(), left = l => l.filter(c => !S.used[Rules.key(c)]).length; let pool = null, off = () => {};
+    const topics = Rules.shuffle(Object.keys(WORDS)).map(t => [t, Math.min(16, left(Words.list('f', lv, [t])))]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]); // only topics with enough words you haven't seen
     const ready = async () => { // iPhones ask if tilting is allowed. If not, there are always the keys
       let tilt = r.opt.by === 'tilt' && 'DeviceOrientationEvent' in window; if (tilt && DeviceOrientationEvent.requestPermission) try { tilt = await DeviceOrientationEvent.requestPermission() === 'granted'; } catch (e) { tilt = false; }
       if (r.opt.by === 'tilt' && !tilt) noTilt(); countdown(() => go(tilt), ['On your forehead!', '3', '2', '1'], color(id));
@@ -112,7 +113,7 @@ GAMES.forehead = {
     const noTilt = () => GS.toast('This device doesn’t tell us how it is tilted. A friend taps: right for “Got it”, left to skip.', 4600);
     const go = tilt => {
       const log = []; let c = null, armed = false, busy = false, felt = 0; const t = timer(+r.opt.time, end), box = h('div.fh'), wrap = h('div.fh-in', null, box);
-      const next = ok => { if (busy) return; if (c) { log.push([c.t, ok ? 1 : 0]); ok ? snd.yes() : snd.no(); GS.buzz(ok ? 60 : 25); busy = true; box.className = 'fh ' + (ok ? 'ok' : 'no'); box.firstChild.textContent = ok ? 'Yes!' : 'Skip'; fitAll(); return later(420, () => { busy = false; c = null; next(); }); } c = deal(pool, own('words')); box.className = 'fh'; box.firstChild.textContent = c.t; fitAll(); };
+      const next = ok => { if (busy) return; if (c) { log.push([c.t, ok ? 1 : 0]); ok ? snd.yes() : snd.no(); GS.buzz(ok ? 60 : 25); busy = true; box.className = 'fh ' + (ok ? 'ok' : 'no'); box.firstChild.textContent = ok ? 'Yes!' : 'Skip'; fitAll(); return later(420, () => { busy = false; c = null; next(); }); } if (!left(pool)) pool = Words.list('f', lv); c = deal(pool, own('words')); box.className = 'fh'; box.firstChild.textContent = c.t; fitAll(); };
       box.append(HUGE('', 190, .62), h('button.fh-b', { type: 'button', 'data-key': 'ArrowLeft', onclick: () => next(0) }, '✕ Skip'), h('button.fh-b.r', { type: 'button', 'data-key': 'ArrowRight', onclick: () => next(1) }, '✓ Got it'));
       const feel = e => { if (e.beta == null) return; felt++; const u = upNess(e); if (Math.abs(u) < .42) armed = true; else if (armed && !busy && !held && Math.abs(u) > .62) { armed = false; next(u < 0 ? 1 : 0); } }; if (tilt) { addEventListener('deviceorientation', feel); later(2500, () => { if (!felt) noTilt(); }); } off = () => removeEventListener('deviceorientation', feel);
       screen({ keep: t, cls: 'solo fore', body: wrap, title: `${name(id)} guesses` }); next();

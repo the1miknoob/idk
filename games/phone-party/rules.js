@@ -20,9 +20,12 @@ const Rules = (() => {
     while (out.length < Math.min(n, all.length)) {
       const c = mine.length && (!pile.length || r() < .5) ? mine.pop() : pile.pop();
       if (c !== undefined) { out.push(c); continue; }
-      again = true;
-      const seen = all.filter(x => used[key(x)]).sort((a, b) => used[key(b)] - used[key(a)]), keep = Math.min(Math.floor(seen.length / 5), Math.max(0, all.length - n));
-      seen.slice(keep).forEach(x => delete used[key(x)]); mine = fresh(own); pile = fresh(cards);
+      again = true; // first the pile itself starts again, own cards only when nothing else is left
+      for (const group of [cards, own]) {
+        const seen = group.filter(x => used[key(x)] && !out.includes(x)).sort((x, y) => used[key(y)] - used[key(x)]); if (!seen.length) continue;
+        seen.slice(Math.min(Math.floor(seen.length / 5), Math.max(0, group.length - n))).forEach(x => delete used[key(x)]); break;
+      }
+      mine = fresh(own); pile = fresh(cards); if (!mine.length && !pile.length) break;
     }
     out.forEach(c => { used[key(c)] = used.n = (used.n || 0) + 1; });
     return { cards: out, again };
