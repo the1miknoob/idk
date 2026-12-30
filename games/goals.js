@@ -33,6 +33,7 @@
       ['teach-nib/', '🤖', 'Teach Nib two things, and let it guess your drawing right', 'teach-nib-right', 1],
       ['games/blocktrack/', '🎯', 'Do 3 tasks on the range in Blocktrack', 'blocktrack-range', 3],
     ], [   // a round of a game
+      ['games/night-swarm/', '💥', 'Pop 500 enemies in one night in Night Swarm', 'swarm-popped', 500],
       ['dashboard/', '🕒', 'Plan 3 blocks of time in the day plan of your Dashboard', 'dash-planned', 3],
       ['games/2048/', '🗺', 'Win a level in 2048', '2048-level', 1],
       ['games/2048/', '📅', 'Finish the daily board in 2048', '2048-daily', 1],
@@ -75,6 +76,7 @@
       ['games/golfloat/', '🚩', 'Get a hole in one in Golfloat', 'golfloat-ace', 1],
       ['games/blocktrack/', '🪖', 'Win a battle in Blocktrack', 'blocktrack-won', 1],
     ], [   // something to think about, or a bit longer
+      ['games/night-swarm/', '✨', 'Evolve a weapon in Night Swarm', 'swarm-evo', 1],
       ['pencil-case/', '⚖', 'Type an equation in Pencil Case and see the steps', 'pencil-case-solve', 1],
       ['games/board-bench/#daily', '🧩', 'Solve "Win in 3" in Board Bench', 'bench-daily', 1],
       ['circuits/', '🧩', 'Make your own chip in Lamp to Laptop', 'circuits-chip', 1],
@@ -282,6 +284,8 @@
     ['blocktrackw', '🧱', 'Rock solid', 'Hold 10 waves in Blocktrack', () => [num('game-best-blocktrack'), 10], 'games/blocktrack/'],
     ['dash100', '✅', 'Getting things done', 'Tick off 100 tasks on your Dashboard', () => [Object.values(read('dash-done-log', {})).reduce((a, b) => a + (+b || 0), 0), 100], 'dashboard/'],
     ['dashhabit', '🔥', 'Good habit', 'Keep one habit on 14 days on your Dashboard', () => [Math.max(0, ...read('dash-habits', []).map(h => Object.keys((h && h.log) || {}).length)), 14], 'dashboard/'],
+    ['swarmevo8', '✨', 'All grown up', 'Evolve 8 different weapons in Night Swarm', () => [Object.keys((read('swarm-save', {}).seen || {}).evos || {}).length, 8], 'games/night-swarm/'],
+    ['swarmboss12', '👑', 'Boss book', 'Beat all 12 bosses in Night Swarm', () => [Object.keys((read('swarm-save', {}).seen || {}).bosses || {}).length, 12], 'games/night-swarm/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
