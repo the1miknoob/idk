@@ -32,8 +32,9 @@
   const nextFolk = (s, now) => F.LIST.filter(f => f.need && !s.folk[f.id]).map(f => ({ f, have: Math.min(f.need[1], COUNT[f.need[0]](s, now)) }));
 
   // ---- Shop. The same thing again and again brings less that day; tomorrow Clack has forgotten it. ----
-  const sellPrice = (s, id) => Math.max(1, Math.round(ALL[id].price * Math.max(.5, 1 - .08 * (s.sold[id] || 0))));
-  function sell(s, id, n = 1) { let sum = 0; while (n-- && R.take(s, id)) { const p = sellPrice(s, id); sum += p; s.sold[id] = (s.sold[id] || 0) + 1; R.count(s, 'soldn'); } s.beads += sum; if (sum) R.count(s, 'earned', sum); return sum; }
+  const purse = s => 1 - .5 * R.clamp(((s.st.purse || 0) - 1200) / 2400, 0, 1);   // after a big day Clack's purse gets empty and he pays less
+  const sellPrice = (s, id) => Math.max(1, Math.round(ALL[id].price * purse(s) * Math.max(.5, 1 - .08 * (s.sold[id] || 0))));
+  function sell(s, id, n = 1) { let sum = 0; while (n-- && R.take(s, id)) { const p = sellPrice(s, id); sum += p; s.sold[id] = (s.sold[id] || 0) + 1; R.count(s, 'soldn'); } s.beads += sum; if (sum) { R.count(s, 'earned', sum); R.count(s, 'purse', sum); } return sum; }
   const forSale = s => T.THINGS.filter(t => t.lv <= level(s) && !t.in), price = (s, id) => Math.round(T.BY[id].price * (s.picks.includes(id) ? .75 : 1));
   function buy(s, id, c) { const p = price(s, id); if (s.beads < p) return false; s.beads -= p; R.keep(s, id, c || 0); R.count(s, 'spent', p); return true; }
   const SEEDS = s => D.CROPS.slice(0, 4 + level(s) * 2).map(c => 'seed-' + c.id).concat(Object.keys(D.FLOWERS).slice(0, 3 + level(s)).flatMap(k => ['x', 'y', 'r'].map(c => 'fs-' + k + '-' + c)), Object.keys(D.TREES).map(k => 'sap-' + k));
@@ -64,7 +65,7 @@
   function gift(s, id, what, now) { const f = meet(s, id); if (f.g === s.day || !R.take(s, what)) return null; f.g = s.day; const like = likes(id, ALL[what]), b = birthday(id, now); f.p += (like ? 4 : 2) + (b ? 5 : 0); R.count(s, 'gift'); return { like, b }; }
 
   // ---- The museum, the surprise of the day, dreams, effects of food ----
-  function donate(s, id) { if (s.given[id] || !['fish', 'bug', 'shell', 'relic', 'flower'].includes(ALL[id].kind) || !R.take(s, id)) return 0; s.given[id] = 1; const p = 10 + Math.round(ALL[id].price * .3); s.beads += p; if (s.folk.quill) s.folk.quill.p += given(s) % 5 === 0 ? 1 : 0; return p; }
+  function donate(s, id) { if (s.given[id] || !['fish', 'bug', 'shell', 'relic', 'flower'].includes(ALL[id].kind) || !R.take(s, id)) return 0; s.given[id] = 1; const p = 10 + Math.round(ALL[id].price * .2); s.beads += p; if (s.folk.quill) s.folk.quill.p += given(s) % 5 === 0 ? 1 : 0; return p; }
   const wonder = s => s.wonder && !s.wonder.done ? F.WONDERS[s.wonder.k % F.WONDERS.length] : null;
   function openWonder(s, rnd) { const w = wonder(s); if (!w) return null; s.wonder.done = 1; R.count(s, 'wonder'); return { w, gift: present(s, w[4], rnd) }; }
   function dream(s, season, time, sky, now) { if (!R.take(s, 'dreamtea')) return false; s.dream = { s: season, t: time, k: sky, until: now + 12 * R.MIN }; R.count(s, 'dream'); return true; }
@@ -74,7 +75,7 @@
   function wash(s, now, rnd, shells, branches) { const at = f => { for (let i = 0; i < 60; i++) { const x = 3 + (rnd() * 34 | 0), y = 3 + (rnd() * 34 | 0), v = s.g[R.at(x, y)]; if (v >> 4 && f(v & 15) && !R.itemAt(s, x, y)) return [x, y]; } return null; }, n = p => s.it.filter(o => o.i[0] === '+' && p(ALL[o.i.slice(1)])).length; const put = (i, f) => { const p = at(f); if (p) { s.it.push({ i, x: p[0], y: p[1] }); R.touch(s); } };
     for (let k = n(a => a.kind === 'shell'); k < shells; k++) put('+' + R.weighted(D.SHELLS, a => 1 / Math.pow(a.price, .8), rnd).id, v => v === 1); for (let k = n(a => a.id === 'branch'); k < branches; k++) put('+branch', v => v < 3); return put; }
   function newDay(s, now, rnd) {
-    const day = R.dayOf(now), gone = day - s.day, out = { gone, bloom: 0, born: null }; if (gone < 0) { s.day = day; return null; } if (!gone) return null; s.day = day; s.days++; s.sold = {};
+    const day = R.dayOf(now), gone = day - s.day, out = { gone, bloom: 0, born: null }; if (gone < 0) { s.day = day; return null; } if (!gone) return null; s.day = day; s.days++; s.sold = {}; s.st.purse = 0;
     const put = wash(s, now, rnd, 9, 7); for (let k = s.it.filter(o => o.i === 'dig').length; k < 4; k++) put('dig', v => v === 0 || v === 1); for (let k = 0; k < 2; k++) if (s.it.filter(o => o.i === '+mushroom').length < 3) put('+mushroom', v => v === 0); if (s.it.some(o => o.i === 'beehive')) s.it.filter(o => o.i === 'beehive').slice(0, 3).forEach(() => { R.give(s, 'honey'); out.honey = (out.honey || 0) + 1; });
     // flowers that stand next to each other may have a child overnight
     const fl = s.it.filter(o => R.kindOf(o) === 'f' && R.ripe(o, now)); if (fl.length < 150) for (const a of fl) { if (out.bloom >= 4) break; const b = fl.find(q => q !== a && Math.abs(q.x - a.x) + Math.abs(q.y - a.y) === 1 && q.i.split(':')[1] === a.i.split(':')[1]); if (!b || rnd() > .22) continue; const p = R.nextTo(s, a); if (!p) continue; s.it.push({ i: 'f:' + a.i.split(':')[1] + ':' + D.cross(a.i.split(':')[2], b.i.split(':')[2], rnd()), x: p[0], y: p[1], b: now - 9 * R.MIN, n: 1 }); R.touch(s); out.bloom++; }
@@ -92,6 +93,6 @@
   // called often: branches and shells come back little by little during the day
   function trickle(s, now, rnd) { if (now - (s._tr || 0) < 4 * R.MIN && now >= (s._tr || 0)) return false; Object.defineProperty(s, '_tr', { value: now, writable: true, configurable: true, enumerable: false }); const n = s.it.length, c = s.it.filter(o => o.i === '+branch').length; wash(s, now, rnd, 5, Math.min(6, c + 2)); return s.it.length > n; }
 
-  const L = { GOALS, FIRST, goalsNow, level, present, check, COUNT, meet, arrivals, nextFolk, sellPrice, sell, forSale, price, buy, SEEDS, seedPrice, buySeed, HOUSE, ROOM, grow, newWish, wishWhat, wishText, wishReady, grant, talk, chapter, likes, birthday, gift, donate, wonder, openWonder, dream, eat, newDay, begin, trickle, hearts, HEARTS, kinds, given, homes, hues, placed, paths, near, around, okWish };
+  const L = { GOALS, FIRST, goalsNow, level, present, check, COUNT, meet, arrivals, nextFolk, sellPrice, purse, sell, forSale, price, buy, SEEDS, seedPrice, buySeed, HOUSE, ROOM, grow, newWish, wishWhat, wishText, wishReady, grant, talk, chapter, likes, birthday, gift, donate, wonder, openWonder, dream, eat, newDay, begin, trickle, hearts, HEARTS, kinds, given, homes, hues, placed, paths, near, around, okWish };
   if (node) module.exports = L; else root.Life = L;
 })(typeof window !== 'undefined' ? window : globalThis);
