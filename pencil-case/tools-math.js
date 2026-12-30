@@ -9,6 +9,8 @@ const sv = P.sv = (tag, a, ...k) => { const e = document.createElementNS('http:/
 P.panel = panel; P.small = small; P.later = later;
 
 // ---------- equations ----------
+/** the part of the graph where the answers are */
+const sight = (r, one, deg) => { if (deg) return { cx: 0, cy: 0, ux: 1.2, uy: .0125 }; const xs = (r.sols || (r.pts || []).map(q => q.x)).map(q => q.x), big = Math.max(3, ...xs.map(Math.abs)); let top = 3; if (r.pts) top = Math.max(3, ...r.pts.map(q => Math.abs(q.y.x))); else if (one.length > 1) for (const x of xs) try { top = Math.max(top, Math.abs(P.run(P.parse(one[1]).ast, { deg: true, vars: { x } }).x)); } catch (e) { } return { cx: 0, cy: 0, ux: big / 110, uy: top / 100 }; };
 P.MODEL.t = '';
 const lineOf = (v, x) => [M(v + ' = ' + x.t), NOTNUM.test(x.t) ? h('span', { class: 'muted' }, ' ≈ ' + n10(x.x)) : null];
 function result(r) {
@@ -26,7 +28,7 @@ P.tool({
       const one = r.sols && r.V.length === 1 && s.t.length === 1 ? t.replace(/[=<>≤≥]+/, '\n').split('\n').map(x => x.replace(new RegExp(r.v + '(?![a-z(])', 'g'), 'x')) : s.t.length === 2 && r.system && r.V.join() === 'x,y' ? s.t : null;
       return [r.V.length > 1 && !r.system ? h('div', { class: 'row' }, h('span', {}, 'Get this letter alone:'), seg('Which letter', r.V.map(v => [v, v.replace('_', '')]), r.v, v => { s.v = v; save(); go(); })) : null,
         h('div', { class: 'res' }, ans.map(a => h('div', { class: 'big' }, a)), r.complex ? small('With complex numbers: ', r.complex.map(c => M(r.v + ' = ' + c))) : null, r.k ? small(M('k'), ' is any whole number (… −1, 0, 1, 2 …). In one full turn that\'s ' + r.turn.map(n10).join(', ') + '.') : null, r.added ? small('There was no equals sign, so I took “= 0”.') : null,
-          h('div', { class: 'row', style: 'margin-top:12px' }, copyBtn(() => out.querySelector('.res').querySelectorAll('.big').length ? (r.range || (r.sols && r.sols.length ? r.sols.map(x => r.v + ' = ' + x.t).join(' or ') : (r.out || []).join(', ')) || ans.join(' ')) : ''), one ? btn('📈 Show it in a graph', () => P.go('graph', { f: (one.length > 1 ? one : [...one, '0']).map(x => ({ t: x, on: true })), cx: 0, cy: 0, ux: s.deg && trig ? 1.2 : .03, uy: s.deg && trig ? .0125 : .03, deg: s.deg && trig, tab: 'pts' })) : null)),
+          h('div', { class: 'row', style: 'margin-top:12px' }, copyBtn(() => out.querySelector('.res').querySelectorAll('.big').length ? (r.range || (r.sols && r.sols.length ? r.sols.map(x => r.v + ' = ' + x.t).join(' or ') : (r.out || []).join(', ')) || ans.join(' ')) : ''), one ? btn('📈 Show it in a graph', () => P.go('graph', { f: (one.length > 1 ? one : [...one, '0']).map(x => ({ t: x, on: true })), ...sight(r, one, s.deg && trig), deg: s.deg && trig, tab: 'pts' })) : null)),
         r.steps.length ? panel('Step by step', steps(r.steps)) : null, trig ? seg('Angles in', [['d', 'Degrees'], ['r', 'Radians']], s.deg ? 'd' : 'r', v => { s.deg = v === 'd'; save(); go(); }) : null];
     }), soon = later(go);
     function lines() {

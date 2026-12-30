@@ -29,7 +29,9 @@ const rich = t => String(t).split('`').map((x, i) => i % 2 ? M(x) : x);
 const steps = list => h('ol', { class: 'steps' }, list.map(([say, ...f]) => h('li', {}, h('p', {}, rich(say)), f.map(t => h('div', { class: 'ml' }, M(t))))));
 const oops = e => { if (!(e instanceof P.Oops)) console.warn(e); return h('p', { class: 'err' }, e instanceof P.Oops ? e.say : 'I can\'t work with this. Check what you typed.'); };
 /** runs fn and shows what it gives, or the friendly sentence when something is wrong with the input */
-function show(box, fn) { let r; try { r = fn(); } catch (e) { r = oops(e); } box.replaceChildren(...[r].flat(3).filter(Boolean)); }
+function show(box, fn) { let r; try { r = fn(); } catch (e) { r = oops(e); } box.replaceChildren(...[r].flat(3).filter(Boolean)); reach(box); }
+/** parts that can be pushed sideways can also be reached with the Tab key */
+const reach = box => requestAnimationFrame(() => { for (const e of box.querySelectorAll('.big, .bigm, .ml, .eqc, .scroll')) if (e.scrollWidth > e.clientWidth + 1) e.tabIndex = 0; });
 /** a number somebody typed: 3.5, 3,5, 1/2 or 2*7. null when the box is empty */
 const num = (t, name) => { t = String(t === undefined || t === null ? '' : t).trim(); if (!t) return null; try { return P.work(t, { deg: true }); } catch (e) { throw new P.Oops((name ? name + ': ' : '') + e.say, e.at); } };
 const S = (x, d = 10) => P.fmt(x, d);
