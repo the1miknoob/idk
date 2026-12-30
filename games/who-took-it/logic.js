@@ -163,13 +163,13 @@ const LOGIC = (() => {
     const X = { S, I: S.map(r => { const o = []; r.forEach((v, p) => { o[v] = p; }); return o; }) }, say = sayings(R, L, X, T, liar), used = {}, P = { n, k, lies: !!L.lies, clues: [] };
     const seen = {}, room = cl => !(cl.see && seen[cl.see]) && (used[cl.ty] || 0) < (cl.ty === 'trait' || L.lies ? 3 : 2) && (!simple(cl) || P.clues.filter(simple).length < L.is), put = cl => { P.clues.push(cl); if (cl.see) seen[cl.see] = 1; used[cl.ty] = (used[cl.ty] || 0) + 1; };
     if (L.lies) { for (let s = 0; s < n; s++) { const cl = say.find(x => x.by === s && room(x)); if (!cl) return null; put(cl); }
-      for (const cl of say) { if (P.clues.length >= L.clues + 9) return null; if (P.clues.includes(cl) || !room(cl) || (cl.by >= 0 && P.clues.filter(x => x.by === cl.by).length > 1)) continue; put(cl); if (P.clues.length >= L.clues && P.clues.length % 2 === 0 && count(P) === 1 && solve(P, allow, L.deep || 5).ok) break; }   // (first more than needed, then as few as possible)
+      for (const cl of say) { if (P.clues.length >= L.clues + 9) return null; if (P.clues.includes(cl) || !room(cl) || (cl.by >= 0 && P.clues.filter(x => x.by === cl.by).length > 1)) continue; put(cl); if (P.clues.length >= L.clues && P.clues.length % 2 === 0 && solve(P, allow, L.deep || 5).ok) break; }   // (first more than needed, then as few as possible)
     } else { let N = fresh(P);
       for (const cl of say) { if (P.clues.length > L.clues + 1) return null; if (!room(cl) || (cl.by >= 0 && P.clues.filter(x => x.by === cl.by).length > 1)) continue; if (!moves(P, N, cl).length && !(cl.t === 'xor' && P.clues.length < 3)) continue; put(cl); const r = run(P, N, 0, allow); N = r.N; if (r.ok) break; }
     }
     if (!solve(P, allow, L.deep || 5).ok) return null;
     const every = P.clues; for (let t = 0; t < 3; t++) { P.clues = every;   // (three ways to thin them out: fewer sentences to read are better)
-    for (const cl of R.mix(P.clues)) { if (P.lies && cl.by >= 0 && P.clues.filter(x => x.by === cl.by).length < 2) continue; const all = P.clues; P.clues = all.filter(x => x !== cl); if (count(P) !== 1 || !solve(P, allow, L.deep || 5).ok) P.clues = all; }
+    for (const cl of R.mix(P.clues)) { if (P.lies && cl.by >= 0 && P.clues.filter(x => x.by === cl.by).length < 2) continue; const all = P.clues; P.clues = all.filter(x => x !== cl); if (!solve(P, allow, L.deep || 5).ok) P.clues = all; }
     if (P.clues.length <= L.clues) break; }
     if (P.clues.length > L.clues) return null;
     const r = solve(P, allow, L.deep || 5), kinds = new Set(r.steps.map(s => s.k)); if (r.score < L.score[0] || r.score > L.score[1] || L.need.some(x => !kinds.has(x))) return null;
