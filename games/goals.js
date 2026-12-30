@@ -16,6 +16,7 @@
   // [game page, emoji, what to do, result it looks at (the id in GS.best() or GS.result()), how much, 'less' if lower is better, how to show it]
   const POOL = [
     [   // quick ones
+      ['music-player/', '🌧', 'Listen to rain or calm music for 5 minutes', 'music-sounds', 5],
       ['games/reaction-lab/', '⚡', 'Average under 350 ms in the reaction test', 'reaction', 350, 'less', v => v + ' ms'],
       ['typing-test/', '⌨️', 'Type 30 words a minute', 'typing', 30, 0, v => v + ' wpm'],
       ['games/sky-hop/', '🎈', 'Score 6 in Sky Hop', 'skyhop', 6],
@@ -27,6 +28,7 @@
       ['games/puzzle-pad/', '🧠', 'Solve 2 of today’s puzzles in Puzzle Pad', 'puzzle-pad-day', 2],
       ['games/flipway/', '🌀', 'Win a level in Flipway', 'flipway-won', 1],
     ], [   // a round of a game
+      ['music-player/', '🎚', 'Mix two songs in the DJ mode', 'music-mix', 1],
       ['games/snake/', '🐍', 'Score 12 in Snake', 'snake', 12],
       ['games/snake/', '⚔', 'Win an arena in Snake', 'snk-win', 1],
       ['games/snake/', '🧩', 'Solve a puzzle in Snake', 'snk-solve', 1],
@@ -225,6 +227,8 @@
     ['puzzlepadpics', '🖼', 'Picture finder', 'Find 20 hidden pictures in Puzzle Pad', () => [Object.keys(read('puzzle-pad', {}).album || {}).length, 20], 'games/puzzle-pad/'],
     ['flipway24', '🌀', 'Wall runner', 'Win 24 levels in Flipway', () => [Object.keys(read('flipway', {}).stars || {}).length, 24], 'games/flipway/'],
     ['flipway1500', '🌀', 'Far, far away', 'Get 1,500 m far on the endless road in Flipway', () => [num('game-best-flipway'), 1500], 'games/flipway/'],
+    ['music600', '🎵', 'Ten hours in', 'Listen for 600 minutes in the Music Player', () => [(read('mp-totals', {}) || {}).minutes || 0, 600], 'music-player/'],
+    ['music7', '🔥', 'Music every day', 'Listen 7 days in a row in the Music Player', () => [(read('mp-totals', {}) || {}).days || 0, 7], 'music-player/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

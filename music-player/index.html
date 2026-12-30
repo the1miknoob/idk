@@ -369,6 +369,7 @@
     /* (iPhones zoom the page in when you tap a text box with small letters, so on a touch screen they get 16px) */
     @media (pointer: coarse) { textarea { font-size: 16px !important; } }
   </style>
+  <link rel="stylesheet" href="more.css">
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="My Music">
   <meta property="og:description" content="A customizable music player that plays songs from your own device">
@@ -380,6 +381,7 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <script src="../site.js" defer></script>
+  <script src="../games/shared.js" defer></script>
 </head>
 <body>
   <div id="bg"></div>
@@ -403,6 +405,7 @@
 
     <section class="panel player-panel" id="player">
       <canvas id="viz"></canvas>
+      <div class="viz-keys" id="viz-keys"><button class="icon-btn" id="viz-next" aria-label="Another visualizer" title="Another visualizer">🎨</button><button class="icon-btn" id="viz-full" aria-label="Big show" title="Big show">⛶</button></div>
 
       <div class="cover-wrap" id="cover-wrap">
         <svg class="ring" id="ring" viewBox="0 0 200 200" aria-hidden="true"></svg>
@@ -449,6 +452,20 @@
       <div class="logo-text" id="logo-text"></div>
     </section>
 
+    <div class="tools" id="tools">
+      <button data-tool="eq"><span class="ic">🎛</span>Equalizer</button>
+      <button data-tool="lyrics" id="tool-lyrics" aria-pressed="false"><span class="ic">🎤</span>Lyrics</button>
+      <button data-tool="speed"><span class="ic">⏱</span>Speed</button>
+      <button data-tool="calm"><span class="ic">🌧</span>Rain and calm</button>
+      <button data-tool="dj"><span class="ic">🎚</span>DJ mode</button>
+      <button data-tool="stats"><span class="ic">📊</span>Your month</button>
+    </div>
+
+    <section class="panel lyrics" id="lyrics" aria-label="Lyrics" hidden>
+      <div id="words" tabindex="0" aria-label="The words of this song"></div>
+      <div class="row" id="words-keys"></div>
+    </section>
+
     <section class="panel">
       <div class="list-head">
         <h2>Playlist <span id="count" style="color:var(--muted);font-weight:400"></span></h2>
@@ -457,18 +474,24 @@
           <button class="btn primary" id="add">➕ Add songs</button>
         </div>
       </div>
+      <div class="seg shelf-tabs" id="shelf-tabs" hidden><button data-shelf="songs" class="on">Songs</button><button data-shelf="albums">Albums</button><button data-shelf="artists">Artists</button><button data-shelf="lists">Lists</button><button data-shelf="next">Next up</button></div>
+      <div id="shelf" hidden></div>
+      <div id="songs-view">
       <input type="search" class="search" id="search" placeholder="Search your songs…" aria-label="Search songs">
-      <input type="file" id="file" accept="audio/*" multiple hidden>
+      <input type="file" id="file" accept="audio/*,.lrc" multiple hidden>
       <input type="file" id="cover-file" accept="image/*" hidden>
       <div class="drop" id="drop">
         <strong>Drop your music here</strong>
         or click to pick MP3, WAV, OGG or M4A files from your device
       </div>
+      <div class="no-songs" id="no-songs"><p class="muted">No songs on this device? These need none:</p><div class="row"><button class="btn" data-tool="calm">🌧 Rain and calm music</button><button class="btn" data-tool="dj">🎚 Try the DJ mode</button></div></div>
       <ul id="list"></ul>
       <p class="empty-search" id="empty-search">No songs match your search.</p>
       <p class="hint">Songs and settings are saved in this browser only. Nothing is uploaded anywhere.</p>
-      <p class="hint" id="drag-hint" hidden>Drag ⋮⋮ to move a song (or press ↑ ↓ on it) · ✏️ to rename · click the cover to change it</p>
-      <p class="hint keys"><kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> skip 5s · <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> previous/next · <kbd>M</kbd> mute</p>
+      <p class="hint" id="drag-hint" hidden>Drag ⋮⋮ to move a song (or press ↑ ↓ on it) · ••• for lyrics, lists and more · click the cover to change it</p>
+      </div>
+      <p class="hint" id="busy-hint" aria-live="off" hidden></p>
+      <p class="hint keys"><kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> skip 5s · <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> previous/next · <kbd>M</kbd> mute · <kbd>S</kbd> shuffle · <kbd>R</kbd> repeat · <kbd>E</kbd> equalizer · <kbd>L</kbd> lyrics · <kbd>D</kbd> DJ mode · <kbd>V</kbd> visualizer · <kbd>B</kbd> big show · <kbd>[</kbd> <kbd>]</kbd> speed</p>
     </section>
   </main>
 
@@ -751,7 +774,9 @@
           <div class="label">Style</div>
           <div class="seg" data-seg="viz">
             <button data-v="blocks">Blocks</button><button data-v="bars">Bars</button><button data-v="mirror">Mirror</button><button data-v="wave">Wave</button>
-            <button data-v="circle">Circle</button><button data-v="dots">Dots</button><button data-v="skyline">Skyline</button><button data-v="off">Off</button>
+            <button data-v="circle">Circle</button><button data-v="dots">Dots</button><button data-v="skyline">Skyline</button><button data-v="city">City</button><button data-v="land">Hills</button>
+            <button data-v="robot">Robot</button><button data-v="drums">Drums</button><button data-v="run">Runner</button><button data-v="tunnel">Tunnel</button><button data-v="keys">Piano</button><button data-v="flower">Flower</button>
+            <button data-v="fire">Fireworks</button><button data-v="rain">Rain</button><button data-v="worm">Worm</button><button data-v="off">Off</button>
           </div>
         </div>
         <div class="srow">
@@ -796,8 +821,9 @@
         </div>
         <div class="srow"><label class="toggle">Keep pitch when changing speed <input type="checkbox" data-setting="keepPitch"></label></div>
         <div class="srow"><label class="toggle">Smooth fade on play &amp; pause <input type="checkbox" data-setting="fades"></label></div>
+        <div class="srow"><button class="btn primary" id="to-eq">🎛 Open the big equalizer</button></div>
         <div class="srow">
-          <div class="label">Equalizer</div>
+          <div class="label">Quick tone</div>
           <div class="seg" id="eq-presets" style="margin-bottom:14px">
             <button data-eq="0,0,0">Flat</button><button data-eq="9,0,0">Bass boost</button>
             <button data-eq="-2,5,2">Vocals</button><button data-eq="0,-1,7">Treble</button>
@@ -857,10 +883,14 @@
 
   <audio id="audio" preload="metadata"></audio>
 
+  <script src="tags.js"></script>
+  <script src="lib.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const root = document.documentElement;
-    const audio = $('audio');
+    const players = [$('audio'), document.createElement('audio')];   // two players: while one plays, the other gets the next song ready
+    let audio = players[0];
+    const onAudio = (type, fn) => players.forEach(p => p.addEventListener(type, e => { if (p === audio) fn(e); }));
 
     // ================= Options =================
     const FONTS = [
@@ -903,12 +933,13 @@
       stickers: [],
       viz: 'blocks', vizColor: 'accent', vizColor2: '#ff5fa2', vizBars: 40, vizSens: 1, vizSmooth: 0.8, vizLine: 3, vizGlow: false, vizPeaks: false, vizTall: false,
       speed: 1, keepPitch: true, fades: true, eqLow: 0, eqMid: 0, eqHigh: 0, balance: 0, boost: 100,
+      eq: new Array(10).fill(0), eqOn: true, eqMine: [], even: true, tight: true, cross: 0, loopUp: false, lyricsOn: false,
       autoplayOnAdd: false, rememberModes: true, showKeys: true, volume: 80, shuffle: false, repeat: 'off',
     };
     // Settings that belong to the person, not to a "style" (skins & style codes leave these alone)
     const PERSONAL = new Set(['name', 'emoji', 'logoText', 'watermark', 'stickers', 'listCovers', 'readTags',
       'speed', 'keepPitch', 'fades', 'eqLow', 'eqMid', 'eqHigh', 'balance', 'boost',
-      'autoplayOnAdd', 'rememberModes', 'showKeys', 'volume', 'shuffle', 'repeat']);
+      'eq', 'eqOn', 'eqMine', 'even', 'tight', 'cross', 'loopUp', 'lyricsOn', 'autoplayOnAdd', 'rememberModes', 'showKeys', 'volume', 'shuffle', 'repeat']);
     const STYLE_KEYS = Object.keys(DEFAULTS).filter(k => !PERSONAL.has(k));
 
     const SOFT = { accent2: '#d946ef', radius: 20, btnShape: 'circle', barThickness: 6, titleSize: 22, viz: 'bars' };   // what most skins start from (the usual look is made of blocks)
@@ -954,6 +985,7 @@
       if (Object.keys(old).every(k => saved[k] === old[k])) for (const k in old) delete saved[k];
       for (const k in saved) if (k in DEFAULTS) S[k] = saved[k];
     } catch (e) {}
+    if (!Lib.EQ.good(S.eq)) S.eq = DEFAULTS.eq.slice(); if (!Array.isArray(S.eqMine)) S.eqMine = []; S.cross = Math.max(0, Math.min(12, +S.cross || 0));
     // a font the site doesn't have anymore (in old settings and style codes) becomes the usual one
     const fixFonts = () => { if (!FONTS.some(f => f[0] === S.font)) S.font = DEFAULTS.font; if (S.titleFont !== 'same' && !FONTS.some(f => f[0] === S.titleFont)) S.titleFont = 'same'; };
     fixFonts();
@@ -1010,6 +1042,9 @@
       clearTracks() { return this.run('tracks', 'readwrite', s => s.clear()); },
       getFile(k) { return this.run('files', 'readonly', s => s.get(k)); },
       putFile(k, v) { return this.run('files', 'readwrite', s => s.put(v, k)); },
+      // everything else about a song (album, tempo, lyrics …) has its own key in 'files': older versions of the player just don't see it
+      allMore() { return this.run('files', 'readonly', s => s.getAll(IDBKeyRange.bound('more:', 'more:\uffff'))); },
+      putMore(m) { return this.putFile('more:' + m.id, m); },
       delFile(k) { return this.run('files', 'readwrite', s => s.delete(k)); },
     };
 
@@ -1040,47 +1075,18 @@
     const cssVar = name => getComputedStyle(document.body).getPropertyValue(name).trim();
 
     // ================= Reading song info from files (MP3 ID3 tags) =================
-    async function readTags(blob) {
+    async function readTags(blob) {   // (the reading itself is in tags.js)
+      const o = await Tags.read(blob);
+      if (o.cover) o.cover = await smallCover(new Blob([o.cover.bytes], { type: o.cover.mime }));
+      return o;
+    }
+    async function smallCover(blob) {   // covers of several megabytes would make long lists slow
+      if (blob.size < 2e5) return blob;
       try {
-        const head = new Uint8Array(await blob.slice(0, 10).arrayBuffer());
-        if (head[0] !== 0x49 || head[1] !== 0x44 || head[2] !== 0x33) return {};   // "ID3"
-        const ver = head[3], flags = head[5];
-        const syncsafe = (b, i) => (b[i] & 127) << 21 | (b[i + 1] & 127) << 14 | (b[i + 2] & 127) << 7 | (b[i + 3] & 127);
-        const u32 = (b, i) => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
-        const size = syncsafe(head, 6);
-        const buf = new Uint8Array(await blob.slice(10, 10 + size).arrayBuffer());
-        let p = 0;
-        if (flags & 0x40 && ver >= 3) p = ver === 4 ? syncsafe(buf, 0) : u32(buf, 0) + 4;   // skip extended header
-        const idLen = ver === 2 ? 3 : 4, hdrLen = ver === 2 ? 6 : 10;
-        const decode = (enc, bytes) => {
-          const label = ['iso-8859-1', 'utf-16', 'utf-16be', 'utf-8'][enc] || 'utf-8';
-          return new TextDecoder(label).decode(bytes).replace(/\0+$/, '').split('\0')[0].trim();
-        };
-        const out = {};
-        while (p + hdrLen < buf.length) {
-          const id = String.fromCharCode(...buf.subarray(p, p + idLen));
-          if (!/^[A-Z0-9]+$/.test(id)) break;
-          const fs = ver === 2 ? (buf[p + 3] << 16 | buf[p + 4] << 8 | buf[p + 5]) : ver === 4 ? syncsafe(buf, p + 4) : u32(buf, p + 4);
-          if (fs <= 0 || p + hdrLen + fs > buf.length) break;
-          const data = buf.subarray(p + hdrLen, p + hdrLen + fs);
-          p += hdrLen + fs;
-          if (id === 'TIT2' || id === 'TT2') out.title = decode(data[0], data.subarray(1));
-          else if (id === 'TPE1' || id === 'TP1') out.artist = decode(data[0], data.subarray(1));
-          else if ((id === 'APIC' || id === 'PIC') && !out.cover) {
-            const enc = data[0];
-            let i = 1, mime;
-            if (ver === 2) { mime = String.fromCharCode(...data.subarray(1, 4)); i = 4; }
-            else { while (i < data.length && data[i] !== 0) i++; mime = String.fromCharCode(...data.subarray(1, i)); i++; }
-            i++;   // picture type
-            if (enc === 1 || enc === 2) { while (i + 1 < data.length && !(data[i] === 0 && data[i + 1] === 0)) i += 2; i += 2; }
-            else { while (i < data.length && data[i] !== 0) i++; i++; }
-            mime = mime.toLowerCase();
-            if (mime === 'jpg') mime = 'image/jpeg'; else if (mime === 'png') mime = 'image/png'; else if (!mime.includes('/')) mime = 'image/' + (mime || 'jpeg');
-            if (i < data.length) out.cover = new Blob([data.slice(i)], { type: mime });
-          }
-        }
-        return out;
-      } catch (e) { return {}; }
+        const pic = await createImageBitmap(blob), k = Math.min(1, 700 / Math.max(pic.width, pic.height)), c = document.createElement('canvas');
+        c.width = Math.round(pic.width * k); c.height = Math.round(pic.height * k); c.getContext('2d').drawImage(pic, 0, 0, c.width, c.height);
+        return await new Promise(ok => c.toBlob(b => ok(b && b.size < blob.size ? b : blob), 'image/jpeg', .88));
+      } catch (e) { return blob; }
     }
 
     // ================= Applying settings =================
@@ -1149,14 +1155,13 @@
       $('watermark').textContent = S.watermark || '';
 
       // Visualizer
-      $('viz').classList.toggle('tall', S.vizTall || S.viz === 'circle');
+      $('viz').classList.toggle('tall', S.vizTall || S.viz === 'circle' || !!{ city: 1, land: 1, robot: 1, tunnel: 1, flower: 1, fire: 1 }[S.viz]);
       $('viz').style.display = S.viz === 'off' ? 'none' : '';
       if (analyser) analyser.smoothingTimeConstant = S.vizSmooth;
       $('grad-row').style.display = S.vizColor === 'gradient' ? '' : 'none';
 
       // Sound
-      audio.defaultPlaybackRate = audio.playbackRate = S.speed;
-      audio.preservesPitch = audio.mozPreservesPitch = audio.webkitPreservesPitch = S.keepPitch;
+      Flow.sound();
       $('speed-badge').hidden = S.speed === 1;
       $('speed-badge').textContent = S.speed + '×';
       if (nodes.low) {
@@ -1366,7 +1371,7 @@
       const left = Math.max(0, sleepEnd - Date.now());
       badge.hidden = false;
       badge.textContent = '💤 ' + fmt(left / 1000);
-      if (left === 0) { pause(); cancelSleep(); }
+      if (left === 0) { pause(); dispatchEvent(new Event('mp-sleep')); cancelSleep(); }
     }
     function cancelSleep() { clearInterval(sleepTick); sleepMode = 0; updateSleep(); syncControls(); }
 
@@ -1383,7 +1388,7 @@
       audio.pause(); audio.removeAttribute('src');
       tracks.forEach(t => { t.url && URL.revokeObjectURL(t.url); t.coverUrl && URL.revokeObjectURL(t.coverUrl); });
       tracks = []; current = -1; history = [];
-      await db.clearTracks();
+      await db.clearTracks(); for (const id of more.keys()) await db.delFile('more:' + id); more.clear(); queue = []; Flow.again(); Flow.keepQueue();
       showEmpty(); render(); syncControls();
     });
 
@@ -1584,15 +1589,15 @@
     }
 
     async function addFiles(files) {
-      const audioFiles = [...files].filter(f => f.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(f.name));
+      const audioFiles = [...files].filter(f => f.type.startsWith('audio/') || /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|webm)$/i.test(f.name)), words = [...files].filter(f => /\.lrc$/i.test(f.name));
       const firstNew = tracks.length;
       let order = tracks.reduce((m, t) => Math.max(m, t.order ?? 0), 0);
       for (const f of audioFiles) {
-        const tags = S.readTags ? await readTags(f) : {};
+        const tags = S.readTags ? await readTags(f) : {}, said = S.readTags && !tags.title ? Tags.guess(f.name) : {};
         const t = {
           id: newId(),
-          name: tags.title || cleanName(f.name),
-          artist: tags.artist || '',
+          name: tags.title || said.title || cleanName(f.name),
+          artist: tags.artist || said.artist || '',
           cover: tags.cover || null,
           blob: f,
           duration: await getDuration(f),
@@ -1600,10 +1605,11 @@
           order: ++order,
           tagsRead: true,
         };
-        tracks.push(t);
-        await db.putTrack(t);
+        tracks.push(t); more.set(t.id, Info.from(t, tags));
+        await db.putTrack(t); await saveInfo(t);
       }
-      render();
+      render(); Flow.again(); Info.soon();
+      if (words.length) await Words.files(words);
       if (!audioFiles.length) return;
       if (S.autoplayOnAdd) load(firstNew, true);
       else if (current === -1) load(firstNew, false);
@@ -1614,12 +1620,12 @@
       if (t.url) URL.revokeObjectURL(t.url);
       if (t.coverUrl) URL.revokeObjectURL(t.coverUrl);
       t.url = t.coverUrl = null;
-      await db.removeTrack(t.id);
+      await db.removeTrack(t.id); db.delFile('more:' + t.id); Flow.again();
       if (window.SiteJump) SiteJump.undo(`Removed ${t.name}`, async () => {
         const playing = tracks[current]; tracks.splice(Math.min(i, tracks.length), 0, t);
         tracks.forEach((tr, k) => { tr.order = k + 1; }); current = playing ? tracks.indexOf(playing) : -1; history = [];
         render(); if (current === -1) load(tracks.indexOf(t), false);
-        for (const tr of tracks) await db.putTrack(tr);
+        for (const tr of tracks) await db.putTrack(tr); saveInfo(t);
       });
       history = [];
       if (i === current) {
@@ -1673,15 +1679,23 @@
       current = i;
       const t = tracks[i];
       clearTimeout(fadeTimer); fadeTimer = null;
+      Flow.stop(); Flow.loop = null;
       audio.src = urlFor(t);
       audio.playbackRate = S.speed;
+      Flow.setLevel(players.indexOf(audio), t);
+      show(i);
+      if (autoplay) play();
+      dispatchEvent(new Event('mp-song'));
+    }
+    function show(i) {   // the page tells which song it is
+      const t = tracks[i];
       $('title').textContent = t.name;
       $('artist').textContent = t.artist || '';
       document.title = `${t.name} · ${S.name || 'My Music'}`;
+      if (audio.duration > 0) $('dur').textContent = fmt(audio.duration);
       updateMediaSession(t);
       updateCover();
       render();
-      if (autoplay) play();
     }
 
     function fadeTo(value, secs) {
@@ -1721,8 +1735,8 @@
       const t = tracks[current]; if (!t) return; keptAt = Date.now();
       try { localStorage.setItem('mp-now', JSON.stringify({ id: t.id, name: t.name, artist: t.artist || '', at: Date.now(), pos: Math.floor(audio.currentTime) || 0 })); } catch (e) {}
     }
-    audio.addEventListener('play', keepPlace); audio.addEventListener('pause', () => { if (audio.currentTime) keepPlace(); });
-    audio.addEventListener('timeupdate', () => { if (!audio.paused && Date.now() - keptAt > 5000) keepPlace(); });
+    onAudio('play', keepPlace); onAudio('pause', () => { if (audio.currentTime) keepPlace(); });
+    onAudio('timeupdate', () => { if (!audio.paused && Date.now() - keptAt > 5000) keepPlace(); });
     addEventListener('pagehide', () => { if (!audio.paused) keepPlace(); });
     function togglePlay() { (audio.paused || fadeTimer) ? play() : pause(); }
 
@@ -1731,27 +1745,26 @@
       if (tracks.length < 2) return 0;
       const now = tracks[current]?.id;
       bag = bag.filter(id => id !== now && tracks.some(t => t.id === id));
-      if (!bag.length) { bag = tracks.map(t => t.id).filter(id => id !== now); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } }
+      if (!bag.length) { bag = Flow.ids().filter(id => id !== now); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } }
       const id = bag.pop(); return tracks.findIndex(t => t.id === id);
     }
 
     function next(auto = false) {
       if (!tracks.length) return;
+      const i = Flow.upcoming(auto);
+      if (i < 0) { audio.pause(); audio.currentTime = 0; return; }   // end of playlist
       if (current !== -1) history.push(current);
-      if (S.shuffle) return load(randomIndex());
-      if (current + 1 < tracks.length) return load(current + 1);
-      if (S.repeat === 'all' || !auto) return load(0);
-      audio.pause(); audio.currentTime = 0;   // end of playlist
+      Flow.take(i); load(i);
     }
 
     function prev() {
       if (!tracks.length) return;
       if (audio.currentTime > 3) { audio.currentTime = 0; return; }
       if (S.shuffle && history.length) return load(history.pop());
-      load(current > 0 ? current - 1 : tracks.length - 1);
+      const l = Flow.order(), p = l.indexOf(current); load(p > 0 ? l[p - 1] : l[l.length - 1]);
     }
 
-    audio.addEventListener('ended', () => {
+    onAudio('ended', () => {
       if (sleepMode === 'end') { cancelSleep(); return; }
       if (S.repeat === 'one') { audio.currentTime = 0; play(); }
       else next(true);
@@ -1768,8 +1781,8 @@
       $('cover').classList.toggle('spinning', S.coverStyle === 'vinyl' && playing);
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
     }
-    audio.addEventListener('play', updatePlayIcon);
-    audio.addEventListener('pause', updatePlayIcon);
+    onAudio('play', updatePlayIcon);
+    onAudio('pause', updatePlayIcon);
     const VOL_ON = '<path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4Z"/>';
     const VOL_OFF = '<path d="M3 9v6h4l5 5V4L7 9H3Zm18.6 1.4-1.4-1.4L18 11.2 15.8 9l-1.4 1.4 2.2 2.2-2.2 2.2 1.4 1.4 2.2-2.2 2.2 2.2 1.4-1.4-2.2-2.2 2.2-2.2Z"/>';
 
@@ -1777,12 +1790,12 @@
     const paintRange = el => { el.style.backgroundSize = (el.value - el.min) / (el.max - el.min) * 100 + '% 100%'; };
     const seek = $('seek');
     let seeking = false;
-    audio.addEventListener('timeupdate', () => {
+    onAudio('timeupdate', () => {
       if (!seeking && audio.duration) seek.value = audio.currentTime / audio.duration * 1000;
       paintRange(seek);
       $('cur').textContent = fmt(audio.currentTime);
     });
-    audio.addEventListener('loadedmetadata', () => { $('dur').textContent = fmt(audio.duration); });
+    onAudio('loadedmetadata', () => { $('dur').textContent = fmt(audio.duration); });
     seek.addEventListener('input', () => {
       seeking = true;
       paintRange(seek);
@@ -1797,7 +1810,7 @@
     let lastVolume = S.volume || 80;
     function applyVolume() {
       vol.value = S.volume;
-      audio.volume = S.volume / 100;
+      players.forEach(p => { p.volume = S.volume / 100; });
       paintRange(vol);
       $('vol-icon').innerHTML = S.volume == 0 ? VOL_OFF : VOL_ON;
     }
@@ -1819,7 +1832,7 @@
       $('repeat').setAttribute('aria-label', label);
     }
     const saveModes = () => { if (S.rememberModes) save(); };
-    $('shuffle').addEventListener('click', () => { S.shuffle = !S.shuffle; history = []; bag = []; applyModes(); saveModes(); });
+    $('shuffle').addEventListener('click', () => { S.shuffle = !S.shuffle; history = []; bag = []; Flow.again(); applyModes(); saveModes(); });
     $('repeat').addEventListener('click', () => {
       S.repeat = { off: 'all', all: 'one', one: 'off' }[S.repeat] || 'off';
       applyModes(); saveModes();
@@ -1848,10 +1861,11 @@
         li.innerHTML = `<span class="num">${i === current && !audio.paused ? '♪' : i + 1}</span>${thumb}
           <button class="meta"><span class="name"></span><span class="by"></span></button><span class="dur">${fmt(t.duration)}</span>
           ${q || tracks.length < 2 ? '' : '<button class="mini grip" title="Drag to move, or press ↑ ↓">⋮⋮</button>'}
+          <button class="mini dots" title="More">•••</button>
           <button class="mini edit" title="Rename">✏️</button>
           <button class="mini remove" title="Remove">✕</button>`;
         li.querySelector('.meta').setAttribute('aria-label', `${i === current && !audio.paused ? 'Pause' : 'Play'} ${t.name}${t.artist ? ' by ' + t.artist : ''}`);
-        li.querySelector('.edit').setAttribute('aria-label', 'Rename ' + t.name); li.querySelector('.remove').setAttribute('aria-label', 'Remove ' + t.name);
+        li.querySelector('.edit').setAttribute('aria-label', 'Rename ' + t.name); li.querySelector('.dots').setAttribute('aria-label', 'More for ' + t.name); li.querySelector('.remove').setAttribute('aria-label', 'Remove ' + t.name);
         const grip = li.querySelector('.grip');
         if (grip) {
           grip.setAttribute('aria-label', `Move ${t.name}, number ${i + 1} of ${tracks.length}: press the up or down arrow`);
@@ -1865,8 +1879,9 @@
         li.addEventListener('click', e => {
           if (e.target.closest('.remove')) return removeTrack(i);
           if (e.target.closest('.edit')) return startRename(li, i);
+          if (e.target.closest('.dots')) return Shelf.menu(t);
           if (e.target.closest('.rename, .grip')) return;
-          if (i === current) togglePlay(); else { if (current !== -1) history.push(current); load(i); }
+          if (i === current) togglePlay(); else { if (current !== -1) history.push(current); from = null; bag = []; load(i); Flow.again(); }
         });
         li.addEventListener('dblclick', e => { if (!e.target.closest('button, .rename')) startRename(li, i); });
 
@@ -1899,7 +1914,7 @@
       if (back) { const li = [...list.children].find(x => x.dataset.id === back.id); if (li) (li.querySelector('.' + back.cls) || li.querySelector('.meta')).focus({ preventScroll: true }); }
       $('count').textContent = tracks.length ? `(${tracks.length})` : '';
       $('drop').style.display = tracks.length ? 'none' : '';
-      $('drag-hint').hidden = tracks.length < 1;
+      $('drag-hint').hidden = tracks.length < 1; $('no-songs').hidden = tracks.length > 0;
       $('empty-search').style.display = q && tracks.length && !shown ? 'block' : 'none';
       ['prev', 'next'].forEach(id => $(id).disabled = !tracks.length);
       $('subtitle').textContent = current !== -1
@@ -1919,8 +1934,8 @@
       document.addEventListener('pointermove', move); document.addEventListener('pointerup', done); document.addEventListener('pointercancel', done);
     }
     const clearDragMarks = () => document.querySelectorAll('.drag-above, .drag-below').forEach(el => el.classList.remove('drag-above', 'drag-below'));
-    audio.addEventListener('play', render);
-    audio.addEventListener('pause', render);
+    onAudio('play', render);
+    onAudio('pause', render);
 
     function startRename(li, i) {
       const nameEl = li.querySelector('.meta');
@@ -1976,7 +1991,7 @@
 
     // ================= Keyboard shortcuts =================
     document.addEventListener('keydown', e => {
-      if (dlg.open) return;
+      if (document.querySelector('dialog[open]')) return;
       if (e.key === 'Escape' && document.body.classList.contains('sticker-edit')) return document.body.classList.remove('sticker-edit');
       if (e.target.matches('textarea, input:not([type="range"])')) return;
       if (e.code === 'Space' && e.target.closest('button')) return;  // the button handles its own click
@@ -1999,7 +2014,7 @@
       if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
       try {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const src = audioCtx.createMediaElementSource(audio);
+        Flow.graph();
         nodes.low = audioCtx.createBiquadFilter();  nodes.low.type = 'lowshelf';  nodes.low.frequency.value = 200;
         nodes.mid = audioCtx.createBiquadFilter();  nodes.mid.type = 'peaking';   nodes.mid.frequency.value = 1200; nodes.mid.Q.value = 0.9;
         nodes.high = audioCtx.createBiquadFilter(); nodes.high.type = 'highshelf'; nodes.high.frequency.value = 4500;
@@ -2010,14 +2025,16 @@
         analyser.fftSize = 512;
         freq = new Uint8Array(analyser.frequencyBinCount);
         wave = new Uint8Array(analyser.fftSize);
-        const chain = [src, nodes.low, nodes.mid, nodes.high, nodes.fade, nodes.pan, nodes.boost, analyser, audioCtx.destination].filter(Boolean);
+        const chain = [nodes.room, nodes.low, nodes.mid, nodes.high, ...nodes.eq, nodes.fade, nodes.pan, nodes.boost, nodes.limit, analyser, audioCtx.destination].filter(Boolean);
         for (let i = 0; i < chain.length - 1; i++) chain[i].connect(chain[i + 1]);
+        nodes.extra.connect(nodes.pan || nodes.boost); nodes.limit.connect(nodes.fine);   // (extra: sounds and the DJ decks)
         applyAll();
       } catch (e) { analyser = null; }
     }
 
     // ================= Visualizer =================
     const canvas = $('viz');
+    const VIZ_NEW = { city: 1, land: 1, robot: 1, drums: 0, run: 0, tunnel: 1, keys: 0, flower: 1, fire: 1, rain: 0, worm: 0 };   // these are in viz.js (1: needs more height)
     const ctx = canvas.getContext('2d');
 
     function colorAt(i, n, accent) {
@@ -2045,7 +2062,7 @@
     readCalm(); addEventListener('storage', readCalm); matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', readCalm);
     function draw() {
       requestAnimationFrame(draw);
-      const live = analyser && !audio.paused;
+      const live = analyser && (!audio.paused || window.extraLive);   // (extraLive: rain, calm music or the DJ decks)
       if (live) analyser.getByteFrequencyData(freq);
 
       // Beat detection for pulse, glow & particles
@@ -2056,7 +2073,7 @@
       root.style.setProperty('--pulse', pulseVal.toFixed(3));
 
       drawParticles(live);
-      if (S.viz === 'off' || S.compact) return;
+      if ((S.viz === 'off' || S.compact) && !document.body.classList.contains('viz-full')) return;
 
       const dpr = window.devicePixelRatio || 1;
       const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -2065,6 +2082,7 @@
         canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); still = 0;
       }
       // nothing playing and all blocks have come down: only draw twice a second (saves battery)
+      if (S.viz in VIZ_NEW) { if (!live && ++still % 5) return; if (!window.Viz) { if (typeof need !== 'undefined') need('viz.js').catch(() => {}); return; } }
       if (S.viz === 'blocks') { still = live || peaks.some(p => p > .1) ? 0 : still + 1; if (still > 2 && still % 30) return; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
@@ -2074,6 +2092,7 @@
       const n = S.viz === 'dots' ? Math.round(S.vizBars / 2) : S.viz === 'blocks' ? Math.min(S.vizBars, Math.floor((w - 13) / 12)) : S.vizBars;   // (blocks never get tiny, so a phone shows fewer)
       const t = performance.now() / 1000;
 
+      if (S.viz in VIZ_NEW) return Viz.draw(S.viz, ctx, w, h, live, accent);
       if (S.viz === 'wave') return drawWave(w, h, live, accent, t);
 
       const vals = [];
@@ -2294,6 +2313,12 @@
       fctx.shadowBlur = 0;
     }
 
+  </script>
+  <script src="flow.js"></script>
+  <script src="info.js"></script>
+  <script src="tools.js"></script>
+  <script src="shelf.js"></script>
+  <script>
     // ================= Start =================
     applyTheme(); applyAll(); applyVolume(); applyModes(); syncControls();
     requestAnimationFrame(draw);
@@ -2310,11 +2335,12 @@
       S.stickers = S.stickers.filter(s => stickerUrls[s.id]);
       applyAll(); syncControls();
 
+      for (const m of (await db.allMore()) || []) if (m && typeof m.id === 'string') more.set(m.id, Info.tidy(m));
       const saved = (await db.allTracks()) || [];
       tracks = saved.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.addedAt - b.addedAt);
       // Songs saved by older versions have no order yet
       for (const [i, t] of tracks.entries()) if (t.order !== i + 1) { t.order = i + 1; await db.putTrack(t); }
-      render();
+      render(); await Shelf.start(); Words.draw();
       if (tracks.length) {
         let last = null; try { last = JSON.parse(localStorage.getItem('mp-now')); } catch (e) {}
         const i = last ? tracks.findIndex(t => t.id === last.id) : -1; load(Math.max(0, i), false);
@@ -2331,7 +2357,7 @@
           t.tagsRead = true;
           await db.putTrack(t);
         }
-        render(); if (current !== -1) { $('artist').textContent = tracks[current].artist || ''; updateCover(); }
+        Info.soon(); Words.draw(); render(); if (current !== -1) { $('artist').textContent = tracks[current].artist || ''; updateCover(); }
       }
     })();
   </script>

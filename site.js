@@ -10,7 +10,7 @@
   // Its icon is icons/NAME.svg and its picture is previews/NAME.webp, where NAME is the last part of the address.
   const PAGES = [
     ['🏠', 'Home', '', 'start main about projects', 'home', '#1557ff', 'Back to the start'],
-    ['🎵', 'Music Player', 'music-player/', 'songs audio play skins stickers', 'app', '#f2356f', 'Your songs, with skins, visualizers and stickers'],
+    ['🎵', 'Music Player', 'music-player/', 'songs audio play skins stickers equalizer eq lyrics karaoke dj mix deck scratch playlist albums rain waves noise sleep calm focus visualizer bpm', 'app', '#f2356f', 'Your songs, their words, rain sounds and a DJ table'],
     ['📊', 'Dashboard', 'dashboard/', 'clock weather todo notes timer countdown', 'app', '#1557ff', 'Clock, weather, to-dos, notes and a focus timer'],
     ['📚', 'Study Buddy', 'study/', 'study learn flashcards quiz notes plan planner practice test mind map listen anki print brain dump tower duel homework revise revision school test exam math maths history science geography practice research wikipedia sources textbook textbooks openstax essay notes pdf word powerpoint summary', 'app', '#0f9f94', 'Type any topic: notes, flashcards, a quiz and more'],
     ['🌐', 'Browser', 'browser/', 'web browser internet proxy surf tabs bookmarks history search websites sites', 'app', '#16a7c9', 'Browse the web through a proxy, with tabs and bookmarks'],
