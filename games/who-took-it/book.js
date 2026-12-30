@@ -27,10 +27,10 @@ const BOOK = (() => {
   // ---- drawing: the screen is built once per case, then only the changes are painted ----
   function open(g, onChange) {
     G = g; changed = onChange; const P = G.P; derive(); G.sel = G.sel || [0, 1]; G.clue = G.clue || 0;
-    $('play').innerHTML = `<div class="bar"><button class="icon-btn" data-a="back" aria-label="Back to the office" title="Back">←</button><div class="ttl"><b></b><small></small></div><button class="icon-btn" data-a="undo" aria-label="Undo" title="Undo">↶</button><button class="icon-btn" data-a="hint" aria-label="Ask Potato for a hint" title="Ask Potato (H)">${ART.dog()}</button><button class="btn gold" data-a="accuse">Accuse</button></div>
+    $('play').innerHTML = `<div class="bar"><button class="icon-btn" data-a="back" aria-label="Back to the office" title="Back">←</button><div class="ttl"><h1></h1><small></small></div><button class="icon-btn" data-a="undo" aria-label="Undo" title="Undo">↶</button><button class="icon-btn" data-a="hint" aria-label="Ask Potato for a hint" title="Ask Potato (H)">${ART.dog()}</button><button class="btn gold" data-a="accuse">Accuse</button></div>
       <div class="cols"><div class="lhs"><div class="map" id="map" role="list" aria-label="Map, from left to right"></div><div class="book${P.k > 2 ? ' k3' : ''}" id="book" style="--k:${P.k}${P.lies ? `;--l:${wide.matches ? 52 : 40}px` : ''}" role="group" aria-label="Notebook"></div><div class="pick" id="pick" role="group"></div></div>
-      <div class="rhs"><div class="potato" id="coach" hidden></div><div class="tabs" id="tabs" role="group" aria-label="Clues"></div><div id="clues"></div><div class="potato" id="hint" hidden></div></div></div>`;
-    $('play').querySelector('.ttl b').textContent = G.title;
+      <div class="rhs"><div class="potato" id="coach" hidden></div><div class="tabs" id="tabs" role="group" aria-label="Clues"></div><div id="clues"></div><div class="potato" id="hint" hidden></div></div></div><p class="kb">Arrow keys: move · 1 to ${P.n}: cross out · Shift + number: yes · N and B: next clue, last clue · H: hint · L: look · A: accuse</p>`;
+    $('play').querySelector('.ttl h1').textContent = G.title;
     $('map').innerHTML = P.places.map((id, v) => `<div role="listitem" class="${P.cols[P.goal[0]] === 'place' && P.goal[1] === v ? 'goal' : ''}" data-v="${v}">${ART.room(id)}<div class="in"></div><span>${PLACES[id][0]}</span></div>`).join('');
     let h = '<span class="h"></span>' + P.cols.slice(1).map(k => `<span class="h">${HEAD[k]}</span>`).join('') + (P.lies ? '<span class="h">Liar?</span>' : '');
     for (let p = 0; p < P.n; p++) { h += `<button class="who" data-look="${p}">${face(p)}<b>${esc(name(p))}</b></button>`; for (let c = 1; c <= P.k; c++) h += `<button class="cell" data-c="${c}" data-p="${p}">${P.vals[c].map((_, v) => tile(P, c, v)).join('')}<span class="n"></span></button>`; if (P.lies) h += `<button class="cell lie" data-c="${LIE}" data-p="${p}"></button>`; }
@@ -67,9 +67,11 @@ const BOOK = (() => {
     const P = G.P, cl = P.clues[i], s = CASE.say(P, i), used = G.used >> i & 1;
     return `<div class="clue${used ? ' used' : ''}${i === G.clue ? ' on' : ''}" data-clue="${i}"><div class="by">${cl.by < 0 ? ART.dog() : face(cl.by)}${cl.by < 0 ? 'Potato' : esc(name(cl.by))}</div><div class="acts">${cl.see ? '<button class="icon-btn" data-look="-1" aria-label="Look at everybody" title="Look at everybody">👀</button>' : ''}<button class="icon-btn${used ? ' on' : ''}" data-used="${i}" aria-pressed="${!!used}" aria-label="Clue ${i + 1}: done with it" title="Done with this clue">✓</button></div><p>${s.pre ? esc(s.pre) + ' ' : ''}<b>${esc(s.fact)}</b>${s.post ? ' ' + esc(s.post) : ''}</p></div>`;
   }
+  // the same button again after a part of the page was drawn anew (so the keyboard doesn't lose its place)
+  const mark = el => el && el.dataset && Object.keys(el.dataset).length ? Object.entries(el.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join('') : '';
   function drawClues() {
-    const P = G.P; $('tabs').innerHTML = P.clues.map((cl, i) => `<button data-tab="${i}" class="${i === G.clue ? 'on' : ''}${G.used >> i & 1 ? ' used' : ''}" aria-label="Clue ${i + 1}, ${cl.by < 0 ? 'Potato' : esc(name(cl.by))}" aria-pressed="${i === G.clue}">${cl.by < 0 ? ART.dog() : face(cl.by)}<small>${i + 1}</small></button>`).join('');
-    $('clues').className = wide.matches ? 'list' : ''; $('clues').innerHTML = wide.matches ? P.clues.map((_, i) => card(i)).join('') : card(G.clue);
+    const P = G.P, act = document.activeElement, was = act && ($('tabs').contains(act) || $('clues').contains(act)) ? mark(act) : ''; $('tabs').innerHTML = P.clues.map((cl, i) => `<button data-tab="${i}" class="${i === G.clue ? 'on' : ''}${G.used >> i & 1 ? ' used' : ''}" aria-label="Clue ${i + 1}, ${cl.by < 0 ? 'Potato' : esc(name(cl.by))}" aria-pressed="${i === G.clue}">${cl.by < 0 ? ART.dog() : face(cl.by)}<small>${i + 1}</small></button>`).join('');
+    $('clues').className = wide.matches ? 'list' : ''; $('clues').innerHTML = wide.matches ? P.clues.map((_, i) => card(i)).join('') : card(G.clue); const again = was && $('play').querySelector('.rhs ' + was); if (again) again.focus({ preventScroll: true });
   }
   function clue(i, quiet) { const n = G.P.clues.length; G.clue = (i + n) % n; drawClues(); paint(); const on = wide.matches && $('clues').querySelector('.on'); if (on) on.scrollIntoView({ block: 'center' }); if (!quiet) { GS.sfx('click'); const s = CASE.say(G.P, G.clue), by = G.P.clues[G.clue].by; GS.say(`${by < 0 ? 'Potato' : name(by)}: ${s.fact}`); } changed(); }
   function select(p, c) { G.sel = [p, c]; shut(); paint(); }
@@ -81,5 +83,5 @@ const BOOK = (() => {
   }
   function shut() { const d = $('lineup'); if (d) d.remove(); return !!d; }
   wide.addEventListener('change', () => { if (G && !$('play').hidden) { drawClues(); size(); } }); addEventListener('resize', size);
-  return { open, blank, derive, edit, undo, yes, no, paint, clue, select, lineup, shut, drawClues, tile, face, name, look, marks, size, esc, LIE, get G() { return G; } };
+  return { open, blank, derive, mark, edit, undo, yes, no, paint, clue, select, lineup, shut, drawClues, tile, face, name, look, marks, size, esc, LIE, get G() { return G; } };
 })();

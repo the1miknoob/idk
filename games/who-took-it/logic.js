@@ -123,7 +123,7 @@ const LOGIC = (() => {
     { n: 4, k: 2, clues: 7, score: [10, 18], is: 2, need: ['link'], allow: ['say', 'link'], mix: { is: 1, is2: 1, not: 3, not2: 2, either: 3, two: 3, trait: 5, trait2: 1, link: 5, link2: 3, nolink: 2 } },
     { n: 4, k: 3, clues: 8, score: [20, 30], is: 1, need: ['link', 'ord'], allow: ['say', 'link', 'ord', 'pair'], mix: { is: .4, is2: .4, not: 1, not2: 1, either: 2, two: 2, trait: 4, trait2: 1, link: 3, link2: 2, nolink: 2, ord: 6, ordv: 6, ordvv: 3 } },
     { n: 4, k: 2, lies: true, clues: 8, score: [31, 46], is: 9, need: ['whatif'], allow: ['say', 'link', 'honest', 'caught', 'clash', 'whatif'], mix: { is: 4, is2: 3, not: 3, not2: 2, either: 2, two: 2, trait: 5, trait2: 1, link: 2, link2: 3, nolink: 1 } },
-    { n: 5, k: 2, last: ['thing', 'time'], lies: true, clues: 10, score: [47, 90], is: 3, need: ['whatif', 'ord'], allow: ['say', 'link', 'ord', 'xor', 'pair', 'honest', 'caught', 'clash', 'whatif'], mix: { is: .6, is2: .6, not: 1, not2: 1, either: 2, two: 2, trait: 5, trait2: 1, link: 3, link2: 3, nolink: 1, ord: 4, ordv: 5, ordvv: 3, xor: 4 } },
+    { n: 5, k: 2, last: ['thing', 'time'], lies: true, clues: 9, score: [47, 90], is: 3, need: ['whatif', 'ord'], allow: ['say', 'link', 'ord', 'xor', 'pair', 'honest', 'caught', 'clash', 'whatif'], mix: { is: .6, is2: .6, not: 1, not2: 1, either: 2, two: 2, trait: 5, trait2: 1, link: 3, link2: 3, nolink: 1, ord: 4, ordv: 5, ordvv: 3, xor: 4 } },
   ];
   // everything that could be said in this case, in a random order (kinds with a bigger mix number come first more often)
   function sayings(R, L, X, T, liar) {
@@ -163,12 +163,14 @@ const LOGIC = (() => {
     const X = { S, I: S.map(r => { const o = []; r.forEach((v, p) => { o[v] = p; }); return o; }) }, say = sayings(R, L, X, T, liar), used = {}, P = { n, k, lies: !!L.lies, clues: [] };
     const seen = {}, room = cl => !(cl.see && seen[cl.see]) && (used[cl.ty] || 0) < (cl.ty === 'trait' || L.lies ? 3 : 2) && (!simple(cl) || P.clues.filter(simple).length < L.is), put = cl => { P.clues.push(cl); if (cl.see) seen[cl.see] = 1; used[cl.ty] = (used[cl.ty] || 0) + 1; };
     if (L.lies) { for (let s = 0; s < n; s++) { const cl = say.find(x => x.by === s && room(x)); if (!cl) return null; put(cl); }
-      for (const cl of say) { if (P.clues.length >= L.clues + 8) return null; if (P.clues.includes(cl) || !room(cl) || (cl.by >= 0 && P.clues.filter(x => x.by === cl.by).length > 1)) continue; put(cl); if (P.clues.length >= L.clues && P.clues.length % 2 === 0 && solve(P, allow, L.deep || 5).ok) break; }   // (first more than needed, then as few as possible)
+      for (const cl of say) { if (P.clues.length >= L.clues + 9) return null; if (P.clues.includes(cl) || !room(cl) || (cl.by >= 0 && P.clues.filter(x => x.by === cl.by).length > 1)) continue; put(cl); if (P.clues.length >= L.clues && P.clues.length % 2 === 0 && solve(P, allow, L.deep || 5).ok) break; }   // (first more than needed, then as few as possible)
     } else { let N = fresh(P);
       for (const cl of say) { if (P.clues.length > L.clues + 1) return null; if (!room(cl) || (cl.by >= 0 && P.clues.filter(x => x.by === cl.by).length > 1)) continue; if (!moves(P, N, cl).length && !(cl.t === 'xor' && P.clues.length < 3)) continue; put(cl); const r = run(P, N, 0, allow); N = r.N; if (r.ok) break; }
     }
     if (!solve(P, allow, L.deep || 5).ok) return null;
+    const every = P.clues; for (let t = 0; t < 3; t++) { P.clues = every;   // (three ways to thin them out: fewer sentences to read are better)
     for (const cl of R.mix(P.clues)) { if (P.lies && cl.by >= 0 && P.clues.filter(x => x.by === cl.by).length < 2) continue; const all = P.clues; P.clues = all.filter(x => x !== cl); if (!solve(P, allow, L.deep || 5).ok) P.clues = all; }
+    if (P.clues.length <= L.clues) break; }
     if (P.clues.length > L.clues) return null;
     const r = solve(P, allow, L.deep || 5), kinds = new Set(r.steps.map(s => s.k)); if (r.score < L.score[0] || r.score > L.score[1] || L.need.some(x => !kinds.has(x))) return null;
     if (L.see !== false && !P.clues.some(cl => cl.see)) return null;   // every case has something to look at
