@@ -57,6 +57,7 @@ const Think = (() => {
   function pick(G, s, level, { ms, rnd = Math.random, soft = 0 } = {}) {
     const all = G.moves(s); if (all.length === 1) return { m: all[0], v: 0, d: 0 }; const id = Object.keys(Games).find(k => Games[k] === G);
     const P = { ...LEVELS[level - 1], ...((OWN[id] || [])[level - 1]) }; if (ms) P.ms = ms; if (level === 1) { P.miss = Math.min(.8, P.miss + soft * .12); P.fuzz *= 1 + Math.min(3, soft) * .25; }
+    if (id === 'four' && s.n < 2 && level > 2) return { m: 3, v: 6, d: 1 };   // (the middle is known to be the best start)
     if (id === 'fleet') return fleet(G, s, level, rnd); if (id === 'dots') return dots(G, s, level, P, rnd); if (id === 'hex' && level > 2) return hex(G, s, level === 3 ? { n: 700 } : { ms: P.ms }, rnd);
     if (level === 4) return deepen(G, s, P.ms, P.d, rnd);
     const { M, out, plain } = scores(G, s, P.d, P.ms || 900); let best = -INF, k = 0;
@@ -154,12 +155,21 @@ const Think = (() => {
   }
 
   // ---------- "Win in n": is it proven? The attacker needs one good move, the defender may try everything ----------
-  function forced(G, s, n, me = s.t, left = { k: 4e6 }) {   // → the first moves that win in at most n own moves, whatever the other one does
-    const wins = (x, k) => {   // x: me to move
-      const M = G.moves(x), Z = []; for (const m of M) { const z = G.play(x, m); if (z.w === me) return true; if (z.w < 0) Z.push(z); } if (k <= 1 && Z.every(z => z.t !== me)) return false; return Z.some(z => z.t === me ? wins(z, k) : k > 1 && holds(z, k - 1)); };
-    const holds = (z, k) => { if (--left.k < 0) throw OUT; if (z.w >= 0) return z.w === me; for (const m of G.moves(z)) { const y = G.play(z, m); if (y.w >= 0 ? y.w !== me : y.t === me ? !wins(y, k) : !holds(y, k)) return false; } return true; };
-    return G.moves(s).filter(m => { const z = G.play(s, m); return z.w >= 0 ? z.w === me : z.t === me ? wins(z, n) : n > 1 && holds(z, n - 1); });
+  function solver(G, me, left) {   // left.k: how many positions it may look at before it gives up
+    const id = Object.keys(Games).find(k => Games[k] === G), five = id === 'five', hex = id === 'hex', mine = s => five ? G.near(s, 16) : G.moves(s), his = s => five ? [...new Set([...G.near(s, 30), ...G.moves(s)])] : G.moves(s);   // (five in a row: the attacker only tries good squares, the defender still tries all of them)
+    const wins = (x, k) => {   // me to move: at most k own moves
+      if (--left.k < 0) throw OUT; if (hex && G.far(x.b, me) > k) return false; const Z = []; for (const m of mine(x)) { const z = G.play(x, m); if (z.w === me) return true; if (z.w < 0) Z.push(z); }
+      return Z.some(z => z.t === me ? wins(z, k) : k > 1 && holds(z, k - 1));
+    };
+    const holds = (z, k) => { if (hex && G.far(z.b, me) > k) return false; for (const m of his(z)) { const y = G.play(z, m); if (y.w >= 0 ? y.w !== me : y.t === me ? !wins(y, k) : !holds(y, k)) return false; } return true; };   // the other one to move: I win in at most k more, whatever comes
+    return { wins, holds, his };
   }
-  return { pick, deepen, scores, forced, heat, LEVELS, OWN, WIN, BIG, info: () => nodes };
+  function forced(G, s, n, most = 4e5) {   // → the first moves that win in at most n own moves, whatever the other one does
+    const S = solver(G, s.t, { k: most }), M = G.near && G === Games.five ? G.near(s, 40) : G.moves(s); return M.filter(m => { const z = G.play(s, m); return z.w >= 0 ? z.w === s.t : z.t === s.t ? S.wins(z, n) : n > 1 && S.holds(z, n - 1); });
+  }
+  function judge(G, z, me, k) {   // the person has moved, k own moves are left: still winning? And the answer that is hardest to beat
+    const S = solver(G, me, { k: 3e6 }), L = S.his(z), ok = k > 0 && S.holds(z, k), good = L.filter(m => { const y = G.play(z, m); return y.w >= 0 ? y.w !== me : !S.wins(y, ok ? k - 1 : k); }); return { ok, m: good[0] === undefined ? L[0] : good[0] };
+  }
+  return { pick, deepen, scores, forced, judge, heat, LEVELS, OWN, WIN, BIG, info: () => nodes };
 })();
 if (typeof module !== 'undefined') module.exports = { Think };

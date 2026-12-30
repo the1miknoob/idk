@@ -30,7 +30,7 @@ const forget = () => { if (waiting.size && W) { W.terminate(); W = null; } waiti
 
 // ---------- One game on the table ----------
 let g = null, sel = [], drag = null, cursor = -1; const board = Board($('c'));
-const cur = () => g.states[g.states.length - 1], human = p => g.foe === 'cpu' || g.foe === 'far' ? p === g.me : true, live = () => !!g && cur().w < 0 && !g.wait && !g.cover && human(cur().t);
+const cur = () => g.states[g.states.length - 1], human = p => g.foe === 'two' ? true : p === g.me, live = () => !!g && cur().w < 0 && !g.wait && !g.cover && human(cur().t);
 const colorOf = p => p ^ g.swap, nameOf = p => { const k = colorOf(p); return g.names ? g.names[k] : g.foe === 'cpu' || g.foe === 'daily' ? k ? g.foe === 'daily' ? 'Blue' : FOES[g.level - 1][0] : 'You' : S.names[k] || COLORS[k]; }, isYou = p => nameOf(p) === 'You';
 const optOf = id => S.opts[id] === 1 ? 1 : 0;
 function begin(id, o = {}) {   // o: foe, level, me (which player you are: 0 starts), swap, opt, text (moves already played), names
@@ -53,7 +53,7 @@ function turn(first) {   // whose turn it is, and what this player can do
   const s = cur(), G = g.G; g.P = s.w < 0 ? G.moves(s).map(m => ({ m, p: G.path(s, m) })) : []; chips(); marks(); extras(); $('undo').disabled = !g.moves.length || g.foe === 'daily' && !!g.done; $('hint').disabled = s.w >= 0 || !!g.cover;
   if (g.cover) return; if (s.w >= 0) return over(); const you = isYou(s.t), who = you ? 'Your turn' : `${nameOf(s.t)}'s turn`;
   if (human(s.t)) { const must = g.id === 'checkers' && s.m[0].x.length, tip = first && g.tip && !g.moves.length ? ' ' + INFO[g.id].tip : ''; const other = nameOf(1 - s.t); say(Hook.words && Hook.words(s, first) || (s.pass ? `${other === 'You' ? 'You' : other} can't move. ${you ? 'Your turn again.' : `${nameOf(s.t)} again.`}` : must ? `${who}. You have to take a piece.` : `${who}.${tip}`), !g.heard); }
-  else { say(`${nameOf(s.t)} is thinking…`, false); if (g.foe === 'cpu') think(); }
+  else if (!(Hook.wait && Hook.wait(s))) { say(`${nameOf(s.t)} is thinking…`, false); if (g.foe === 'cpu') think(); }
   g.heard = false;
 }
 function think() {
@@ -68,7 +68,7 @@ function play(m) {
 function over() {
   const s = cur(), line = g.G.line ? g.G.line(s) : [], at = g; board.ui.win = line.length ? line : null; board.wake(); board.draw(); const w = s.w, youWon = w < 2 && isYou(w), withCpu = g.foe === 'cpu'; let news = '';
   if (!g.counted) { g.counted = true; const x = stat(g.id); x.n++; if (withCpu) { if (w === 2) { x.d++; } else if (youWon) { x.w++; x.by[g.level - 1]++; x.run++; x.soft = 0; if (x.run > x.top) x.top = x.run; if (x.by[g.level - 1] === 1) news = `Your first win against ${FOES[g.level - 1][0]} in this game!`; GS.result('bench-won', 1); GS.best(KEY, wins()); } else { x.l++; x.run = 0; if (g.level === 1) x.soft = Math.min(4, x.soft + 1); } } else x.two++; S.first[g.id] = S.first[g.id] === 1 ? 0 : 1; save(); }
-  const text = w === 2 ? 'It\'s a draw.' : withCpu ? youWon ? 'You won!' : `${nameOf(w)} won.` : `${nameOf(w)} won!`; say(text); GS.sfx(w === 2 ? 'point' : withCpu && !youWon ? 'lose' : 'win'); if (w < 2 && (youWon || !withCpu)) GS.confetti();
+  const text = w === 2 ? 'It\'s a draw.' : youWon ? 'You won!' : withCpu ? `${nameOf(w)} won.` : `${nameOf(w)} won!`; say(text); GS.sfx(w === 2 ? 'point' : !youWon && g.foe !== 'two' ? 'lose' : 'win'); if (w < 2 && (youWon || g.foe === 'two')) GS.confetti();
   clearTimeout(begin.t); begin.t = setTimeout(() => { if (g === at && cur() === s) card(text, news || why(s)); }, GS.calm() ? 700 : 1500);
 }
 const why = s => Hook.why ? Hook.why(s) : '';
@@ -91,7 +91,7 @@ function marks() {
   board.draw();
 }
 function extras() {   // moves that are buttons: turning the wheel, swapping
-  if (g.id === 'fleet') return extraFleet();
+  if (g.id === 'fleet') return extraFleet(); if (Hook.extras && Hook.extras()) return;
   const s = cur(), box = $('extra'), own = g.id === 'tumble' ? [['left', '↺ Turn left'], ['right', 'Turn right ↻']] : g.id === 'hex' && g.opt && s.n === 1 ? [['swap', '⇄ Take over this piece']] : []; box.hidden = !own.length; if (!own.length) return box.replaceChildren();
   const left = g.id === 'tumble' ? Games.tumble.left(s, s.t) : 1; box.replaceChildren(...own.map(([key, label]) => { const mv = live() && g.P && g.P.find(x => x.p[0] === key), b = el('button', { className: 'btn', textContent: label, disabled: !mv }); b.onclick = () => mv && live() && play(mv.m); return b; }));
   if (g.id === 'tumble') box.append(el('small', { className: 'muted', textContent: left === 1 ? '1 turn of the wheel left' : `${left} turns of the wheel left` }));
