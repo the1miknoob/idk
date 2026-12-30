@@ -27,7 +27,7 @@
   const get = (S, id) => { if (!S._m) S._m = new Map(S.pl.map(p => [p.id, p])); return S._m.get(id); }, squad = (S, c = 0) => S.pl.filter(p => p.c === c);
   const drop = (S, p) => { S.pl = S.pl.filter(q => q !== p); if (S._m) S._m.delete(p.id); }, add = (S, p) => { S.pl.push(p); if (S._m) S._m.set(p.id, p); return p; };
   const value = p => { const r = rate(p), up = Math.max(0, p.pot - r); return round(24000 * Math.pow(2, (r - 40) / 6) * (p.age <= 21 ? 1.25 : p.age <= 27 ? 1.1 : p.age <= 29 ? .85 : p.age <= 31 ? .5 : .22) * (1 + (p.age < 25 ? up * .045 : 0))); };
-  const wage = p => round(230 * Math.pow(2, (rate(p) - 40) / 5.9) * (p.ch === 6 ? 1.12 : 1));
+  const wage = p => round(230 * Math.pow(2, (rate(p) - 40) / 6.8 + Math.max(0, rate(p) - 52) / 30) * (p.ch === 6 ? 1.12 : 1));
 
   function make(S, r, o) {   // a new player around a level
     const id = S.nid++, pos = o.pos, age = o.age || 18 + Math.floor(r() * r() * 9 + r() * 7), lvl = o.lvl + G(r) * (o.wide || 3), t = TYPE[pos], a = t.map((v, k) => k === 8 && pos !== 'GK' ? 8 : v + G(r) * 6);
