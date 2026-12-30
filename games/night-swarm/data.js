@@ -149,7 +149,7 @@
     { name: 'Calm night', hp: 0.74, count: 0.74, sp: 0.86, dmg: 0.5, coins: 1, line: 'Good for your first nights. You get up again once.', soft: 1 },
     { name: 'Normal night', hp: 0.79, count: 0.84, sp: 0.92, dmg: 0.64, coins: 1.3, line: 'The swarm is awake.' },
     { name: 'Loud night', hp: 0.88, count: 0.92, sp: 0.95, dmg: 0.69, coins: 1.6, line: 'More of them, and tougher.' },
-    { name: 'Wild night', hp: 1.32, count: 1.03, sp: 0.985, dmg: 0.9, coins: 2, line: 'Twice as many chiefs.', chiefs: 2 },
+    { name: 'Wild night', hp: 1.43, count: 1.07, sp: 1, dmg: 0.95, coins: 2, line: 'Twice as many chiefs.', chiefs: 2 },
     { name: 'Red night', hp: 1.56, count: 1.13, sp: 1.02, dmg: 1.01, coins: 2.5, line: 'Hearts are rare.', chiefs: 2, hearts: .4 },
     { name: 'Storm night', hp: 1.68, count: 1.2, sp: 1.04, dmg: 1.06, coins: 3, line: 'Bosses come in pairs.', chiefs: 2, hearts: .4, pairs: 1 },
     { name: 'Endless dark', hp: 1.88, count: 1.32, sp: 1.07, dmg: 1.13, coins: 3.8, line: 'Only for heroes with a full shop.', chiefs: 3, hearts: .4, pairs: 1 },
