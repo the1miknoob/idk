@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // ✏️ EDIT: how many can play, and which cards belong to which level
 const MIN_PEOPLE = 2, MAX_PEOPLE = 12, LEVELS = { kids: ['Kids', [1]], mix: ['Everyone', [1, 2]], clever: ['Clever', [2, 3]] };
-const GAMES = {}, KEY = 'phone-party', TAGS = { all: 'All games', bus: 'On a bus', loud: 'Loud', draw: 'Drawing', quick: 'Quick' };
+const GAMES = {}, KEY = 'phone-party', TAGS = { all: 'All', bus: 'On a bus', loud: 'Loud', draw: 'Drawing', quick: 'Quick' };
 
 // Builds a piece of the page. Texts always go in as text, never as HTML (names and own cards come from people)
 function h(sel, attrs, ...kids) {
@@ -102,7 +102,7 @@ function openFor(id, note, open, label) {
 }
 // The faces of the people as buttons. With `multi` you can choose several
 function faces(ids, pick, { multi, on = [], mood } = {}) {
-  const wide = ids.length > 9 || ids.length === 4 ? 4 : 3, set = new Set(on), box = h('div.faces', { style: `--n:${innerWidth > 560 ? Math.min(6, ids.length) : ids.length === 4 ? 2 : wide > 3 && innerWidth > 400 ? 4 : Math.min(3, ids.length)};--l:${Math.min(5, ids.length)}` });
+  const wide = ids.length > 9 || ids.length === 4 ? 4 : 3, set = new Set(on), box = h('div.faces', { style: `--n:${innerWidth > 560 ? Math.min(6, ids.length) : ids.length === 4 ? 2 : wide > 3 && innerWidth > 400 ? 4 : Math.min(3, ids.length)};--l:${Math.min(ids.length > 6 ? 7 : 5, ids.length)}` });
   box.append(...ids.map(id => { const b = h('button.f-btn', { type: 'button', 'aria-pressed': multi ? String(set.has(id)) : null }, art(face(id, mood)), h('span', null, name(id))); b.classList.toggle('on', set.has(id)); b.onclick = () => { if (!multi) return pick(id); set.has(id) ? set.delete(id) : set.add(id); b.classList.toggle('on', set.has(id)); b.setAttribute('aria-pressed', set.has(id)); GS.sfx('click'); pick([...set]); }; return b; })); return box;
 }
 // 3, 2, 1 … and then all of you point, show or shout at the same time
@@ -187,7 +187,7 @@ function namesDialog() {
   const box = h('div.list'), draw = () => box.replaceChildren(...S.people.map((p, i) => h('div', null, h('button.f-ico', { type: 'button', 'aria-label': `Change the face of ${name(p.i)}`, title: 'Another face', onclick: () => { p.k = (p.k + 1) % 12; save(); draw(); box.children[i].firstChild.focus(); } }, art(face(p.i))), h('span', null, name(p.i)),
     h('button.icon-btn', { type: 'button', 'aria-label': `Move ${name(p.i)} up`, disabled: !i, onclick: () => { S.people.splice(i - 1, 0, S.people.splice(i, 1)[0]); save(); draw(); } }, '↑'), h('button.icon-btn', { type: 'button', 'aria-label': `Remove ${name(p.i)}`, disabled: S.people.length <= MIN_PEOPLE, onclick: () => { S.people.splice(i, 1); save(); draw(); } }, '✕'))));
   input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }; draw();
-  d.replaceChildren(h('h2', null, 'Who’s playing?'), P('In the order you sit. Tap a face to change it.', 'muted'), h('div.row', null, input, btn('➕ Add', add), btn('Done', () => { if (input.value.trim()) add(); d.close(); }, 'primary')), box); d.addEventListener('close', lobby, { once: true }); d.showModal(); input.focus();
+  d.replaceChildren(h('h2', null, 'Who’s playing?'), P('In the order you sit. Tap a face for another one.', 'muted'), h('div.row', null, input, btn('➕ Add', add), btn('Done', () => { if (input.value.trim()) add(); d.close(); }, 'primary')), box); d.addEventListener('close', lobby, { once: true }); d.showModal(); input.focus();
 }
 function starsDialog() {
   const d = $('#dlg'), any = S.people.some(p => S.stars[p.i]), n = S.games.length;

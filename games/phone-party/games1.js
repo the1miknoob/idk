@@ -45,7 +45,7 @@ function truth(r, { who, c, twin, use, again }, voted) {
 GAMES.odd = {
   name: 'No Clue', line: 'Everybody sees the secret word. One of you has no clue. Find out who!', min: 3, mins: 5, tags: ['bus', 'quick'],
   how: ['The phone goes around and everybody looks at the secret word. One of you only sees “No clue!”', 'Then everybody says one word about the secret. Not too clear! In the end you all point at somebody.'],
-  opts: [{ id: 'see', name: 'No clue means', picks: [['topic', 'Only the topic'], ['none', 'Nothing at all'], ['twin', 'A similar word']], def: 'topic' }, { id: 'talk', name: 'Time to talk', picks: [[0, 'No limit'], [120, '2 min'], [240, '4 min']], def: 0 }],
+  opts: [{ id: 'see', name: 'Without a clue you see', picks: [['topic', 'Topic only'], ['none', 'Nothing'], ['twin', 'Similar word']], def: 'topic' }, { id: 'talk', name: 'Time to talk', picks: [[0, 'No limit'], [120, '2 min'], [240, '4 min']], def: 0 }],
   play(r) {
     const twin = r.opt.see === 'twin'; let c = twin ? deal(Words.twins(levels())) : deal(Words.list('s', levels()), own('words')); if (twin && Math.random() < .5) c = { ...c, a: c.b, b: c.a };
     const { who, start } = Rules.Odd.deal(r.ids, tally('odd')), two = who.length > 1, topic = c.topic ? WORDS[c.topic].name : 'Your own cards', tag = r.opt.see === 'topic' ? topic : twin ? 'Your word' : 'The secret word';
@@ -107,13 +107,14 @@ GAMES.forehead = {
     const id = nextUp(), lv = levels(), topics = Rules.shuffle(Object.keys(WORDS).filter(t => Words.list('f', lv, [t]).length > 14)).slice(0, 3); let pool = null, off = () => {};
     const ready = async () => { // iPhones ask if tilting is allowed. If not, there are always the keys
       let tilt = r.opt.by === 'tilt' && 'DeviceOrientationEvent' in window; if (tilt && DeviceOrientationEvent.requestPermission) try { tilt = await DeviceOrientationEvent.requestPermission() === 'granted'; } catch (e) { tilt = false; }
-      countdown(() => go(tilt), ['On your forehead!', '3', '2', '1'], color(id));
+      if (r.opt.by === 'tilt' && !tilt) noTilt(); countdown(() => go(tilt), ['On your forehead!', '3', '2', '1'], color(id));
     };
+    const noTilt = () => GS.toast('This device doesn’t tell us how it is tilted. A friend taps: right for “Got it”, left to skip.', 4600);
     const go = tilt => {
       const log = []; let c = null, armed = false, busy = false, felt = 0; const t = timer(+r.opt.time, end), box = h('div.fh'), wrap = h('div.fh-in', null, box);
       const next = ok => { if (busy) return; if (c) { log.push([c.t, ok ? 1 : 0]); ok ? snd.yes() : snd.no(); GS.buzz(ok ? 60 : 25); busy = true; box.className = 'fh ' + (ok ? 'ok' : 'no'); box.firstChild.textContent = ok ? 'Yes!' : 'Skip'; fitAll(); return later(420, () => { busy = false; c = null; next(); }); } c = deal(pool, own('words')); box.className = 'fh'; box.firstChild.textContent = c.t; fitAll(); };
       box.append(HUGE('', 190, .62), h('button.fh-b', { type: 'button', 'data-key': 'ArrowLeft', onclick: () => next(0) }, '✕ Skip'), h('button.fh-b.r', { type: 'button', 'data-key': 'ArrowRight', onclick: () => next(1) }, '✓ Got it'));
-      const feel = e => { if (e.beta == null) return; felt++; const u = upNess(e); if (Math.abs(u) < .42) armed = true; else if (armed && !busy && !held && Math.abs(u) > .62) { armed = false; next(u < 0 ? 1 : 0); } }; if (tilt) addEventListener('deviceorientation', feel); off = () => removeEventListener('deviceorientation', feel);
+      const feel = e => { if (e.beta == null) return; felt++; const u = upNess(e); if (Math.abs(u) < .42) armed = true; else if (armed && !busy && !held && Math.abs(u) > .62) { armed = false; next(u < 0 ? 1 : 0); } }; if (tilt) { addEventListener('deviceorientation', feel); later(2500, () => { if (!felt) noTilt(); }); } off = () => removeEventListener('deviceorientation', feel);
       screen({ keep: t, cls: 'solo fore', body: wrap, title: `${name(id)} guesses` }); next();
       function end() { off(); GS.sfx('lose'); GS.buzz(250); if (c && !busy) log.push([c.t, 0]); const sure = () => { const n = log.filter(l => l[1]).length; roundEnd({ title: `${name(id)}: ${n} ${n === 1 ? 'word' : 'words'}!`, pts: { [id]: n }, label: 'Next one', next: () => GAMES.forehead.play(r) }); };
         const wordsBox = h('div.words'), draw = () => wordsBox.replaceChildren(...log.map(l => btn((l[1] ? '✓ ' : '✕ ') + l[0], () => { l[1] = 1 - l[1]; draw(); }, l[1] ? 'primary' : '', { 'aria-pressed': String(!!l[1]) }))); draw();
