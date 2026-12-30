@@ -162,7 +162,7 @@
 
   // ---- Building and shaping the ground ----
   function canPlace(s, id, x, y, r) {
-    const [w, d] = size({ i: id, r }), t = TH.BY[id]; let h = -1; if (t && t.where === 'i') return 'This one belongs inside.';
+    const [w, d] = size({ i: id, r }), t = TH.BY[id]; let h = -1; if (t && t.where === (s.inside ? 'o' : 'i')) return s.inside ? 'This one belongs outside.' : 'This one belongs inside.';
     for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) { if (!inside(i, j)) return 'That is too far out.'; const v = s.g[at(i, j)], q = v === PIER ? 1 : v >> 4; if (!q) return 'Not on the water. You can put a pier there first.'; if (h < 0) h = q; else if (h !== q) return 'The ground is not even here.'; const o = itemAt(s, i, j); if (o && !(o.i[0] === '+' || o.i === 'dig')) { if (!(t && !t.flat && TH.BY[o.i] && TH.BY[o.i].flat)) return 'Something is already here.'; } }
     return '';
   }
