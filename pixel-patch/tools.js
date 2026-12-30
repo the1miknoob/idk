@@ -77,3 +77,10 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { view.space = false; if (holding) { holding = false; release(); } } });
 addEventListener('blur', () => { view.space = false; if (holding) { holding = false; release(); } });
+
+// Chrome on phones swallows a tap that comes right after a fast stroke (it thinks you're stopping a scroll). Colors and tools
+// are tapped exactly then, so a key that got the finger but no click is pressed from here
+let finger = null, mine = 0;
+addEventListener('pointerdown', e => { finger = e.pointerType === 'touch' && e.target.closest ? { b: e.target.closest('button'), x: e.clientX, y: e.clientY, t: e.timeStamp } : null; }, true);
+addEventListener('click', e => { if (e.isTrusted && finger && performance.now() - mine < 350) { e.stopImmediatePropagation(); e.preventDefault(); } if (finger) finger.b = null; }, true);
+addEventListener('pointerup', e => { const f = finger; if (!f || !f.b || f.b.id === 'dab' || Math.hypot(e.clientX - f.x, e.clientY - f.y) > 12 || e.timeStamp - f.t > 600) return; setTimeout(() => { if (finger === f && f.b && f.b.isConnected && !f.b.disabled) { const b = f.b; f.b = null; mine = performance.now(); b.click(); } }, 90); }, true);
