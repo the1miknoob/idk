@@ -67,6 +67,7 @@
     ['✏️', 'Pencil Case', 'pencil-case/', 'school tools homework calculator scientific graphing graph equation solver steps algebra percent fractions unit converter periodic table elements chemistry balance molar mass physics formulas triangle geometry statistics matrix binary hex grade gpa final exam citation apa mla chicago bibliography word counter presentation timer random groups math maths', 'app', '#5b3df5', 'Every school tool in one place, with steps'],
     ['🎨', 'Pixel Patch', 'pixel-patch/', 'pixel art draw paint picture sprite animation frames gif color by numbers photo to pixels lessons learn drawing icon tiles palette', 'app', '#7c3aed', 'Draw pixel pictures and make them move'],
     ['🤖', 'Teach Nib', 'teach-nib/', 'ai artificial intelligence machine learning neural network brain robot train teach draw guess numbers handwriting maze car camera chatbot bias', 'app', '#7c3aed', 'Teach a small computer brain'],
+    ['🌍', 'Landia', 'landia/', 'world map maker generator fantasy continents countries flags cities history planet globe story rpg atlas', 'app', '#1b6f86', 'A whole world in one tap, then make it yours'],
     ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
 
@@ -126,6 +127,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'landia/',
     'games/twenty-down/',
     'games/who-took-it/',
     'games/tumble-works/',
@@ -133,7 +135,6 @@
     'games/blocktrack/',
     'teach-nib/',
     'games/golfloat/',
-    'games/quizberry/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.

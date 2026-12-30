@@ -35,6 +35,7 @@
       ['games/muddy-eleven/', '👟', 'Play the match of the day in Muddy Eleven', 'muddy-daily', 1],
       ['games/tumble-works/', '📅', 'Solve the daily puzzle in Tumble Works', 'tumble-daily', 1],
       ['games/who-took-it/', '🔎', 'Find a thief in Who Took It', 'took-won', 1],
+      ['landia/', '🌍', 'Ask about 5 things in a world of Landia', 'landia-ask', 5],
     ], [   // a round of a game
       ['typing-test/', '🎓', 'Finish a typing lesson', 'typelesson', 1],
       ['games/night-swarm/', '💥', 'Pop 500 enemies in one night in Night Swarm', 'swarm-popped', 500],
@@ -83,6 +84,7 @@
       ['games/tumble-works/', '⚙', 'Win a level in Tumble Works', 'tumble-won', 1],
       ['games/who-took-it/', '📝', 'Collect 6 notes in a story in Who Took It', 'took-notes', 6],
       ['games/twenty-down/', '🪜', 'Reach floor 3 in Twenty Down', 'twenty-down-floor', 3],
+      ['landia/', '⛰', 'Paint 3 strokes of land, water or mountains in Landia', 'landia-paint', 3],
     ], [   // something to think about, or a bit longer
       ['typing-test/', '🤖', 'Beat a boss in Falling words', 'typeboss', 1],
       ['games/night-swarm/', '✨', 'Evolve a weapon in Night Swarm', 'swarm-evo', 1],
@@ -306,6 +308,8 @@
     ['tookstories', '📚', 'Story time', 'Solve all 8 stories in Who Took It', () => [Object.values(read('who-took-it', {}).tales || {}).filter(t => t && t.done).length, 8], 'games/who-took-it/'],
     ['twentydown8', '🪜', 'Halfway down', 'Reach floor 8 in Twenty Down', () => [read('twenty-down-meta', {}).deep || 0, 8], 'games/twenty-down/'],
     ['twentydownwon', '☀', 'Bring back the sun', 'Win a run of Twenty Down', () => [read('twenty-down-meta', {}).wins || 0, 1], 'games/twenty-down/'],
+    ['landia100', '🌍', 'World reporter', 'Ask about 100 things in Landia', () => [Number(read('landia-asked', 0)) || 0, 100], 'landia/'],
+    ['landiasave', '🗺', 'Shelf of worlds', 'Save 5 worlds in Landia', () => [(read('landia-worlds', []) || []).length || 0, 5], 'landia/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
