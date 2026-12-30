@@ -38,7 +38,8 @@
     for (let y = 26; y < 33; y++) for (let x = 15; x < 24; x++) if (Math.hypot(x - 19, (y - 28) * 1.2) < 4.6) g[at(x, y)] = 16 + (y > 27 ? 1 : 0);   // the hammock beach is always there
     // the hill at the back, the pond on one side
     const hx = 12 + hash(seed, 1) * 3, hy = 11 + hash(seed, 2) * 3, px = hash(seed, 3) < .5 ? 26 : 12, py = px === 26 ? 16 : 22;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = at(x, y); if (!g[i]) continue; const h = Math.hypot(x - hx, (y - hy) * 1.15) + noise(seed + 5, x * .5, y * .5) * 1.6; if (h < 2.4) g[i] = 48; else if (h < 4.6) g[i] = 32; if (Math.hypot((x - px) * .85, y - py) + noise(seed + 8, x * .6, y * .6) * .9 < 2.7) g[i] = 0; }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = at(x, y); if (!g[i]) continue; const h = Math.hypot(x - hx, (y - hy) * 1.15) + noise(seed + 5, x * .5, y * .5) * 1.6; if (h < 2.4) g[i] = 48; else if (h < 4.6) g[i] = 32; }
+    const dig = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (Math.hypot((x - px) * .85, y - py) + noise(seed + 8, x * .6, y * .6) * .9 < 2.7) { let dry = true; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (!g[at(x + a, y + b)]) dry = false; if (dry) dig.push(at(x, y)); } dig.forEach(i => { g[i] = 0; });   // the pond never touches the sea
     const G = grid(s), free = (x, y, w = 1, d = 1) => { for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) if (!inside(x + i, y + j) || !(g[at(x + i, y + j)] >> 4) || G[at(x + i, y + j)] >= 0) return false; return true; };
     const put = (i, x, y, more) => { const o = Object.assign({ i, x, y }, more); s.it.push(o); const [w, d] = size(o); for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) G[at(x + a, y + b)] = s.it.length - 1; return o; };
     // where it starts: hammock between two palms, your tent behind it
