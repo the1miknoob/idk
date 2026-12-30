@@ -54,7 +54,7 @@
   function season(S) {   // fixtures, the cup, a clean table
     const r = R(S, 'season'); S.day = 0; S.order = [0, 1, 2, 3].map(l => S.clubs.map((c, i) => i).filter(i => S.clubs[i].lg === l).map(i => [r(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
     for (const c of S.clubs) { c.t = [0, 0, 0, 0, 0]; c.last = ''; } for (const p of S.pl) { p.g = p.as = p.ap = p.ms = p.cards = 0; p.ban = 0; }
-    if (S.season === 1) { const o = S.order[3]; const weak = o.filter(i => i).sort((a, b) => S.clubs[a].lvl - S.clubs[b].lvl)[0]; S.clubs[weak].lvl = 31; for (const p of squad(S, weak)) for (let k = 0; k < (p.pos === 'GK' ? 9 : 8); k++) p.a[k] = Math.max(5, p.a[k] - 3.5); o.splice(o.indexOf(0), 1); o.unshift(0); o.splice(o.indexOf(weak), 1); o.push(weak); }
+    if (S.season === 1) { const o = S.order[3]; const weak = o.filter(i => i).sort((a, b) => S.clubs[a].lvl - S.clubs[b].lvl)[0]; S.clubs[weak].lvl = 29; for (const p of squad(S, weak)) for (let k = 0; k < (p.pos === 'GK' ? 9 : 8); k++) p.a[k] = Math.max(5, p.a[k] - 6); o.splice(o.indexOf(0), 1); o.unshift(0); o.splice(o.indexOf(weak), 1); o.push(weak); }
     S.res = {}; S.led = {}; S.cup = { r: 0, in: S.clubs.map((c, i) => i), pairs: [], out: -1 }; draw(S);
   }
   const pairs = (S, lg, rd) => { const o = S.order[lg], n = o.length, l = [], q = rd % (n - 1), rot = [o[0], ...o.slice(1).map((_, i) => o[1 + (i + q) % (n - 1)])]; for (let i = 0; i < n / 2; i++) { let h = rot[i], a = rot[n - 1 - i]; if ((i ? i + q : q) % 2) [h, a] = [a, h]; l.push(rd >= n - 1 ? [a, h] : [h, a]); } return l; };
@@ -114,7 +114,7 @@
     const r = R(S, 'day'), l = squad(S), form = S.clubs[0].last, ups = (form.match(/w/g) || []).length - (form.match(/l/g) || []).length, best = l.map(p => rate(p)).sort((a, b) => b - a)[10] || 0, joke = l.filter(p => p.ch === 2).length;
     for (const p of l) {
       learn(S, p, r); p.idle++; if (p.hurt) { p.hurt--; p.fit = Math.min(p.fit, 80); if (S.build.doctor > 1 && p.hurt && r() < .2) p.hurt--; } if (p.ban) p.ban--;
-      p.fit = clamp(p.fit + 27 + p.a[6] * .13 + TRAIN[S.focus][2] - [0, 3, 10][S.hard] - (S.extra.includes(p.id) ? 4 : 0) - Math.max(0, p.age - 31) * 1.5, 10, 100); if (S.hard === 2 && !p.hurt && r() < .006) p.hurt = 1;
+      p.fit = clamp(p.fit + 38 + p.a[6] * .13 + TRAIN[S.focus][2] - [-3, 2, 13][S.hard] - (S.extra.includes(p.id) ? 4 : 0) - Math.max(0, p.age - 31) * 1.5, 10, 100); if (S.hard === 2 && !p.hurt && r() < .006) p.hurt = 1;
       const want = rate(p) > best - 1 && p.age > 19, goal = 58 + ups * 3 + S.build.house * 4 + Math.min(2, joke) * 2 + (S.focus === 'rest' ? 8 : 0) - (S.hard === 2 ? 6 : 0) + (p.idle > 2 && want ? -(p.idle * 3 + (p.ch === 6 ? 10 : 0)) : p.idle < 1 ? 5 : 0) + (p.pal >= 0 ? 4 : 0) - (p.foe >= 0 ? 6 : 0) + (p.w < wage(p) * .72 ? -9 : 0); p.mood = clamp(p.mood + clamp((goal - p.mood) * .22, -7, 6) + G(r), 2, 99);
     }
     pay(S, -l.reduce((s, p) => s + p.w, 0), 'Wages'); const lg = S.clubs[0].lg; pay(S, Math.round(1150 * INC[lg]), 'League'); if (S.spon) { pay(S, S.spon.day, 'Sponsor'); if (S.spon.win && form.slice(-1) === 'w') pay(S, S.spon.win, 'Sponsor'); } pay(S, -Math.round(Object.values(S.build).reduce((s, v) => s + v * v * 14, 0)), 'Care of the ground');

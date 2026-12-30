@@ -32,7 +32,7 @@ const APP = (() => {
   // ✏️ EDIT: tap a dotted word and this is what it says
   const WORDS = { Strength: 'How good somebody is in this position, from 1 to 99. In your first league 40 is normal.', Fitness: 'Below 70 legs get heavy: slower runs, more mistakes. It comes back between matches.', Mood: 'Happy players do a little more on the grass and stay for less money.', Talent: 'How good somebody can still become. The younger, the faster they learn.', Contract: 'The last season somebody is yours. After that they leave for nothing.', 'Goal chance': 'All shots together: how many goals they are normally worth.', Trust: 'What the board thinks of you. Keep your promises and win.', Wage: 'What a player costs on every match day.' };
   const term = (w, t) => h('button.term', { type: 'button', onclick: e => { e.stopPropagation(); GS.toast(WORDS[w]); } }, t || w);
-  function dialog(kids, cls) { const d = $('dlg'); d.className = cls || ''; d.replaceChildren(h('button.icon-btn.x', { type: 'button', 'aria-label': 'Close', onclick: () => d.close() }, '✕'), ...[kids].flat(3).filter(Boolean)); if (!d.open) d.showModal(); d.scrollTop = 0; return d; }
+  function dialog(kids, cls) { const d = $('dlg'); d.className = cls || ''; d.replaceChildren(h('button.icon-btn.x', { type: 'button', 'aria-label': 'Close', onclick: () => d.close() }, '✕'), ...[kids].flat(3).filter(Boolean)); if (!d.open) d.showModal(); d.scrollTop = 0; const f = d.querySelector('.primary, .stack button, .pl'); if (f) f.focus({ preventScroll: true }); return d; }
   $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
 
   // ---- saving ----
@@ -112,7 +112,7 @@ const APP = (() => {
         h('div.box', {}, h('h2', {}, 'All together'), h('p', {}, l.length + ' players, on average ' + (l.reduce((s, p) => s + p.age, 0) / l.length).toFixed(1) + ' years old. ', term('Wage', 'Wages'), ': ' + money(l.reduce((s, p) => s + p.w, 0)) + ' per match day.')))];
   };
   const stars = p => { const n = W.clamp(Math.round((p.pot - 30) / 6.5), 1, 10) / 2; return '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : '') + '☆'.repeat(5 - Math.ceil(n)); }; A.stars = stars;
-  A.skills = (p, role) => h('div.skills', {}, W.ATT.map((t, k) => (k === 8) === (p.pos === 'GK') || (k < 8 && p.pos !== 'GK') || [2, 5, 7].includes(k) ? [h('span', {}, t), bar(p.a[k], 30, 50), h('b', {}, Math.round(p.a[k]))] : null));
+  A.skills = (p, lv = W.power(A.S, 0)) => h('div.skills', {}, W.ATT.map((t, k) => (k === 8) === (p.pos === 'GK') || (k < 8 && p.pos !== 'GK') || [2, 5, 7].includes(k) ? [h('span', {}, t), bar(p.a[k], lv - 9, lv + 1), h('b', {}, Math.round(p.a[k]))] : null));
   A.player = p => {   // everything about one of your players
     const S = A.S, me = p.c === 0, c = W.CHAR[p.ch], pal = p.pal >= 0 && W.get(S, p.pal), foe = p.foe >= 0 && W.get(S, p.foe), inXi = S.xi.includes(p.id);
     if (!me) return A.deal ? A.deal(p) : null; const ex = S.extra.includes(p.id);
