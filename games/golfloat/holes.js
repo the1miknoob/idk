@@ -8,10 +8,10 @@
 const H = [
 { id: 'meadow', name: 'Green Hills', holes: [
   { n: 'The big bowl', p: 2, t: 'Pull back anywhere, then let go!', m: '..q0g0g0e0.. q0g0g0g0g0e0 g0g0g0g0g0g0 g0g0g0H0g0g0 g0g0g0g0g0g0 z0g0g0g0g0c0 ..z0T0g0c0..', o: 'hill 3.5 3.5 4.1 -1.1;cup 3.5 3.5;tee 3 6' },
-  { n: 'Round the corner', p: 3, t: 'Bounce off the walls to get around.', m: 'q0g0g0g0e0 g0g0g0g0g0 g0g0..g0g0 g0g0..g0H0 g0g0....... g0g0...... g0T0......' },
   { n: 'Up the hill', p: 2, t: 'Uphill needs a longer pull.', m: 'g4H4g4 g4g4g4 ^2^2^2 ^0^0^0 g0g0g0 g0g0g0 g0T0g0' },
-  { n: 'Boing', p: 2, m: 'q0g0g0g0e0 g0g0H0g0g0 g0g0g0g0g0 g0g0g0g0g0 g0g0g0g0g0 g0g0g0g0g0 z0g0T0g0c0', o: 'b 1.4 3.6;b 3.6 3.6;b 2.5 2.7' },
   { n: 'Sandy shortcut', p: 2, t: 'Sand is slow. Go through it, or around?', m: 'q0g0g0g0e0 g0g0H0g0g0 g0s0s0s0g0 g0s0s0s0g0 g0s0s0s0g0 g0g0g0g0g0 z0g0T0g0c0' },
+  { n: 'Boing', p: 2, m: 'q0g0g0g0e0 g0g0H0g0g0 g0g0g0g0g0 g0g0g0g0g0 g0g0g0g0g0 g0g0g0g0g0 z0g0T0g0c0', o: 'b 1.4 3.6;b 3.6 3.6;b 2.5 2.7' },
+  { n: 'Round the corner', p: 3, t: 'Bounce off the walls to get around.', m: 'q0g0g0g0e0 g0g0g0g0g0 g0g0..g0g0 g0g0..g0H0 g0g0....... g0g0...... g0T0......' },
   { n: 'The little pond', p: 2, m: 'q0g0H0g0e0 g0g0g0g0g0 w0w0g0w0w0 w0w0g0w0w0 g0g0g0g0g0 z0g0T0g0c0' },
   { n: 'The old mill', p: 3, t: 'Wait until the door is free.', m: 'q0g0g0e0 g0H0g0g0 z0g0g0c0 ..g0g0.. ..g0g0.. ..g0g0.. ..g0g0.. ..g0T0..', o: 'mill 2 4.4 0 8' },
   { n: 'Loop the loop', p: 2, t: 'Full power! A loop needs speed.', m: 'q0g0e0 g0H0g0 g0g0g0 z0g0.. g0g0.. g0g0.. g0.... g0.... T0....', o: 'loop .5 5 0 1.05 1' },
