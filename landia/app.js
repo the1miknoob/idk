@@ -8,18 +8,19 @@ const App = L.app = { w: null, seed: '', o: {}, year: 1, look: 'paper', view: { 
 const blank = () => ({ v: 1, n: {}, own: {}, t: {}, f: {}, made: [], pins: [], strokes: [], moved: {} }); L.edits = blank(); App.blank = blank;
 
 // ---- asking the helper for a world ----
-let worker = null, job = 0; const waiting = new Map();
+let worker = null, job = 0, making = 0, next = null; const waiting = new Map();   // (one world at a time: while one is being made, only the last wish waits. making: the number of the running one, next: the wish)
+const send = m => { if (m.job !== 'make') worker.postMessage(m); else if (!making) { making = m.id; worker.postMessage(m); } else if (next && next.fresh && !m.fresh) waiting.delete(m.id); else { if (next) waiting.delete(next.id); next = m; } }, freed = id => { if (id !== making) return; making = 0; const m = next; next = null; if (m && worker) send(m); };
 const ask = (m, tell) => new Promise((ok, no) => {
-  const id = ++job; waiting.set(id, { ok, no, tell }); const got = d => { const q = waiting.get(d.id); if (!q) return; if (d.step === 'done') { waiting.delete(d.id); q.ok(d.w); } else if (d.step === 'error') { waiting.delete(d.id); q.no(new Error(d.text)); } else q.tell && q.tell(d.step, d.w); };
-  if (!worker) { try { worker = new Worker('worker.js'); worker.onmessage = e => got(e.data); worker.onerror = () => { for (const [k, q] of waiting) q.no(new Error('helper')); waiting.clear(); worker = null; }; } catch (e) { worker = null; } }
-  if (worker) worker.postMessage({ ...m, id }); else setTimeout(() => { try { got({ id, step: 'done', w: m.job === 'way' ? L.way(App.w, m.a, m.b, m.y) : L.world(m.seed, m.o, m.strokes) }); } catch (e) { no(e); } }, 30);
+  const id = ++job; waiting.set(id, { ok, no, tell }); const got = d => { const q = waiting.get(d.id); if (d.step === 'done' || d.step === 'error') freed(d.id); if (!q) return; if (d.step === 'done') { waiting.delete(d.id); q.ok(d.w); } else if (d.step === 'error') { waiting.delete(d.id); q.no(new Error(d.text)); } else q.tell && q.tell(d.step, d.w); };
+  if (!worker) { try { worker = new Worker('worker.js'); worker.onmessage = e => got(e.data); worker.onerror = () => { for (const [k, q] of waiting) q.no(new Error('helper')); waiting.clear(); worker = null; making = 0; next = null; }; } catch (e) { worker = null; } }
+  if (worker) send({ ...m, id }); else setTimeout(() => { try { got({ id, step: 'done', w: m.job === 'way' ? L.way(App.w, m.a, m.b, m.y) : L.world(m.seed, m.o, m.strokes) }); } catch (e) { no(e); } }, 30);
 }); App.ask = ask;
 const STEPS = { plates: ['Pushing plates together…', 22], rain: ['Letting it rain…', 48], land: ['Growing forests…', 66], people: ['People move in…', 80] }, busy = App.busy = (t, p) => { const b = $('#busy'); b.classList.toggle('on', !!t); if (t) { $('#busyText').textContent = t; b.style.setProperty('--p', p + '%'); } };
 App.newSeed = () => { const r = n => Math.floor(Math.random() * n); return A1[r(A1.length)] + ' ' + A2[r(A2.length)] + ' ' + (1 + r(99)); };
 let turn = 0; App.make = async (seed, o = {}, edits, year) => {
   const me = ++turn; seed = String(seed).slice(0, 60); App.play(false); App.close(); busy(...STEPS.plates); const ed = edits || blank();
   try {
-    const w = await ask({ job: 'make', seed, o, strokes: ed.strokes }, (step, land) => { if (me !== turn) return; if (STEPS[step]) busy(...STEPS[step]); if (land) { L.edits = blank(); L.prepare(land); App.land = land; App.w = null; App.seed = seed; if (App.look === 'paper') { frameAll(); home(false); } redraw(true); $('#wname').textContent = '…'; } }); if (me !== turn) return;
+    const w = await ask({ job: 'make', fresh: 1, seed, o, strokes: ed.strokes }, (step, land) => { if (me !== turn) return; if (STEPS[step]) busy(...STEPS[step]); if (land) { L.edits = blank(); L.prepare(land); App.land = land; App.play(false); App.w = null; App.seed = seed; if (App.look === 'paper') { frameAll(); home(false); } redraw(true); $('#wname').textContent = '…'; } }); if (me !== turn) return;
     App.seed = seed; App.o = o; L.edits = ed; L.edits.v++; App.w = w; App.land = w; L.prepare(w); L.prepPeople(w); const s = $('#year'); s.max = w.years; App.setYear(year || w.years); App.title(); redraw(true); home(true); busy(); GS.say('A new world: ' + App.worldName() + ', with ' + w.countries.filter(c => c.end === null).length + ' countries.'); on('load', w); App.keep();
   } catch (e) { if (me === turn) { busy(); GS.toast('That world broke. Try another one.'); console.error(e); } }
 };
@@ -55,7 +56,7 @@ const loop = t => {
   run = 0; const now = performance.now(), dt = last ? Math.min(.05, (t - last) / 1000) : .016; last = t; let more = false;
   if (fly) { fly.t = Math.min(1, fly.t + dt / .55); const e = L.smooth(fly.t); v.x = fly.x + fly.dx * e; v.y = fly.y + fly.dy * e; v.z = fly.z * Math.pow(fly.q, e); limit(); if (fly.t >= 1) fly = null; more = true; }
   if (!hands.size && (Math.abs(vx) > 6 || Math.abs(vy) > 6)) { v.x -= vx * dt / v.z; v.y -= vy * dt / v.z; const k = Math.pow(.02, dt); vx *= k; vy *= k; limit(); moved = now; more = true; } else if (!hands.size) vx = vy = 0;
-  if (playing) { acc += dt * App.w.years / 42; if (acc >= 1) { const n = Math.floor(acc); acc -= n; if (App.year + n >= App.w.years) { App.setYear(App.w.years); App.play(false); } else App.setYear(App.year + n); } more = true; }
+  if (playing && App.w) { acc += dt * App.w.years / 42; if (acc >= 1) { const n = Math.floor(acc); acc -= n; if (App.year + n >= App.w.years) { App.setYear(App.w.years); App.play(false); } else App.setYear(App.year + n); } more = true; }
   if (App.look === 'paper') more = paper(now) || more; else { const l = App.looks[App.look]; ctx.setTransform(v.d, 0, 0, v.d, 0, 0); ctx.clearRect(0, 0, v.w, v.h); more = l.frame(ctx, dt, now) || more; }
   for (const f of App.hooks.draw) more = f(ctx, now) || more; if (more) { if (!run && !document.hidden) run = requestAnimationFrame(loop); } else last = 0;
 };
