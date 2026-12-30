@@ -12,7 +12,7 @@ const WORLDS = [
     ['Star snack', 'Pick up the star on the way.', '400x540', 'ball 60 50; star 230 260; basket 340 _', 'plank@15:2', 'plank 90 130 30', 1, 'Stars taste like lemon.'],
     ['Pinball kitchen', 'Bounce it over the wall.', '400x520', 'ball 60 60; block 200 _; block 200 _480; block 200 _440; basket 330 _', 'bouncy@15 plank@15', 'bouncy 80 470 -15', 1, 'Mind the jam jars.'],
     ['One each', 'Every basket wants a ball.', '420x540', 'ball 50 60; ball 370 60; basket 150 _; basket 270 _', 'plank@15:2 bouncy', 'plank 70 534 15; plank 360 450 -45', 2, 'Sharing is easy with two balls.'],
-    ['Soft landing', 'Bring the egg down in one piece.', '420x445', 'egg 60 60; plank 90 110 15 n110; plank 330 240 -15 n160; basket 230 _ n1', 'plank@15 plank/60', 'plank 215 170 15', 1, 'Not even a crack. The chicken is proud.'],
+    ['Soft landing', 'Bring the egg down in one piece.', '420x445', 'egg 60 60; plank 90 110 15 n110; plank 330 240 -15 n160; basket 170 _ n1', 'plank@15 plank/60', 'plank 190 190 15', 1, 'Not even a crack. The chicken is proud.'],
   ] },
   { name: 'Garden', k: 2, g: 1, levels: [
     ['Up and away', 'Pop the balloon.', '400x500', 'balloon 90 450 *; pin 300 8 180', 'fan', 'fan 30 30', 1, 'Pop goes the birthday.'],
@@ -40,7 +40,7 @@ const WORLDS = [
   ] },
   { name: 'Attic', k: 4, g: 1, levels: [
     ['Domino day', 'Close the gap and wake the cat.', '440x440', 'ball 34 384; ramp 50 _; domino 130 _; domino 158 _; domino 186 _; domino 270 _; domino 298 _; cat 360 _', 'domino:2', 'domino 390 210', 1, 'Clack, clack, clack, meow.'],
-    ['Lift off', 'Light the rocket. It wants to ring the bell.', '420x540', 'rocket 200 _; bell 200 120 *', 'candle', 'candle 222 518', 1, 'Three, two, one, dong.'],
+    ['Lift off', 'Light the rocket. It wants to ring the bell.', '420x540', 'rocket 205 _; bell 205 120 *', 'candle', 'candle 230 _', 1, 'Three, two, one, dong.'],
     ['Toast!', 'Bump the toaster under the ball.', '420x520', 'toaster 100 _; ball 100 468; block 220 _; basket 310 _', 'duck plank@30', 'plank 110 410 -60; duck 80 30 15', 2, 'Golden brown, with a ball on top.'],
     ['Beep beep', 'Get the car over the block.', '460x440', 'car 60 _; block 230 _; cat 400 _', 'ramp~:2', 'ramp 170 420 f; ramp 290 420', 2, 'Parked. More or less.'],
     ['Gulp', 'Feed the popper.', '440x540', 'ball 70 60; block 250 _; block 250 _500; block 250 _460; basket 370 _', 'popper@30', 'popper 70 490 45 f', 1, 'It chews with its mouth shut.'],
