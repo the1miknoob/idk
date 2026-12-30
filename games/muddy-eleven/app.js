@@ -10,6 +10,7 @@ const APP = (() => {
     for (const k in props || {}) { const v = props[k]; if (v === undefined || v === false) continue; if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e[k] = v; else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v === true ? '' : v); }
     e.append(...kids.flat(3).filter(x => x !== null && x !== undefined && x !== false).map(x => typeof x === 'number' ? String(x) : x)); return e;
   }
+  const put = (e, ...kids) => { e.replaceChildren(...kids.flat(3).filter(x => x !== null && x !== undefined && x !== false)); return e; };
   const money = n => { const a = Math.abs(n), s = n < 0 ? '−$' : '$'; return a >= 1e6 ? s + (a / 1e6).toFixed(a < 1e7 ? 1 : 0) + 'M' : a >= 1e4 ? s + Math.round(a / 1e3) + 'k' : a >= 1e3 ? s + (a / 1e3).toFixed(1).replace('.0', '') + 'k' : s + Math.round(a); };
   const th = n => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
   const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888';
@@ -45,7 +46,7 @@ const APP = (() => {
   const TABS = [['home', '🏠', 'Home'], ['team', '👥', 'Team'], ['plan', '📋', 'Tactics'], ['market', '🔁', 'Market'], ['league', '🏆', 'League'], ['club', '🏗', 'Club']];
   A.show = tab => {
     if (tab) { A.tab = tab; scrollTo(0, 0); } const S = A.S, c = S.clubs[0]; $('app').hidden = false; $('game').hidden = true; document.body.classList.remove('playing'); document.querySelector('main').classList.add('with-tabs');
-    $('bar').replaceChildren(pic(crest(c, 40)), h('div.who', {}, h('b', {}, c.name), h('small', {}, th(W.place(S)) + ' in the ' + N.LEAGUES[c.lg] + ' · ', h('span' + (S.money < 0 ? '.bad' : ''), {}, money(S.money)))), S.day < 24 && A.tab !== 'home' ? btn('▶ Match', () => MATCHDAY.before(), '.gold') : null);
+    put($('bar'), pic(crest(c, 40)), h('div.who', {}, h('b', {}, c.name), h('small', {}, th(W.place(S)) + ' in the ' + N.LEAGUES[c.lg] + ' · ', h('span' + (S.money < 0 ? '.bad' : ''), {}, money(S.money)))), S.day < 24 && A.tab !== 'home' ? btn('▶ Match', () => MATCHDAY.before(), '.gold') : null);
     const open = S.mail.filter(m => m.done === undefined).length;
     $('tabs').replaceChildren(...TABS.map(([k, i, t]) => h('button' + (A.tab === k ? '.on' : ''), { type: 'button', 'aria-current': A.tab === k ? 'page' : false, onclick: () => { GS.sfx('click'); A.show(k); } }, h('i', { 'aria-hidden': true }, i), t, k === 'home' && open ? h('em', { 'aria-label': open + ' new letters' }, open) : null)));
     const v = $('view'); v.className = ''; const parts = A.tabs[A.tab](S, v); v.replaceChildren(...[parts].flat().filter(Boolean));
@@ -123,5 +124,5 @@ const APP = (() => {
   };
   A.swap = p => { const S = A.S, k = S.xi.indexOf(p.id), role = k >= 0 ? MATCH.roleAt(S.form[k].x, S.form[k].y) : null, l = (k >= 0 ? W.squad(S).filter(q => !S.xi.includes(q.id) && W.fine(q)).sort((a, b) => W.rate(b, role) - W.rate(a, role)) : S.xi.map(id => W.get(S, id)).filter(Boolean));
     if (k < 0 && !W.fine(p)) return GS.toast(W.who(p).f + ' can\'t play today'); dialog([h('h2', {}, k >= 0 ? 'Who plays instead of ' + W.nm(p) + '?' : 'Who makes room for ' + W.nm(p) + '?'), l.map(q => { const kk = k >= 0 ? k : S.xi.indexOf(q.id), r = MATCH.roleAt(S.form[kk].x, S.form[kk].y); return A.row(S, q, { role: r, on: () => { const inn = k >= 0 ? q : p, out = k >= 0 ? p : q; S.xi[kk] = inn.id; S.bench = S.bench.filter(i => i !== inn.id); if (W.fine(out)) S.bench.unshift(out.id); S.bench.length = Math.min(7, S.bench.length); W.auto(S, true); $('dlg').close(); A.change(W.who(inn).f + ' plays for ' + W.who(out).f); } }); })]); };
-  Object.assign(A, { h, $, money, th, face, crest, pic, bar, btn, term, dialog, moodWord, moodIcon, tableOf, okColor }); return A;
+  Object.assign(A, { h, put, $, money, th, face, crest, pic, bar, btn, term, dialog, moodWord, moodIcon, tableOf, okColor }); return A;
 })();
