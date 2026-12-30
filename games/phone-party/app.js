@@ -41,9 +41,9 @@ const own = kind => S.own[kind].map(t => ({ t, own: 1, ...(kind === 'rather' ? s
 const card = kind => deal(Cards.list(kind, levels()), own(kind));
 
 // ---- Time: all timers stop during a pause, when the page is hidden, and when the next screen comes ----
-let clocks = [], held = false, last = 0;
+let clocks = [], held = false, last = 0, speed = 1; // speed: only for tests
 setInterval(() => {
-  const t = performance.now(), dt = Math.min(.3, (t - last) / 1000); last = t; if (held || !clocks.length || document.hidden) return;
+  const t = performance.now(), dt = Math.min(.3, (t - last) / 1000) * speed; last = t; if (held || !clocks.length || document.hidden) return;
   for (const c of [...clocks]) { if (c.off || c.wait) continue; c.left -= dt; if (c.tick) c.tick(Math.max(0, c.left), c); if (c.left <= 0 && !c.off) { c.off = true; clocks = clocks.filter(x => x !== c); c.end(); } }
 }, 50);
 const clock = (sec, end, tick) => { const c = { left: sec, all: sec, end, tick }; clocks.push(c); return c; };
@@ -57,7 +57,8 @@ function timer(sec, end, quiet) {
 const snd = { pass: () => GS.tone(300, .16, 'sine', .1, 0, 620), beep: hi => GS.tone(hi ? 880 : 440, hi ? .3 : .12, 'triangle', .16), yes: () => GS.sfx('pop'), no: () => GS.tone(240, .16, 'triangle', .14, 0, 170), drum: s => { for (let i = 0; i < s * 16; i++) GS.tone(95 + (i % 2) * 18, .06, 'triangle', .05 + .09 * i / (s * 16), i / 16); }, boo: () => [330, 294, 247].forEach((f, i) => GS.tone(f, .24, 'triangle', .13, i * .2)) };
 
 // ---- Screens ----
-let run = null, screenNo = 0;
+let run = null, screenNo = 0, byKey = false; // the ring around the main key only shows for people who play with a keyboard
+addEventListener('keydown', () => { byKey = true; }, true); addEventListener('pointerdown', () => { byKey = false; }, true);
 function fit(e) { // makes big words as big as they can be
   const top = +e.dataset.max, room = +e.dataset.h * Math.min(innerHeight, 1000); let lo = 17, hi = top;
   for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; e.style.fontSize = m + 'px'; if (e.scrollWidth <= e.clientWidth + 1 && e.offsetHeight <= room) lo = m; else hi = m; }
@@ -73,7 +74,7 @@ function screen({ body = [], foot = [], tint = null, cls = '', title, both, keep
   const kids = [both && S.both ? h('div.flip', { 'aria-hidden': 'true' }, HUGE(both, 60, .2)) : null, body].flat(9).filter(Boolean);
   b.replaceChildren(...kids); f.replaceChildren(...[foot].flat(9).filter(Boolean)); b.scrollTop = 0; b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
   if (both) $('#p-right').replaceChildren(h('button.icon-btn', { 'aria-label': 'Show the question to both sides of the table', title: 'For both sides of the table', 'aria-pressed': String(S.both), onclick: () => { S.both = !S.both; save(); screen({ body, foot, tint, cls, title, both }); } }, '⇅'));
-  fitAll(); const main = f.querySelector('.primary,.gold') || f.querySelector('.btn:not(.ghost)') || b.querySelector('button'); if (main) main.focus({ preventScroll: true }); return screenNo;
+  fitAll(); const main = f.querySelector('.primary,.gold') || f.querySelector('.btn:not(.ghost)') || b.querySelector('button'); (byKey && main ? main : b).focus({ preventScroll: true }); return screenNo;
 }
 const round = () => run ? GAMES[run.id].name + (run.round ? ' · round ' + (run.round + 1) : '') : '';
 

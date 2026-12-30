@@ -14,4 +14,4 @@ $('#b-lucky').onclick = () => {
 };
 if (history.state && history.state.party) history.replaceState(null, ''); // the page was loaded again in the middle of a game
 lobby();
-window.__t = { get S() { return S; }, get run() { return run; }, play, openGame, finish, leave }; // for tests
+window.__t = { get S() { return S; }, get run() { return run; }, play, openGame, finish, leave, set speed(v) { speed = v; }, get clocks() { return clocks.length; } }; // for tests
