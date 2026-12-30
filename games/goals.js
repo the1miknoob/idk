@@ -29,6 +29,7 @@
       ['games/puzzle-pad/', '🧠', 'Solve 2 of today’s puzzles in Puzzle Pad', 'puzzle-pad-day', 2],
       ['circuits/', '💡', 'Solve a level in Lamp to Laptop', 'circuits-won', 1],
       ['games/songfall/', '🎵', 'Play a song to the end in Songfall', 'songfall-done', 1],
+      ['teach-nib/', '🤖', 'Teach Nib two things, and let it guess your drawing right', 'teach-nib-right', 1],
     ], [   // a round of a game
       ['games/2048/', '🗺', 'Win a level in 2048', '2048-level', 1],
       ['games/2048/', '📅', 'Finish the daily board in 2048', '2048-daily', 1],
@@ -105,6 +106,7 @@
       ['pixel-patch/', '📅', 'Fill the tiny canvas of the day in Pixel Patch', 'pixel-patch-day', 1],
       ['games/quizberry/', '📅', 'Finish the daily quiz in Quizberry', 'quizberry-daily', 1],
       ['games/golfloat/', '📅', "Finish today's course in Golfloat", 'golfloat-day', 1],
+      ['teach-nib/', '🎮', 'Help Nib learn the way through a maze', 'teach-nib-maze', 1],
     ],
   ];
 
@@ -270,6 +272,8 @@
     ['quizberry500', '🧠', 'Know it all', 'Give 500 right answers in Quizberry', () => [Object.values(read('quizberry', {}).right || {}).reduce((a, b) => a + (+b || 0), 0), 500], 'games/quizberry/'],
     ['golfloat60', '⭐', 'Island golfer', 'Get 60 stars in Golfloat', () => [num('game-best-golfloat'), 60], 'games/golfloat/'],
     ['golfloatace20', '🎯', 'Straight in', 'Make 20 holes in one in Golfloat', () => [(read('golfloat', {}).n || {}).aces || 0, 20], 'games/golfloat/'],
+    ['nib12', '⭐', 'Good teacher', 'Get 12 stars in Teach Nib', () => [Object.keys((read('teach-nib', {}) || {}).stars || {}).length, 12], 'teach-nib/'],
+    ['nibrace', '✏', 'Fast hand', 'Get 10 drawings recognized in one race in Teach Nib', () => [num('game-best-teach-nib'), 10], 'teach-nib/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
