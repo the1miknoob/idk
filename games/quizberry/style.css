@@ -1,0 +1,81 @@
+/* Quizberry */
+main > .game { display: block; }
+#stage { max-width: 940px; margin: 0 auto; border-radius: 20px; }
+body.playing .g-title { display: none; }
+#home, #page { display: grid; gap: 16px; }
+[hidden] { display: none !important; }
+h2.sec { font-size: 19px; font-weight: 700; margin: 6px 0 -6px; }
+
+/* the first thing you see: Bery, a question and one big button */
+.hero { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; align-items: center; background: color-mix(in srgb, #5b45c9 15%, var(--surface)); border-radius: 20px; padding: 20px 24px 24px; box-shadow: 0 6px 0 color-mix(in srgb, #5b45c9 30%, var(--edge)); }
+.hero .berry { width: 138px; grid-row: span 2; }
+.hero h2 { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.hero .row { gap: 10px 14px; justify-content: flex-start; margin-top: 10px; }
+.hero .btn.gold { font-size: 21px; padding: 13px 26px; min-height: 58px; }
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.modes .big-key { min-height: 74px; }
+.topics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.topics button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--tc); color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--tc) 68%, #000); font: 600 16px/1.2 Rubik, sans-serif; text-align: left; cursor: pointer; }
+.topics button:active { transform: translateY(4px); box-shadow: none; }
+.topics .ic { font-size: 25px; flex: none; }
+.topics small { display: block; font-weight: 500; font-size: 13.5px; margin-top: 1px; }
+
+/* playing */
+#play { --tc: #5b45c9; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-content: start; background: color-mix(in srgb, var(--tc) 17%, var(--bg)); border-radius: 20px; padding: 12px 14px 16px; min-height: min(520px, calc(100dvh - 82px)); }
+#top { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+#top .icon-btn { flex: none; }
+.dots { flex: 1; display: flex; gap: 5px; }
+.dots i { flex: 1; height: 14px; border-radius: 5px; background: color-mix(in srgb, var(--text) 15%, transparent); display: grid; place-items: center; font: 700 11px/1 Rubik, sans-serif; color: #fff; font-style: normal; }
+.dots i.now { background: var(--tc); } .dots i.ok { background: #0b7f4d; } .dots i.no { background: #cf1f3c; }
+.tag { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag.big { font-size: 22px; } .hearts { font-size: 21px; letter-spacing: 2px; color: #cf1f3c; } [data-theme=dark] .hearts { color: #ff7584; } .hearts .off { opacity: .28; }
+.bar { flex: 1; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--text) 15%, transparent); overflow: hidden; } .bar i { display: block; height: 100%; width: 100%; background: var(--tc); border-radius: 7px; transform-origin: 0 0; } .bar.low i { background: #cf1f3c; }
+.qcard { position: relative; background: var(--surface); border-radius: 18px; box-shadow: 0 6px 0 var(--tc); padding: 16px 20px 18px; margin-top: 34px; display: grid; gap: 12px; justify-items: center; text-align: center; }
+.qcard .topic { position: absolute; left: 14px; top: -14px; background: var(--tc); color: #fff; border-radius: 9px; padding: 4px 11px; font-weight: 600; font-size: 14.5px; }
+.qcard .berry { position: absolute; right: 16px; top: -44px; width: 62px; z-index: 0; }
+.qcard h2 { font-size: clamp(20px, 2.5vw + 12px, 29px); font-weight: 700; line-height: 1.22; letter-spacing: -.01em; max-width: 26em; text-wrap: balance; outline: 0; overflow-wrap: anywhere; }
+.pic { display: grid; place-items: center; width: 100%; } .pic svg { display: block; }
+.pic .flag { width: min(236px, 58vw); height: auto; } .flag { border-radius: 8px; box-shadow: 0 0 0 1.5px var(--rim, var(--border)), 0 4px 0 var(--edge); }
+.pic .shape { width: min(300px, 74vw); height: min(210px, 27dvh); } .shape path { fill: var(--tc); }
+.pic .art { width: auto; height: min(190px, 25dvh); max-width: 100%; }
+#ans { display: grid; gap: 11px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 9px 14px; border: 0; border-radius: 15px; background: var(--key); color: var(--text); box-shadow: 0 5px 0 var(--edge), inset 0 0 0 1px var(--border); font: 600 18.5px/1.2 Rubik, sans-serif; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.a > .n { flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--tc); color: #fff; display: grid; place-items: center; font-size: 16px; font-weight: 700; }
+.a > span:last-of-type { min-width: 0; }
+.a:not([aria-disabled=true]):active, .a.on { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge), inset 0 0 0 1px var(--border); }
+.a.on { box-shadow: 0 1px 0 var(--edge), inset 0 0 0 3px var(--tc); }
+@media (hover: hover) { .a:not([aria-disabled=true]):hover { background: color-mix(in srgb, var(--key) 88%, var(--tc)); } }
+.a.ok { background: #0b7f4d; color: #fff; box-shadow: 0 5px 0 #075a36; } .a.no { background: #cf1f3c; color: #fff; box-shadow: 0 5px 0 #93142a; } .a.ok > .n, .a.no > .n { background: rgba(0, 0, 0, .28); }
+.a.dim { opacity: .5; } .a.gone { visibility: hidden; } .a[aria-disabled=true] { cursor: default; }
+.a small { display: block; font-weight: 500; font-size: 15px; margin-top: 2px; }
+.a .flag { width: 84px; height: auto; flex: none; border-radius: 6px; } #ans.flags .a { justify-content: center; min-height: 92px; } #ans.flags .a .flag { width: min(126px, 27vw); } #ans.flags .a > .n { position: absolute; left: 10px; top: 10px; }
+#ans.two .a { flex-direction: column; justify-content: center; text-align: center; min-height: 150px; font-size: 21px; } #ans.two .a > .n { position: absolute; left: 10px; top: 10px; } #ans.two .a .em { font-size: 40px; }
+#ans.yes .a { justify-content: center; min-height: 84px; font-size: 21px; }
+#ans .wide { grid-column: 1 / -1; } #ans .row { justify-content: center; gap: 12px; }
+#ans input { width: 100%; min-height: 58px; font: 600 21px Rubik, sans-serif; text-align: center; border-radius: 14px; border: 2px solid var(--rim, var(--border)); background: var(--surface); color: var(--text); padding: 8px 14px; }
+.mapbox { position: relative; width: 100%; height: min(400px, 46dvh); border-radius: 14px; overflow: hidden; } .mapbox canvas { width: 100%; height: 100%; display: block; touch-action: manipulation; cursor: crosshair; } .mapbox canvas:focus:not(:focus-visible) { outline: 0; }
+#fb { display: flex; align-items: center; gap: 16px; background: var(--surface); border-radius: 16px; padding: 12px 14px 14px 18px; box-shadow: 0 5px 0 var(--edge); } #fb.good { box-shadow: 0 5px 0 #0b7f4d; } #fb.bad { box-shadow: 0 5px 0 #cf1f3c; }
+#fb p { flex: 1; margin: 0; font-size: 17px; line-height: 1.38; } #fb b { display: block; font-size: 18.5px; } #fb.good b { color: var(--good); } #fb.bad b { color: var(--bad); } #fb .btn { flex: none; font-size: 18px; min-height: 52px; padding: 10px 22px; }
+#card .miss { text-align: left; max-height: 34dvh; overflow: auto; margin: 4px 0 14px; display: grid; gap: 8px; } .miss div { background: var(--surface-2); border-radius: 11px; padding: 8px 12px; font-size: 15.5px; line-height: 1.35; } .miss b { display: block; color: var(--good); } #card .row { flex-wrap: wrap; }
+.berry { display: block; overflow: visible; }
+
+/* moving parts (none of them in the calm version) */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .berry.happy { animation: hop .5s cubic-bezier(.3, 1.6, .5, 1); } html:not(.calm) .berry.sad { animation: duck .5s ease; } html:not(.calm) .berry .lid { animation: blink 4.2s infinite; transform-box: fill-box; transform-origin: 50% 0; }
+  html:not(.calm) .qcard.in { animation: in .24s cubic-bezier(.2, 1.2, .4, 1); } html:not(.calm) .a.ok.hit { animation: pop .34s cubic-bezier(.3, 1.8, .5, 1); } html:not(.calm) .a.no.hit { animation: shake .32s; } html:not(.calm) #fb { animation: in .2s ease-out; }
+}
+@keyframes hop { 30% { translate: 0 -24px; scale: .94 1.08; } 70% { translate: 0 0; scale: 1.08 .92; } } @keyframes duck { 40% { translate: 0 22px; } } @keyframes blink { 0%, 95%, 100% { transform: scaleY(0); } 97.5% { transform: scaleY(1); } } @keyframes in { from { translate: 0 16px; opacity: 0; } } @keyframes pop { 40% { scale: 1.05; } } @keyframes shake { 25% { translate: -7px; } 50% { translate: 6px; } 75% { translate: -3px; } }
+
+@media (max-width: 700px) {
+  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; } .modes .big-key { padding: 10px; gap: 9px; } .modes .ic { width: 30px; font-size: 25px; } .topics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hero { grid-template-columns: auto 1fr; padding: 16px 16px 20px; gap: 4px 14px; } .hero .berry { width: 92px; grid-row: auto; } .hero h2 { font-size: 22px; } .hero > .row { grid-column: 1 / -1; justify-content: center; } .hero .btn.gold { width: 100%; }
+  #play { min-height: calc(100dvh - 76px); padding: 8px 10px 14px; gap: 11px; margin: 0 -8px; } .qcard { padding: 14px 12px 14px; }
+  #ans:not(.short):not(.flags):not(.two):not(.yes) { grid-template-columns: minmax(0, 1fr); } #ans { gap: 10px; } .a { min-height: 54px; font-size: 18px; } #ans.short .a { min-height: 62px; }
+  #fb { flex-wrap: wrap; padding: 12px 14px 14px; gap: 10px; } #fb p { flex: 1 1 100%; font-size: 16.5px; } #fb .btn { width: 100%; }
+  #play.done #ans:not(.short):not(.flags):not(.two):not(.yes) .a.dim { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #stage { max-width: none; } #play { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; padding: 6px 12px 10px; gap: 6px 14px; min-height: calc(100dvh - 58px); } #top { grid-column: 1 / -1; min-height: 40px; } #ask { grid-column: 1; grid-row: 2 / span 2; } #ans { grid-column: 2; align-content: start; gap: 8px; } #fb { grid-column: 2; align-self: start; padding: 8px 12px; }
+  .qcard { margin-top: 26px; padding: 14px 14px 12px; } .qcard h2 { font-size: 19px; } .qcard .berry { width: 50px; top: -35px; } .a { min-height: 48px; font-size: 16.5px; padding: 6px 10px; } #ans.two .a { min-height: 120px; } #ans.flags .a { min-height: 74px; } #ans.flags .a .flag { width: 84px; } .pic .flag { width: 170px; } .pic .shape { height: 150px; } .pic .art { height: 140px; } .mapbox { height: calc(100dvh - 190px); } #fb p { font-size: 15px; } #fb .btn { min-height: 44px; font-size: 16px; }
+  #play.done .a.dim { display: none; }
+}

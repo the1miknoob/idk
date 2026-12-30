@@ -11,12 +11,7 @@
   <link rel="stylesheet" href="../../look.css">
   <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
-  <style>
-    .game { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    /* the stage is as big as fits: --below is the room everything above and under it needs */
-    .stage { width: min(100%, calc((100dvh - var(--below, 250px)) * 1.6)); min-width: min(100%, 300px); aspect-ratio: 1.6; border-radius: 16px; }
-    canvas { width: 100%; height: 100%; display: block; border-radius: 16px; touch-action: none; box-shadow: 0 6px 0 var(--edge); }
-  </style>
+  <link rel="stylesheet" href="style.css">
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Quizberry · Mishmash">
   <meta property="og:description" content="A big quiz: flags, maps, animals, space, history and more. Climb a tower with 100 floors, play the daily quiz, or press buzzers with friends.">
@@ -43,22 +38,30 @@
     </nav>
     <div class="g-title">
       <h1><img class="h-ico" src="../../icons/quizberry.svg" width="36" height="36" alt="">Quizberry</h1>
-      <div class="hud">
-        <div class="chip"><small>Score</small><b id="score">0</b></div>
-        <div class="chip"><small>Best</small><b id="best">0</b></div>
-      </div>
+      <div class="hud" id="hud"></div>
     </div>
     <div class="game">
       <div class="stage" id="stage">
-        <canvas id="c" aria-label="Quizberry"></canvas>
-        <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
+        <section id="home" aria-label="Choose what to play"></section>
+        <section id="play" hidden aria-label="Quiz">
+          <div id="top"></div>
+          <canvas id="tower" hidden aria-hidden="true"></canvas>
+          <div id="ask"></div>
+          <div id="ans"></div>
+          <div id="fb" hidden></div>
+        </section>
+        <section id="page" hidden></section>
+        <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
       </div>
-      <div class="row" id="tools"></div>
-      <p class="help"><span class="keys">With a keyboard…</span><span class="touch">With your fingers…</span></p>
     </div>
   </main>
 
   <script src="../shared.js"></script>
+  <script src="world.js"></script>
+  <script src="tables.js"></script>
+  <script src="facts.js"></script>
+  <script src="rules.js"></script>
+  <script src="art.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
