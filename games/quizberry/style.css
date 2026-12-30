@@ -1,7 +1,8 @@
 /* Quizberry */
 main > .game { display: block; }
-#stage { max-width: 940px; margin: 0 auto; border-radius: 20px; }
+#stage { width: 100%; max-width: 940px; margin: 0 auto; border-radius: 20px; justify-self: stretch; }
 body.playing .g-title { display: none; }
+#overlay { position: fixed; z-index: 70; overflow: auto; border-radius: 0; }
 #home, #page { display: grid; gap: 16px; }
 [hidden] { display: none !important; }
 h2.sec { font-size: 19px; font-weight: 700; margin: 6px 0 -6px; }
@@ -13,7 +14,7 @@ h2.sec { font-size: 19px; font-weight: 700; margin: 6px 0 -6px; }
 .hero .row { gap: 10px 14px; justify-content: flex-start; margin-top: 10px; }
 .hero .btn.gold { font-size: 21px; padding: 13px 26px; min-height: 58px; }
 .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.modes .big-key { min-height: 74px; }
+.modes .big-key { min-height: 74px; } .modes.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .topics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .topics button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--tc); color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--tc) 68%, #000); font: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: left; cursor: pointer; }
 .topics button:active { transform: translateY(4px); box-shadow: none; }
@@ -31,7 +32,7 @@ h2.sec { font-size: 19px; font-weight: 700; margin: 6px 0 -6px; }
 .tag.big { font-size: 22px; } .hearts { font-size: 21px; letter-spacing: 2px; color: #cf1f3c; } [data-theme=dark] .hearts { color: #ff7584; } .hearts .off { opacity: .28; }
 .bar { flex: 1; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--text) 15%, transparent); overflow: hidden; } .bar i { display: block; height: 100%; width: 100%; background: var(--tc); border-radius: 7px; transform-origin: 0 0; } .bar.low i { background: #cf1f3c; }
 .qcard { position: relative; background: var(--surface); border-radius: 18px; box-shadow: 0 6px 0 var(--tc); padding: 16px 20px 18px; margin-top: 34px; display: grid; gap: 12px; justify-items: center; text-align: center; }
-.qcard .topic { position: absolute; left: 14px; top: -14px; background: var(--tc); color: #fff; border-radius: 9px; padding: 4px 11px; font-weight: 600; font-size: 14.5px; }
+.qcard .topic { position: absolute; left: 14px; top: -14px; background: var(--tc); color: #fff; border-radius: 9px; padding: 4px 11px; font-weight: 600; font-size: 14.5px; white-space: nowrap; }
 .qcard .berry { position: absolute; right: 16px; top: -44px; width: 62px; z-index: 0; }
 .qcard h2 { font-size: clamp(20px, 2.5vw + 12px, 29px); font-weight: 700; line-height: 1.22; letter-spacing: -.01em; max-width: 26em; text-wrap: balance; outline: 0; overflow-wrap: anywhere; }
 .pic { display: grid; place-items: center; width: 100%; } .pic svg { display: block; }
@@ -95,7 +96,7 @@ h2.sec { font-size: 19px; font-weight: 700; margin: 6px 0 -6px; }
 @keyframes hop { 30% { translate: 0 -24px; scale: .94 1.08; } 70% { translate: 0 0; scale: 1.08 .92; } } @keyframes duck { 40% { translate: 0 22px; } } @keyframes blink { 0%, 95%, 100% { transform: scaleY(0); } 97.5% { transform: scaleY(1); } } @keyframes in { from { translate: 0 16px; opacity: 0; } } @keyframes pop { 40% { scale: 1.05; } } @keyframes shake { 25% { translate: -7px; } 50% { translate: 6px; } 75% { translate: -3px; } }
 
 @media (max-width: 700px) {
-  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; } .modes .big-key { padding: 10px; gap: 9px; } .modes .ic { width: 30px; font-size: 25px; } .topics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; } .modes .big-key { padding: 10px; gap: 9px; } .modes .ic { width: 30px; font-size: 25px; } .topics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } #home .topics button { flex-direction: column; gap: 4px; min-height: 92px; padding: 9px 4px 8px; text-align: center; justify-content: center; font-size: 14.5px; } #home .topics .ic { font-size: 27px; } .night .topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { grid-template-columns: auto 1fr; padding: 16px 16px 20px; gap: 4px 14px; } .hero .berry { width: 92px; grid-row: auto; } .hero h2 { font-size: 22px; } .hero > .row { grid-column: 1 / -1; justify-content: center; } .hero .btn.gold { width: 100%; }
   #play { min-height: calc(100dvh - 76px); padding: 8px 10px 14px; gap: 11px; margin: 0 -8px; } .qcard { padding: 14px 12px 14px; }
   #ans:not(.short):not(.flags):not(.two):not(.yes) { grid-template-columns: minmax(0, 1fr); } #ans { gap: 10px; } .a { min-height: 54px; font-size: 18px; } #ans.short .a { min-height: 62px; }
@@ -103,7 +104,7 @@ h2.sec { font-size: 19px; font-weight: 700; margin: 6px 0 -6px; }
   #play.done #ans:not(.short):not(.flags):not(.two):not(.yes) .a.dim { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  #stage { max-width: none; } #play { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; padding: 6px 12px 10px; gap: 6px 14px; min-height: calc(100dvh - 58px); } #top { grid-column: 1 / -1; min-height: 40px; } #ask { grid-column: 1; grid-row: 2 / span 2; } #ans { grid-column: 2; align-content: start; gap: 8px; } #fb { grid-column: 2; align-self: start; padding: 8px 12px; }
+  main > .game { display: block !important; } #stage { max-width: none; } #play { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; padding: 6px 12px 10px; gap: 6px 14px; min-height: calc(100dvh - 58px); } #top { grid-column: 1 / -1; min-height: 40px; } #ask { grid-column: 1; grid-row: 2 / span 2; } #ans { grid-column: 2; align-content: start; gap: 8px; } #fb { grid-column: 2; align-self: start; padding: 8px 12px; }
   .qcard { margin-top: 26px; padding: 14px 14px 12px; } .qcard h2 { font-size: 19px; } .qcard .berry { width: 50px; top: -35px; } .a { min-height: 48px; font-size: 16.5px; padding: 6px 10px; } #ans.two .a { min-height: 120px; } #ans.flags .a { min-height: 74px; } #ans.flags .a .flag { width: 84px; } .pic .flag { width: 170px; } .pic .shape { height: 150px; } .pic .art { height: 140px; } .mapbox { height: calc(100dvh - 190px); } #fb p { font-size: 15px; } #fb .btn { min-height: 44px; font-size: 16px; }
   #play.done .a.dim { display: none; }
 }

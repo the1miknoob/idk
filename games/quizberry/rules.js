@@ -18,7 +18,7 @@
     flags: { name: 'Flags', ic: '🚩', color: '#d6334c' }, capitals: { name: 'Capitals', ic: '🏛', color: '#2463d6' }, map: { name: 'Maps', ic: '🗺', color: '#16805a' },
     world: { name: 'Around the world', ic: '🌍', color: '#0b7f94' }, animals: { name: 'Animals', ic: '🐾', color: '#a85a10' }, science: { name: 'Science', ic: '⚛', color: '#7a3fd0' },
     space: { name: 'Space', ic: '🪐', color: '#3b4bbf' }, history: { name: 'History', ic: '🏰', color: '#8a5a2b' }, art: { name: 'Art and music', ic: '🎨', color: '#c22f86' },
-    sports: { name: 'Sports', ic: '🏅', color: '#b8480c' }, tech: { name: 'Computers and numbers', ic: '💻', color: '#3f5b77' }, words: { name: 'Words', ic: '🔤', color: '#55751a' }
+    sports: { name: 'Sports', ic: '🏅', color: '#b8480c' }, tech: { name: 'Tech and numbers', ic: '💻', color: '#3f5b77' }, words: { name: 'Words', ic: '🔤', color: '#55751a' }
   };
   const TIDS = Object.keys(TOPICS);
 
