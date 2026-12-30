@@ -5,7 +5,7 @@
   // ✏️ EDIT: [emoji, name, page, which saved names belong to it, what that is, its databases, who the page talks to ('' = nobody)]
   // A new page doesn't need a line here, as long as its saved names start with its own address (sky-hop-…). Add one if it keeps a database or talks to a service.
   const GROUPS = [
-    ['📊', 'Dashboard', 'dashboard/', /^dash-/, 'To-dos, notes, links, countdowns, focus time, your weather place and settings', [], 'Open-Meteo, for the weather, once you pick a place.'],
+    ['📊', 'Dashboard', 'dashboard/', /^dash-/, 'To-dos, events, notes, timetable, habits, goals, journal, links, countdowns, focus time, your boards, weather place and settings', [], 'Open-Meteo, for the weather, once you pick a place.'],
     ['📚', 'Study Buddy', 'study/', /^study-/, 'Your topics, your own cards, notes, scores and review days', [], 'Wikipedia, free school textbooks, NASA and other free places, for the topics you look up. They get the topic, nothing else. Your own texts and files stay on your device.'],
     ['🎵', 'Music Player', 'music-player/', /^mp-/, 'Your songs, their covers and order, and the player\'s look', ['music-player'], ''],
     ['🎨', 'Pixel Patch', 'pixel-patch/', /^pixel-patch/, 'Your pictures, films and lessons', ['pixel-patch'], ''],
