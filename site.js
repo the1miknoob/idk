@@ -53,6 +53,7 @@
     ['🚩', 'Golfloat', 'games/golfloat/', 'mini golf minigolf putt putting crazy golf 3d ball hole in one loop windmill cannon portal magnet island sky course of the day daily build builder editor level maker party friends 2 player 4 players turns ghost replay film', 'game', '#1f7fc4', 'Mini golf on little islands in the sky'],
     ['🪖', 'Blocktrack', 'games/blocktrack/', 'tank tanks battle war armor armour 3d drive shoot tiger panther sherman t-34 abrams leopard maus campaign missions two players split screen', 'game', '#66733a', 'Drive 27 real tanks through a world of blocks'],
     ['👟', 'Muddy Eleven', 'games/muddy-eleven/', 'soccer football manager club team league cup tactics transfers stadium coach career season daily duel friend link', 'game', '#7a4a24', 'Run a tiny soccer club to the top'],
+    ['⚙', 'Tumble Works', 'games/tumble-works/', 'machine contraption chain reaction domino dominoes physics build workshop ball basket cat gears pulley rope spring magnet fan rocket balloon lever logic levels daily puzzle sandbox egg car blimp marble run', 'game', '#16a57f', 'Build silly machines and watch them tumble'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -106,6 +107,7 @@
     { id: 'golfloat', page: 'games/golfloat/', tags: ['Relaxing', 'Building', '2 players'] },
     { id: 'blocktrack', page: 'games/blocktrack/', tags: ['Action', 'Strategy', '2 players'] },
     { id: 'muddy-eleven', page: 'games/muddy-eleven/', tags: ['Strategy', 'Building', 'Brain'] },
+    { id: 'tumble-works', page: 'games/tumble-works/', tags: ['Puzzle', 'Building', 'Brain'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -120,6 +122,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/tumble-works/',
     'games/muddy-eleven/',
     'games/blocktrack/',
     'teach-nib/',
@@ -127,7 +130,6 @@
     'games/quizberry/',
     'pixel-patch/',
     'pencil-case/',
-    'games/songfall/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.

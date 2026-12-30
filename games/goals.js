@@ -33,6 +33,7 @@
       ['teach-nib/', '🤖', 'Teach Nib two things, and let it guess your drawing right', 'teach-nib-right', 1],
       ['games/blocktrack/', '🎯', 'Do 3 tasks on the range in Blocktrack', 'blocktrack-range', 3],
       ['games/muddy-eleven/', '👟', 'Play the match of the day in Muddy Eleven', 'muddy-daily', 1],
+      ['games/tumble-works/', '📅', 'Solve the daily puzzle in Tumble Works', 'tumble-daily', 1],
     ], [   // a round of a game
       ['games/night-swarm/', '💥', 'Pop 500 enemies in one night in Night Swarm', 'swarm-popped', 500],
       ['dashboard/', '🕒', 'Plan 3 blocks of time in the day plan of your Dashboard', 'dash-planned', 3],
@@ -77,6 +78,7 @@
       ['games/golfloat/', '🚩', 'Get a hole in one in Golfloat', 'golfloat-ace', 1],
       ['games/blocktrack/', '🪖', 'Win a battle in Blocktrack', 'blocktrack-won', 1],
       ['games/muddy-eleven/', '👟', 'Win a match in Muddy Eleven', 'muddy-win', 1],
+      ['games/tumble-works/', '⚙', 'Win a level in Tumble Works', 'tumble-won', 1],
     ], [   // something to think about, or a bit longer
       ['games/night-swarm/', '✨', 'Evolve a weapon in Night Swarm', 'swarm-evo', 1],
       ['pencil-case/', '⚖', 'Type an equation in Pencil Case and see the steps', 'pencil-case-solve', 1],
@@ -290,6 +292,8 @@
     ['swarmboss12', '👑', 'Boss book', 'Beat all 12 bosses in Night Swarm', () => [Object.keys((read('swarm-save', {}).seen || {}).bosses || {}).length, 12], 'games/night-swarm/'],
     ['muddy25', '👟', 'Mud on the boots', 'Win 25 matches in one career in Muddy Eleven', () => [num('game-best-muddy-eleven'), 25], 'games/muddy-eleven/'],
     ['muddyup', '🏆', 'Up we go', 'Lead your club into a higher league in Muddy Eleven', () => [(read('muddy-eleven', {}) || {}).ups || 0, 1], 'games/muddy-eleven/'],
+    ['tumble20', '⚙', 'Machine builder', 'Win 20 levels in Tumble Works', () => [Object.values(read('tumble-works', {}).lv || {}).filter(l => l && l.s).length, 20], 'games/tumble-works/'],
+    ['tumblestars', '⭐', 'Few parts, big plans', 'Collect 120 stars in Tumble Works', () => [Object.values(read('tumble-works', {}).lv || {}).reduce((n, l) => n + ((l && l.s) || 0), 0), 120], 'games/tumble-works/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
