@@ -55,18 +55,21 @@
     dialog h2 { font-size: 22px; font-weight: 800; margin-bottom: 8px; padding-right: 44px; } dialog .shut { position: absolute; right: 14px; top: 14px; } dialog p { margin: 6px 0 12px; } dialog .picks { margin: 10px 0 4px; } dialog .row { margin-top: 12px; }
     .line { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1.5px solid var(--border); } .line > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .line small { display: block; color: var(--muted); }
     .fact { background: var(--surface); border-radius: 14px; padding: 13px 16px; line-height: 1.45; max-width: 74ch; } .fact b { font-weight: 700; } .fact a, #under a { text-decoration: underline; text-underline-offset: 3px; }
+    .sheet { position: absolute; inset: 0; overflow: auto; padding: 16px 18px 40px; font-size: 18px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: inherit; } .sheet mark { background: var(--accent-soft); color: inherit; border-radius: 4px; } .pen { display: inline-block; width: 3px; height: 1.1em; background: var(--accent); vertical-align: -.2em; } .pad .chipline.low { top: auto; bottom: 8px; } .chipline:empty { display: none; } textarea.field { resize: vertical; margin-top: 8px; line-height: 1.4; }
+    .room-name { font-size: 15px; font-weight: 700; color: var(--muted); margin: 14px 0 6px; } .goal { display: flex; gap: 11px; align-items: center; width: 100%; min-height: 48px; padding: 7px 11px; margin-bottom: 7px; border: 0; border-radius: 12px; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); text-align: left; cursor: pointer; } .goal small { display: block; color: var(--muted); line-height: 1.3; } .goal .st { color: var(--rim); font-size: 21px; } .goal.got .st { color: var(--warn); } .goal.got { background: var(--accent-soft); }
+    .more[hidden] { display: none; } .bench[data-room=dots], .bench[data-room=play], .bench[data-room=write], .bench[data-room=trick] { --glass: clamp(160px, calc(var(--pad) - 296px), 270px); }
     .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     @media (max-width: 760px) {
       .g-nav { height: 52px; } .top { gap: 7px; margin-bottom: 9px; } .top h1 { font-size: 21px; } .top h1 img { width: 27px; height: 27px; } .rooms { flex-basis: 100%; padding: 3px; } .rooms button { flex-direction: column; gap: 0; font-size: 12.5px; min-height: 46px; line-height: 1.25; }
       .bench { --pad: clamp(212px, calc(100dvh - 452px), 460px); --glass: 112px; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 8px; } .bench > *, .bench .room > * { grid-column: 1; grid-row: auto; }
-      .bench.many { --glass: 158px; } .nib { min-height: 54px; gap: 8px; } #face { width: 64px; height: 52px; } #say { font-size: 15px; padding: 6px 11px; } .glass { margin: 4px 4px 9px; box-shadow: 0 0 0 4px var(--accent), 0 8px 0 var(--accent-edge); }
+      .bench.many { --glass: 158px; } .bench[data-room=dots], .bench[data-room=play], .bench[data-room=write], .bench[data-room=trick] { --glass: 140px; --pad: clamp(212px, calc(100dvh - 588px), 400px); } .bench[data-room=numbers] { --pad: clamp(212px, calc(100dvh - 552px), 400px); } .seg { font-size: 14px; } .ctl .seg button { padding: 7px 10px; font-size: 14.5px; } .nib { min-height: 54px; gap: 8px; } #face { width: 64px; height: 52px; } #say { font-size: 15px; padding: 6px 11px; } .glass { margin: 4px 4px 9px; box-shadow: 0 0 0 4px var(--accent), 0 8px 0 var(--accent-edge); }
       .star-key { padding: 4px 8px; min-width: 52px; } .tools { gap: 6px; } .tools .btn { padding: 8px 9px; font-size: 14.5px; } .nums { grid-template-columns: repeat(5, 1fr); } .nums button { min-height: 40px; } .step { min-width: 112px; } .step button { width: 38px; }
     }
     @media (max-width: 760px) and (max-height: 700px) { .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
     @media (orientation: landscape) and (max-height: 520px) {   /* a phone on its side */
       .g-nav { height: 48px; } .top { position: absolute; top: 3px; left: 150px; right: 156px; margin: 0; } .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .rooms { padding: 2px; } .rooms button { flex-direction: row; font-size: 13px; min-height: 38px; gap: 4px; } .wrap { position: relative; }
-      .bench { --pad: calc(100dvh - 60px); --glass: 96px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-template-rows: auto auto 1fr; gap: 6px 14px; } .bench > .nib, .glass, .ctl { grid-column: 2 !important; } .pad { grid-column: 1 !important; grid-row: 1 / span 3 !important; } .bench.many { --glass: 96px; }
+      .bench { --pad: calc(100dvh - 60px); --glass: 96px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-template-rows: auto auto 1fr; gap: 6px 14px; } .bench > .nib, .glass, .ctl { grid-column: 2 !important; } .pad { grid-column: 1 !important; grid-row: 1 / span 3 !important; } .bench.many, .bench[data-room] { --glass: 96px; --pad: calc(100dvh - 60px); }
       .nib { min-height: 46px; } #face { width: 54px; height: 44px; } #say { font-size: 14px; padding: 4px 10px; } .glass { margin: 4px 4px 9px; box-shadow: 0 0 0 4px var(--accent), 0 8px 0 var(--accent-edge); } .ctl { gap: 8px; } .kind { min-height: 40px; font-size: 14px; } .tools .btn { min-height: 40px; }
     }
   </style>
@@ -112,6 +115,11 @@
   <script src="dots.js"></script>
   <script src="digits-net.js"></script>
   <script src="numbers.js"></script>
+  <script src="reward.js"></script>
+  <script src="play.js"></script>
+  <script src="words.js"></script>
+  <script src="write.js"></script>
+  <script src="stars.js"></script>
   <script>App.begin();</script>
 </body>
 </html>
