@@ -54,6 +54,7 @@
     ['🪖', 'Blocktrack', 'games/blocktrack/', 'tank tanks battle war armor armour 3d drive shoot tiger panther sherman t-34 abrams leopard maus campaign missions two players split screen', 'game', '#66733a', 'Drive 27 real tanks through a world of blocks'],
     ['👟', 'Muddy Eleven', 'games/muddy-eleven/', 'soccer football manager club team league cup tactics transfers stadium coach career season daily duel friend link', 'game', '#7a4a24', 'Run a tiny soccer club to the top'],
     ['⚙', 'Tumble Works', 'games/tumble-works/', 'machine contraption chain reaction domino dominoes physics build workshop ball basket cat gears pulley rope spring magnet fan rocket balloon lever logic levels daily puzzle sandbox egg car blimp marble run', 'game', '#16a57f', 'Build silly machines and watch them tumble'],
+    ['🔎', 'Who Took It', 'games/who-took-it/', 'detective mystery crime case clues logic thief suspect liar spy whodunit puzzle think stories daily', 'game', '#1d6b4a', 'Be the detective: who took the cake?'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard learn course lessons ten fingers touch typing thumbs weak keys falling words race quest certificate qwertz azerty dvorak colemak', 'app', '#5b46e8', 'Test your speed, learn to type, play'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -108,6 +109,7 @@
     { id: 'blocktrack', page: 'games/blocktrack/', tags: ['Action', 'Strategy', '2 players'] },
     { id: 'muddy-eleven', page: 'games/muddy-eleven/', tags: ['Strategy', 'Building', 'Brain'] },
     { id: 'tumble-works', page: 'games/tumble-works/', tags: ['Puzzle', 'Building', 'Brain'] },
+    { id: 'who-took-it', page: 'games/who-took-it/', tags: ['Brain', 'Puzzle'], fmt: n => n + (n === 1 ? ' solved case' : ' solved cases') },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -122,6 +124,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/who-took-it/',
     'games/tumble-works/',
     'games/muddy-eleven/',
     'games/blocktrack/',
@@ -129,7 +132,6 @@
     'games/golfloat/',
     'games/quizberry/',
     'pixel-patch/',
-    'pencil-case/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.

@@ -34,6 +34,7 @@
       ['games/blocktrack/', '🎯', 'Do 3 tasks on the range in Blocktrack', 'blocktrack-range', 3],
       ['games/muddy-eleven/', '👟', 'Play the match of the day in Muddy Eleven', 'muddy-daily', 1],
       ['games/tumble-works/', '📅', 'Solve the daily puzzle in Tumble Works', 'tumble-daily', 1],
+      ['games/who-took-it/', '🔎', 'Find a thief in Who Took It', 'took-won', 1],
     ], [   // a round of a game
       ['typing-test/', '🎓', 'Finish a typing lesson', 'typelesson', 1],
       ['games/night-swarm/', '💥', 'Pop 500 enemies in one night in Night Swarm', 'swarm-popped', 500],
@@ -80,6 +81,7 @@
       ['games/blocktrack/', '🪖', 'Win a battle in Blocktrack', 'blocktrack-won', 1],
       ['games/muddy-eleven/', '👟', 'Win a match in Muddy Eleven', 'muddy-win', 1],
       ['games/tumble-works/', '⚙', 'Win a level in Tumble Works', 'tumble-won', 1],
+      ['games/who-took-it/', '📝', 'Collect 6 notes in a story in Who Took It', 'took-notes', 6],
     ], [   // something to think about, or a bit longer
       ['typing-test/', '🤖', 'Beat a boss in Falling words', 'typeboss', 1],
       ['games/night-swarm/', '✨', 'Evolve a weapon in Night Swarm', 'swarm-evo', 1],
@@ -298,6 +300,8 @@
     ['tumblestars', '⭐', 'Few parts, big plans', 'Collect 120 stars in Tumble Works', () => [Object.values(read('tumble-works', {}).lv || {}).reduce((n, l) => n + ((l && l.s) || 0), 0), 120], 'games/tumble-works/'],
     ['typecourse', '🎓', 'Ten fast fingers', 'Finish 30 typing lessons', () => [Math.max(0, ...Object.values(read('typing-course', {}) || {}).map(x => Object.keys(x || {}).length)), 30], 'typing-test/'],
     ['typecups', '🏁', 'Robot racer', 'Win 6 cups in Robot race', () => [num('game-best-typerace'), 6], 'typing-test/'],
+    ['took25', '🔎', 'Good nose', 'Solve 25 cases in Who Took It', () => [num('game-best-who-took-it'), 25], 'games/who-took-it/'],
+    ['tookstories', '📚', 'Story time', 'Solve all 8 stories in Who Took It', () => [Object.values(read('who-took-it', {}).tales || {}).filter(t => t && t.done).length, 8], 'games/who-took-it/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
