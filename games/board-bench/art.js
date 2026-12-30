@@ -95,7 +95,7 @@ function Board(cv) {
   B.size = force => { const w = cv.clientWidth, h = cv.clientHeight, dd = Math.min(2, window.devicePixelRatio || 1); if (!w || !h || !B.V || (!force && w === W && h === H && dd === d)) return; W = w; H = h; d = dd; cv.width = Math.round(W * d); cv.height = Math.round(H * d); px = Math.min(W / B.V.w, H / B.V.h); ox = (W - B.V.w * px) / 2; oy = (H - B.V.h * px) / 2; B.px = px; layers = { floor: layer(B.V.floor), base: layer(B.V.base), front: layer(B.V.front) }; draw(); };
   const units = () => c.setTransform(d * px, 0, 0, d * px, d * ox, d * oy), stick = l => { if (l) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(l, 0, 0); } };
   function draw() {
-    if (!B.V || !W) return; const V = B.V, ui = B.ui, t = calm() ? 0 : clock; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); stick(layers.floor);
+    if (!B.V || !W) return; if (B.ui.tilt) angle = B.ui.tilt; const V = B.V, ui = B.ui, t = calm() ? 0 : clock; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); stick(layers.floor);
     c.save(); const turnTo = () => { if (angle) { const [x, y] = V.mid, k = 1 / (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle)) * .92); units(); c.translate(x, y); c.rotate(angle); c.scale(k, k); c.translate(-x, -y); } else units(); }, paste = l => { if (!l) return; if (angle) { turnTo(); c.drawImage(l, -ox / px, -oy / px, W / px, H / px); } else stick(l); };
     paste(layers.base); turnTo(); (V.under || Marks.under).call(V, c, B, t); for (const it of B.items.slice().sort((a, b) => a.z - b.z || a.y - b.y)) (V.item || Marks.item).call(V, c, it, B); paste(layers.front); turnTo(); if (V.labels) V.labels(c, B); Marks.over(c, B, t); c.restore();
   }

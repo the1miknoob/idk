@@ -12,7 +12,7 @@ const INFO = {
   hex: { name: 'Hex', line: 'Build a road across', tip: 'Join the two red sides before blue joins its own.' }, mill: { name: 'Mill', line: 'Three in a row takes a piece', tip: 'Put your nine pieces down. Three in a row takes one away.' }, takeover: { name: 'Takeover', line: 'Land next to them, turn them', tip: 'Go one square to double, or jump two. Neighbors turn red.' },
 };
 const FOES = [['Twig', 'easy'], ['Plank', 'medium'], ['Oak', 'hard'], ['Old Root', 'master']];   // ✏️ EDIT: the computer players
-const COLORS = ['Red', 'Blue'], IDS = Object.keys(INFO).filter(id => Games[id] && Looks[id]);
+const COLORS = ['Red', 'Blue'], IDS = Object.keys(INFO);
 
 // ---------- What is saved ----------
 const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, clean = t => [...String(t || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()].slice(0, 12).join('');
@@ -50,7 +50,7 @@ function chips() {
   const s = cur(), n = g.G.count ? g.G.count(s) : null, first = g.swap; [0, 1].forEach(k => { const p = k ^ first, x = $('p' + k); x.classList.toggle('on', s.w < 0 && s.t === p); x.classList.toggle('won', s.w === p); x.querySelector('b').textContent = nameOf(p); const left = g.id === 'mill' ? Games.mill.hand(s, p) : 0; x.querySelector('small').textContent = [g.foe === 'cpu' && k ? FOES[g.level - 1][1] : nameOf(p) === COLORS[k] || nameOf(p) === 'You' ? '' : COLORS[k].toLowerCase(), g.id === 'hex' ? p ? 'left to right' : 'top to bottom' : left ? left + ' to put' : UNITS[g.id]].filter(Boolean).join(' · ') || COLORS[k]; const c = Hook.count ? Hook.count(p) : n && n[p]; x.querySelector('i').textContent = c === undefined || c === null ? '' : c; });
 }
 function turn(first) {   // whose turn it is, and what this player can do
-  const s = cur(), G = g.G; g.P = s.w < 0 ? G.moves(s).map(m => ({ m, p: G.path(s, m) })) : []; chips(); marks(); extras(); $('undo').disabled = !g.moves.length || g.foe === 'daily' && !!g.done; $('hint').disabled = s.w >= 0;
+  const s = cur(), G = g.G; g.P = s.w < 0 ? G.moves(s).map(m => ({ m, p: G.path(s, m) })) : []; chips(); marks(); extras(); $('undo').disabled = !g.moves.length || g.foe === 'daily' && !!g.done; $('hint').disabled = s.w >= 0 || !!g.cover;
   if (g.cover) return; if (s.w >= 0) return over(); const you = isYou(s.t), who = you ? 'Your turn' : `${nameOf(s.t)}'s turn`;
   if (human(s.t)) { const must = g.id === 'checkers' && s.m[0].x.length, tip = first && g.tip && !g.moves.length ? ' ' + INFO[g.id].tip : ''; const other = nameOf(1 - s.t); say(Hook.words && Hook.words(s, first) || (s.pass ? `${other === 'You' ? 'You' : other} can't move. ${you ? 'Your turn again.' : `${nameOf(s.t)} again.`}` : must ? `${who}. You have to take a piece.` : `${who}.${tip}`), !g.heard); }
   else { say(`${nameOf(s.t)} is thinking…`, false); if (g.foe === 'cpu') think(); }

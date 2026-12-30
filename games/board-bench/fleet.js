@@ -1,6 +1,6 @@
 // Fleet battle on the page: how it looks, putting the ships, and handing over the device without seeing the other one's ships.
 'use strict';
-const on = (k, f) => { const before = Hook[k]; Hook[k] = (...a) => f(...a) || (before ? before(...a) : undefined); };   // (several parts can plug into the same place; the first one with an answer wins)
+const on = (k, f) => { const before = Hook[k]; Hook[k] = (...a) => { const r = f(...a); return r === undefined || r === false || r === '' ? before ? before(...a) : undefined : r; }; };   // (several parts can plug into the same place; the first one with an answer wins)
 const FL = Games.fleet, Fleet = { look: { sea: -1, show: false }, place: null };   // look: whose sea is on the board, and whether its ships can be seen
 
 const boat = (c, x, y, len, up, p, { a = 1, s = 1, z = 0, sunk = false } = {}) => {
@@ -35,7 +35,7 @@ const isFleet = () => g && g.id === 'fleet', afloat = p => FL.SHIPS.filter((_, k
 function look(sea, show) { Fleet.look = { sea, show }; if (g) { board.ui = {}; board.show(cur()); } }
 function cover(p, text, label, then) {   // nobody sees anything until the right person says "it's me"
   g.cover = true; look(-1, false); const x = $('card'), b = el('button', { className: 'btn gold primary', textContent: label }); x.replaceChildren(el('h2', { textContent: `${nameOf(p)}, it's you` }), el('p', { textContent: text }), el('div', { className: 'row' }, b));
-  b.onclick = () => { $('overlay').classList.remove('show'); g.cover = false; GS.sfx('click'); then(); }; $('overlay').classList.add('show'); say(`${nameOf(p)}, it's you. ${text}`); chips(); marks(); extras();
+  b.onclick = () => { $('overlay').classList.remove('show'); g.cover = false; $('tools').hidden = false; GS.sfx('click'); then(); }; $('overlay').classList.add('show'); $('say').textContent = ''; $('tools').hidden = true; GS.say(`${nameOf(p)}, it's you. ${text}`); chips(); marks(); extras();
 }
 function putShips(p, then) {   // drag to move, tap to turn, or mix them all
   const at = g; let list = FL.layout(); g.cover = true; const show = () => { const other = FL.layout(); g.states = [FL.start({ fleets: p ? [other, list] : [list, other] })]; look(p, true); };
