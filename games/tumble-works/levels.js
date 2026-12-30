@@ -12,7 +12,7 @@ const WORLDS = [
     ['Star snack', 'Pick up the star on the way.', '400x540', 'ball 60 50; star 230 260; basket 340 _', 'plank@15:2', 'plank 90 130 30', 1, 'Stars taste like lemon.'],
     ['Pinball kitchen', 'Bounce it over the wall.', '400x520', 'ball 60 60; block 200 _; block 200 _480; block 200 _440; basket 330 _', 'bouncy@15 plank@15', 'bouncy 80 470 -15', 1, 'Mind the jam jars.'],
     ['One each', 'Every basket wants a ball.', '420x540', 'ball 50 60; ball 370 60; basket 150 _; basket 270 _', 'plank@15:2 bouncy', 'plank 70 534 15; plank 360 450 -45', 2, 'Sharing is easy with two balls.'],
-    ['Soft landing', 'Bring the egg down in one piece.', '420x400', 'egg 60 60; plank 90 110 15 n110; plank 330 240 -15 n160; basket 185 _ n1', 'plank@15 plank/60', 'plank 250 190 45 n60', 1, 'Not even a crack. The chicken is proud.'],
+    ['Soft landing', 'Bring the egg down in one piece.', '420x445', 'egg 60 60; plank 90 110 15 n110; plank 330 240 -15 n160; basket 230 _ n1', 'plank@15 plank/60', 'plank 215 170 15', 1, 'Not even a crack. The chicken is proud.'],
   ] },
   { name: 'Garden', k: 2, g: 1, levels: [
     ['Up and away', 'Pop the balloon.', '400x500', 'balloon 90 450 *; pin 300 8 180', 'fan', 'fan 30 30', 1, 'Pop goes the birthday.'],
