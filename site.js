@@ -50,6 +50,7 @@
     ['🎲', 'Board Bench', 'games/board-bench/', 'board games boardgames checkers draughts reversi four in a row connect five in a row gomoku mill nine mens morris mancala hex dots and boxes ultimate tic-tac-toe tic tac toe noughts crosses fleet battle ships snails takeover tumble two players 2 player friend link computer puzzle win in 3 daily', 'game', '#a9743a', '13 board games for two or alone'],
     ['🎵', 'Songfall', 'games/songfall/', 'songfall rhythm music song beat tap lanes notes own song mp3 blocks fall keys drum dance runner map maker editor level daily', 'game', '#6d4cf0', 'Blocks fall in time with the music, even with your own songs'],
     ['🧠', 'Quizberry', 'games/quizberry/', 'quiz trivia questions flags capitals countries map geography tower daily learn knowledge buzzer party teacher class host quiz night', 'game', '#6a54e0', 'A big quiz with 4,200 questions and a tower'],
+    ['🚩', 'Golfloat', 'games/golfloat/', 'mini golf minigolf putt putting crazy golf 3d ball hole in one loop windmill cannon portal magnet island sky course of the day daily build builder editor level maker party friends 2 player 4 players turns ghost replay film', 'game', '#1f7fc4', 'Mini golf on little islands in the sky'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard', 'app', '#5b46e8', 'How fast can you type?'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
@@ -99,6 +100,7 @@
     { id: 'board-bench', page: 'games/board-bench/', tags: ['2 players', 'Strategy', 'Brain'], flag: 'New', best: 'Games won' },
     { id: 'songfall', page: 'games/songfall/', tags: ['Action', 'Quick'] },
     { id: 'quizberry', page: 'games/quizberry/', tags: ['Brain', 'Quick', '2 players'] },
+    { id: 'golfloat', page: 'games/golfloat/', tags: ['Relaxing', 'Building', '2 players'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -113,6 +115,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/golfloat/',
     'games/quizberry/',
     'pixel-patch/',
     'pencil-case/',
@@ -120,7 +123,6 @@
     'games/board-bench/',
     'games/pocket-brigade/',
     'games/phone-party/',
-    'circuits/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
