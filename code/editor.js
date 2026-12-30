@@ -68,8 +68,8 @@ const Editor = (() => {
       e.onclick = () => openPick(e, kind, String(val ?? ''), ctx(), v => { save(); set(v); done(); }); return e;
     }
     function rename(b, key, to) {
-      const from = b[key]; b[key] = to; if (!from || from === to) return; const re = new RegExp('(?<![\\p{L}\\p{N}_$.\'"])' + from.replace(/\$/g, '\\$') + '(?![\\p{L}\\p{N}_$\'"])', 'gu');
-      each(list, x => { if (x === b) return; if (b.t === 'def') { if (x.t === 'use' && x.name === from) x.name = to; return; } if ((x.t === 'set' || x.t === 'add') && x.v === from) x.v = to; for (const k of ['n', 'c', 'e']) if (typeof x[k] === 'string') x[k] = x[k].replace(re, to); if (x.args) x.args = x.args.map(a => a.replace(re, to)); });
+      const from = b[key]; b[key] = to; if (!from || from === to) return; const re = new RegExp('(^|[^\\p{L}\\p{N}_$.\'"])' + from.replace(/\$/g, '\\$') + '(?![\\p{L}\\p{N}_$\'"])', 'gu');
+      each(list, x => { if (x === b) return; if (b.t === 'def') { if (x.t === 'use' && x.name === from) x.name = to; return; } if ((x.t === 'set' || x.t === 'add') && x.v === from) x.v = to; for (const k of ['n', 'c', 'e']) if (typeof x[k] === 'string') x[k] = x[k].replace(re, (m, before) => before + to); if (x.args) x.args = x.args.map(a => a.replace(re, (m, before) => before + to)); });
     }
     function head(b) {
       const f = (k, kind, label) => field(b, b[k], v => { if (kind === 'name') rename(b, k, v); else b[k] = v; }, kind, label), arg = (i, kind) => field(b, b.args[i], v => { b.args[i] = v; }, kind, 'Value ' + (i + 1));

@@ -141,7 +141,7 @@
     #mine-cards { list-style: none; max-height: 220px; overflow: auto; margin: 0 0 14px; } #mine-cards li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); } #mine-cards span { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 15px; } #mine-cards b { color: var(--text); } #mine-cards .btn { padding: 4px 11px; min-height: 36px; }
     @media (max-width: 560px) { .two-in { grid-template-columns: 1fr; gap: 0; } }
     .deckbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; } .deckbar .btn { padding: 7px 13px; font-size: 15px; min-height: 38px; }
-    .flip { perspective: 1200px; margin: 0 auto; max-width: 640px; cursor: pointer; user-select: none; }
+    .flip { perspective: 1200px; margin: 0 auto; max-width: 640px; cursor: pointer; -webkit-user-select: none; user-select: none; }
     .flip .in { position: relative; min-height: 270px; transition: transform .4s cubic-bezier(.3, .9, .4, 1); transform-style: preserve-3d; }
     .flip.turned .in { transform: rotateY(180deg); }
     .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; padding: 38px 26px 34px; display: grid; place-items: center; text-align: center; overflow: auto; }
@@ -206,7 +206,7 @@
     .read p { font-size: 17px; line-height: 1.7; margin-bottom: 12px; }
     .credit a { text-decoration: underline; }
     main { overflow-wrap: anywhere; }   /* (a very long word can't stretch the page) */
-    #home:has(#examples:empty) > :not(.hero), main:has(#examples:empty) > .credit { visibility: hidden; }   /* (still loading: show it all at once, so nothing jumps) */
+    html.filling #home > :not(.hero), html.filling main > .credit { visibility: hidden; }   /* (still loading: show it all at once, so nothing jumps) */
     .credit { color: var(--muted); font-size: 14.5px; text-align: center; margin: 40px auto 0; max-width: 580px; }
 
     @media (max-width: 560px) {

@@ -32,7 +32,7 @@
     .off { margin-top: 12px; padding: 16px 18px; min-height: 172px; align-content: start; border-radius: 16px; background: var(--surface); } #offline { scroll-margin-top: 14px; }
     .who { list-style: none; margin-top: 14px; display: grid; gap: 10px; } .who li { padding: 14px 18px; border-radius: 14px; background: var(--surface); } .who p { color: var(--muted); font-size: 15px; }
     @media (max-width: 560px) { .saved li { grid-template-columns: 28px minmax(0, 1fr) auto; } .saved .size { grid-column: 2; grid-row: 2; } .saved .btn { grid-column: 3; grid-row: 1 / 3; } }
-    main:has(#saved:empty) > #total, main:has(#saved:empty) > #total ~ * { visibility: hidden; }   /* (still counting: show it all at once, so nothing jumps) */
+    main.counting > #total, main.counting > #total ~ * { visibility: hidden; }   /* (still counting: show it all at once, so nothing jumps) */
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <link rel="manifest" href="../manifest.webmanifest">
@@ -40,7 +40,7 @@
   <script src="../site.js" defer></script>
 </head>
 <body>
-  <main class="wrap wide" style="max-width:860px">
+  <main class="wrap wide counting" style="max-width:860px">
     <nav class="g-nav">
       <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mishmash</a>
       <div class="right"><button class="icon-btn" data-heart aria-label="Keep in your favorites"></button><button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button></div>
@@ -82,7 +82,7 @@
     }
     let list = [];
     async function draw() {
-      const tunes = await songs(); let things = 0, total = 0; list = D.groups();
+      const tunes = await Promise.race([songs(), new Promise(ok => setTimeout(ok, 1500, 0))]); let things = 0, total = 0; list = D.groups();
       const rows = [...list, null].map(g => {
         const keys = D.keysOf(g), n = D.bytes(keys), extra = g && g[1] === 'Music Player' && tunes ? `${tunes} song${tunes === 1 ? '' : 's'}` : ''; things += keys.length; total += n;
         if (!keys.length && !extra) return '';
@@ -91,6 +91,7 @@
       }).join('');
       $('saved').innerHTML = rows || '<li style="display:block;color:var(--muted)">Nothing yet.</li>';
       $('total').textContent = things ? `Right now that's ${total < 1000 ? '' : 'about '}${size(total)}${tunes ? `, plus ${tunes} song${tunes === 1 ? '' : 's'}` : ''}.` : 'Right now, nothing is saved.';
+      document.querySelector('main').classList.remove('counting');
     }
     $('who').innerHTML = D.GROUPS.filter(g => g[6]).map(g => `<li><b><a href="../${g[2]}">${g[0]} ${g[1]}</a></b><p>${esc(g[6])}</p></li>`).join('');
     $('saved').addEventListener('click', e => {

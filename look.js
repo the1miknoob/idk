@@ -3,6 +3,12 @@
 (function () {
   'use strict';
   const root = document.documentElement, night = matchMedia('(prefers-color-scheme: dark)');
+  root.classList.add('filling'); addEventListener('DOMContentLoaded', () => root.classList.remove('filling'), { once: true });   // (html.filling: the page's scripts haven't filled everything in yet. Pages hide half-empty parts with it, so nothing jumps)
+  // older iPhones can't draw round corners on a canvas by themselves
+  if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = Path2D.prototype.roundRect = function (x, y, w, h, r = 0) {
+    const [a, b = a, c = a, d = b] = [].concat(r).map(v => Math.max(0, Math.min(+v || 0, Math.abs(w) / 2, Math.abs(h) / 2)));
+    this.moveTo(x + a, y); this.arcTo(x + w, y, x + w, y + h, b); this.arcTo(x + w, y + h, x, y + h, c); this.arcTo(x, y + h, x, y, d); this.arcTo(x, y, x + w, y, a); this.closePath();
+  };
   const own = 'own' in document.currentScript.dataset;   // (the Browser and Seek have their own settings for the look: <script src="look.js" data-own>. They only use Look.paint)
   const saved = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   // ✏️ EDIT: the fonts to pick from in ⚙️ Customize, besides the usual one
@@ -58,7 +64,7 @@
   function refresh() { apply(); if (document.body) buttons(); document.dispatchEvent(new Event('themechange')); }
   function setTheme(t) {   // 'light', 'dark', or 'auto': whatever the device uses
     try { t === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', t); } catch (e) {}
-    if (document.startViewTransition && !document.getElementById('site-calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(refresh); else refresh();   // (a soft fade)
+    if (document.startViewTransition && !document.getElementById('site-calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.startViewTransition(refresh); for (const p of [v.ready, v.finished]) p.catch(() => {}); } else refresh();   // (a soft fade)
   }
   if (!own) {
     document.addEventListener('click', e => { if (e.target.closest('[data-theme-toggle]')) setTheme(isDark() ? 'light' : 'dark'); });
