@@ -58,6 +58,7 @@ h2.sec { font-size: 19px; font-weight: 700; margin: 6px 0 -6px; }
 #fb { display: flex; align-items: center; gap: 16px; background: var(--surface); border-radius: 16px; padding: 12px 14px 14px 18px; box-shadow: 0 5px 0 var(--edge); } #fb.good { box-shadow: 0 5px 0 #0b7f4d; } #fb.bad { box-shadow: 0 5px 0 #cf1f3c; }
 #fb p { flex: 1; margin: 0; font-size: 17px; line-height: 1.38; } #fb b { display: block; font-size: 18.5px; } #fb.good b { color: var(--good); } #fb.bad b { color: var(--bad); } #fb .btn { flex: none; font-size: 18px; min-height: 52px; padding: 10px 22px; }
 #card .miss { text-align: left; max-height: 34dvh; overflow: auto; margin: 4px 0 14px; display: grid; gap: 8px; } .miss div { background: var(--surface-2); border-radius: 11px; padding: 8px 12px; font-size: 15.5px; line-height: 1.35; } .miss b { display: block; color: var(--good); } #card .row { flex-wrap: wrap; }
+#credits a { text-decoration: underline; padding: 5px 2px; }
 .berry { display: block; overflow: visible; }
 
 /* the tower */

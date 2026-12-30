@@ -59,7 +59,7 @@ Tacos|MX|1
 Baguette|FR|1
 Paella|ES|2
 Kimchi|KR|2|North Korea
-Goulash|HU|2
+Goulash|HU|2|Austria,Czechia,Slovakia,Germany
 Pierogi|PL|2|Ukraine,Slovakia
 Pad thai|TH|2
 Wiener schnitzel|AT|2
@@ -78,7 +78,7 @@ Ceviche|PE|4|Ecuador,Chile,Mexico
 Tagine|MA|4|Algeria,Tunisia
 Pelmeni|RU|4|Ukraine,Belarus
 Nasi goreng|ID|4|Malaysia,Singapore,Brunei
-Adobo|PH|5|Mexico
+Adobo|PH|5|Mexico,Spain,Peru
 Khachapuri|GE|5`;
   // word|language|how well known|never offer
   const HELLO = `Hola|Spanish|1\nBonjour|French|1\nCiao|Italian|1\nGuten Tag|German|1\nOlá|Portuguese|2\nKonnichiwa|Japanese|2\nNi hao|Chinese|2\nNamaste|Hindi|2\nAloha|Hawaiian|2\nMerhaba|Turkish|3\nAnnyeong|Korean|3\nShalom|Hebrew|3\nJambo|Swahili|3\nPrivet|Russian|3\nCześć|Polish|3\nYassas|Greek|3\nXin chào|Vietnamese|4\nDobrý den|Czech|4\nSzia|Hungarian|4\nKia ora|Māori|4\nSawasdee|Thai|4\nTerve|Finnish|4\nDia duit|Irish|5`;
@@ -121,7 +121,7 @@ Dolphin|mammal|250|35|45|calf||1|Dolphins breathe air, so they have to come up a
 Orca|mammal|5000|55|60|calf||2|The orca is really the largest kind of dolphin.
 Hedgehog|mammal|0.8|6|5|||2|A hedgehog has about 5,000 spines.
 Sloth|mammal|5|0.3|25||South America|2|A sloth comes down from its tree only about once a week.
-Llama|mammal|130|55|18||South America|2|A llama that is angry may spit.
+Llama|mammal|130|55|18|||2|A llama that is angry may spit.
 Beaver|mammal|20||11|kit||2|The front teeth of a beaver are orange, because there is iron in them.
 Moose|mammal|450|55|18|calf||3|A moose can dive to eat plants at the bottom of a lake.
 Camel|mammal|500|65|40|calf||1|The hump of a camel is full of fat, not water.
@@ -157,8 +157,8 @@ Crab|crustacean||||||2|A crab has ten legs, and two of them are claws.
 Lobster|crustacean||||||3|The blood of a lobster is blue-ish, because there is copper in it.
 Octopus|mollusk||||||1|An octopus has three hearts and nine brains.
 Snail|mollusk|0.01|0.05|5|||1|A snail has thousands of tiny teeth on its tongue.`;
-  const NOISE = `cow|moos|1\ncat|meows|1\ndog|barks|1\nlion|roars|1\nduck|quacks|1\nbee|buzzes|1\npig|oinks|1\nsnake|hisses|1\nwolf|howls|2\nowl|hoots|2\nfrog|croaks|2\nhorse|neighs|2\nsheep|bleats|3\nmouse|squeaks|2\nelephant|trumpets|3\ncrow|caws|3\ndonkey|brays|4`;
-  const GROUPS = `fish|a school|1\nwolves|a pack|1\nbees|a swarm|1\nlions|a pride|2\ncows|a herd|1\nsheep|a flock|2|a herd\nants|a colony|2\nwhales|a pod|3\nyoung puppies born together|a litter|3\ncrows|a murder|5|a flock\nowls|a parliament|5|a flock`;
+  const NOISE = `cow|moos|1\ncat|meows|1\ndog|barks|1\nlion|roars|1\nduck|quacks|1\nbee|buzzes|1\npig|oinks|1\nsnake|hisses|1|A cat\nwolf|howls|2|A dog\nowl|hoots|2\nfrog|croaks|2|A crow\nhorse|neighs|2\nsheep|bleats|3\nmouse|squeaks|2\nelephant|trumpets|3\ncrow|caws|3\ndonkey|brays|4`;
+  const GROUPS = `fish|a school|1\nwolves|a pack|1\nbees|a swarm|1|a colony\nlions|a pride|2\ncows|a herd|1\nsheep|a flock|2|a herd\nants|a colony|2|a swarm\nwhales|a pod|3|a school\nyoung puppies born together|a litter|3\ncrows|a murder|5|a flock\nowls|a parliament|5|a flock`;
 
   // planet|km across|how long a year is|days in a year|how well known|a fact
   const PLANETS = `Mercury|4879|88 days|88|2|A year on Mercury takes only 88 days.
@@ -193,13 +193,13 @@ Neptune|49244|165 years|60190|2|The fastest winds of all planets blow on Neptune
     const more = (n, w) => n < 1.9 ? '' : n > 1000 ? `That's more than a thousand times as ${w}. ` : `That's about ${Math.round(n)} times as ${w}. `;
     A.forEach(x => { const tricky = /Blue whale|Dolphin|Orca|Bat|Platypus|penguin|Ostrich|Spider|Scorpion|Octopus|Salamander|Seahorse|Kiwi/.test(x.name); if (/shark/i.test(x.name) && x.name !== 'Whale shark') return; if (!/^(Goldfish|Mouse|Cat|Dog|Cow|Pig|Horse|Sheep|Goat)$/.test(x.name)) add('kind:' + x.name, 'animals', tricky ? 2 : x.f + (x.kind === 'mollusk' || x.kind === 'crustacean' ? 2 : 0), 'pick', r => ({ q: `What kind of animal is ${an(x.name)}?`, a: [W(x.kind), ...[...(tricky ? { mammal: ['fish', 'bird'], bird: ['mammal'], arachnid: ['insect'], mollusk: ['fish'], amphibian: ['reptile'], fish: ['mammal', 'reptile'] }[x.kind] || [] : []), ...wrongs(r, kinds.slice(0, 6), 3, x.kind)].filter((v, i, l) => l.indexOf(v) === i && v !== x.kind).slice(0, 3)].map(cap), why: x.fact })); });
     kinds.slice(0, 5).forEach(kind => A.filter(x => x.kind === kind).slice(0, 8).forEach(x => add('is:' + x.name, 'animals', x.f + (/Blue whale|Dolphin|Penguin/i.test(x.name) ? 1 : 0), 'pick', r => ({ q: `Which of these animals is ${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}?`, a: [x, ...wrongs(r, A.filter(y => y.kind !== kind), 3, x.name, y => y.name || y)].map(y => y.name), why: x.fact }))));
-    const babies = A.filter(x => x.baby); babies.forEach(x => add('baby:' + x.name, 'animals', { kitten: 1, puppy: 1, chick: 1, lamb: 1, piglet: 1, cub: 1, calf: 2, duckling: 1, foal: 2, joey: 2, tadpole: 2 }[x.baby] || 3, 'pick', r => ({ q: `What is a baby ${x.name.toLowerCase().replace('african ', '').replace('emperor ', '').replace('red ', '').replace('barn ', '').replace('great white ', '')} called?`, a: [x.baby, ...wrongs(r, babies.map(y => y.baby).filter(b => !(x.baby === 'pup' || x.baby === 'puppy' ? ['pup', 'puppy', 'cub'] : x.baby === 'chick' || x.baby === 'eaglet' || x.baby === 'owlet' ? ['chick', 'eaglet', 'owlet', 'hatchling'] : x.baby === 'fry' || x.baby === 'infant' || x.baby === 'hatchling' ? ['chick', 'pup'] : x.baby === 'kit' ? ['kitten', 'pup'] : ['kit']).includes(b)), 3, x.baby)].map(b => 'A ' + b).map(b => b.replace(/^A ([aeiou])/, 'An $1')), why: `A baby ${x.name.toLowerCase().replace('african', 'African')} is ${/^[aeiou]/.test(x.baby) ? 'an' : 'a'} ${x.baby}. ${x.fact}` })));
-    const homes = ['Africa', 'Asia', 'Australia', 'South America', 'North America', 'Antarctica', 'the Arctic', 'Europe']; A.filter(x => x.home).forEach(x => add('home:' + x.name, 'animals', x.f, 'pick', r => ({ q: `Where do ${x.name.toLowerCase().replace('african ', '').replace('komodo', 'Komodo')}${/ostrich|platypus/i.test(x.name) ? 'es' : 's'} live in the wild?`.replace('elephants', 'the largest elephants'), a: [x.home, ...wrongs(r, homes.filter(h => !(x.home === 'New Zealand' && h === 'Australia') && !(x.home === 'the Arctic' && /Europe|Asia|North/.test(h)) && !(x.name === 'Kiwi' && h === 'Asia')), 3, x.home)].map(cap), why: x.fact })));
+    const babies = A.filter(x => x.baby); babies.forEach(x => add('baby:' + x.name, 'animals', { kitten: 1, puppy: 1, chick: 1, lamb: 1, piglet: 1, cub: 1, calf: 2, duckling: 1, foal: 2, joey: 2, tadpole: 2 }[x.baby] || 3, 'pick', r => ({ q: `What is a baby ${x.name.toLowerCase().replace('african ', '').replace('emperor ', '').replace('red ', '').replace('barn ', '').replace('great white ', '')} called?`, a: [x.baby, ...wrongs(r, babies.map(y => y.baby).filter(b => !(x.baby === 'pup' || x.baby === 'puppy' ? ['pup', 'puppy', 'cub'] : /^(chick|eaglet|owlet|cygnet|duckling|gosling)$/.test(x.baby) ? ['chick', 'eaglet', 'owlet', 'hatchling'] : x.baby === 'fry' || x.baby === 'infant' || x.baby === 'hatchling' ? ['chick', 'pup'] : x.baby === 'kit' ? ['kitten', 'pup'] : ['kit']).includes(b)), 3, x.baby)].map(b => 'A ' + b).map(b => b.replace(/^A ([aeiou])/, 'An $1')), why: `A baby ${x.name.toLowerCase().replace('african', 'African')} is ${/^[aeiou]/.test(x.baby) ? 'an' : 'a'} ${x.baby}. ${x.fact}` })));
+    const homes = ['Africa', 'Asia', 'Australia', 'South America', 'North America', 'Antarctica', 'the Arctic', 'Europe']; A.filter(x => x.home).forEach(x => add('home:' + x.name, 'animals', x.f, 'pick', r => ({ q: `Where do ${x.name.toLowerCase().replace('african ', '').replace('komodo', 'Komodo')}${/ostrich|platypus/i.test(x.name) ? 'es' : 's'} live in the wild?`.replace('elephants', 'the largest elephants'), a: [x.home, ...wrongs(r, homes.filter(h => !(x.home === 'New Zealand' && h === 'Australia') && !(x.home === 'the Arctic' && /Europe|Asia|North/.test(h)) && !(x.name === 'Kiwi' && h === 'Asia') && !(x.name === 'Sloth' && h === 'North America') && !(x.name === 'Ostrich' && h === 'Australia')), 3, x.home)].map(cap), why: x.fact })));
     combos('heavy', 'animals', 50, A.filter(x => x.kg), x => x.kg, { two: 'Which animal is heavier?', min: 1.9, show: x => ({ t: x.name, v: x.kg >= 1000 ? 'about ' + num(x.kg / 1000) + ' tons' : x.kg >= 1 ? 'about ' + num(x.kg) + ' kg' : x.kg >= .001 ? 'about ' + num(x.kg * 1000) + ' g' : 'less than 1 g' }), why: g => more(g[0].kg / g[1].kg, 'heavy') + g[0].fact });
     combos('speed', 'animals', 40, A.filter(x => x.kmh), x => x.kmh, { two: 'Which animal is faster?', min: 1.5, show: x => ({ t: x.name, v: 'up to about ' + x.kmh + ' km/h' }), why: g => more(g[0].kmh / g[1].kmh, 'fast') + g[0].fact });
     combos('old', 'animals', 34, A.filter(x => x.years), x => x.years, { two: 'Which animal can live longer?', min: 2, d: .5, show: x => ({ t: x.name, v: 'about ' + x.years + ' years' }), why: g => g[0].fact });
     combos('weigh', 'animals', 24, A.filter(x => x.kg >= .004), x => x.kg, { order: ['Put the animals in order, the heaviest first.', 'heaviest', 'lightest'], min: 2.2, d: .4, show: x => ({ t: x.name, v: x.kg >= 1000 ? 'about ' + num(x.kg / 1000) + ' tons' : x.kg >= 1 ? 'about ' + num(x.kg) + ' kg' : x.kg >= .001 ? 'about ' + num(x.kg * 1000) + ' g' : 'less than 1 g' }), why: g => g[0].fact });
-    table('noise', 'animals', rows(NOISE).map(([name, n, f]) => ({ name, n, f: +f })), { q: x => `Which animal ${x.n}?`, a: x => cap(/^[aeiou]/.test(x.name) ? 'an ' + x.name : 'a ' + x.name), why: x => `In English you say that ${/^[aeiou]/.test(x.name) ? 'an' : 'a'} ${x.name} ${x.n}.` });
+    table('noise', 'animals', rows(NOISE).map(([name, n, f, not]) => ({ name, n, f: +f, not })), { q: x => `Which animal ${x.n}?`, a: x => cap(/^[aeiou]/.test(x.name) ? 'an ' + x.name : 'a ' + x.name), why: x => `In English you say that ${/^[aeiou]/.test(x.name) ? 'an' : 'a'} ${x.name} ${x.n}.` });
     table('group', 'animals', rows(GROUPS).map(([name, n, f, not]) => ({ name, n: cap(n), f: +f, not: not && cap(not) })), { q: x => `What do you call a group of ${x.name}?`, a: x => x.n, why: x => `The English word for a group of ${x.name} is "${x.n.toLowerCase()}".` });
 
     // space
