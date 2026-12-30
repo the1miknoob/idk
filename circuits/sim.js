@@ -313,8 +313,9 @@ const Sim = (() => {
     const fromRight = p => { const l = out.get(p.id).filter(w => rank.get(w.b) > rank.get(p.id)); return l.length ? mean(l.map(w => Y.get(w.b) + S(by.get(w.b)).ins[w.bp].y - S(p).outs[w.ap].y)) : Y.get(p.id) || 0; };
     for (let i = 1; i <= last; i++) place(cols[i], fromLeft);
     for (let k = 0; k < 3; k++) { for (let i = last - 1; i >= 0; i--) place(cols[i], fromRight); for (let i = 1; i <= last; i++) place(cols[i], fromLeft); }
-    let x = 0; const top = Math.min(...Y.values());
-    cols.forEach((col, i) => { const w = Math.max(...col.map(p => S(p).w), 2); col.forEach(p => { p.x = x0 + x; p.y = y0 + Y.get(p.id) - top; }); const turn = new Set(wires.filter(q => (rank.get(q.b) === i + 1 || back.has(q) && (rank.get(q.a) === i || rank.get(q.b) === i + 1)) && Y.get(q.a) + S(by.get(q.a)).outs[q.ap].y !== Y.get(q.b) + S(by.get(q.b)).ins[q.bp].y).map(q => q.a * 64 + q.ap)).size; x += w + 3 + Math.min(8, turn); });
+    let x = 0; const top = Math.min(...Y.values()), starts = [];
+    cols.forEach((col, i) => { starts.push(x); const w = Math.max(...col.map(p => S(p).w), 2); col.forEach(p => { p.x = x0 + x; p.y = y0 + Y.get(p.id) - top; }); const turn = new Set(wires.filter(q => (rank.get(q.b) === i + 1 || back.has(q) && (rank.get(q.a) === i || rank.get(q.b) === i + 1)) && Y.get(q.a) + S(by.get(q.a)).outs[q.ap].y !== Y.get(q.b) + S(by.get(q.b)).ins[q.bp].y).map(q => q.a * 64 + q.ap)).size; x += w + 3 + Math.min(8, turn); });
+    const bottom = Math.max(...parts.map(p => p.y + S(p).h)) - y0; if (x > bottom * 3.1 && cols.length > 7) { const half = starts.findIndex(q => q > x * .5), dx = starts[half]; if (half > 2) { const low = cols.slice(half).flat(), high = Math.max(...cols.slice(0, half).flat().map(p => p.y + S(p).h)), up = Math.min(...low.map(p => p.y)); low.forEach(p => { p.x -= dx; p.y += high - up + 7; }); } }
     return fresh(c);
   }
 
