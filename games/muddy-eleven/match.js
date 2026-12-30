@@ -58,9 +58,9 @@
     }
     // how good somebody is right now, in this match: 0.5 is normal for these two teams
     function tune(p) {
-      const T = teams[p.t], tired = p.e > 66 ? 0 : (66 - p.e) * .3, late = m.half && m.th > 30 * MIN && Math.abs(teams[0].goals - teams[1].goals) < 2 ? 1 : .35;
+      const T = teams[p.t], tired = p.e > 66 ? 0 : (66 - p.e) * .34, late = m.half && m.th > 30 * MIN && Math.abs(teams[0].goals - teams[1].goals) < 2 ? 1 : .35;
       const nerve = (p.a[NER] - mean) * .05 * (late + big) - (p.t && !o.neutral ? .8 : 0);
-      const add = (p.t || o.neutral ? 0 : 2.6) + (p.mood - 60) * .05 - tired - lost(p.pos, p.role) + nerve + T.lift - (p.hurt ? 18 : 0);
+      const add = (p.t || o.neutral ? 0 : 2.6) + (p.mood - 60) * .05 - tired - lost(p.pos, p.role) + nerve + (p.fresh && m.t - p.fresh < 25 * MIN ? 4 : 0) + T.lift - (p.hurt ? 18 : 0);
       for (let i = 0; i < 9; i++) p.f[i] = clamp(.5 + ((p.a[i] + add - mean) * 1.08 + (mean - 55) * .16) / 100, .06, 1.1);
       p.f[DEF] = Math.max(.05, p.f[DEF] + ((.5 - T.k.mind) + (.5 - T.k.high) * .6) * TUNE.care);   // careful teams help each other, bold ones leave gaps
       p.max = (5.6 + p.f[PAC] * 3.5) * (1 - T.k.hard * TUNE.shy) * (.85 + .15 * Math.min(1, p.e / 55)) * (wx === 'snow' ? .95 : 1);
@@ -323,7 +323,7 @@
     m.sub = (t, slot, id) => {
       const T = teams[t], old = T.P[slot]; if (T.subs >= 5 || !T.bench.includes(id) || T.used.has(id) || !old.on) return false;
       T.subs++; T.bench = T.bench.filter(i => i !== id); T.used.add(id); old.to = clock(); old.off = true; (T.gone = T.gone || []).push(old); if (b.own === old.i) { m.last = t; b.own = -1; }
-      const p = put(T, slot, id, true); p.yel = 0; say('sub', t, p, { q: old.id }); if (b.own < 0 && !m.dead) chase(); return true;
+      const p = put(T, slot, id, true); p.yel = 0; p.fresh = m.t; tune(p); say('sub', t, p, { q: old.id }); if (b.own < 0 && !m.dead) chase(); return true;
     };
     m.tactic = (t, tac, places) => { const T = teams[t]; Object.assign(T.tac, tac); if (places) places.forEach((s, i) => { T.form[i] = { ...s }; T.P[i].role = roleAt(s.x, s.y); T.P[i].job = s.job || 0; tune(T.P[i]); }); keys(T); };
     // shouts: 'up' 'back' 'press' 'calm' 'shoot' 'go' (cheer). They work for 12 minutes, and each one more helps a little less
