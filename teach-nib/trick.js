@@ -59,6 +59,6 @@ if (typeof App !== 'undefined') App.room('trick', (() => {
       if (hunt && t > hunt.at) { hunt.best = Trick.worst(reader(), [...ink, ...extra], digit, dice, 80, hunt.best); if (++hunt.n % 5 === 0) { extra.push(hunt.best.line); hunt.best = null; hunt.at = t + 420; GS.sfx('place'); if (look2()) hunt = null; else if (extra.length > 7) { hunt = null; App.say(`This ${digit} is strong. 8 lines, and I still read it. Try a new number!`, 'happy'); } } }
       if (this.dirty) { this.dirty = false; paint(t); }
     },
-    test: { enter, exam, get s() { return { mode, net, tests, step, digit, extra, hunt, guess, busy, mixNet, mix }; } }
+    test: { enter, exam, get s() { return { mode, net, tests, step, digit, ink, extra, hunt, guess, busy, mixNet, mix }; } }
   };
 })());
