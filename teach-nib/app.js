@@ -5,6 +5,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) { if (k === 'on') for (const n in o.on) e.addEventListener(n, o.on[n]); else if (k === 'text') e.textContent = o.text; else if (k === 'class') e.className = o.class; else if (k === 'value') e.value = o.value; else if (o[k] !== false && o[k] != null) e.setAttribute(k, o[k] === true ? '' : o[k]); } e.append(...kids.filter(k => k != null)); return e; };
 const key = (text, act, cls = '', name) => el('button', { class: 'btn ' + cls, type: 'button', text, 'aria-label': name, title: name, on: { click: act } });
 
+// a key that answers the moment the finger leaves it (right after quick strokes browsers sometimes swallow the click)
+const quick = (b, act) => { let down = false; b.addEventListener('pointerdown', e => { down = e.pointerType === 'touch'; }); b.addEventListener('pointercancel', () => { down = false; }); b.addEventListener('pointerup', () => { if (!down) return; down = false; quick.at = performance.now(); act(); }); b.addEventListener('click', () => { if (performance.now() - (quick.at || -999) > 450) act(); }); return b; };
+
 const App = (() => {
   // ✏️ EDIT: the colors of the things Nib learns (first thing = first color)
   const TINT = ['#ffb02e', '#4dabff', '#5fd068', '#ff7a6b', '#b98cff', '#2fd3c5', '#ff8fc8', '#c8d64b', '#d99a6c', '#9fb0d0'];
@@ -16,8 +19,8 @@ const App = (() => {
 
   // sharp canvases that know their size
   const sizes = new WeakMap(), watch = new ResizeObserver(l => { for (const e of l) sizes.set(e.target, { w: e.contentRect.width, h: e.contentRect.height }); for (const r of order) rooms[r].dirty = true; face.dirty = true; });
-  function pen(c) { let r = sizes.get(c); if (!r) { watch.observe(c); r = { w: c.clientWidth, h: c.clientHeight }; sizes.set(c, r); } const k = Math.min(2, window.devicePixelRatio || 1), W = Math.max(1, Math.round(r.w * k)), H = Math.max(1, Math.round(r.h * k)); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, r.w, r.h); return { x, w: r.w, h: r.h }; }
-  const block = (x, a, b, w, h, r, color) => { x.fillStyle = color; x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else x.rect(a, b, w, h); x.fill(); };
+  function pen(c) { let r = sizes.get(c); if (!r || r.w < 2) { if (!r) watch.observe(c); r = { w: c.clientWidth, h: c.clientHeight }; sizes.set(c, r); } const k = Math.min(2, window.devicePixelRatio || 1), W = Math.max(1, Math.round(r.w * k)), H = Math.max(1, Math.round(r.h * k)); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, r.w, r.h); return { x, w: r.w, h: r.h }; }
+  const block = (x, a, b, w, h, r, color) => { if (!(w > 0 && h > 0)) return; x.fillStyle = color; x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else x.rect(a, b, w, h); x.fill(); };
 
   // ----- Nib -----
   const face = { mood: 'calm', x: 0, y: 0, gx: 0, gy: 0, blink: 0, next: 2000, busy: false, dirty: true };
@@ -45,7 +48,7 @@ const App = (() => {
   const lit = v => { const a = Math.min(1, Math.abs(v)) ** .75, to = v > 0 ? [255, 214, 64] : [72, 140, 255]; return `rgb(${[46, 57, 104].map((c, i) => Math.round(c + (to[i] - c) * a)).join()})`; };
   // o: { pic: 14×14 numbers, hid: blocks, out: chances, w: weights of the last layer, w0: first layer, names, pick }
   function drawNet(c, o) {
-    const { x, w: W, h: H } = pen(c), G = Ink.G, tight = W < 430, S = Math.min(H - 20, W * (tight ? .25 : .29)), px = tight ? 9 : 13, py = (H - S) / 2, b = S / G, n = o.hid.length, hx = px + S + W * (tight ? .05 : .075), hw = W * (tight ? .23 : .27), k = o.names.length, ox = hx + hw + W * (tight ? .055 : .075), rh = Math.min(38, (H - 10) / k), oy = (H - rh * k) / 2;
+    const { x, w: W, h: H } = pen(c), G = Ink.G, none = W < 60 || H < 40; if (none) return null; const tight = W < 430, S = Math.min(H - 20, W * (tight ? .25 : .29)), px = tight ? 9 : 13, py = (H - S) / 2, b = S / G, n = o.hid.length, hx = px + S + W * (tight ? .05 : .075), hw = W * (tight ? .23 : .27), k = o.names.length, ox = hx + hw + W * (tight ? .055 : .075), rh = Math.min(38, (H - 10) / k), oy = (H - rh * k) / 2;
     let cols = 1, s = 0; for (let q = 1; q <= n; q++) { const z = Math.min(hw / q, (H - 18) / Math.ceil(n / q)); if (z > s) { s = z; cols = q; } } s = Math.min(s, 34);
     const rows = Math.ceil(n / cols), hy = (H - rows * s) / 2, sx = hx + (hw - cols * s) / 2, at = i => [sx + (i % cols + .5) * s, hy + (Math.floor(i / cols) + .5) * s];
     // threads: the ones that count most for this guess

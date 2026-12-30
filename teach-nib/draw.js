@@ -23,7 +23,7 @@ App.room('draw', (() => {
     ui.go.classList.add('next'); ui.hint.textContent = stale ? '' : 'Ready!'; App.say(stale ? 'I got new examples. Press Teach!' : `I have ${drawn()} drawings now. Press "Teach Nib"!`, 'wow');
   }
   function keys() {
-    ui.keys.replaceChildren(...kinds.map((k, i) => el('button', { class: 'kind', type: 'button', 'aria-label': `${k.name}, ${k.ex.length} drawings`, on: { click: () => tap(i) } }, el('i', { style: 'background:' + App.TINT[i] }), el('span', { text: k.name }), el('small', { text: k.ex.length }))), ...(kinds.length < MAX ? [el('button', { class: 'kind add', type: 'button', 'aria-label': 'Teach a new thing', on: { click: more } }, '➕ New')] : []));
+    ui.keys.replaceChildren(...kinds.map((k, i) => quick(el('button', { class: 'kind', type: 'button', 'aria-label': `${k.name}, ${k.ex.length} drawings` }, el('i', { style: 'background:' + App.TINT[i] }), el('span', { text: k.name }), el('small', { text: k.ex.length })), () => tap(i))), ...(kinds.length < MAX ? [el('button', { class: 'kind add', type: 'button', 'aria-label': 'Teach a new thing', on: { click: more } }, '➕ New')] : []));
     ui.trays.replaceChildren(...kinds.map((k, i) => el('button', { class: 'tray', type: 'button', 'aria-label': `Change ${k.name}`, on: { click: () => change(i) } }, el('i', { style: 'background:' + App.TINT[i] }), el('b', { text: k.name }), ...k.ex.slice(-9).reverse().map(App.thumb), k.ex.length ? null : el('span', { class: 'muted', text: 'No drawings yet' }))));
     $('#bench').classList.toggle('many', kinds.length > 5); me.dirty = true;
   }

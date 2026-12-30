@@ -43,7 +43,7 @@
     .slide { display: grid; gap: 4px; font-size: 15px; flex: 1 1 190px; } .slide input { width: 100%; accent-color: var(--accent); height: 28px; margin: 0; } .ctl > .slide { flex: none; } .tools .slide { flex: 1 1 130px; min-width: 0; } .more { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; } .more .btn { flex: none; }
     .pad .chipline { position: absolute; left: 9px; top: 9px; background: var(--surface); border-radius: 9px; padding: 3px 9px; font-size: 13.5px; font-weight: 600; pointer-events: none; } .curve { width: 100%; height: 90px; display: block; }
     .nums { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; } .nums button { min-height: 44px; border: 0; border-radius: 11px; background: var(--key); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); font-size: 19px; font-weight: 700; cursor: pointer; padding: 0; } .nums .on { box-shadow: 0 3px 0 var(--gold-edge), inset 0 0 0 3px var(--gold); } .tools .sq { width: 44px; padding: 0; flex: none; }
-    .go.next, .btn.next { animation: call 1.1s infinite alternate ease-in-out; } @keyframes call { to { transform: translateY(-3px); } }
+    .go.next, .btn.next { animation: call 1.1s infinite alternate ease-in-out; } @keyframes call { to { box-shadow: 0 3px 0 var(--gold-edge), 0 0 0 5px color-mix(in srgb, var(--gold) 45%, transparent); } }
     .calm .go.next, .calm .btn.next { animation: none; }
     #under { margin-top: 22px; display: grid; gap: 14px; } .under { display: none; } .under.on { display: grid; gap: 12px; }
     .trays { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 11px; }
