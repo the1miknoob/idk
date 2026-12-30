@@ -135,7 +135,9 @@ const PX = (() => {
 
   // ---- history: undo and redo without end, plus the film of how the picture grew
   class History {
-    constructor(doc, film) { this.now = doc; this.past = []; this.next = []; this.film = film || []; this.cut = []; this.shown = compose(doc); this.size = [doc.w, doc.h]; if (!film) this.film.push({ size: this.size, all: this.shown.slice() }); this.steps = 0; }
+    constructor(doc, film) { this.now = doc; this.past = []; this.next = []; this.film = film || []; this.cut = []; this.shown = compose(doc); this.size = [doc.w, doc.h]; if (!film) this.film.push({ size: this.size, all: this.shown.slice() }); else if (!this.fits()) this.film.push({ size: this.size, all: this.shown.slice() }); this.steps = 0; }
+    // does an old film really end with this picture?
+    fits() { let p = [], s = [0, 0]; for (const x of this.film) if (x.all) { p = Array.from(x.all); s = x.size; } else x.i.forEach((k, n) => { p[k] = x.b[n]; }); return s[0] === this.size[0] && s[1] === this.size[1] && this.shown.every((v, i) => v === p[i]); }
     // moving to another frame or layer is not a step
     go(doc) { this.now = doc; }
     push(doc) {

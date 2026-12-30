@@ -10,13 +10,15 @@ const DB = (() => {
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 let saveT = 0;
 function save() { if (cur.nosave) return; cur.dirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 160); }
-function flush() {
-  clearTimeout(saveT); if (!cur.dirty || cur.nosave) return Promise.resolve(); cur.dirty = false; if (!cur.id) cur.id = newId(); const c = cur, t = Date.now();
+const keepFilm = c => DB.put({ id: c.id, film: c.hist.film.map(s => s.all ? { size: s.size, all: s.all } : { i: s.i, b: s.b }) }, 'films');
+function flush(now) {
+  clearTimeout(saveT); if (!cur.dirty || cur.nosave) { if (now === true && cur.filmT && !cur.nosave && cur.id) { clearTimeout(cur.filmT); keepFilm(cur); } return Promise.resolve(); } cur.dirty = false; if (!cur.id) cur.id = newId(); const c = cur, t = Date.now();
   if (c.kind === 'draw') { let draft = ''; try { const d = doc(); if (window.Files && d.w * d.h * d.frames.length * d.layers.length <= 70000) draft = Files.text(Files.pack(d, c.name)); } catch (e) { /* too big: the other storage has it */ } GS.store.set('pixel-patch-now', { id: c.id, t, draft }); }
-  const f = c.hist.film; clearTimeout(c.filmT); c.filmT = setTimeout(() => DB.put({ id: c.id, film: f.slice().map(s => s.all ? { size: s.size, all: s.all } : { i: s.i, b: s.b }) }, 'films'), 900);
+  // the film is bigger, so it's written a little later (or at once when the page closes)
+  clearTimeout(c.filmT); if (now === true) keepFilm(c); else c.filmT = setTimeout(() => keepFilm(c), 900);
   return DB.put({ id: c.id, name: c.name, folder: c.folder, t, w: doc().w, h: doc().h, doc: doc(), from: c.from || '' });
 }
-GS.leaving(flush);
+GS.leaving(() => flush(true));
 // is this really a picture? Old or broken saves must never break the page
 function sane(d) { try { const ok = Number.isInteger(d.w) && Number.isInteger(d.h) && d.w > 0 && d.h > 0 && d.w <= P.MAX && d.h <= P.MAX && d.layers.length > 0 && d.layers.length <= P.MAX_LAYERS && d.frames.length > 0 && d.colors.length <= 256 && d.frames.every(f => f.cels.length === d.layers.length && f.cels.every(c => c instanceof Uint8Array && c.length === d.w * d.h)); if (!ok) return null; return { ...d, f: P.clamp(d.f | 0, 0, d.frames.length - 1), l: P.clamp(d.l | 0, 0, d.layers.length - 1), pal: Array.isArray(d.pal) && d.pal.length ? d.pal : PALS.all[0].list }; } catch (e) { return null; } }
 function start(session) { settle(); flush(); cur = session; live = null; sel = null; cursor = null; S.wrap = false; view.pad = 0; studio.classList.toggle('task', !!cur.task); studio.classList.toggle('numbers', cur.kind === 'numbers'); $('#overlay').classList.remove('show'); studio.classList.toggle('film', doc().frames.length > 1); if (S.exact) cursor = { x: doc().w >> 1, y: doc().h >> 1, big: true }; $('#pal').dataset.key = ''; view.fitted = true; view.set(doc().w, doc().h); view.fit(); drawTools(); buttons(); swatches(); if (window.Film) Film.draw(); if (window.Layers) Layers.draw(); refresh(); }
