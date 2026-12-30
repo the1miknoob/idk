@@ -11,7 +11,7 @@ function h(sel, attrs, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v === true ? '' : v); }
   kids.flat(9).forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : String(c)); }); return e;
 }
-const art = (svg, cls = '') => { const e = h('div.' + (cls || 'art')); e.innerHTML = svg; return e; }; // only for our own pictures from art.js
+const art = (svg, cls = '') => { const e = h('div.art' + (cls ? '.' + cls : '')); e.innerHTML = svg; return e; }; // only for our own pictures from art.js
 const btn = (text, fn, cls = '', attrs = {}) => h('button.btn' + (cls ? '.' + cls.split(' ').join('.') : ''), { type: 'button', onclick: fn, ...attrs }, text);
 const P = (text, cls) => h('p' + (cls ? '.' + cls : ''), null, text), H = text => h('h2', null, text), HUGE = (text, max = 96, part = .4) => h('div.huge', { 'data-max': max, 'data-h': part }, text);
 
@@ -68,7 +68,7 @@ const fitAll = () => document.querySelectorAll('#play .huge').forEach(fit);
 addEventListener('resize', fitAll);
 // One screen: what is in the middle, which buttons are below. `both` is a text that people on the other side of the table can also read
 function screen({ body = [], foot = [], tint = null, cls = '', title, both, keep }) {
-  const p = $('#play'), b = $('#p-body'), f = $('#p-foot'); screenNo++;
+  const p = $('#play'), b = $('#p-body'), f = $('#p-foot'); screenNo++; since = performance.now();
   if (!keep) { clocks = []; $('#p-time').hidden = true; $('#p-right').textContent = ''; } else clocks = clocks.filter(c => c === keep);
   p.className = 'on ' + (tint ? 'tint ' : '') + cls + (GS.calm() ? ' calm' : ''); p.style.setProperty('--p', tint || ''); if (title != null) $('#p-name').textContent = title;
   const kids = [both && S.both ? h('div.flip', { 'aria-hidden': 'true' }, HUGE(both, 60, .2)) : null, body].flat(9).filter(Boolean);
@@ -76,6 +76,8 @@ function screen({ body = [], foot = [], tint = null, cls = '', title, both, keep
   if (both) $('#p-right').replaceChildren(h('button.icon-btn', { 'aria-label': 'Show the question to both sides of the table', title: 'For both sides of the table', 'aria-pressed': String(S.both), onclick: () => { S.both = !S.both; save(); screen({ body, foot, tint, cls, title, both }); } }, '⇅'));
   fitAll(); const main = f.querySelector('.primary:not(.ghost),.gold') || b.querySelector('.f-btn,.two button,.words .btn,.thumbs button') || f.querySelector('.btn:not(.ghost)') || b.querySelector('button'); (byKey && main ? main : b).focus({ preventScroll: true }); return screenNo;
 }
+// Two quick taps must not press a key of the next screen by accident
+let since = 0; $('#play').addEventListener('click', e => { if (e.detail && performance.now() - since < 260) { e.preventDefault(); e.stopPropagation(); } }, true);
 const round = () => run ? GAMES[run.id].name + (run.round ? ' · round ' + (run.round + 1) : '') : '';
 
 // The phone changes hands. Only the name shows. The secret is there only while the big key is held down
