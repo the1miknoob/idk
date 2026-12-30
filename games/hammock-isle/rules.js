@@ -164,7 +164,7 @@
   // ---- Building and shaping the ground ----
   function canPlace(s, id, x, y, r) {
     const [w, d] = size({ i: id, r }), t = TH.BY[id]; let h = -1; if (t && t.where === (s.inside ? 'o' : 'i')) return s.inside ? 'This one belongs outside.' : 'This one belongs inside.';
-    for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) { if (!inside(i, j)) return 'That is too far out.'; const v = s.g[at(i, j)], q = v === PIER ? 1 : v >> 4; if (!q) return 'Not on the water. You can put a pier there first.'; if (h < 0) h = q; else if (h !== q) return 'The ground is not even here.'; const o = itemAt(s, i, j); if (o && !(o.i[0] === '+' || o.i === 'dig')) { if (!(t && !t.flat && TH.BY[o.i] && TH.BY[o.i].flat)) return 'Something is already here.'; } }
+    for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) { if (!inside(i, j)) return 'That is too far out.'; const v = s.g[at(i, j)], q = v === PIER ? 1 : v >> 4; if (!q) return (s.inside ? 'That\'s outside of the room.' : 'Not on the water. You can put a pier there first.'); if (h < 0) h = q; else if (h !== q) return 'The ground is not even here.'; const o = itemAt(s, i, j); if (o && !(o.i[0] === '+' || o.i === 'dig')) { if (!(t && !t.flat && TH.BY[o.i] && TH.BY[o.i].flat)) return 'Something is already here.'; } }
     return '';
   }
   function place(s, id, x, y, r, c) { s.it = s.it.filter(o => !((o.i[0] === '+' || o.i === 'dig') && (() => { const [w, d] = size({ i: id, r }); return o.x >= x && o.y >= y && o.x < x + w && o.y < y + d; })())); const o = { i: id, x, y, r: r & 3, c: c || 0 }; s.it.push(o); touch(s); if (s.st) count(s, 'placed'); return o; }
