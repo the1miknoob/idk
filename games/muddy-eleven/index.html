@@ -44,7 +44,9 @@
     @media (max-width: 640px) { .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; border-radius: 14px 14px 0 0; padding: 4px 4px max(4px, env(safe-area-inset-bottom)); box-shadow: 0 -2px 0 var(--border); } .tabs button { flex-direction: column; gap: 0; font-size: 12.5px; min-height: 50px; } .tabs em { right: 10px; } main:has(.tabs) { padding-bottom: 84px; } main.with-tabs { padding-bottom: 84px; } .pl { grid-template-columns: 36px 36px minmax(0, 1fr) 34px 46px; gap: 6px; } body.playing main { padding-bottom: 6px; } }
     @media (orientation: landscape) and (max-height: 520px) { .stage { width: auto; height: calc(100dvh - 74px); aspect-ratio: 1.45; } .score { width: 100%; font-size: 14px; } .tick { min-height: 60px; } }
     canvas:focus:not(:focus-visible) { outline: 0; }
-  </style>
+  /* small phones: six match buttons in two even rows, wide enough for a thumb */
+@media (max-width:420px){#tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#tools .btn{width:100%;min-width:0;justify-content:center}}
+</style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Muddy Eleven · Mishmash">
   <meta property="og:description" content="Run a tiny soccer club: pick the team, win matches, build the stadium and climb to the top">
