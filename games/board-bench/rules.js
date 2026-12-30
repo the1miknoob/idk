@@ -94,13 +94,13 @@ const lineDone = (L, s) => { const out = []; if (s.w === 0 || s.w === 1) for (le
     unit: 20, start: () => lineStart(L, N * N), spot: spot(N, N), path: (s, m) => [m], line: s => lineDone(L, s), fix: s => lineFix(L, W, s),
     moves(s) { const o = []; for (let i = 0; i < N * N; i++) if (!s.b[i]) o.push(i); return o; },
     play(s, m) { const z = lineCopy(s); linePut(L, W, z, m, s.t); z.at = m; z.t = 1 - s.t; z.n++; if (z.w < 0 && z.n === N * N) z.w = 2; return z; },
-    near(s, many = 13) {   // the squares worth thinking about, the best first; only the forced ones when there is a four
+    near(s, many = 13, loose = false) {   // the squares worth thinking about, the best first; only the forced ones when there is a four
       if (!s.n) return [60]; const seen = new Uint8Array(N * N), list = [], me = s.t * L.n, he = L.n - me; let win = -1, stop = [];
       for (let i = 0; i < N * N; i++) if (s.b[i]) for (const j of NEAR[i]) if (!s.b[j] && !seen[j]) {
         seen[j] = 1; let v = 0; for (const l of L.by[j]) { const a = s.c[me + l], o = s.c[he + l]; if (!o) { v += P[a]; if (a === 4) win = j; } if (!a && o) { v += Q[o]; if (o === 4 && !stop.includes(j)) stop.push(j); } }
         list.push([v, j]);
       }
-      if (win >= 0) return [win]; if (stop.length) return stop;
+      if (!loose) { if (win >= 0) return [win]; if (stop.length) return stop; }   // (loose: also the squares that overlook a four, for the easy levels)
       return list.sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, many).map(x => x[1]);
     },
     value: s => s.t ? s.v1 * 1.35 - s.v0 : s.v0 * 1.35 - s.v1,

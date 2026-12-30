@@ -9,7 +9,7 @@ const Think = (() => {
   // ✏️ EDIT: the four levels. d: how many moves it looks ahead · miss: how often it overlooks an answer · blind: how often it overlooks its own win · fuzz: how much its judgement wobbles · ms: time
   const LEVELS = [{ d: 2, miss: .5, blind: .25, fuzz: 2.2 }, { d: 2, miss: .1, blind: .03, fuzz: .8 }, { d: 4, miss: 0, blind: 0, fuzz: .25, ms: 600 }, { d: 60, ms: 1500 }];
   const OWN = {   // games that need other numbers
-    four: [{ miss: .45 }, { d: 3 }, { d: 6 }], tumble: [{}, { d: 3, fuzz: .6 }, { d: 5 }], five: [{ miss: .4, fuzz: 1.6 }, { fuzz: .7 }, { d: 3 }], reversi: [{ fuzz: 3 }, { fuzz: 1.6 }, { d: 3 }], checkers: [{ miss: .4, fuzz: 1.6 }, { d: 3, miss: .06, fuzz: .5 }, { d: 5 }],
+    four: [{ miss: .45 }, { d: 3 }, { d: 6 }], tumble: [{}, { d: 3, fuzz: .6 }, { d: 5 }], five: [{ miss: .5, fuzz: 4.5, loose: .35 }, { miss: .08, fuzz: 1.2 }, { d: 3 }], reversi: [{ fuzz: 3 }, { fuzz: 1.6 }, { d: 3 }], checkers: [{ miss: .4, fuzz: 1.6 }, { d: 3, miss: .06, fuzz: .5 }, { d: 5 }],
     mill: [{}, { d: 2, fuzz: .7 }, { d: 3 }], mancala: [{ d: 1, fuzz: 1.6 }, { d: 2, fuzz: 1 }, { d: 5 }], ultimate: [{ fuzz: 2 }, { d: 2 }, { d: 4 }], hex: [{ miss: .5, fuzz: 1.5 }, { fuzz: .6 }], snails: [{ fuzz: 2.4 }, { d: 2 }, { d: 3 }], takeover: [{ d: 1, miss: 0, fuzz: 1.8 }, { d: 1, miss: 0, fuzz: .6 }, { d: 2, miss: 0, fuzz: .15 }],
   };
   function hash(s) {
@@ -48,19 +48,19 @@ const Think = (() => {
     }
     return { m: best.m, v: best.v, d };
   }
-  function scores(G, s, d, ms = 4000) {   // the exact worth of every move, looking d moves ahead (shallower when the time runs out)
-    clear(G); limit = now() + ms; const M = listOf(G, s), Z = M.map(m => G.play(s, m)); let out = Z.map(z => { const e = still(z, s); return e !== null ? e : z.t === s.t ? G.value(z) : -G.value(z); }); const plain = out.slice();
+  function scores(G, s, d, ms = 4000, loose = false) {   // the exact worth of every move, looking d moves ahead (shallower when the time runs out)
+    clear(G); limit = now() + ms; const M = loose && G.near ? G.near(s, 22, true) : listOf(G, s), Z = M.map(m => G.play(s, m)); let out = Z.map(z => { const e = still(z, s); return e !== null ? e : z.t === s.t ? G.value(z) : -G.value(z); }); const plain = out.slice();
     for (let k = Math.min(2, d); k <= d; k++) try { out = Z.map(z => z.t === s.t ? go(G, z, k - 1, -INF, INF, 1) : -go(G, z, k - 1, -INF, INF, 1)); } catch (e) { if (e !== OUT) throw e; break; }
     return { M, out, plain };
   }
   // the move of a level. soft: how often in a row the person has lost on the easiest level (then it gets a little easier still)
-  function pick(G, s, level, { ms, rnd = Math.random, soft = 0 } = {}) {
+  function pick(G, s, level, { ms, rnd = Math.random, soft = 0, over } = {}) {
     const all = G.moves(s); if (all.length === 1) return { m: all[0], v: 0, d: 0 }; const id = Object.keys(Games).find(k => Games[k] === G);
-    const P = { ...LEVELS[level - 1], ...((OWN[id] || [])[level - 1]) }; if (ms) P.ms = ms; if (level === 1) { P.miss = Math.min(.8, P.miss + soft * .12); P.fuzz *= 1 + Math.min(3, soft) * .25; }
+    const P = { ...LEVELS[level - 1], ...((OWN[id] || [])[level - 1]) }; if (ms) P.ms = ms; if (over) Object.assign(P, over); else if (level === 1) { P.miss = Math.min(.8, P.miss + soft * .12); P.fuzz *= 1 + Math.min(3, soft) * .25; }
     if (id === 'four' && s.n < 2 && level > 2) return { m: 3, v: 6, d: 1 };   // (the middle is known to be the best start)
     if (id === 'fleet') return fleet(G, s, level, rnd); if (id === 'dots') return dots(G, s, level, P, rnd); if (id === 'hex' && level > 2) return hex(G, s, level === 3 ? { n: 700 } : { ms: P.ms }, rnd);
     if (level === 4) return deepen(G, s, P.ms, P.d, rnd);
-    const { M, out, plain } = scores(G, s, P.d, P.ms || 900); let best = -INF, k = 0;
+    const { M, out, plain } = scores(G, s, P.d, P.ms || 900, P.loose && rnd() < P.loose); let best = -INF, k = 0;
     for (let i = 0; i < M.length; i++) {
       let v = P.miss && rnd() < P.miss ? plain[i] : out[i]; if (plain[i] >= BIG) v = P.blind && rnd() < P.blind ? 0 : 2 * BIG; else if (v > BIG) v = BIG / 2; else if (v < -BIG) v = -BIG / 2 + v / 1e3;
       v += (rnd() + rnd() + rnd() - 1.5) * P.fuzz * G.unit; if (v > best) { best = v; k = i; }

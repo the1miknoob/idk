@@ -28,7 +28,7 @@ const Far = (() => {
     if (!copy && navigator.share) { try { await navigator.share({ title: 'Board Bench', text, url: link }); return done(); } catch (e) { if (e && e.name === 'AbortError') return; } } await GS.copyLink(link); done();
   }
   function arrive(text) {   // a link was opened
-    history.replaceState(null, '', location.pathname); const r = read(text); if (r.error) { shelf(); return void dialog('This link doesn\'t work', el('p', { textContent: r.error })); }
+    if (dlg.open) dlg.close(); history.replaceState(null, '', location.pathname); const r = read(text); if (r.error) { shelf(); return void dialog('This link doesn\'t work', el('p', { textContent: r.error })); }
     history.replaceState(null, '', location.pathname + '#' + r.game);   // (from now on this is just a game; going back leads to the shelf)
     const old = all().find(x => x.id === r.id); if (!old) { const me = r.s.w >= 0 ? 1 - r.last : r.s.t, p = gameRead(Games[r.game], r.opt, r.moves); let k = p.moves.length; while (k > 0 && p.states[k - 1].t !== me) k--; S.foe = 'far'; const seen = p.moves.slice(0, k).map((m, i) => letter(moveNo(Games[r.game], p.states[i], m))).join(''); return void show({ id: r.id, game: r.game, opt: r.opt, me, moves: r.moves, names: r.names, sent: '' }, seen); }
     S.foe = 'far'; if (old.game !== r.game || old.opt !== r.opt) return void dialog('This link doesn\'t fit', el('p', { textContent: 'It belongs to another game. Ask your friend to send it again.' }));
