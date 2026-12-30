@@ -93,7 +93,7 @@ function str(n, need = 0) {
     case 'fn': return n.n + '(' + n.args.map(a => str(a)).join(', ') + ')';
     case 'bin': {
       const p = PR[n.op]; if (p === 2 && n.a.t === 'neg' && !n.a.pm) return wrap('-' + str({ ...n, a: n.a.a }, 2), 1.5); if (n.op === '^') return wrap(str(n.a, 5) + '^' + (/^(\w|pi)$/.test(str(n.b)) || /^\d+$/.test(str(n.b)) ? str(n.b) : '(' + str(n.b) + ')'), p);
-      if (n.op === '/') return wrap(str(n.a, 2) + '/' + str(n.b, 3), p); const a = str(n.a, p), b = str(n.b, p + (n.op === '-' ? .6 : n.op === '*' ? .1 : 0));
+      if (n.op === '/') return wrap(str(n.a, 2) + '/' + str(n.b, 3), p); const a = str(n.a, p), b = str(n.b, p + (n.op === '-' ? .6 : n.op === '*' && !(n.b.t === 'bin' && n.b.op === '*') ? .1 : 0));
       if (n.op === '*') return wrap(/^[(a-zα-ω]/i.test(b) && !(/[a-zα-ω]$/i.test(a) && /^[a-zα-ω]/i.test(b)) ? a + b : a + '*' + b, p); return wrap(a + ' ' + n.op + ' ' + b, p);
     }
   } return '?';

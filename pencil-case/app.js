@@ -141,7 +141,7 @@ function build(t, keep) {
   state = keep || load(t.id); let eg = 0; const body = h('div', { class: 't-body' }), title = h('h2', { tabindex: -1 }, t.name), ex = [].concat(t.eg || []), acts = h('div', { class: 't-act' });
   if (ex.length) acts.append(h('button', { type: 'button', class: 'btn mini', onclick() { const e = ex[eg++ % ex.length]; state = clean(t.def || {}, { ...state, ...e }); save(); again(); GS.say('Example filled in'); } }, '💡 Example'));
   if (t.share !== false) acts.append(h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Copy a link with what you typed', title: 'Copy a link with what you typed', async onclick() { save(); GS.copyLink(location.origin + location.pathname + '#' + t.id + '~' + await GS.pack(state)); } }, '🔗'));
-  box.replaceChildren(h('div', { class: 't-head' }, h('a', { class: 'icon-btn t-back', href: '#', 'aria-label': 'All tools', style: 'display:grid;place-items:center' }, '←'), h('div', {}, title, h('p', {}, t.line)), acts), body);
+  box.replaceChildren(h('div', { class: 't-head' }, h('a', { class: 'icon-btn t-back', href: '#', 'aria-label': 'All tools', style: 'display:grid;place-items:center' }, '←'), h('div', {}, title), acts), h('p', { class: 't-line' }, t.line), body);
   const again = () => { if (live0) { live0(); live0 = null; } body.replaceChildren(); start(); }, start = () => { live0 = t.open(body, state, save, again) || null; }; start(); if (!t.focus || touch.matches) title.focus({ preventScroll: true }); P.now = { t, state, again };
 }
 addEventListener('hashchange', route); GS.leaving(() => save());
