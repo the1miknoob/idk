@@ -95,9 +95,9 @@
       <div id="you-today"></div>
     </section>
 
-    <!-- ✏️ EDIT: your picks: the 8 games that show best what's here. All the others come by themselves: games on the shelves below, apps under "More apps".
+    <!-- ✏️ EDIT: your picks: the games that show best what's here. All the others come by themselves: games on the shelves below, apps under "More apps".
          Copy a door to change one: its picture is in previews/ (800 × 500) and its icon in icons/. On a computer 5 fit next to each other: "big" takes four places
-         (2 × 2), "wide" and the dice take two. On a phone it's 2 next to each other, and "late" makes a wide one small there. -->
+         (2 × 2), "wide" takes two. On a phone 2 fit next to each other. "late" fills the rest of a row on tablets and phones, so that there's no hole. -->
     <section id="games">
       <div class="sec-head"><h2>Games</h2><p>They work on phones too, and remember your best scores.</p><a class="more" href="games/">All games →</a></div>
       <div class="wall">
@@ -143,10 +143,16 @@
           <div class="cap"><img src="icons/music-player.svg" width="34" height="34" alt=""><div class="name"><a href="music-player/"><b>Music Player</b></a><small>Your songs, lyrics and a DJ table</small></div><button class="heart" data-heart="music-player/"></button></div></div>
         <div class="door"><div class="pic"><img src="previews/circuits.webp" width="800" height="500" alt="" loading="lazy"></div>
           <div class="cap"><img src="icons/circuits.svg" width="34" height="34" alt=""><div class="name"><a href="circuits/"><b>Lamp to Laptop</b></a><small>Build circuits, step by step</small></div><button class="heart" data-heart="circuits/"></button></div></div>
-        <div class="door late"><div class="pic"><img src="previews/search.webp" width="800" height="500" alt="" loading="lazy"></div>
+        <div class="door"><div class="pic"><img src="previews/search.webp" width="800" height="500" alt="" loading="lazy"></div>
           <div class="cap"><img src="icons/search.svg" width="34" height="34" alt=""><div class="name"><a href="search/"><b>Seek</b></a><small>Search the web</small></div><button class="heart" data-heart="search/"></button></div></div>
-        <div class="door late"><div class="pic"><img src="previews/browser.webp" width="800" height="500" alt="" loading="lazy"></div>
+        <div class="door"><div class="pic"><img src="previews/browser.webp" width="800" height="500" alt="" loading="lazy"></div>
           <div class="cap"><img src="icons/browser.svg" width="34" height="34" alt=""><div class="name"><a href="browser/"><b>Browser</b></a><small>My web browser</small></div><button class="heart" data-heart="browser/"></button></div></div>
+        <div class="door wide"><div class="pic"><img src="previews/pixel-patch.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/pixel-patch.svg" width="34" height="34" alt=""><div class="name"><a href="pixel-patch/"><b>Pixel Patch</b></a><small>Draw pixel pictures, make them move, or turn a photo into pixels.</small></div><button class="heart" data-heart="pixel-patch/"></button></div></div>
+        <div class="door wide"><div class="pic"><img src="previews/teach-nib.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/teach-nib.svg" width="34" height="34" alt=""><div class="name"><a href="teach-nib/"><b>Teach Nib</b></a><small>Teach a small computer brain with your drawings, and watch it learn.</small></div><button class="heart" data-heart="teach-nib/"></button></div></div>
+        <div class="door late"><div class="pic"><img src="previews/code.webp" width="800" height="500" alt="" loading="lazy"></div>
+          <div class="cap"><img src="icons/code.svg" width="34" height="34" alt=""><div class="name"><a href="code/"><b>Code with Bix</b></a><small>Learn to code with a robot</small></div><button class="heart" data-heart="code/"></button></div></div>
       </div>
       <!-- every app that isn't on this page yet (home.js) -->
       <ul class="minis" id="more-apps" aria-label="More apps" hidden></ul>
