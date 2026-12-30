@@ -2,7 +2,7 @@
 'use strict';
 (function () {
 const G = GFG, P = GFP, L = GFL, S = L.S, { el, btn, row, p } = P, stage = document.getElementById('stage'), cv = document.getElementById('c'), W = 9, D = 14, E = window.GFE = { on: false };
-const LANDS = [['meadow', '🌳'], ['beach', '🏖'], ['toy', '🧸'], ['frost', '❄'], ['ember', '🌋'], ['space', '🪐']];
+const LANDS = [['meadow', '🌳'], ['beach', '🏖'], ['toy', '🧩'], ['frost', '❄'], ['ember', '🌋'], ['space', '🪐']];
 // ✏️ EDIT: the blocks: sign, icon, name. The second list are things that stand on the ground
 const GROUND = [['g', '🟩', 'Ground'], ['up', '⬆', 'Higher'], ['down', '⬇', 'Lower'], ['^', '📐', 'Slope'], ['.', '🗑', 'Remove'], ['T', '🧍', 'Start'], ['H', '⛳', 'Hole'], ['s', '🏜', 'Sand'], ['i', '❄', 'Ice'], ['w', '🌊', 'Water'], ['#', '🧱', 'Wall'], ['U', '⚡', 'Boost'], ['8', '⏩', 'Belt'], ['y', '🎈', 'Bouncy'], ['m', '🥚', 'Sticky'], [',', '☁', 'Gap']];
 const THINGS = [['b', '🔴', 'Bumper'], ['spin', '🌀', 'Spinner'], ['mov', '🐑', 'Walker'], ['gate', '🚧', 'Gate'], ['mill', '🏠', 'Mill'], ['crate', '📦', 'Box'], ['fan', '💨', 'Fan'], ['mag', '🧲', 'Magnet'], ['jump', '⬆', 'Spring'], ['can', '💣', 'Cannon'], ['port', '🔮', 'Rings'], ['loop', '➰', 'Loop'], ['p', '📍', 'Post'], ['none', '🗑', 'Remove']];
