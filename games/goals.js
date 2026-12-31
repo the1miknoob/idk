@@ -98,6 +98,7 @@
       ['games/who-took-it/', '📝', 'Collect 6 notes in a story in Who Took It', 'took-notes', 6],
       ['games/twenty-down/', '🪜', 'Reach floor 3 in Twenty Down', 'twenty-down-floor', 3],
       ['landia/', '⛰', 'Paint 3 strokes of land, water or mountains in Landia', 'landia-paint', 3],
+      ['games/blocktide/', '🚢', 'Win a battle in Blocktide', 'blocktide-won', 1],
     ], [   // something to think about, or a bit longer
       ['typing-test/', '🤖', 'Beat a boss in Falling words', 'typeboss', 1],
       ['games/night-swarm/', '✨', 'Evolve a weapon in Night Swarm', 'swarm-evo', 1],
@@ -139,6 +140,7 @@
       ['teach-nib/', '🎮', 'Help Nib learn the way through a maze', 'teach-nib-maze', 1],
       ['games/twenty-down/', '🪜', 'Beat a boss in Twenty Down', 'twenty-down-boss', 1],
       ['games/hammock-isle/', '🌴', 'Reach 6 goals in Hammock Isle', 'hammock-isle', 6],
+      ['games/blocktide/', '🎯', 'Do 3 lessons of the shooting school in Blocktide', 'blocktide-school', 3],
     ],
   ];
 
