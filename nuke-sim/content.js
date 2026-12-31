@@ -93,6 +93,14 @@
 <li><strong>Nuclear winter:</strong> smoke from burning cities could rise into the stratosphere, above the weather, where rain cannot wash it out. It could block sunlight for years and make the world colder, darker and drier.</li>
 <li><strong>Famine:</strong> colder weather and shorter growing seasons could make harvests fail around the world, including in countries that were never attacked.</li>
 </ul>
+<p>The time line of this page goes on for <strong>ten years after the war</strong>. It is made like this:</p>
+<ul>
+<li><strong>Smoke:</strong> the page takes its own count of people killed in burning cities and looks up in the 2022 study how much soot belongs to it (5 to 150 million tons).</li>
+<li><strong>Light, cold, harvests, hunger:</strong> read from published results for that much soot (Robock 2007, Toon 2019, Xia 2022). Values in between are filled in.</li>
+<li><strong>Fallout:</strong> drifts with typical winds and fades by the 7-10 rule: 7 times as long after, one tenth as strong.</li>
+<li><strong>The map:</strong> shows only roughly where it would be worst. Nobody can know the weather of that week.</li>
+</ul>
+<p>Experts disagree about the smoke. A team at Los Alamos (Reisner and others, 2018) expects that much less of it would rise high enough. The button "If less smoke rises" shows the same war with a quarter of the smoke.</p>
 <p>A 2022 study in the journal Nature Food estimated that more than 5 billion people could die from famine after a large war between the United States and Russia, and more than 2 billion after a smaller war between India and Pakistan. These are model estimates, and scientists still debate how strong the cooling would be. Even so, the research shows that a nuclear war could harm far more people than the bombs themselves kill.</p>`
     },
     {
@@ -139,6 +147,12 @@
     { name: 'The Effects of Nuclear Weapons, Glasstone and Dolan (1977)', url: 'https://www.osti.gov/biblio/6852629' },
     { name: 'Plan A: a simulated US-Russia nuclear war, Princeton Science and Global Security', url: 'https://sgs.princeton.edu/the-lab/plan-a' },
     { name: 'Xia, Robock, Toon and others (2022), Nature Food: famine from climate disruption after nuclear war', url: 'https://www.nature.com/articles/s43016-022-00573-0' },
+    { name: 'Toon, Robock and others (2019), Science Advances: arsenals in Pakistan and India, soot, light and temperature' },
+    { name: 'Robock, Oman and Stenchikov (2007), Journal of Geophysical Research: nuclear winter revisited' },
+    { name: 'Reisner and others (2018), Journal of Geophysical Research: Atmospheres: a study that expects much less smoke' },
+    { name: 'Office of Technology Assessment, US Congress (1979): The Effects of Nuclear War' },
+    { name: 'Radiation Effects Research Foundation, Hiroshima: long-term studies of survivors' },
+    { name: 'SIPRI Yearbooks: how many nuclear weapons there are' },
     { name: 'Ready.gov: what to do in a nuclear explosion', url: 'https://www.ready.gov/nuclear-explosion' },
     { name: 'Arms Control Association: treaties and fact sheets', url: 'https://www.armscontrol.org/' },
     { name: 'GeoNames: city locations and populations', url: 'https://www.geonames.org/' },

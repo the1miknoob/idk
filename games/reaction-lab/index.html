@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Reaction Lab · Mishmash</title>
-  <meta name="description" content="Test your reaction time, aim and memory">
+  <meta name="description" content="16 short tests for your reactions, memory, focus and hands, a 60-second check, training and a duel for two">
   <link rel="icon" href="../../icons/reaction-lab.svg" type="image/svg+xml">
   <link rel="preload" href="../../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
@@ -12,45 +12,48 @@
   <script src="../../look.js"></script>
   <link rel="stylesheet" href="../shared.css">
   <style>
-    .arena {
-      position: relative; height: min(62vh, 480px); border-radius: 18px; display: grid; place-items: center; text-align: center;
-      color: #fff; user-select: none; -webkit-user-select: none; cursor: pointer; overflow: hidden; touch-action: manipulation; padding: 20px 20px 26px;
-      transition: background .08s; box-shadow: inset 0 -8px 0 rgba(0, 0, 0, .2);
-    }
-    .arena h2 { font-size: clamp(28px, 5vw, 46px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
-    .arena p { font-size: 18px; margin-top: 8px; }
-    .arena .ico { font-size: 64px; line-height: 1.2; }
-    .arena.blue { background: #1557ff; } .arena.red { background: #c9233f; } .arena.green { background: #35d073; color: #06250f; }
-    .arena.purple { background: #0b6e86; } .arena.dark { background: #1b2444; }
-    .target {
-      position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; cursor: crosshair;
-      background: none; border: none; padding: 0;
-    }
-    /* only the picture pops in, so the target can be hit right away */
-    .target::after {
-      content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-      background: radial-gradient(circle, #fff 0 18%, #ff5c5c 19% 38%, #fff 39% 58%, #ff5c5c 59%); box-shadow: 0 5px 0 rgba(0, 0, 0, .4);
-      animation: popin .12s ease-out;
-    }
+    /* ✏️ EDIT: the colors of the four kinds of tests are in core.js (GROUPS) and here */
+    .lab { display: grid; gap: 14px; }
+    .arena { --ah: min(62vh, 480px); position: relative; height: var(--ah); border-radius: 18px; display: grid; place-items: center; align-content: center; text-align: center; color: #fff; background: #1557ff; user-select: none; -webkit-user-select: none; cursor: pointer; overflow: hidden; touch-action: manipulation; padding: 18px 16px 24px; box-shadow: inset 0 -8px 0 rgba(0, 0, 0, .2); }
+    .arena:focus { outline: 0; } body:not(.busy) .arena:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; } .busy .arena { touch-action: none; }
+    .arena h2 { font-size: clamp(28px, 5vw, 44px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; } .arena p { font-size: 17px; margin-top: 7px; line-height: 1.4; text-wrap: balance; }
+    .arena .ico { font-size: 60px; line-height: 1.2; } .arena .ico:empty { display: none; } .arena .pic { width: clamp(150px, 18vw, 230px); height: auto; display: block; margin: 0 auto 10px; } .arena .say { max-width: 460px; }
+    .arena.red { background: #c9233f; } .arena.green { background: #35d073; color: #06250f; } .arena.blue, .arena.speed { background: #1557ff; } .arena.memory { background: #0b6e86; } .arena.focus { background: #5b3fc4; } .arena.dark, .arena.hands { background: #1b2444; } .arena.duel { padding: 0; background: #10162b; }
+    .arena .row { justify-content: center; margin-top: 14px; } .btn.light { background: #fff; color: #10162b; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); } .btn.light:active { box-shadow: none; } .btn.glass { background: rgba(255, 255, 255, .18); color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); } #m-start { margin-top: 14px; min-width: 150px; font-size: 18px; }
+    .arena :focus-visible { outline: 3px solid #ffc21a; outline-offset: 2px; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .mono { font-variant-numeric: tabular-nums; }
+    .progress-dots { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; } .progress-dots i { width: 14px; height: 14px; border-radius: 4px; background: rgba(255, 255, 255, .3); } .progress-dots i.on { background: #fff; } .progress-dots i.no { background: #ff9d3c; box-shadow: inset 0 0 0 3px #10162b55; } .progress-dots.many { gap: 3px; } .progress-dots.many i { width: 10px; height: 10px; border-radius: 3px; }
+    .lives { position: absolute; top: 14px; right: 16px; display: flex; gap: 5px; } .lives i { width: 16px; height: 13px; border-radius: 4px; background: #ff5a6e; box-shadow: 0 3px 0 #a8283b; } .foot { position: absolute; left: 12px; right: 12px; bottom: 15px; margin: 0 !important; min-height: 1.4em; font-weight: 500; pointer-events: none; }
+    .target { position: absolute; border-radius: 50%; cursor: crosshair; background: none; border: 0; padding: 0; } .target::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0 18%, #ff5c5c 19% 38%, #fff 39% 58%, #ff5c5c 59%); box-shadow: 0 5px 0 rgba(0, 0, 0, .4); animation: popin .12s ease-out; } .left { position: absolute; top: 14px; left: 0; right: 0; font-size: 20px !important; opacity: .8; }   /* only the picture pops in, so the target can be hit right away */
     @keyframes popin { from { transform: scale(0); } to { transform: scale(1); } }
-    .progress-dots { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
-    .progress-dots i { width: 14px; height: 14px; border-radius: 4px; background: rgba(255,255,255,.3); }
-    .progress-dots i.on { background: #fff; }
-    .num { font-size: clamp(34px, 8vw, 64px); font-weight: 700; letter-spacing: 4px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .timebar { width: min(320px, 80%); height: 8px; background: rgba(255,255,255,.3); border-radius: 4px; margin: 16px auto 0; overflow: hidden; }
-    .timebar div { height: 100%; background: #fff; width: 100%; }
-    .num-input { font-size: 32px; text-align: center; letter-spacing: 3px; width: min(320px, 90%); padding: 8px; border-radius: 12px; border: none; margin-top: 14px; color: #1c1c22; }
-    .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
-    .results div { background: var(--surface); border-radius: 13px; padding: 10px 14px; }
-    .results small { display: block; color: var(--muted); font-size: 14.5px; }
-    .results b { font-size: 22px; font-variant-numeric: tabular-nums; }
-    .arena .row { justify-content: center; margin-top: 18px; }
-    .btn.light { background: #fff; color: #10162b; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); margin-top: 16px; } .arena .row .btn { margin: 0; } .btn.light:active { box-shadow: none; }
-    @media (max-width: 480px) { .results div { padding: 9px 11px; } .results b { font-size: 19px; } }
+    .num { font-size: clamp(34px, 8vw, 64px); font-weight: 700; letter-spacing: 4px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .timebar { width: min(320px, 80%); height: 9px; background: rgba(255, 255, 255, .28); border-radius: 5px; margin: 16px auto 0; overflow: hidden; } .timebar div { height: 100%; background: #fff; width: 100%; } .timebar.top { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); margin: 0; }
+    .num-input { font-size: 28px; font-weight: 600; text-align: center; letter-spacing: 3px; width: min(300px, 100%); padding: 6px; border-radius: 12px; border: 0; margin-top: 8px; color: #10162b; background: #fff; } .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: min(300px, 100%); margin: 10px auto 0; } .numpad .btn { background: #fff; color: #10162b; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); font-size: 19px; font-weight: 600; padding: 7px; } .numpad .gold { background: #ffc21a; }
+    .pads { display: grid; gap: 11px; width: min(100%, 520px); } .pad { position: relative; border: 0; border-radius: 16px; background: var(--pad, rgba(255, 255, 255, .2)); color: #10162b; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .22); min-height: 54px; padding: 6px 4px 12px; } .pad kbd { position: absolute; right: 7px; top: 6px; background: rgba(16, 22, 43, .55); color: #fff; font-size: 12px; padding: 1px 6px; border-radius: 5px; border: 0; box-shadow: none; }
+    .lights { grid-template-columns: repeat(4, 1fr); } .lights.n2 { grid-template-columns: 1fr 1fr; } .lights.n6 { grid-template-columns: repeat(3, 1fr); } .lights .pad { height: calc(var(--ah) * .26); } .lights .lit { background: #ffc21a; box-shadow: inset 0 -6px 0 #b67f00, 0 0 0 5px #fff; } .inks { grid-template-columns: repeat(4, 1fr); margin-top: 22px; } .two + .pads { grid-template-columns: 1fr 1fr; margin-top: 14px; } .two + .pads .pad { background: #fff; }
+    .traffic { width: min(52%, 190px); aspect-ratio: 1; border-radius: 30px; display: grid; place-items: center; background: rgba(255, 255, 255, .14); font-size: 32px; box-shadow: inset 0 -9px 0 rgba(0, 0, 0, .25); } .traffic.go { background: #35d073; color: #06250f; } .traffic.stop { background: #d92f4b; }
+    .board { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 7px; width: min(100%, calc(var(--ah) - 108px)); aspect-ratio: 1; } .cell { border: 0; border-radius: 11px; background: rgba(255, 255, 255, .2); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .2); padding: 0; cursor: pointer; } .cell.lit { background: #ffc21a; box-shadow: inset 0 -5px 0 #b67f00; } .cell.no { background: #ff5a6e; } .cell.miss { box-shadow: inset 0 0 0 4px #ffc21a; } .board.tight { gap: 5px; } .cell.shade { box-shadow: none; }
+    .field-of { position: absolute; inset: 40px 12px 48px; } .tile { position: absolute; border: 0; border-radius: 12px; background: #fff; color: #10162b; font-size: 24px; font-weight: 800; box-shadow: 0 5px 0 rgba(0, 0, 0, .32); cursor: pointer; padding: 0; } .tile.hide { background: #ffc21a; box-shadow: 0 5px 0 #b67f00; } .tile.gone { visibility: hidden; } .tile.no { background: #ff5a6e; }
+    .figure { width: min(56%, 200px); aspect-ratio: 1; border-radius: 30px; background: #0a3f4e; padding: 26px; box-shadow: 0 0 0 0 #fff; } .figure.yes { box-shadow: 0 0 0 7px #35d073; } .figure.nope { box-shadow: 0 0 0 7px #ff5a6e; } .figure.miss { box-shadow: 0 0 0 7px #ff9d3c; } .wordbox { width: min(100%, 440px); height: calc(var(--ah) * .3); min-height: 84px; display: grid; place-items: center; border-radius: 20px; background: #10162b; font-size: clamp(42px, 13vw, 74px); font-weight: 800; letter-spacing: .02em; }
+    .two { display: flex; gap: 14px; justify-content: center; width: 100%; } .two div { width: min(46%, calc(var(--ah) * .46)); aspect-ratio: 1; border-radius: 20px; background: rgba(16, 22, 43, .5); padding: 8px; }
+    .town { position: relative; width: min(100%, calc((var(--ah) - 92px) * 1.39)); aspect-ratio: 320 / 230; border-radius: 16px; overflow: hidden; background: #c3cbdd; } .town div { position: absolute; inset: 0; } .town svg { display: block; width: 100%; height: 100%; } .town .b { opacity: 0; } .town.second .b { opacity: 1; } .town.blank div { opacity: 0; } .town.soft div { transition: opacity .38s; } .town i { display: none; } .town.found i { display: block; position: absolute; width: 74px; height: 74px; margin: -37px; border-radius: 50%; border: 6px solid #10162b; box-shadow: 0 0 0 4px #fff, inset 0 0 0 4px #fff; }
+    .chase { position: absolute; left: 0; top: 0; width: 92px; height: 92px; margin: -46px; border-radius: 50%; border: 5px solid rgba(255, 255, 255, .4); display: grid; place-items: center; pointer-events: none; will-change: transform; } .chase i { width: 44px; height: 44px; border-radius: 12px; background: #ffc21a; box-shadow: inset 0 -6px 0 #b67f00; } .chase.on { border-color: #35d073; } .cross { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 4px solid #ffc21a; box-shadow: 0 0 0 2px #10162b, inset 0 0 0 2px #10162b; z-index: 5; pointer-events: none; }
+    .mash { width: min(230px, 64vw); height: calc(var(--ah) * .42); border-radius: 26px; background: #ffc21a; color: #10162b; font-size: 72px; display: grid; place-items: center; box-shadow: 0 14px 0 #b67f00; font-variant-numeric: tabular-nums; } .mash.down { transform: translateY(10px); box-shadow: 0 4px 0 #b67f00; } .ticker { font-size: clamp(54px, 14vw, 88px); font-weight: 800; margin-top: 10px; }
+    /* results */
+    .res { width: min(100%, 560px); } .res h2 { font-size: clamp(40px, 11vw, 62px); line-height: 1.05; } .res .cmp { display: inline-block; padding: 4px 12px; border-radius: 9px; background: rgba(16, 22, 43, .38); font-weight: 600; font-size: 16px; margin-top: 4px; } .res .cmp.none { background: none; font-weight: 500; opacity: .9; } .res .what { font-size: 16px; font-weight: 600; margin: 0 0 2px; } .res .cmp.better { background: #35d073; color: #06250f; } .res .fine { font-size: 14.5px; margin-top: 8px; } .res svg.chart { width: 100%; height: auto; max-height: calc(var(--ah) * .24); display: block; margin: 8px auto 0; } .res .new-best { margin: 0 0 6px; }
+    .levels { display: flex; gap: 3px; justify-content: center; margin: 10px auto 0; width: 100%; max-width: 360px; } .levels i { flex: 1; height: 14px; border-radius: 4px; background: color-mix(in srgb, currentColor 22%, transparent); } .levels i.on { background: var(--gold); } .parts { display: grid; gap: 6px; margin: 10px auto 0; max-width: 400px; text-align: left; } .parts div { display: grid; grid-template-columns: 74px 1fr 34px; gap: 9px; align-items: center; font-weight: 600; font-size: 15px; } .parts i { height: 14px; border-radius: 5px; background: rgba(255, 255, 255, .24); overflow: hidden; } .parts i::after { content: ''; display: block; height: 100%; width: var(--w); border-radius: 5px; background: #ffc21a; } .parts b { text-align: right; font-variant-numeric: tabular-nums; }
+    /* the list of tests */
+    .side { min-width: 0; } .side h2, .deep h2 { font-size: 17px; font-weight: 700; } .kind { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 9px; } .kind small { grid-column: 1 / -1; color: var(--muted); font-size: 13.5px; font-weight: 600; margin-bottom: -3px; }
+    .t { display: grid; justify-items: center; align-content: start; gap: 1px; min-height: 84px; padding: 6px 3px; border: 0; border-radius: 13px; background: var(--key); color: var(--text); box-shadow: 0 3px 0 var(--edge), inset 0 0 0 1px var(--border); cursor: pointer; text-align: center; } .t svg { width: 46px; height: 32px; border-radius: 8px; background: var(--g); padding: 2px 0; } .t b { font-size: 12.5px; font-weight: 600; line-height: 1.2; } .t span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; } .t.on { box-shadow: 0 3px 0 var(--accent-edge), inset 0 0 0 2.5px var(--accent); background: var(--accent-soft); } .t:active { transform: translateY(3px); box-shadow: inset 0 0 0 1px var(--border); }
+    .busy .side { opacity: .4; } #views button { padding: 7px 12px; } .side .panel + .panel, .deep .panel + .panel { margin-top: 12px; } .side .panel { padding: 14px; } .side p, .deep p { color: var(--muted); font-size: 15px; margin-top: 4px; } .side .big-key + .big-key { margin-top: 8px; } .big-key .pic { width: 52px; border-radius: 9px; background: var(--g); flex: none; } .side .levels { margin: 5px 0 0; } .side .levels i { height: 7px; border-radius: 2px; }
+    .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; } .week i { font-style: normal; aspect-ratio: 1; border-radius: 8px; background: var(--surface-2); display: grid; place-items: center; font-size: 13px; color: var(--muted); font-weight: 600; } .week i.on { background: var(--gold); color: var(--on-gold); } .week i.now { box-shadow: 0 0 0 2.5px var(--accent); }
+    .deep { display: grid; gap: 12px; } .deep .panel { margin: 0 !important; } .cols { display: grid; gap: 12px; } .chart text { font: 500 12px Rubik, sans-serif; fill: var(--muted); } .deep .chart { width: 100%; height: auto; display: block; margin-top: 8px; } .now-row { display: grid; grid-template-columns: 92px minmax(60px, 1fr) auto; gap: 10px; align-items: center; font-size: 15px; padding: 5px 0; } .now-row i { position: relative; height: 18px; border-radius: 6px; background: var(--surface-2); } .now-row i::before { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--muted); } .now-row i u { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; background: var(--accent); } .now-row i u.better { background: var(--good); } .now-row i u.worse { background: var(--warn); } .now-row b { min-width: 82px; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; } select.field { appearance: auto; }
+    .halves { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 6px; } .half { position: relative; border: 0; color: #fff; background: #1557ff; display: grid; place-content: center; justify-items: center; gap: 4px; cursor: pointer; font-size: 18px; font-weight: 600; padding: 12px; line-height: 1.3; } .half:last-child { background: #c2490b; } .half:first-child { transform: rotate(180deg); } .half .show { min-height: 86px; display: grid; place-items: center; font-size: 42px; font-weight: 800; } .half .show svg { width: 76px; height: 76px; } .half .show span { display: flex; gap: 10px; } .half .pts { position: absolute; left: 14px; top: 10px; display: flex; gap: 4px; } .half .pts i { width: 15px; height: 13px; border-radius: 4px; background: rgba(255, 255, 255, .28); } .half .pts i.on { background: #ffc21a; } .half.won { box-shadow: inset 0 0 0 7px #35d073; } .half .lamp { width: 100px; height: 76px; border-radius: 18px; background: #c9233f; box-shadow: inset 0 0 0 3px #fff; } .half .lamp.go { background: #35d073; } .five { display: grid !important; grid-template-columns: repeat(4, 20px); gap: 5px !important; } .five i { width: 20px; height: 20px; border-radius: 5px; background: #ffc21a; }
+    @media (min-width: 900px) { .lab { grid-template-columns: minmax(0, 1fr) 300px; } .arena { --ah: clamp(330px, calc(100vh - 152px), 520px); } .side { max-height: clamp(330px, calc(100vh - 152px), 520px); overflow: auto; } .kind { grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 7px; } .kind small { font-size: 12.5px; line-height: 1.1; } .t { grid-template: 'p b' auto 'p s' auto / 44px 1fr; justify-items: start; align-content: center; column-gap: 7px; min-height: 42px; padding: 3px 5px; text-align: left; } .t svg { grid-area: p; width: 42px; height: 30px; align-self: center; } .t span { line-height: 1.1; } .t b { line-height: 1.15; } .cols { grid-template-columns: 1fr 1fr; } .halves { grid-template: 1fr / 1fr 1fr; } .half:first-child { transform: none; } }
+    @media (max-width: 480px) { .g-title { margin-bottom: 11px; } #views { display: grid; grid-template-columns: repeat(5, auto); width: 100%; } #views button { padding: 9px 2px; font-size: 14.5px; min-height: 40px; } .inks { grid-template-columns: 1fr 1fr; margin-top: 14px; } .lights.n4 { grid-template-columns: 1fr 1fr; } .lights.n8 { gap: 7px; } }
+    @media (max-height: 480px) and (min-width: 640px) { .g-title { margin: 0 0 7px; } .g-title h1 { display: none; } #views button { min-height: 40px; } .lab { grid-template-columns: minmax(0, 1fr) 236px; } .arena { --ah: calc(100vh - 116px); padding: 8px 14px 16px; } .side { max-height: calc(100vh - 116px); overflow: auto; } .kind { grid-template-columns: 1fr 1fr; } .arena .pic { width: 104px; margin-bottom: 2px; } .arena .ico { font-size: 38px; } .arena .foot { bottom: 9px; } .board { width: calc(var(--ah) - 78px); } .numpad { grid-template-columns: repeat(6, 1fr); width: 400px; } .halves { grid-template: 1fr / 1fr 1fr; } .half:first-child { transform: none; } .res { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0 14px; } .res > .row { grid-column: 1 / -1; margin-top: 8px; } .res .fine { font-size: 13.5px; } .town { width: calc((var(--ah) - 62px) * 1.39); } .parts { margin-top: 0; gap: 3px; } #m-start { margin-top: 8px; } .inks { margin-top: 10px; } }
   </style>
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Reaction Lab · Mishmash">
-  <meta property="og:description" content="Test your reaction time, aim and memory">
+  <meta property="og:description" content="16 short tests for your reactions, memory, focus and hands, a 60-second check, training and a duel for two">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://the1miknoob.github.io/idk/share/reaction-lab.jpg">
   <meta property="og:image:width" content="1200">
@@ -61,7 +64,7 @@
   <script src="../../site.js" defer></script>
 </head>
 <body>
-  <main class="wrap">
+  <main class="wrap wide">
     <nav class="g-nav">
       <a class="home" href="../../"><img src="../../icons/home.svg" width="34" height="34" alt="Mishmash: home"></a>
       <a href="../">← Games</a>
@@ -72,156 +75,19 @@
         <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
       </div>
     </nav>
-    <div class="g-title"><h1><img class="h-ico" src="../../icons/reaction-lab.svg" width="36" height="36" alt="">Reaction Lab</h1><div class="seg" id="tabs"><button data-v="reaction">⚡ Reaction</button><button data-v="aim">🎯 Aim</button><button data-v="memory">🔢 Memory</button></div></div>
-    <div class="arena blue" id="arena" tabindex="0"></div>
-    <div class="results" id="results"></div>
+    <div class="g-title"><h1><img class="h-ico" src="../../icons/reaction-lab.svg" width="36" height="36" alt="">Reaction Lab</h1><div class="seg" id="views" role="group" aria-label="Parts of the lab"><button data-w="tests">Tests</button><button data-w="check">Check</button><button data-w="train">Train</button><button data-w="duel">Duel</button><button data-w="you">Progress</button></div></div>
+    <div class="lab" id="lab">
+      <div class="arena" id="arena" tabindex="0" role="group" aria-label="The test"></div>
+      <div class="side" id="side"></div>
+    </div>
+    <div class="deep" id="deep" hidden></div>
   </main>
 
   <script src="../shared.js"></script>
-  <script>
-    const $ = id => document.getElementById(id);
-    const arena = $('arena');
-    let test = GS.store.get('lab-tab', 'reaction'); if (!['reaction', 'aim', 'memory'].includes(test)) test = 'reaction';
-    let cleanup = () => {};
-    const set = (cls, html) => { arena.className = 'arena ' + cls; arena.innerHTML = html; };
-    // The buttons under a result. "Challenge a friend" sends a link that opens this test with your score to beat
-    let send = null;
-    const after = (id, score, text, again = '') => { send = () => GS.share(text, { id, score }); return `<div class="row"><button class="btn light"${again}>Try again</button><button class="btn light share">📤 Challenge a friend</button></div>`; };
-    for (const ev of ['pointerdown', 'keydown']) arena.addEventListener(ev, e => { if (e.target.closest('.share')) e.stopImmediatePropagation(); }, true);   // (that button isn't a tap on the game)
-    arena.addEventListener('click', e => { if (e.target.closest('.share') && send) send(); });
-
-    // ============ Reaction time ============
-    function reaction() {
-      const ROUNDS = 5;
-      let times = [], phase = 'idle', timer = null, shownAt = 0;
-      const dots = () => `<div class="progress-dots">${Array.from({ length: ROUNDS }, (_, i) => `<i class="${i < times.length ? 'on' : ''}"></i>`).join('')}</div>`;
-      const idle = () => { phase = 'idle'; set('blue', `${dots()}<div><div class="ico">⚡</div><h2>Reaction time test</h2><p>When the screen turns <b>green</b>, tap or click as fast as you can.<br>Tap anywhere to start.</p></div>`); };
-      function wait() {
-        phase = 'wait'; set('red', `${dots()}<div><div class="ico">⏳</div><h2>Wait for green…</h2></div>`);
-        timer = setTimeout(() => { phase = 'go'; shownAt = performance.now(); set('green', `${dots()}<div><div class="ico">👆</div><h2>NOW!</h2></div>`); }, 1200 + Math.random() * 2800);
-      }
-      function press() {
-        if (phase === 'idle' || phase === 'result') return wait();
-        const ms = Math.round(performance.now() - shownAt);
-        // (nobody reacts faster than a tenth of a second: that's a lucky guess)
-        if (phase === 'wait' || (phase === 'go' && ms < 100)) { clearTimeout(timer); phase = 'result'; GS.sfx('error'); set('blue', `${dots()}<div><div class="ico">😅</div><h2>Too soon!</h2><p>Wait for the green screen. Tap to try again.</p></div>`); return; }
-        if (phase === 'go') {
-          times.push(ms); GS.sfx('point');
-          if (times.length >= ROUNDS) return done();
-          phase = 'result';
-          set('blue', `${dots()}<div><div class="ico">⏱️</div><h2>${ms} ms</h2><p>Tap to keep going (${times.length}/${ROUNDS})</p></div>`);
-        }
-      }
-      function done() {
-        phase = 'idle';
-        const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
-        const res = GS.best('reaction', avg, true);
-        const msg = avg < 200 ? 'Lightning fast! ⚡' : avg < 250 ? 'Super quick! 🔥' : avg < 300 ? 'Nice reflexes! 👍' : 'Keep practicing! 🙂';
-        if (res.isNew) GS.confetti(); GS.sfx('win');
-        set('blue', `<div><div class="ico">🏁</div><h2>${avg} ms average</h2><p>${msg}${res.isNew ? '<br>🏆 New best!' : ''}</p><p style="font-size:16px">${times.join(' · ')} ms</p>${after('reaction', avg, `⚡ My reaction time is ${avg} ms. Can you beat that?`)}</div>`);
-        times = [];
-        showResults();
-      }
-      arena.onpointerdown = e => { e.preventDefault(); press(); };
-      arena.onkeydown = e => { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); press(); } };
-      idle();
-      return () => clearTimeout(timer);
-    }
-
-    // ============ Aim trainer ============
-    function aim() {
-      const TOTAL = 30;
-      let hits = 0, misses = 0, start = 0, playing = false;
-      const idle = () => { playing = false; set('dark', `<div><div class="ico">🎯</div><h2>Aim trainer</h2><p>Hit ${TOTAL} targets as fast as you can.<br>Tap to start.</p></div>`); };
-      function spawn() {
-        arena.querySelector('.target')?.remove();
-        const r = arena.getBoundingClientRect();
-        const t = document.createElement('button');
-        t.className = 'target'; t.setAttribute('aria-label', 'Target');
-        t.style.left = 45 + Math.random() * (r.width - 90) + 'px';
-        t.style.top = 60 + Math.random() * (r.height - 105) + 'px';
-        arena.appendChild(t);
-        arena.querySelector('h2').textContent = `${TOTAL - hits} left`;
-      }
-      arena.onpointerdown = e => {
-        e.preventDefault();
-        if (!playing) { playing = true; hits = 0; misses = 0; start = performance.now(); set('dark', '<h2 style="position:absolute;top:14px;left:0;right:0;font-size:20px;opacity:.7"></h2>'); spawn(); return; }
-        if (e.target.classList.contains('target')) {
-          hits++; GS.tone(700 + hits * 12, 0.05, 'sine', 0.1);
-          if (hits >= TOTAL) return done();
-          spawn();
-        } else { misses++; GS.sfx('error'); }
-      };
-      arena.onkeydown = null;
-      function done() {
-        const total = performance.now() - start, per = Math.round(total / TOTAL);
-        const acc = Math.round(TOTAL / (TOTAL + misses) * 100);
-        const res = GS.best('aim', per, true);
-        if (res.isNew) GS.confetti(); GS.sfx('win');
-        playing = false;
-        set('dark', `<div><div class="ico">🏁</div><h2>${per} ms per target</h2><p>Total ${(total / 1000).toFixed(1)}s · ${acc}% accuracy${res.isNew ? '<br>🏆 New best!' : ''}</p>${after('aim', per, `🎯 I hit a target every ${per} ms. Can you beat that?`)}</div>`);
-        showResults();
-      }
-      idle();
-      return () => {};
-    }
-
-    // ============ Number memory ============
-    function memory() {
-      let level = 1, number = '', timer = null, phase = 'idle';
-      const idle = () => { phase = 'idle'; set('purple', `<div><div class="ico">🔢</div><h2>Number memory</h2><p>Remember the number, then type it.<br>It gets one digit longer each round.</p><button class="btn light" id="m-start">Start</button></div>`); };
-      function show() {
-        phase = 'show';
-        number = Array.from({ length: level }, (_, i) => i === 0 ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10)).join('');
-        const ms = 1200 + level * 600;
-        set('purple', `<div><p>Level ${level}</p><div class="num">${number}</div><div class="timebar"><div id="tb"></div></div></div>`);
-        const tb = $('tb'); tb.style.transition = `width ${ms}ms linear`; requestAnimationFrame(() => requestAnimationFrame(() => tb.style.width = '0%'));
-        timer = setTimeout(ask, ms);
-      }
-      function ask() {
-        phase = 'ask';
-        set('purple', `<div><p>Level ${level}</p><h2>What was the number?</h2><form id="m-form"><input class="num-input" id="m-in" inputmode="numeric" autocomplete="off" aria-label="Your answer"><br><button class="btn light">Submit</button></form></div>`);
-        $('m-in').focus();
-        $('m-form').onsubmit = e => {
-          e.preventDefault();
-          const v = $('m-in').value.replace(/\D/g, '');
-          if (v === number) { GS.sfx('point'); level++; phase = 'result'; set('purple', `<div><div class="ico">✅</div><h2>Correct!</h2><p>${number}</p><button class="btn light" id="m-next">Next level</button></div>`); $('m-next').onclick = e2 => { e2.stopPropagation(); show(); }; setTimeout(() => $('m-next')?.focus(), 50); }
-          else {
-            GS.sfx('lose');
-            const score = level - 1;
-            const res = GS.best('memory', score);
-            if (res.isNew && score > 0) GS.confetti();
-            set('purple', `<div><div class="ico">🧠</div><h2>You remembered ${score} digit${score === 1 ? '' : 's'}!</h2><p>The number was <b>${number}</b><br>You typed <s>${v || '(nothing)'}</s>${res.isNew && score > 0 ? '<br>🏆 New best!' : ''}</p>${score > 0 ? after('memory', score, `🔢 I can remember ${score} digit${score === 1 ? '' : 's'}. Can you beat that?`, ' id="m-again"') : '<button class="btn light" id="m-again">Try again</button>'}</div>`);
-            $('m-again').onclick = e2 => { e2.stopPropagation(); level = 1; show(); };
-            showResults();
-          }
-        };
-      }
-      arena.onpointerdown = e => { if (e.target.id === 'm-start') { e.preventDefault(); show(); } };
-      arena.onkeydown = null;
-      idle();
-      return () => clearTimeout(timer);
-    }
-
-    // ============ Tabs & results ============
-    const TESTS = { reaction, aim, memory };
-    // Space and Enter work right away, without clicking the box first
-    addEventListener('keydown', e => {
-      if ((e.code === 'Space' || e.key === 'Enter') && !e.repeat && arena.onkeydown && !arena.contains(e.target) && !(e.target.closest && e.target.closest('button, a, input, dialog, .sj-back'))) arena.onkeydown(e);
-    });
-    function showResults() {
-      const r = GS.best('reaction'), a = GS.best('aim'), m = GS.best('memory');
-      $('results').innerHTML = `<div><small>Best reaction</small><b>${r ? r + ' ms' : '–'}</b></div><div><small>Best aim</small><b>${a ? a + ' ms' : '–'}</b></div><div><small>Best memory</small><b>${m ? m + ' digits' : '–'}</b></div>`;
-    }
-    function open(t) {
-      cleanup(); test = t; GS.store.set('lab-tab', t);
-      document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
-      cleanup = TESTS[t]();
-      GS.played('reactionlab');
-    }
-    $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(b.dataset.v); });
-    showResults();
-    open(GS.dare && TESTS[GS.dare.id] ? GS.dare.id : test);   // (a friend's challenge opens the test they did)
-  </script>
+  <script src="core.js"></script>
+  <script src="art.js"></script>
+  <script src="stage.js"></script>
+  <script src="tests.js"></script>
+  <script src="lab.js"></script>
 </body>
 </html>

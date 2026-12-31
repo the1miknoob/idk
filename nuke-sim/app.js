@@ -128,27 +128,24 @@
   });
 
   const NOOP_RENDERER = { setStrikes() {}, addStrike() {}, setSites() {}, setCityDots() {}, setAircraft() {}, detonate() {}, frame() {}, reset() {}, options: {} };
-  const renderer = (NS.Renderer && safe('Renderer', () => new NS.Renderer(map), null)) || NOOP_RENDERER;
-  if (!renderer.setCityDots) renderer.setCityDots = () => {};
-  if (!renderer.setAircraft) renderer.setAircraft = () => {};
+  // (the drawing, the counting of victims and the camera are made in begin(), when their files are there)
+  let renderer = NOOP_RENDERER, timeline = null;
 
   // The automatic camera follows the action like the videos (camera.js). It moves the map through this little
   // adapter; dragging, scrolling or pinching the map hands the camera back to you.
-  const director = NS.AutoCamera ? safe('AutoCamera', () => new NS.AutoCamera({
+  let director = null;
+  const makeDirector = () => NS.AutoCamera ? safe('AutoCamera', () => new NS.AutoCamera({
     flyTo(v, ms) { flyToView({ lat: v.lat, lon: v.lon, zoom: v.zoom }, !(ms > 0), ms); },
     onUserMove(cb) { ['pointerdown', 'wheel', 'touchstart'].forEach(ev => map.getContainer().addEventListener(ev, () => cb(), { passive: true })); }
   }), null) : null;
 
   const NO_RESULT = { deaths: 0, injuries: 0, place: '', cc: '', cities: [] };
-  const casualties = (NS.Casualties && safe('Casualties', () => new NS.Casualties(NS.CITIES || []), null)) || (function () {
-    // Stand-in when effects.js is missing: counts nothing, but keeps the page running
-    return { apply: () => NO_RESULT, preview: () => NO_RESULT, totals: () => ({ deaths: 0, injuries: 0, byCountry: {} }), reset() {} };
-  })();
+  // Stand-in until effects.js is there: counts nothing, but keeps the page running
+  let casualties = { apply: () => NO_RESULT, preview: () => NO_RESULT, totals: () => ({ deaths: 0, injuries: 0, byCountry: {} }), reset() {} };
 
   // ---------------------------------------------------------------- simulation state
 
-  const SCENARIOS = Array.isArray(NS.SCENARIOS) ? NS.SCENARIOS.filter(s => s && s.id) : [];
-  let scenarioId = SCENARIOS.length ? SCENARIOS[0].id : '';
+  let SCENARIOS = [], scenarioId = '';
   let ns = emptyScenario();     // the built scenario (strikes, phases, view…)
   let mode = 'scenario';        // 'scenario', 'custom' (build your own) or 'sandbox'
   let t = 0;                    // sim time, seconds since T+0
@@ -202,6 +199,7 @@
     byLaunch = list.slice().sort((a, b) => (a.launchAt || 0) - (b.launchAt || 0));
     byDet = list.slice().sort((a, b) => detAt(a) - detAt(b));
     launchIdx = 0; detIdx = 0;
+    startCounting();
     safe('renderer.setStrikes', () => renderer.setStrikes(list.slice()));
   }
 
@@ -214,8 +212,8 @@
   }
 
   // One warhead reaches its target
-  function detonate(s, live) {
-    const res = safe('casualties.apply', () => casualties.apply({ lat: s.to.lat, lon: s.to.lon, yieldKt: s.yieldKt, burst: s.burst || 'air' }), NO_RESULT) || NO_RESULT;
+  function detonate(s, live, i) {
+    const res = mode === 'scenario' ? (countTo(i + 1), pre.res[i]) : safe('casualties.apply', () => casualties.apply({ lat: s.to.lat, lon: s.to.lon, yieldKt: s.yieldKt, burst: s.burst || 'air' }), NO_RESULT) || NO_RESULT;
     safe('renderer.detonate', () => renderer.detonate(s, { instant: !live }));
     yieldKt += +s.yieldKt || 0;
     totalsDirty = true;
@@ -227,36 +225,67 @@
     return rec;
   }
 
+  // What every strike of a scenario does, counted once in the background, in the order they go off. So the time line can
+  // jump to any moment at once. The results are the same as counting them one by one.
+  let pre = null, preTimer = 0;
+  function startCounting() {
+    clearTimeout(preTimer);
+    pre = { n: 0, res: [], dead: [0], hurt: [0], kt: [0] };
+    if (mode !== 'scenario') return;
+    safe('casualties.reset', () => casualties.reset());
+    const more = () => { const until = performance.now() + 7; while (pre.n < byDet.length && performance.now() < until) countTo(pre.n + 6); if (pre.n < byDet.length) preTimer = setTimeout(more, 12); else if (timeline) timeline.ready(); };
+    preTimer = setTimeout(more, 60);
+  }
+  function countTo(n) {
+    n = Math.min(n, byDet.length);
+    while (pre.n < n) {
+      const s = byDet[pre.n++], r = safe('casualties.apply', () => casualties.apply({ lat: s.to.lat, lon: s.to.lon, yieldKt: s.yieldKt, burst: s.burst || 'air' }), NO_RESULT) || NO_RESULT;
+      let d = pre.dead[pre.n - 1], h = pre.hurt[pre.n - 1]; for (const b of r.by || []) { d += b[1]; h += b[2]; }
+      pre.res.push(r); pre.dead.push(d); pre.hurt.push(h); pre.kt.push(pre.kt[pre.n - 1] + (+s.yieldKt || 0));
+    }
+  }
+  function totalsAt(n) {
+    countTo(n); const by = {};
+    for (let i = 0; i < n; i++) for (const b of pre.res[i].by || []) { const c = by[b[0]] || (by[b[0]] = { deaths: 0, injuries: 0 }); c.deaths += b[1]; c.injuries += b[2]; }
+    for (const cc in by) by[cc] = { deaths: Math.round(by[cc].deaths), injuries: Math.max(0, Math.round(by[cc].injuries)) };
+    return { deaths: Math.round(pre.dead[n]), injuries: Math.max(0, Math.round(pre.hurt[n])), byCountry: by };
+  }
+
   // Moves the clock forward to `nt`, setting off everything that lands on the way. O(new events) per call.
   function advanceTo(nt) {
     t = nt;
     while (launchIdx < byLaunch.length && (byLaunch[launchIdx].launchAt || 0) <= t) launchIdx++;
     let hit = false;
-    while (detIdx < byDet.length && detAt(byDet[detIdx]) <= t) { detonate(byDet[detIdx++], true); hit = true; }
+    while (detIdx < byDet.length && detAt(byDet[detIdx]) <= t) { detIdx++; detonate(byDet[detIdx - 1], true, detIdx - 1); hit = true; }
     if (hit) bumpCounter();
     if (mode === 'scenario' && t >= ns.end) finish();
   }
 
   // Jumps to any time: forget everything, then re-apply every detonation up to there in one go (no animations).
   // In build-your-own mode the clock only moves forward (the rings there belong to custom.js), so it just fast-forwards.
-  function seek(nt) {
+  function seek(nt, quick) {
+    if (timeline && timeline.on) timeline.leave();
     nt = clamp(+nt || 0, 0, mode === 'scenario' ? ns.end : Infinity);
     if (live()) { if (nt > t) advanceTo(nt); updateClock(); return; }
-    resetTo(nt);
+    resetTo(nt, quick);
   }
-  function resetTo(nt) {
+  function resetTo(nt, quick) {     // quick: while you drag (no new list of events, and the camera stays)
     t = nt;
     ended = false;
-    safe('casualties.reset', () => casualties.reset());
-    safe('renderer.reset', () => renderer.reset());
     launchIdx = 0; detIdx = 0; yieldKt = 0; pending = [];
-    const recs = [];
-    while (detIdx < byDet.length && detAt(byDet[detIdx]) <= t) {
-      recs.push(detonate(byDet[detIdx++], false));
-      if (recs.length > 600) recs.splice(0, 300);   // the log only needs the latest ones
+    let recs = [];
+    if (mode === 'scenario') {
+      while (detIdx < byDet.length && detAt(byDet[detIdx]) <= t) detIdx++;
+      countTo(detIdx); yieldKt = pre.kt[detIdx];
+      if (!quick) for (let i = Math.max(0, detIdx - 600); i < detIdx; i++) recs.push({ s: byDet[i], res: pre.res[i], at: detAt(byDet[i]) });
+      safe('renderer.setDone', () => renderer.setDone(byDet, detIdx));
+    } else {
+      safe('casualties.reset', () => casualties.reset());
+      safe('renderer.reset', () => renderer.reset());
+      while (detIdx < byDet.length && detAt(byDet[detIdx]) <= t) recs.push(detonate(byDet[detIdx++], false));
     }
     while (launchIdx < byLaunch.length && (byLaunch[launchIdx].launchAt || 0) <= t) launchIdx++;
-    rebuildLog(recs);
+    if (!quick) rebuildLog(recs);
     totalsDirty = true;
     refreshTotals(true);
     shown.deaths = totals.deaths; shown.injuries = totals.injuries;
@@ -267,7 +296,7 @@
     updateClock();
     updatePlayUi();
     safe('renderer.frame', () => renderer.frame(t));
-    if (director && mode === 'scenario') { director.current = -1; safe('camera.update', () => director.update(t, true)); }
+    if (director && mode === 'scenario' && !quick && !(timeline && timeline.on)) { director.current = -1; safe('camera.update', () => director.update(t, true)); }
   }
 
   // The scenario reached its end: stop the clock and show the totals in the phase card
@@ -275,15 +304,16 @@
     t = ns.end;
     if (ended) return;
     ended = true;
-    running = false;
     flushLog();
     refreshTotals(true);
     showEndCard(instant);
+    if (timeline && running && !instant) timeline.warOver();   // the years after follow by themselves
+    else running = false;
     updatePlayUi();
   }
 
   function play() {
-    if (mode === 'scenario' && (ended || t >= ns.end)) seek(0);
+    if (mode === 'scenario' && (ended || t >= ns.end)) { if (timeline && !timeline.done) { if (!timeline.on) timeline.toAfter(0); } else seek(0); }
     running = true;
     closeMenu();
     updatePlayUi();
@@ -303,32 +333,36 @@
 
   // ---------------------------------------------------------------- scenarios
 
+  let prebuilt = null;   // (the first scenario is put together in its own step while the page starts)
   function loadScenario(id, opts) {
     opts = opts || {};
-    const built = NS.buildScenario ? safe('buildScenario', () => NS.buildScenario(id, { seed: 1 }), null) : null;
+    const mine = NS.Own && NS.Own.scenario(id), built = mine ? mine : prebuilt && prebuilt.id === id ? prebuilt : NS.buildScenario ? safe('buildScenario', () => NS.buildScenario(id, { seed: 1 }), null) : null;
     ns = normalizeScenario(built, id);
     scenarioId = id || ns.id;
     if ($('scenario').value !== scenarioId) $('scenario').value = scenarioId;
     if (maplayer) {
       safe('maplayer.setSides', () => maplayer.setSides(ns.sides || null));
-      safe('maplayer.setLabels', () => maplayer.setLabels(ns.labels));
+      safe('maplayer.setLabels', () => maplayer.setLabels([]));
+      const now = ns; setTimeout(() => { if (ns === now && mode === 'scenario' && !(timeline && timeline.on)) safe('maplayer.setLabels', () => maplayer.setLabels(ns.labels)); }, 40);   // (the names a moment later: they take a while on a slow phone)
     }
     safe('renderer.setSites', () => renderer.setSites(ns.sites));
     safe('renderer.setCityDots', () => renderer.setCityDots(sideCountries(ns)));
     safe('renderer.setAircraft', () => renderer.setAircraft(planAircraft(ns)));
+    if (timeline) timeline.leave();
     useStrikes(ns.strikes);
     phases = ns.phases;
     running = false;
     if (director) safe('camera.plan', () => director.plan(ns, { width: Math.max(320, innerWidth - (body.classList.contains('panel-closed') ? 0 : 380)) }));
     resetTo(clamp(+opts.t || 0, 0, ns.end));
+    if (timeline) timeline.reset();
     if (!opts.keepView) flyToView(ns.view, opts.instant);
     const meta = SCENARIOS.find(s => s.id === scenarioId) || {};
     $('scenario-name').textContent = ns.name || meta.name || '';
     $('scenario-blurb').textContent = ns.blurb || meta.blurb || '';
     safe('url', () => {
       const u = new URL(location.href);
-      if (scenarioId) u.searchParams.set('s', scenarioId); else u.searchParams.delete('s');
-      history.replaceState(null, '', u.pathname + u.search + u.hash);
+      if (scenarioId && !mine) u.searchParams.set('s', scenarioId); else u.searchParams.delete('s');
+      history.replaceState(null, '', u.pathname + u.search + (mine ? u.hash : ''));   // (a shared scenario stays in the address until you pick another one)
     });
     updatePlayUi();
   }
@@ -385,11 +419,13 @@
   function setMode(m) {
     if (m === mode) return;
     closeMenu();
+    if (timeline) timeline.leave();
     const wasLive = live();
     // leave the mode we were in
     if (mode === 'custom' && custom) { safe('custom.clear', () => custom.clear()); safe('custom.disable', () => custom.disable()); }
     if (mode === 'sandbox' && sandbox) { safe('sandbox.clear', () => sandbox.clear()); safe('sandbox.disable', () => sandbox.disable()); }
-    if (m === 'custom' || m === 'sandbox') {
+    body.classList.toggle('mode-story', m === 'story');
+    if (m === 'custom' || m === 'sandbox' || m === 'story') {
       if (!wasLive) { savedScenarioT = t; flushLog(); }
       mode = m;
       ended = false;
@@ -397,18 +433,19 @@
       body.classList.toggle('mode-sandbox', m === 'sandbox');
       map.setMaxZoom(m === 'custom' ? MAX_ZOOM_CUSTOM : MAX_ZOOM);
       if (maplayer) {
-        safe('maplayer.setSides', () => maplayer.setSides(null));
+        safe('maplayer.setSides', () => maplayer.setSides(m === 'story' ? { land: true } : null));
         safe('maplayer.setLabels', () => maplayer.setLabels([]));
       }
       safe('renderer.setSites', () => renderer.setSites([]));
       safe('renderer.setCityDots', () => renderer.setCityDots([]));
       safe('renderer.setAircraft', () => renderer.setAircraft([]));
       if (director) director.setEnabled(false);
-      if (innerWidth > 640) setPanel(true, true);
+      if (m === 'story') setPanel(false, true); else if (innerWidth > 640) setPanel(true, true);
       useStrikes([]);
       phases = [];
       resetTo(0);
-      if (m === 'custom') {
+      if (m === 'story') { /* (stories.js moves the map and writes the card) */ }
+      else if (m === 'custom') {
         ensureCustom();
         if (custom) safe('custom.enable', () => custom.enable());
         showCustomCard();
@@ -418,7 +455,7 @@
         showSandboxCard();
         if (!wasLive) flyToView({ lat: 50, lon: 20, zoom: 2.5 }, false, 1200);
       }
-      running = true;          // the clock keeps going so launched missiles fly
+      running = m !== 'story';   // the clock keeps going so launched missiles fly
     } else {
       mode = 'scenario';
       body.classList.remove('mode-custom', 'mode-sandbox');
@@ -499,12 +536,13 @@
 
   // ---------------------------------------------------------------- phase card
 
-  function setCard(kicker, title, text, cls, instant) {
+  function setCard(kicker, title, text, cls, instant, src, more) {
     const card = $('phase');
     const apply = () => {
       $('phase-kicker').textContent = kicker;
       $('phase-title').textContent = title;
       $('phase-text').textContent = text;
+      $('phase-src').textContent = src || ''; $('phase-more').hidden = !more; $('phase-more').children[1].hidden = scenarioId !== 'single'; $('phase-more').children[2].hidden = scenarioId === 'single';
       card.classList.toggle('end', cls === 'end');
       card.classList.remove('fade');
       // a new phase stays on screen for a while even when the controls have faded away
@@ -561,7 +599,7 @@
   function refreshTotals(force) {
     if (!totalsDirty && !force) return;
     totalsDirty = false;
-    const tt = safe('casualties.totals', () => casualties.totals(), null);
+    const tt = safe('casualties.totals', () => mode === 'scenario' && pre ? totalsAt(detIdx) : casualties.totals(), null);
     totals = { deaths: +(tt && tt.deaths) || 0, injuries: +(tt && tt.injuries) || 0, byCountry: (tt && tt.byCountry) || {} };
     updateStats();
     updateCountries(true);
@@ -716,18 +754,18 @@
 
   // ---------------------------------------------------------------- clock and play button
 
-  let lastClock = '';
+  let lastClock = '', afterClock = '';
   function updateClock() {
-    const txt = fmtClock(t);
+    const after = timeline && timeline.on, txt = after ? afterClock : fmtClock(t);
     if (txt !== lastClock) { lastClock = txt; $('clock').textContent = txt; }
     const label = (SPEEDS.find(s => s[0] === speed) || [0, speed + ' s/s'])[1];
     const state = live() ? (running ? (mode === 'sandbox' ? 'Sandbox · ' : 'Build your own · ') + label : 'Paused') :
-      ended ? 'Simulation ended' : running ? 'Running · ' + label : (t > 0 ? 'Paused' : 'Ready · press Play');
+      after ? 'After the war' : ended ? (running ? 'The war is over' : 'Simulation ended') : running ? 'Running · ' + label : (t > 0 ? 'Paused' : 'Ready · press Play');
     if (updateClock.state !== state) { updateClock.state = state; $('clock-sub').textContent = state; }
   }
 
   function updatePlayUi() {
-    const isEnd = mode === 'scenario' && ended;
+    const isEnd = mode === 'scenario' && ended && (!timeline || timeline.done);
     body.classList.toggle('running', running);
     body.classList.toggle('ended', isEnd && !running);
     body.classList.toggle('waiting', mode === 'scenario' && !running && !isEnd && t === 0 && introClosed);
@@ -743,7 +781,7 @@
   function loop(now) {
     const dt = clamp((now - lastFrame) / 1000, 0, MAX_FRAME_S);
     lastFrame = now;
-    if (running) advanceTo(mode === 'scenario' ? Math.min(ns.end, t + dt * speed) : t + dt * speed);
+    if (running && !(mode === 'scenario' && ended)) advanceTo(mode === 'scenario' ? Math.min(ns.end, t + dt * speed) : t + dt * speed);
     if (pending.length && (now - lastFlush > LOG_FLUSH_MS || !running)) flushLog();
     refreshTotals(false);
     updateStats();
@@ -751,7 +789,8 @@
     animateCounter(dt);
     updateClock();
     safe('renderer.frame', () => renderer.frame(t));
-    if (director && mode === 'scenario' && running) safe('camera.update', () => director.update(t, false));
+    if (timeline && mode === 'scenario') safe('timeline.frame', () => timeline.frame(dt, running));
+    if (director && mode === 'scenario' && running && !ended) safe('camera.update', () => director.update(t, false));
     requestAnimationFrame(loop);
   }
 
@@ -764,7 +803,9 @@
       sel.disabled = true;
       return;
     }
-    sel.innerHTML = SCENARIOS.map(s => '<option value="' + esc(s.id) + '"' + (s.blurb ? ' title="' + esc(s.blurb) + '"' : '') + '>' + esc(s.name || s.id) + '</option>').join('');
+    sel.innerHTML = SCENARIOS.map(s => '<option value="' + esc(s.id) + '"' + (s.blurb ? ' title="' + esc(s.blurb) + '"' : '') + '>' + esc(s.name || s.id) + '</option>').join('') +
+      (NS.Own && NS.Own.list().length ? '<optgroup label="Your own">' + NS.Own.list().map(o => '<option value="' + esc(o.id) + '">' + esc(o.name) + '</option>').join('') + '</optgroup>' : '');
+    if (scenarioId) sel.value = scenarioId;
   }
 
   function fillSpeedSelect() {
@@ -783,11 +824,7 @@
   }
 
   function fillIntro() {
-    const intro = CONTENT.intro || FALLBACK_CONTENT.intro;
-    $('intro-title').textContent = intro.title || 'Nuke Sim';
-    $('intro-body').innerHTML = (intro.paragraphs || []).map(p => '<p>' + esc(p) + '</p>').join('');
-    $('intro-start').textContent = intro.start || 'Start';
-    $('intro-fine').textContent = CONTENT.disclaimer || '';
+    /* (the welcome words are in index.html, so they are there from the first moment) */
   }
 
   function fillLearn() {
@@ -796,7 +833,7 @@
     $('learn-body').innerHTML = learn.map(s => '<section class="learn-sec"><h3>' + esc(s.title) + '</h3>' + (s.html || '') + '</section>').join('') ||
       '<section class="learn-sec"><p>The background notes did not load.</p></section>';
     const src = Array.isArray(CONTENT.sources) ? CONTENT.sources : [];
-    $('learn-sources').innerHTML = src.map(s => '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a></li>').join('');
+    $('learn-sources').innerHTML = src.map(s => s.url ? '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a></li>' : '<li>' + esc(s.name) + '</li>').join('');
     $('learn-disclaimer').textContent = CONTENT.disclaimer || '';
     $('disclaimer').textContent = CONTENT.disclaimer || '';
   }
@@ -879,12 +916,14 @@
       updateClock();
     });
     $('mode-scenario').addEventListener('click', () => setMode('scenario'));
-    $('mode-custom').addEventListener('click', () => setMode('custom'));
-    $('mode-sandbox').addEventListener('click', () => setMode('sandbox'));
+    // (these two have their own files, and need the map: an early tap just waits a moment)
+    const later = (file, m) => () => NS.whenReady.then(() => NS.load(file)).catch(() => {}).then(() => setMode(m));
+    $('mode-custom').addEventListener('click', later('custom.js', 'custom'));
+    $('mode-sandbox').addEventListener('click', later('sandbox.js', 'sandbox'));
     $('learn').addEventListener('click', openLearn);
     $('note-learn').addEventListener('click', openLearn);
-    $('intro-learn').addEventListener('click', () => { startFromIntro(); openLearn(); });
-    $('intro-start').addEventListener('click', startFromIntro);
+    $('intro-learn').addEventListener('click', () => { startFromIntro(true); openLearn(); });
+    $('intro-start').addEventListener('click', () => { if (NS.ready) startFromIntro(); });   // (before that, start.js remembers the tap)
     $('learn-close').addEventListener('click', () => closeOverlay('learn-panel'));
     $('learn-panel').addEventListener('click', e => { if (e.target === $('learn-panel')) closeOverlay('learn-panel'); });
     $('menu-btn').addEventListener('click', e => { e.stopPropagation(); toggleMenu(); });
@@ -896,9 +935,13 @@
     });
     $('panel-toggle').addEventListener('click', () => setPanel(body.classList.contains('panel-closed')));
     $('cam-btn').addEventListener('click', () => { if (director) director.setEnabled(!director.enabled); });
-    if (director) director.onChange(on => { setCamButton(on); if (on && mode === 'scenario') director.update(t, true); });
-    setCamButton(!!director);
-    if (!director) $('cam-btn').hidden = true;
+    // on narrow screens the speed and Restart live in the menu, otherwise next to the time line
+    const narrow = matchMedia('(max-width: 960px)'), tidy = () => { if (narrow.matches) $('bar-more').prepend($('restart'), $('speed')); else $('tl-extra').prepend($('restart'), $('speed')); }; tidy(); narrow.addEventListener ? narrow.addEventListener('change', tidy) : narrow.addListener(tidy);
+    // History, Numbers and Compare have their own files; they load when somebody asks for them
+    const open = (file, name) => { closeMenu(); NS.whenReady.then(() => NS.load(file)).then(() => NS[name].open(app)).catch(() => setCard('Not there yet', 'This part did not load', 'Check your internet connection and try again.', '', true)); };
+    $('go-stories').addEventListener('click', () => open('stories.js', 'Stories')); $('go-numbers').addEventListener('click', () => open('numbers.js', 'Numbers')); $('go-compare').addEventListener('click', () => open('compare.js', 'Compare'));
+    $('own-save').addEventListener('click', () => { closeMenu(); NS.load('compare.js').then(() => NS.Own.open(app)).catch(() => {}); });
+    $('phase-more').addEventListener('click', e => { const g = e.target.dataset && e.target.dataset.go; if (!g) return; e.stopPropagation(); if (g === 'war') { loadScenario('nato-russia'); play(); } else open(g + '.js', g === 'numbers' ? 'Numbers' : 'Compare'); });
     ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, wake, { passive: true }));
     wake();
     $('phase').addEventListener('click', () => $('phase').classList.toggle('open'));   // phones: show the whole phase text
@@ -909,13 +952,14 @@
       const el = document.activeElement;
       const tag = el && el.tagName;
       if (e.key === 'Escape') {
-        if (isOpen('learn-panel')) closeOverlay('learn-panel');
+        const top = [...document.querySelectorAll('.overlay:not([hidden])')].pop();
+        if (top && top.id !== 'intro') closeOverlay(top.id);
         else if (isOpen('intro')) startFromIntro(true);
         else closeMenu();
         return;
       }
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (el && el.isContentEditable)) return;
-      if (isOpen('intro') || isOpen('learn-panel')) return;
+      if (document.querySelector('.overlay:not([hidden])') || mode === 'story') return;
       if (e.key === ' ' || e.code === 'Space') {
         if (tag === 'BUTTON' || tag === 'A') return;   // let the focused button do its own thing
         e.preventDefault(); toggle();
@@ -924,40 +968,68 @@
       } else if ((e.key === 'c' || e.key === 'C') && director && mode === 'scenario') {
         director.setEnabled(!director.enabled);
       } else if (e.key === 'ArrowLeft') {
-        e.preventDefault(); seek(t - SEEK_STEP);
+        e.preventDefault(); if (mode === 'scenario') timeline ? timeline.step(-1) : seek(t - SEEK_STEP);
       } else if (e.key === 'ArrowRight') {
-        e.preventDefault(); seek(t + SEEK_STEP);
+        e.preventDefault(); if (timeline && mode === 'scenario') timeline.step(1); else if (mode !== 'story') seek(t + SEEK_STEP);
       }
     });
   }
 
   // ---------------------------------------------------------------- start up
 
-  fillScenarioSelect();
   fillSpeedSelect();
   fillLegend();
-  fillIntro();
   fillLearn();
   wireUi();
+  introClosed = $('intro').hidden;
+  if (!introClosed) { behind($('intro'), true); lastFocus = null; }
   setPanel(load(STORE.panel) === 'open' && innerWidth > 640, true);   // closed by default: the map fills the screen like the videos
 
-  const wanted = safe('url', () => new URLSearchParams(location.search).get('s'), null);
-  if (wanted && SCENARIOS.some(s => s.id === wanted)) scenarioId = wanted;
-  loadScenario(scenarioId, { instant: true });
+  // What the other parts of the page (time line, stories, numbers, comparing) may use
+  const app = NS.app = {
+    map, t: () => t, end: () => ns.end, strikes: () => strikes, sorted: () => byDet, scenario: () => ns, mode: () => mode, setMode, seek, play, pause, setCard, openOverlay, closeOverlay, isOpen, flyToView, loadScenario, esc, fmtInt, fmtYield, closeMenu, countryName,
+    dead: all => totalsAt(all ? byDet.length : detIdx).deaths, deathsOf: i => pre.res[i] ? pre.res[i].deaths : 0, totals: () => { refreshTotals(true); return totals; },
+    seekEnd() { if (!ended) resetTo(ns.end, true); }, hold() { if (running) { running = false; updatePlayUi(); } }, clock(x) { afterClock = x; updateClock(); }, finished() { running = false; updatePlayUi(); }, refill: () => fillScenarioSelect(), get maplayer() { return maplayer; }, get renderer() { return renderer; }, get known() { return SCENARIOS; },
+    // The years after: no sides any more, no names, and the whole world in one picture
+    enterAfter(instant) {
+      flushLog(); refreshTotals(true); if (rowsLog) rowsLog(); updatePlayUi(); if (timeline.soot < 1 && !byDet.some(s => s.burst === 'ground')) return;
+      if (maplayer) { safe('setSides', () => maplayer.setSides(null)); safe('setLabels', () => maplayer.setLabels([])); } safe('planes', () => renderer.setAircraft([]));
+      const w = map.getSize(); map.setMinZoom(w.x < 700 ? 1 : w.x < 900 ? 1.5 : 2); map.setMaxZoom(5); flyToView({ lat: w.x < 700 ? 8 : 26, lon: 14, zoom: w.x < 700 ? 1 : w.x < 900 ? 1.5 : w.x < 1300 ? 2 : 2.5 }, instant, 1600);
+    },
+    leaveAfter() {
+      map.setMinZoom(2); map.setMaxZoom(MAX_ZOOM); updatePlayUi(); if (mode !== 'scenario') return;
+      if (maplayer) { safe('setSides', () => maplayer.setSides(ns.sides || null)); safe('setLabels', () => maplayer.setLabels(ns.labels)); } safe('planes', () => renderer.setAircraft(planAircraft(ns)));
+    },
+  };
+  const rowsLog = () => { const recs = []; for (let i = Math.max(0, detIdx - 600); i < detIdx; i++) recs.push({ s: byDet[i], res: pre.res[i], at: detAt(byDet[i]) }); rebuildLog(recs); };
+  const tick = () => new Promise(r => setTimeout(r, 0));   // (a breath between the heavy steps, so the page keeps reacting)
 
-  if (load(STORE.intro) === '1') {
-    introClosed = true;
-    setTimeout(() => { if (!running && t === 0 && mode === 'scenario' && !isOpen('learn-panel')) play(); }, 900);
-  } else {
-    openOverlay('intro');
-  }
-  updatePlayUi();
-  requestAnimationFrame(now => { lastFrame = now; requestAnimationFrame(loop); });
+  // Called by start.js when all files are there
+  NS.begin = async function () {
+    const link = location.hash.startsWith('#own=') ? location.hash : '';   // somebody shared a scenario
+    SCENARIOS = Array.isArray(NS.SCENARIOS) ? NS.SCENARIOS.filter(s => s && s.id) : [];
+    fillScenarioSelect(); await tick();
+    renderer = (NS.Renderer && safe('Renderer', () => new NS.Renderer(map), null)) || NOOP_RENDERER; await tick();
+    if (NS.Casualties) casualties = safe('Casualties', () => new NS.Casualties(NS.CITIES || []), null) || casualties; await tick();
+    director = makeDirector(); if (director) director.onChange(on => { setCamButton(on); if (on && mode === 'scenario' && !(timeline && timeline.on)) director.update(t, true); }); setCamButton(!!director); if (!director) $('cam-btn').hidden = true;
+    if (NS.Timeline) timeline = safe('Timeline', () => new NS.Timeline(app), null);
+    const wanted = safe('url', () => new URLSearchParams(location.search).get('s'), null), known = id => SCENARIOS.some(s => s.id === id);
+    // newcomers start with one bomb, everybody else with the first scenario of the list (or the one in the link)
+    const first = wanted && known(wanted) ? wanted : !introClosed && known('single') ? 'single' : SCENARIOS.length ? SCENARIOS[0].id : '';
+    prebuilt = first && safe('buildScenario', () => NS.buildScenario(first, { seed: 1 }), null); await tick();
+    loadScenario(first, { instant: true }); prebuilt = null; await tick();
+    NS.ready = true; NS.nowReady(); $('scenario').disabled = !SCENARIOS.length; body.classList.add('map-ready'); $('intro-start').removeAttribute('aria-busy');
+    lastFrame = performance.now(); requestAnimationFrame(loop); updatePlayUi();
+    if (link) NS.load('compare.js').then(() => NS.Own.fromLink(app, link)).catch(() => {});
+    else if (!introClosed) { if (NS.wish === 'start') startFromIntro(); }
+    else setTimeout(() => { if (!running && t === 0 && mode === 'scenario' && !document.querySelector('.overlay:not([hidden])')) play(); }, 900);
+  };
 
   // ---------------------------------------------------------------- test hook (used by the automated checks)
 
   root.NukeSim = {
     get t() { return t; },
+    get timeline() { return timeline; }, get loading() { return !NS.ready; }, app,
     play, pause, seek,
     get running() { return running; },
     get strikes() { return strikes; },

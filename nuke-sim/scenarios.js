@@ -123,7 +123,7 @@
   const normLon = lon => ((((lon + 180) % 360) + 360) % 360) - 180;
   const r4 = x => Math.round(x * 1e4) / 1e4;
   const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-  const fmt = n => Math.round(n).toLocaleString('en-US');
+  const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');   // (much quicker than toLocaleString the first time)
 
   // Rough flight times if effects.js is missing (the same simple rule it uses)
   const FALLBACK_FLIGHT = { icbm: [600, 0.17, 1500, 2100], slbm: [480, 0.25, 420, 960], tactical: [180, 0.3, 180, 480] };

@@ -5,18 +5,20 @@
 // A page never mixes files of two versions. Every version of the site has a box of its own (the browser calls it a cache), and a page comes fresh from
 // the internet or out of ONE box with all its files. An old box stays until every page in it is in the new one, so nothing gets lost in between.
 // Live data (news, weather, maps…) is never stored here; it always comes fresh from the internet.
-const VERSION = 'v57';   // ✏️ EDIT: count one up whenever any file of the site changes ("node ship.js" does it for you)
+const VERSION = 'v58';   // ✏️ EDIT: count one up whenever any file of the site changes ("node ship.js" does it for you)
 
 importScripts('site.js');   // (only for its list of pages: a page you add there works offline too, there's nothing to do here)
 
 // ✏️ EDIT: files that a page's own scripts load (a Worker, a list of words, a map…), so they can't be found in its HTML. Addresses start in the page's folder.
 // Everything the HTML names itself (src="…", href="…", url(…)) is found without a line here. Naming it anyway is fine.
 const FILES = {
+  'games/sky-hop/': ['robot.js', 'worker.js'],
+  'armor-sim/': ['sandbox.js', 'worker.js', 'workshop.html'],
   'dashboard/': ['arrange.js', 'bell.js', 'cal.js', 'custom.js', 'ics.js', 'life.js', 'line.js', 'read.js', 'school.js', 'sky.js'],
   'games/2048/': ['solver.js'],
   'games/songfall/': ['worker.js', 'listen.js', 'stretch.js', '../../beat-bakery/sounds.js'],
   'games/board-bench/': ['worker.js', 'think.js'],
-  'music-player/': ['analyse.js', 'deck.js', 'dj.js', 'made.js', 'sounds.js', 'stats.js'],
+  'music-player/': ['analyse.js', 'deck.js', 'dj.js', 'made.js', 'sounds.js', 'stats.js', 'viz.js'],
   'games/puzzle-pad/': ['maker.js'],
   'evolve/': ['worker.js'],
   'games/card-corner/': ['solver.js'],
@@ -26,13 +28,15 @@ const FILES = {
   'games/flaglands/': ['worker.js'],
   'code/': ['run.js'],
   'games/chess/': ['brain.js', 'lessons.js', 'tactics.js', 'far.js', 'ways.js', 'lookback.js', 'openings.js', 'kinds.js'],
-  'games/word-hunt/': ['words.js', 'cross-days.js', 'cross.js', 'guess.js', 'ladder.js', 'more.js', 'pot.js', 'search.js', 'w3.js', 'w4.js', 'w6.js', 'w7.js'],
+  'games/word-hunt/': ['set.js', 'set.css', 'look.js', 'w5.js', 'words.js', 'cross-days.js', 'cross.js', 'guess.js', 'ladder.js', 'more.js', 'pot.js', 'search.js', 'w3.js', 'w4.js', 'w6.js', 'w7.js'],
   'world-watch/': ['../lib/countries-110m.json'],
-  'nuke-sim/': ['../lib/countries-110m.json'],
-  'study/': ['books.json', 'own.js', 'coach.js', 'modes.js', 'modes.css', 'exam.js', 'extra.js'],
+  'nuke-sim/': ['../lib/countries-110m.json', '../lib/leaflet.js', '../lib/topojson-client.min.js', 'content.js', 'maplayer.js', 'app.js', 'effects.js', 'data/targets.js', 'data/cities.js', 'scenarios.js', 'render.js', 'camera.js', 'after.js', 'timeline.js', 'custom.js', 'sandbox.js', 'stories.js', 'numbers.js', 'compare.js'],
+  'study/': ['books.json', 'own.js', 'coach.js', 'modes.js', 'modes.css', 'exam.js', 'extra.js', 'tower.js', 'planner.js'],
+  'games/quizberry/': ['flags.json', 'shapes.json'],
   'games/rattle-rally/': ['day.js', 'bot.js', 'roads.js'],
   'teach-nib/': ['worker.js'],
   'games/who-took-it/': ['maker-worker.js'],
+  'landia/': ['worker.js'],
 };
 // ✏️ EDIT: pages that can't do much without internet. They don't count for "38 of 47 pages work without internet"
 const ONLINE = ['browser/', 'search/', 'world-watch/'];

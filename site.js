@@ -15,19 +15,19 @@
     ['📚', 'Study Buddy', 'study/', 'study learn flashcards quiz notes plan planner practice test mind map listen anki print brain dump tower duel homework revise revision school test exam math maths history science geography practice research wikipedia sources textbook textbooks openstax essay notes pdf word powerpoint summary', 'app', '#0f9f94', 'Type any topic: notes, flashcards, a quiz and more'],
     ['🌐', 'Browser', 'browser/', 'web browser internet proxy surf tabs bookmarks history search websites sites', 'app', '#16a7c9', 'Browse the web through a proxy, with tabs and bookmarks'],
     ['🔎', 'Seek', 'search/', 'search engine find look up web results images pictures videos news google duckduckgo bing define calculator', 'app', '#1577f2', 'The Mishmash search engine: web, images, videos and news'],
-    ['☢️', 'Nuke Sim', 'nuke-sim/', 'nuclear war simulation missile icbm nuke bomb blast map world fallout nukemap simulator', 'app', '#2b2f3d', 'A nuclear war simulation on a world map'],
+    ['☢️', 'Nuke Sim', 'nuke-sim/', 'nuclear war simulation missile icbm nuke bomb blast map world fallout nukemap simulator nuclear winter history hiroshima treaties warheads cuban missile crisis petrov peace', 'app', '#2b2f3d', 'Why a nuclear war must never happen, on a world map'],
     ['🛰️', 'World Watch', 'world-watch/', 'map news war conflicts earthquakes space live tv', 'app', '#0b6f78', 'A live world map: news, earthquakes, storms, the space station'],
-    ['🛡️', 'Tank Armor Sim', 'armor-sim/', 'tank shell armor penetration ricochet heat sim sandbox physics particles vehicle builder destruction turret rocket missile rpg motor tail fins projectile maker make your own shell custom aim-9 sidewinder amraam air-to-air fighter jet challenges volley burst formulas ballistic limit plutonium dart cannonball musket pykrete tiger panther maus t-34 sherman kv-1 churchill pershing leopard abrams t-90 bmp merkava armata t-14 bob semple', 'app', '#5a6682', 'Fire shells at armor and at tanks made of particles'],
+    ['🛡️', 'Tank Armor Sim', 'armor-sim/', 'tank shell armor penetration ricochet bounce heat sim sandbox physics particles slow motion replay experiments course quiz challenges cut open weak spot map charts vehicle builder destruction turret rocket missile rpg motor tail fins projectile maker workshop make your own shell custom aim-9 sidewinder amraam air-to-air fighter jet volley burst formulas ballistic limit plutonium dart cannonball musket pykrete tiger panther maus t-34 sherman kv-1 churchill pershing leopard abrams t-90 bmp merkava armata t-14 bob semple', 'app', '#5a6682', 'Fire at armor in slow motion and see why it bounces'],
     ['🎮', 'Games Arcade', 'games/', 'all games play', 'app', '#ff3d5e', 'All the games in one place'],
     ['🏅', 'Trophies', 'games/trophies/', 'achievements goals streak stats scores best progress', 'app', '#2a3568', 'Your trophies, daily goals and best scores'],
     ['🧩', 'Block Pop', 'games/block-pop/', 'puzzle blocks lines combo adventure levels gems ice daily puzzle duel two players zen falling', 'game', '#2a3568', 'Fit the blocks, pop the lines, 80 levels'],
     ['🪐', 'Merge Drop', 'games/merge-drop/', 'planets merge puzzle fruit balls levels worlds daily duel emoji animals robots gems friend', 'game', '#3a37b8', 'Drop, merge, 48 levels and duels'],
     ['🔤', 'Word Hunt', 'games/word-hunt/', 'word words daily guess crossword mini cross ladder search letters spelling four two words friend past days', 'game', '#0f8f6b', 'Six word games, new every day'],
     ['🌙', 'Night Swarm', 'games/night-swarm/', 'survive action survivor heroes weapons evolve bosses endless 2 players monsters bats shop maps', 'game', '#232a6e', 'Walk, dodge and grow stronger until the sun comes up'],
-    ['🎈', 'Sky Hop', 'games/sky-hop/', 'tap fly arcade', 'game', '#58bdf8', 'Tap to fly through the gaps'],
+    ['🎈', 'Sky Hop', 'games/sky-hop/', 'tap fly arcade hop gaps levels worlds map boss wind water space ghost daily two players level maker', 'game', '#58bdf8', 'One thumb, six worlds, 48 levels'],
     ['🐍', 'Snake', 'games/snake/', 'classic arcade arena bosses puzzles two players maze portals level builder snakes', 'game', '#17794a', '18 ways to play: arenas, bosses, puzzles'],
     ['🔢', '2048', 'games/2048/', 'tiles numbers puzzle merge levels daily race robot computer honeycomb hexagon powers replay', 'game', '#f0a500', 'Slide, merge, 48 levels, a daily board'],
-    ['⚡', 'Reaction Lab', 'games/reaction-lab/', 'reaction time aim memory', 'game', '#ff6a1a', 'Test your reactions, aim and memory'],
+    ['⚡', 'Reaction Lab', 'games/reaction-lab/', 'reaction time test reflex sound choice go no go aim trainer clicks per second cps number memory digit span picture memory chimp order n back two back stroop color words mental rotation odd one out change blindness tracking sense of time brain training exercises levels daily check streak duel two players experiment', 'game', '#ff6a1a', '16 short tests for head and hands, a 60-second check and a duel'],
     ['♟️', 'Chess', 'games/chess/', 'board strategy analysis puzzle puzzles checkmate mate pgn fen learn lessons coach rating elo opponents opening openings rush friend link online clock blitz bullet 960 crazyhouse atomic king of the hill three check fog antichess variants', 'game', '#1f9d5f', 'Computer or a friend by link, lessons, 748 puzzles'],
     ['⚔️', 'Modified Chess', 'games/modified-chess/', 'campaign missions story daily battle of the day build your own battle maker editor chess vs tanks aircraft planes helicopter drones bomber kaiju monster boss artillery howitzer sniper mortar night raid special forces dark engineers mines minefield trenches barbed wire flamethrower ww1 drones swarm jammer electronic warfare paratroopers airborne parachute mountains alpine avalanche snow rocks gas hazmat cbrn chemical navy ships battleship submarine carrier beach landing marines air defense missiles radar helicopters guerrillas jungle tunnels ambush spies double agents swarm bugs aliens infection robots ai core laser ufo saucer tripod castling castle en passant promotion check war army battle strategy shoot military modes train rails zero gravity asteroids black hole time machine travel laser mirrors mechs walking fortress boss ambush convoy trucks', 'game', '#9a2743', 'Chess in 27 battle modes: tanks, a Kaiju, a black hole, laser mirrors, mechs you can steal and more'],
     ['🏰', 'Hold the Road', 'games/hold-the-road/', 'tower defense defence towers tank tanks army maze boss map maker level editor strategy chess base', 'game', '#2f7d32', 'Build towers, stop the giants'],
@@ -56,9 +56,10 @@
     ['⚙', 'Tumble Works', 'games/tumble-works/', 'machine contraption chain reaction domino dominoes physics build workshop ball basket cat gears pulley rope spring magnet fan rocket balloon lever logic levels daily puzzle sandbox egg car blimp marble run', 'game', '#16a57f', 'Build silly machines and watch them tumble'],
     ['🔎', 'Who Took It', 'games/who-took-it/', 'detective mystery crime case clues logic thief suspect liar spy whodunit puzzle think stories daily', 'game', '#1d6b4a', 'Be the detective: who took the cake?'],
     ['🪜', 'Twenty Down', 'games/twenty-down/', 'dungeon rpg roguelike turn based turns monsters boss bosses heroes loot items potions scrolls adventure knight cave floors stairs daily dungeon tactics quest strategy', 'game', '#4a3582', 'Twenty floors, and every step is a decision'],
+    ['🌴', 'Hammock Isle', 'games/hammock-isle/', 'island cozy calm relaxing farm garden plant flowers fishing fish insects build decorate house neighbors animals museum shop seasons life sim', 'game', '#2bb3d6', 'Your own quiet little island'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard learn course lessons ten fingers touch typing thumbs weak keys falling words race quest certificate qwertz azerty dvorak colemak', 'app', '#5b46e8', 'Test your speed, learn to type, play'],
-    ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier', 'app', '#323c63', 'Rank anything from S to F'],
-    ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide', 'app', '#1fa463', 'Can\'t decide? Let the wheel pick'],
+    ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier ranking rate best worst this or that a or b blind ranking bracket tournament knockout grid chart friends vote compare', 'app', '#323c63', 'Rank anything, alone or with friends'],
+    ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide wheel dice coin flip cards number yes no straws bottle marble race teams groups seating plan class names tournament matches knockout timer countdown stopwatch', 'app', '#1fa463', 'Wheels, dice, marble races, fair teams'],
     ['🧱', 'Chunkworks', 'chunkworks/', '3d build builder building blocks bricks cubes voxel castle house robot ship dragon city world island moon landscape sandbox creative model step by step instructions walk first person stl obj 3d print printer gif film picture to blocks art design', 'app', '#1557ff', 'Build anything in 3D, block by block'],
     ['💻', 'Code with Bix', 'code/', 'learn to code coding programming javascript js blocks robot turtle beginner lessons functions loops variables make games', 'app', '#1c8ee0', 'Learn to code with a small robot'],
     ['🐾', 'Wobblings', 'evolve/', 'evolution simulator evolve natural selection learn to walk creature creatures animals neural network brain ai genetic algorithm biology science ecosystem predator prey draw your own', 'app', '#8a4be0', 'Little block creatures learn to walk by themselves'],
@@ -67,6 +68,7 @@
     ['✏️', 'Pencil Case', 'pencil-case/', 'school tools homework calculator scientific graphing graph equation solver steps algebra percent fractions unit converter periodic table elements chemistry balance molar mass physics formulas triangle geometry statistics matrix binary hex grade gpa final exam citation apa mla chicago bibliography word counter presentation timer random groups math maths', 'app', '#5b3df5', 'Every school tool in one place, with steps'],
     ['🎨', 'Pixel Patch', 'pixel-patch/', 'pixel art draw paint picture sprite animation frames gif color by numbers photo to pixels lessons learn drawing icon tiles palette', 'app', '#7c3aed', 'Draw pixel pictures and make them move'],
     ['🤖', 'Teach Nib', 'teach-nib/', 'ai artificial intelligence machine learning neural network brain robot train teach draw guess numbers handwriting maze car camera chatbot bias', 'app', '#7c3aed', 'Teach a small computer brain'],
+    ['🌍', 'Landia', 'landia/', 'world map maker generator fantasy continents countries flags cities history planet globe story rpg atlas', 'app', '#1b6f86', 'A whole world in one tap, then make it yours'],
     ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
 
@@ -80,10 +82,10 @@
     { id: 'mergedrop', page: 'games/merge-drop/', tags: ['Puzzle', 'Relaxing', '2 players'] },
     { id: 'wordhunt', page: 'games/word-hunt/', tags: ['Puzzle', 'Brain'], flag: 'Daily', best: 'Streak' },
     { id: 'nightswarm', page: 'games/night-swarm/', tags: ['Action', '2 players'], best: 'Best time', fmt: time },
-    { id: 'skyhop', page: 'games/sky-hop/', tags: ['Quick', 'Action'] },
+    { id: 'skyhop', page: 'games/sky-hop/', tags: ['Quick', 'Action', '2 players', 'Building'] },
     { id: 'snake', page: 'games/snake/', tags: ['Quick', 'Action', 'Puzzle', '2 players', 'Building'], modes: true },
     { id: '2048', page: 'games/2048/', tags: ['Puzzle', 'Relaxing', 'Brain', '2 players'] },
-    { id: 'reaction', page: 'games/reaction-lab/', tags: ['Quick', 'Brain'], playKey: 'reactionlab', best: 'Fastest', less: true, fmt: v => v + '\u00a0ms' },
+    { id: 'reaction', page: 'games/reaction-lab/', tags: ['Quick', 'Brain', '2 players'], playKey: 'reactionlab', best: 'Fastest', less: true, fmt: v => v + '\u00a0ms' },
     { id: 'armor', page: 'armor-sim/', tags: ['Action', 'Strategy'], best: 'Targets destroyed' },
     { id: 'chess', page: 'games/chess/', tags: ['Strategy', 'Brain', '2 players'] },
     { id: 'hold-the-road', page: 'games/hold-the-road/', tags: ['Strategy', 'Building', 'Brain'] },
@@ -112,6 +114,7 @@
     { id: 'tumble-works', page: 'games/tumble-works/', tags: ['Puzzle', 'Building', 'Brain'] },
     { id: 'who-took-it', page: 'games/who-took-it/', tags: ['Brain', 'Puzzle'], fmt: n => n + (n === 1 ? ' solved case' : ' solved cases') },
     { id: 'twenty-down', page: 'games/twenty-down/', tags: ['Strategy', 'Brain', 'Action'] },
+    { id: 'hammock-isle', page: 'games/hammock-isle/', tags: ['Relaxing', 'Building'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -126,14 +129,14 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/hammock-isle/',
+    'landia/',
     'games/twenty-down/',
     'games/who-took-it/',
     'games/tumble-works/',
     'games/muddy-eleven/',
     'games/blocktrack/',
     'teach-nib/',
-    'games/golfloat/',
-    'games/quizberry/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.

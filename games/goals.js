@@ -16,6 +16,10 @@
   // [game page, emoji, what to do, result it looks at (the id in GS.best() or GS.result()), how much, 'less' if lower is better, how to show it]
   const POOL = [
     [   // quick ones
+      ['games/sky-hop/', '🗺', 'Finish a level in Sky Hop', 'skyhop-level', 1],
+      ['spin-wheel/', '🏁', 'Watch a marble race to the end', 'wheel-race', 1],
+      ['armor-sim/', '🛡️', 'Make a shell bounce off in Tank Armor Sim', 'armor-bounce', 1],
+      ['games/reaction-lab/', '⚡', 'Do the 60-second check in Reaction Lab', 'lab-checked', 1],
       ['dashboard/', '✅', 'Tick off 3 tasks on your Dashboard', 'dash-ticked', 3],
       ['pencil-case/', '🧮', 'Work something out with the calculator in Pencil Case', 'pencil-case-calc', 1],
       ['music-player/', '🌧', 'Listen to rain or calm music for 5 minutes', 'music-sounds', 5],
@@ -35,7 +39,14 @@
       ['games/muddy-eleven/', '👟', 'Play the match of the day in Muddy Eleven', 'muddy-daily', 1],
       ['games/tumble-works/', '📅', 'Solve the daily puzzle in Tumble Works', 'tumble-daily', 1],
       ['games/who-took-it/', '🔎', 'Find a thief in Who Took It', 'took-won', 1],
+      ['landia/', '🌍', 'Ask about 5 things in a world of Landia', 'landia-ask', 5],
     ], [   // a round of a game
+      ['games/sky-hop/', '📅', 'Fly through 5 gates in today\'s Sky Hop flight', 'skyhop-day', 5],
+      ['spin-wheel/', '🎲', 'Use 3 different tools in Spin the Wheel', 'wheel-tools', 3],
+      ['armor-sim/', '🧪', 'Do 3 experiments in Tank Armor Sim', 'armor-exp', 3],
+      ['games/reaction-lab/', '🧠', 'Try 4 different tests in Reaction Lab', 'lab-tests', 4],
+      ['tier-list/', '⚖', 'Finish a tier list with "A or B?"', 'tier-ab', 1],
+      ['tier-list/', '🏆', 'Find the winner of a knockout in the Tier List Maker', 'tier-cup', 1],
       ['typing-test/', '🎓', 'Finish a typing lesson', 'typelesson', 1],
       ['games/night-swarm/', '💥', 'Pop 500 enemies in one night in Night Swarm', 'swarm-popped', 500],
       ['dashboard/', '🕒', 'Plan 3 blocks of time in the day plan of your Dashboard', 'dash-planned', 3],
@@ -83,6 +94,7 @@
       ['games/tumble-works/', '⚙', 'Win a level in Tumble Works', 'tumble-won', 1],
       ['games/who-took-it/', '📝', 'Collect 6 notes in a story in Who Took It', 'took-notes', 6],
       ['games/twenty-down/', '🪜', 'Reach floor 3 in Twenty Down', 'twenty-down-floor', 3],
+      ['landia/', '⛰', 'Paint 3 strokes of land, water or mountains in Landia', 'landia-paint', 3],
     ], [   // something to think about, or a bit longer
       ['typing-test/', '🤖', 'Beat a boss in Falling words', 'typeboss', 1],
       ['games/night-swarm/', '✨', 'Evolve a weapon in Night Swarm', 'swarm-evo', 1],
@@ -123,6 +135,7 @@
       ['games/golfloat/', '📅', "Finish today's course in Golfloat", 'golfloat-day', 1],
       ['teach-nib/', '🎮', 'Help Nib learn the way through a maze', 'teach-nib-maze', 1],
       ['games/twenty-down/', '🪜', 'Beat a boss in Twenty Down', 'twenty-down-boss', 1],
+      ['games/hammock-isle/', '🌴', 'Reach 6 goals in Hammock Isle', 'hammock-isle', 6],
     ],
   ];
 
@@ -306,6 +319,21 @@
     ['tookstories', '📚', 'Story time', 'Solve all 8 stories in Who Took It', () => [Object.values(read('who-took-it', {}).tales || {}).filter(t => t && t.done).length, 8], 'games/who-took-it/'],
     ['twentydown8', '🪜', 'Halfway down', 'Reach floor 8 in Twenty Down', () => [read('twenty-down-meta', {}).deep || 0, 8], 'games/twenty-down/'],
     ['twentydownwon', '☀', 'Bring back the sun', 'Win a run of Twenty Down', () => [read('twenty-down-meta', {}).wins || 0, 1], 'games/twenty-down/'],
+    ['landia100', '🌍', 'World reporter', 'Ask about 100 things in Landia', () => [Number(read('landia-asked', 0)) || 0, 100], 'landia/'],
+    ['landiasave', '🗺', 'Shelf of worlds', 'Save 5 worlds in Landia', () => [(read('landia-worlds', []) || []).length || 0, 5], 'landia/'],
+    ['isle30', '🌴', 'Island life', 'Reach 30 goals in Hammock Isle', () => [Object.keys(read('hammock-isle', {}).goals || {}).length, 30], 'games/hammock-isle/'],
+    ['isle80', '🏛', 'Full museum', 'Give 80 finds to the museum in Hammock Isle', () => [Object.keys(read('hammock-isle', {}).given || {}).length, 80], 'games/hammock-isle/'],
+    ['tiercup', '🥇', 'Cup maker', 'Find the winner of 5 knockouts in the Tier List Maker', () => [+(read('tierlist-done', {}).cup) || 0, 5], 'tier-list/'],
+    ['tierall', '📋', 'All in place', 'Rank everything in 5 tier lists', () => [+(read('tierlist-done', {}).ranked) || 0, 5], 'tier-list/'],
+    ['lab16', '🧪', 'Lab tour', 'Try all 16 tests in Reaction Lab', () => [num('reaction-lab-tried'), 16], 'games/reaction-lab/'],
+    ['labweek', '📅', 'Seven check days', 'Do the 60-second check on 7 days in a row (one day off in between is fine)', () => [num('reaction-lab-streak'), 7], 'games/reaction-lab/'],
+    ['nukestories', '☢', 'Never again', 'Read all eight history stories in Nuke Sim', () => [Object.keys(read('nuke-stories', {})).length, 8], 'nuke-sim/'],
+    ['armor24', '🧪', 'Test engineer', 'Do all 24 experiments in Tank Armor Sim', () => [Object.keys(read('armor-play', {}).course || {}).length, 24], 'armor-sim/'],
+    ['armor60', '🏆', 'Armor designer', 'Win 60 stars in the challenges of Tank Armor Sim', () => [Object.values(read('armor-play', {}).tasks || {}).reduce((a, b) => a + (+b || 0), 0), 60], 'armor-sim/'],
+    ['wheel10', '🎲', 'Every kind of luck', 'Use 10 different tools in Spin the Wheel', () => [Object.keys(read('wheel', {}).used || {}).length, 10], 'spin-wheel/'],
+    ['wheel50', '🎯', 'Round and round', 'Spin the wheel 50 times', () => [(read('wheel', {}).used || {}).wheel || 0, 50], 'spin-wheel/'],
+    ['skymap', '🗺', 'Sky traveler', 'Finish 24 levels in Sky Hop', () => [Object.values(read('skyhop-save', {}).stars || {}).filter(v => v & 8).length, 24], 'games/sky-hop/'],
+    ['skyfly', '🪂', 'Full hangar', 'Open all 8 flyers in Sky Hop', () => [(read('skyhop-save', {}).own || []).length, 8], 'games/sky-hop/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
