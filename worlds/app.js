@@ -131,7 +131,8 @@ const Jar = (() => {
 
   // ---------- The shelf ----------
   let minis = [], kind = 'All', io = null;
-  const done = () => { const v = obj(store.get('worlds-done', {})), out = {}; for (const m of W.LIST) out[m.id] = [0, 1, 2].map(i => Array.isArray(v[m.id]) && !!v[m.id][i]); return out; }, count = () => Object.values(done()).flat().filter(Boolean).length;
+  function done() { const v = obj(store.get('worlds-done', {})), out = {}; for (const m of W.LIST) out[m.id] = [0, 1, 2].map(i => Array.isArray(v[m.id]) && !!v[m.id][i]); return out; }
+  const count = () => Object.values(done()).flat().filter(Boolean).length;
   function mark(id, i) { const v = done(), t = new Date().toDateString(), day = obj(store.get('worlds-today', {})); v[id][i] = true; store.set('worlds-done', v); const n = day.d === t ? (+day.n || 0) + 1 : 1; store.set('worlds-today', { d: t, n }); GS.result('worlds-day', n); GS.result('worlds-guesses', count()); }
   function seen(id) { const v = store.get('worlds-open', []), l = (Array.isArray(v) ? v : []).filter(x => W.meta(x)); if (!l.includes(id)) { l.push(id); store.set('worlds-open', l); GS.result('worlds-open', l.length); } }
   function jarOf(m, { o, seed, name, line, wide, go } = {}, b = el('button', { className: 'jar' })) {
