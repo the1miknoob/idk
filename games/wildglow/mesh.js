@@ -58,8 +58,8 @@
       }
       if (FLATS.has(id)) { face(i, x, y, z, 2, id === ID.lily ? [0, 0, 0, 16, 1, 16] : [0, 0, 0, 16, 1, 16], b.tex[0], 1, v >> 12 & 1 && id !== ID.lily ? 1 << 25 : 0, false); continue; }
       if (id === ID.wire) { const w = f => { const q = PB[i + NN[f]] & 255; return q && WG.WIRED[q]; }, on = v & WG.ON ? 1 << 24 : 0, bx = [[6, 0, 6, 10, 1, 10]]; if (w(0)) bx.push([10, 0, 6, 16, 1, 10]); if (w(1)) bx.push([0, 0, 6, 6, 1, 10]); if (w(4)) bx.push([6, 0, 10, 10, 1, 16]); if (w(5)) bx.push([6, 0, 0, 10, 1, 6]); for (const q of bx) for (const f of [0, 1, 2, 4, 5]) face(i, x, y, z, f, q, b.tex[0], 0, on, false); continue; }
-      const bx = WG.boxes(v), fl = b.glow ? 1 << 24 : 0, li = b.snd === 'glass' && id !== ID.stick_ && !b.glow && b.build ? 2 : 0;
-      for (const q of bx) for (let f = 0; f < 6; f++) { if (li && (PB[i + NN[f]] & 255) === id && !(v & 0xF00)) continue; const t = f === 2 ? b.tex[1] : f === 3 ? b.tex[2] : WG.FRONT.has(id) && f !== [4, 0, 5, 1][v >> 12 & 3] ? b.tex[2] : b.tex[0]; face(i, x, y, z, f, q, t, li, fl, bx.length === 1); }
+      const turf = v & 0xF00 && b.snd === 'soil' || b.snd === 'snow' && v & 0xF00, bx = WG.boxes(v), fl = b.glow ? 1 << 24 : 0, li = b.snd === 'glass' && id !== ID.stick_ && !b.glow && b.build ? 2 : 0;
+      for (const q of bx) for (let f = 0; f < 6; f++) { if (li && (PB[i + NN[f]] & 255) === id && !(v & 0xF00)) continue; const t = f === 2 ? b.tex[1] : f === 3 ? b.tex[2] : turf ? b.tex[1] : WG.FRONT.has(id) && f !== [4, 0, 5, 1][v >> 12 & 3] ? b.tex[2] : b.tex[0]; face(i, x, y, z, f, q, t, li, fl, bx.length === 1); }
     }
     const t = n[0] + n[1] + n[2], buf = new Uint32Array(t * 8); buf.set(out[0].subarray(0, n[0] * 8)); buf.set(out[1].subarray(0, n[1] * 8), n[0] * 8); buf.set(out[2].subarray(0, n[2] * 8), (n[0] + n[1]) * 8);
     return { y: sec, buf, n0: n[0], n1: n[1], n2: n[2], see: sight(sec) };

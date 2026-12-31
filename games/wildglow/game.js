@@ -14,7 +14,7 @@
       this.seed = o.seed >>> 0; this.mode = o.mode || 'easy'; this.free = this.mode === 'free'; this.diff = ['easy', 'normal', 'hard', 'free'].includes(this.mode) ? this.mode : 'normal';
       this.land = new WG.Land(this.seed); this.w = new WG.World(this.land); this.w.remote = !!o.remote; this.r = WG.rng(WG.hash(this.seed, 4242)); const s = this.start = this.land.spawn();
       this.p = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: -.08, r: .3, h: 1.75, eye: 1.6, step: .6, hp: 20, food: 20, air: 12, ground: false, fly: false, cool: 0, safe: 0, bob: 0, lift: 0 };
-      this.inv = new Array(32).fill(null); this.sel = 0; this.wear = {}; this.shape = 0; this.t = .03; this.day = 1; this.time = 0; this.rain = 0; this.wet = 0; this.ev = []; this.drops = []; this.mobs = []; this.shots = []; this.rides = []; this.fx = {};
+      this.inv = new Array(32).fill(null); this.sel = 0; this.wear = {}; this.shape = 0; this.t = .07; this.day = 1; this.time = 0; this.rain = 0; this.wet = 0; this.ev = []; this.drops = []; this.mobs = []; this.shots = []; this.rides = []; this.fx = {};
       this.sources = new Map(); this.lit = new Set(); this.crops = new Map(); this.boxes = new Map(); this.signs = new Map(); this.powers = {}; this.stats = { dug: 0, built: 0, made: {}, burst: {}, seen: {}, walked: 0, deep: 99, tamed: 0, slept: 0, traded: 0 }; this.flow = new Set(); this.flowT = 0; this.todo = []; this.spots = {}; this.dig = null; this.nest = null; this.acc = 0; this.tick = 0; this.have = new Set(['-']);
     }
     emit(t, o = {}) { o.t = t; this.ev.push(o); if (this.ev.length > 400) this.ev.splice(0, 200); }
