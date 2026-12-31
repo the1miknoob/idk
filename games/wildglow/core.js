@@ -208,7 +208,8 @@ spring|Spring pad|spring:#ef5b9a:#ffd75e:#c13d78|.7 none cloth o|box=0,0,0,16,9,
 hotrock|Ember rock|ember2:#4a3a40:#ff8a2b:#5d4a50|3 pick stone be!|tier=2 lite=7
 quilt|Patchwork|patch:#e5565a:#f7cd46:#4f8be8:#6fbf5b|.7 none cloth b
 lantern2|Star lamp|lamp:#5a6fa8:#eaf3ff:#9fd0ff|.6 none glass oe|lite=15 box=2,0,2,14,15,14 wake=26
-mirror|Light catcher|catcher:#ffc53d:#dff3ff:#a97a49|1 none glass oe|lite=11 box=3,0,3,13,14,13`.trim().split('\n');
+mirror|Light catcher|catcher:#ffc53d:#dff3ff:#a97a49|1 none glass oe|lite=11 box=3,0,3,13,14,13
+s_melon|Young melon|p_bean:#5fae3c:#f5b83d|.05 none leaf ctno|crop=1`.trim().split('\n');
   const TEX = [], texOf = s => { let i = TEX.indexOf(s); if (i < 0) { i = TEX.length; TEX.push(s); } return i; };
   const N = LIST.length + 1, BLOCKS = [{ id: 0, key: 'air', name: 'Air', open: 1, see: 1, soft: 1, op: 0, tex: [0, 0, 0], snd: 'none', f: '' }], ID = { air: 0 };
   // fast tables: what light does, what you bump into, what hides the face next to it
