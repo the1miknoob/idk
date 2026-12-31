@@ -203,6 +203,7 @@
       const { x, y, z } = p; S.disc(x, y, z, 4, (a, b) => (a * a + b * b < 4 ? ID.smooth : (a + b & 1) ? ID.brick : ID.brickmoss)); S.ring(x, y, z, 5, 'cobble'); S.set(x, y + 1, z, 'smooth'); S.set(x, y + 2, z, 'heart');
       for (const [a, b] of [[3, 3], [-3, 3], [3, -3], [-3, -3]]) { const n = 2 + S.r.int(3); for (let i = 1; i <= n; i++) S.set(x + a, y + i, z + b, C('brick', 6)); S.set(x + a, y + n + 1, z + b, n > 3 ? 'brickmoss' : C('brickmoss', 1)); }
       for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) S.set(x + a, y + 1, z + b, C('smooth', 3, b > 0 ? 0 : b < 0 ? 2 : a > 0 ? 1 : 3));
+      if (!p.i && !p.j) { for (const [a, b] of [[3, 8], [4, 8], [5, 8], [4, 9], [-5, 7], [-5, 8]]) S.set(x + a, y + 1, z + b, C('logpuff')); }   // wood lies ready where you start
       const n = p.i || p.j ? 2 : 4; for (let i = 0; i < n; i++) { const d = DIR8[i * 2 + 1 & 7]; S.set(x + Math.round(d[0] * 8), y + 1, z + Math.round(d[1] * 8), 'bloom'); }
     },
     town(S, p) {
