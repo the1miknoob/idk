@@ -124,7 +124,7 @@
   async function give(blob, name) { const f = typeof File === 'function' && new File([blob], name, { type: blob.type }); if (f && matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); GS.toast('Saved: ' + name, 2200); }
   const MIME = window.MediaRecorder && $('c').captureStream ? ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) : null;
   function film(b) {   // ✏️ EDIT: SEC = how long a film is
-    const SEC = 6, r = new MediaRecorder($('c').captureStream(30), { mimeType: MIME, videoBitsPerSecond: 5e6 }), parts = [], id = J.id; b.disabled = true; let n = SEC; b.textContent = `⏺ ${n}`.replace('⏺', '🎥'); if (!J.run) J.toggle(true);
+    const SEC = 6, r = new MediaRecorder($('c').captureStream(30), { mimeType: MIME, videoBitsPerSecond: 5e6 }), parts = [], id = J.id; b.disabled = true; let n = SEC; b.textContent = `🎥 ${n}`; if (!J.run) J.toggle(true);
     r.ondataavailable = e => { if (e.data.size) parts.push(e.data); }; r.onstop = () => { b.disabled = false; b.textContent = '🎥 Film 6 seconds'; if (J.id === id && parts.length) give(new Blob(parts, { type: MIME.split(';')[0] }), `jar-${id}.${MIME.includes('mp4') ? 'mp4' : 'webm'}`); }; r.start(500);
     const t = setInterval(() => { n--; b.textContent = `🎥 ${n}`; if (n <= 0 || J.id !== id) { clearInterval(t); r.stop(); } }, 1000);
   }
