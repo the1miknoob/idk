@@ -112,7 +112,9 @@ function named(text, at) {
   for (const [, f] of text.matchAll(NAMED)) { if (/[${}]/.test(f)) continue; try { const u = new URL(f, at); if (u.href.startsWith(BASE) && !HEAVY.test(u.href)) all.add(u.href); } catch (e) {} }
   return [...all];
 }
-const saving = new Map(), failed = new Map();
+const saving = new Map(), failed = new Map();   // failed: pages that didn't come through, with [until when they're left alone, how often]
+// ✏️ EDIT: how long before such a page is tried again: the first time, the second time, and from then on (in milliseconds). Often the internet was only gone for a moment
+const AGAIN = [5000, 30000, 300000], resting = p => failed.has(p) && failed.get(p)[0] > Date.now();
 function savePage(page) {   // the page and everything it needs. true: it's all there
   if (!saving.has(page)) saving.set(page, (async () => {
     if (await whole(BOX, page)) return true;
@@ -125,7 +127,7 @@ function savePage(page) {   // the page and everything it needs. true: it's all 
       if (/\.css$/.test(k) && !CORE.includes(k.slice(BASE.length))) named(await (await look(BOX, k)).text(), k).forEach(f => nice.add(f));
     });
     await each(nice, 3, k => bring(k).catch(err => { if (err && err.name === 'QuotaExceededError') throw err; }));
-    await put(stamp(page), new Response('ok')); await tidy(); return true;
+    await put(stamp(page), new Response('ok')); failed.delete(page); await tidy(); return true;
   })().finally(() => saving.delete(page)));
   return saving.get(page);
 }
@@ -144,7 +146,7 @@ async function state(sizes) {   // for "38 of 47 pages work without internet · 
   const all = await boxes(), pages = [], old = []; let left = 0, bytes = 0;
   for (const p of PAGES) {
     if (await whole(BOX, p)) { pages.push(p); continue; }
-    if (!failed.has(p)) left++;
+    if (!resting(p)) left++;
     for (const n of all.slice(1)) if (await whole(n, p)) { pages.push(p); old.push(p); break; }
   }
   if (sizes) for (const n of all) { const c = await caches.open(n); for (const r of await c.keys()) { const x = await c.match(r, own); if (x && x.type !== 'opaque') bytes += (await x.blob()).size; } }
@@ -152,10 +154,10 @@ async function state(sizes) {   // for "38 of 47 pages work without internet · 
 }
 async function next(first = []) {   // saves one more page: your favorites and recent ones first, then pages that are only in an old box, then the rest
   const now = await state(), rank = p => { const i = first.indexOf(p); return i >= 0 ? i : now.old.includes(p) ? 100 : 200; };
-  let page = null; for (const p of PAGES) if (!failed.has(p) && !(await whole(BOX, p)) && (page === null || rank(p) < rank(page))) page = p;
+  let page = null; for (const p of PAGES) if (!resting(p) && !(await whole(BOX, p)) && (page === null || rank(p) < rank(page))) page = p;
   let full = false;
-  if (page !== null) try { if (!(await savePage(page))) throw 0; } catch (err) { failed.set(page, 1); full = !!err && err.name === 'QuotaExceededError'; }
-  return { ...(await state()), did: page, full, failed: failed.size };
+  if (page !== null) try { if (!(await savePage(page))) throw 0; } catch (err) { const n = failed.has(page) ? failed.get(page)[1] : 0; failed.set(page, [Date.now() + AGAIN[Math.min(n, 2)], n + 1]); full = !!err && err.name === 'QuotaExceededError'; }
+  return { ...(await state()), did: page, full, failed: PAGES.filter(resting).length };
 }
 self.addEventListener('message', e => {
   const m = e.data, port = e.ports && e.ports[0];
