@@ -3,7 +3,7 @@
 'use strict';
 const BS = globalThis.BS || (typeof require !== 'undefined' && require('./sim.js')), { clamp, mix, wrap, PI, HALF } = BS, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // ✏️ EDIT: how good the captains are: easy, normal, hard. miss: mistakes in aiming ahead, eye: sees torpedoes, wait: how long until they act
-const SKILL = BS.SKILL = [{ miss: .5, far: .05, eye: .3, wait: 1.5, thr: 2, fix: 14, slow: 1.7, dodge: 0 }, { miss: .24, far: .026, eye: .8, wait: .6, thr: 3, fix: 5, slow: 1.12, dodge: .22 }, { miss: .11, far: .014, eye: 1, wait: .4, thr: 3, fix: 2, slow: 1, dodge: .34 }];
+const SKILL = BS.SKILL = [{ miss: .75, far: .08, eye: .3, wait: 1.5, thr: 2, fix: 14, slow: 1.7, dodge: 0 }, { miss: .42, far: .046, eye: .8, wait: .6, thr: 3, fix: 5, slow: 1.12, dodge: .22 }, { miss: .2, far: .024, eye: 1, wait: .4, thr: 3, fix: 2, slow: 1, dodge: .34 }];
 // how far away each kind likes to fight
 const WISH = { pt: 700, dd: 1150, cl: 1300, ca: 1450, bb: 1600, cv: 2900, ss: 650, mod: 2000 };
 const TALK = { target: ['Shooting at @', 'I have @ in my sights', 'All guns on @'], fish: ['Torpedoes away!', 'Torpedoes on the way to @'], hurt: ['We are hit hard', 'Water is coming in!'], smoke: ['Laying smoke'], sub: ['Submarine! Dropping charges', 'I hear something under us'], planes: ['Planes are on the way to @'], dodge: ['Torpedoes! Turning away'] };
@@ -12,14 +12,14 @@ BS.brain = (skill = 1, o = {}) => ({ sk: skill, t: 0, side: 0, err: null, ...o }
 
 /* look ahead on many courses and take the best: no land, no torpedoes, nobody in the way */
 BS.course = (S, s, want, look = 1) => {
-  const W = S.W, T = s.T, v = Math.max(s.v, 6), R = T.R * .92, reach = R * 1.5 + 130, n = 7, near = [], fish = []; let bestO = 0, best = 1e9; if (look) for (const t of S.torps) if ((t.seen[s.team] > S.t || t.team === s.team) && Math.hypot(t.x - s.x, t.z - s.z) < 760 && !(t.by === s && t.d < 300)) fish.push(t); for (const q of S.ships) if (q !== s && !q.gone && Math.abs(q.deep - s.deep) < 14 && dist(q, s) < reach + 160) near.push(q);
+  const W = S.W, T = s.T, v = Math.max(s.v, 6), R = T.R * .92, reach = R * 1.7 + 170, n = 8, near = [], fish = []; let bestO = 0, best = 1e9; if (look) for (const t of S.torps) if ((t.seen[s.team] > S.t || t.team === s.team) && Math.hypot(t.x - s.x, t.z - s.z) < 760 && !(t.by === s && t.d < 300)) fish.push(t); for (const q of S.ships) if (q !== s && !q.gone && Math.abs(q.deep - s.deep) < 14 && dist(q, s) < reach + 160) near.push(q);
   for (const o of [0, .22, -.22, .5, -.5, .85, -.85, 1.3, -1.3, 1.9, -1.9, 2.7, -2.7]) { const goal = wrap(want + o - s.a); let a = s.a, x = s.x, z = s.z, left = goal, c = Math.abs(o) * .55 + Math.abs(goal) * .06; const st = reach / n;
-    for (let i = 1; i <= n; i++) { const tr = clamp(left, -st / R, st / R); left -= tr; a += tr; x += Math.sin(a) * st; z += Math.cos(a) * st; const r = W.room(x, z), need = T.hw + 42; if (r < need) { c += (r < T.hw + 14 ? 9 : 3.4) * (1.25 - i / n); if (r < 8) { c += 6 * (1.2 - i / n); break; } } const e = HALF - Math.max(Math.abs(x), Math.abs(z)); if (e < 170) c += (170 - e) * .02; const tm = st * i / v; for (const q of near) { const d = Math.hypot(q.x + (q.vx || 0) * tm - x, q.z + (q.vz || 0) * tm - z), w = q.T.hl * .7 + T.hl * .7 + 26; if (d < w) c += (1.15 - i / n) * 2.4 * (1 - d / w) + .4; }
+    for (let i = 1; i <= n; i++) { const tr = clamp(left, -st / R, st / R); left -= tr; a += tr; x += Math.sin(a) * st; z += Math.cos(a) * st; const r = W.room(x, z), need = T.hw + 62; if (r < need) { c += (r < T.hw + 24 ? 11 : 3) * (1.3 - i / n) * (.4 + .6 * (1 - (r - T.hw) / 62)); if (r < 8) { c += 6 * (1.2 - i / n); break; } } const e = HALF - Math.max(Math.abs(x), Math.abs(z)); if (e < 240) c += (240 - e) * .03; const tm = st * i / v; for (const q of near) { const d = Math.hypot(q.x + (q.vx || 0) * tm - x, q.z + (q.vz || 0) * tm - z), w = q.T.hl * .7 + T.hl * .7 + 26; if (d < w) c += (1.15 - i / n) * 2.4 * (1 - d / w) + .4; }
       for (const t of fish) for (const f of [tm, tm + st * .5 / v]) { const k = (f - tm) * v, X = x + Math.sin(a) * k - t.x - Math.sin(t.a) * t.v * f, Z = z + Math.cos(a) * k - t.z - Math.cos(t.a) * t.v * f; if (t.d + t.v * f > t.run + 60) continue; const sa = Math.sin(a), ca = Math.cos(a), lx = X * ca - Z * sa, lz = X * sa + Z * ca; if (Math.abs(lz) < T.hl + 34 && Math.abs(lx) < T.hw + 30) c += t.team === s.team ? 2 : 5; } }
     if (c < best) { best = c; bestO = o; } }
   return { a: wrap(want + bestO), cost: best, off: bestO, fish: fish.length };
 };
-const steer = (S, s, want, look) => { const c = BS.course(S, s, want, look), e = wrap(c.a - s.a); s.in.rud = clamp(-e * 2.4, -1, 1); return c; };
+const steer = (S, s, want, look) => { const c = BS.course(S, s, want, look), e = wrap(c.a - s.a); s.in.rud = clamp(-e * 2.4, -1, 1); s.tight = c.cost > 9 && !c.fish; return c; };
 const way = (S, s, b, x, z) => { const g = b.go; if (!g || Math.hypot(g.x - x, g.z - z) > 220 || S.t > g.t) b.go = { x, z, t: S.t + 7 + S.R() * 3, L: S.W.path(s.x, s.z, x, z, s.T.hw + 62) }; const L = b.go.L; while (L.length > 1 && Math.hypot(L[0][0] - s.x, L[0][1] - s.z) < s.T.R * .55 + 70) L.shift(); return Math.atan2(L[0][0] - s.x, L[0][1] - s.z); };
 
 // whom to shoot at?
@@ -35,7 +35,7 @@ function aim(S, s, b, K, q) {
 }
 // torpedoes: only with a good chance, and never through friends
 function fish(S, s, b, K, q) {
-  const Q = s.T.torp; if (!Q || !q || q.deep > 6 && !Q.home || S.t < (b.ft || 0)) return false; const d = dist(s, q); if (d > Q.run * (q.T.cls === 'bb' || q.T.cls === 'cv' || q.T.supply ? .86 : .62)) return false; const m = 1 + S.g() * K.miss * .55, L = BS.leadFlat(s.x, s.z, q.x, q.z, (q.vx || 0) * m, (q.vz || 0) * m, Q.v); if (!L || L.t * Q.v > Q.run * .94) return false; const a = Math.atan2(L.x - s.x, L.z - s.z); if (S.tube(s, a) < 0) return false; for (const f of S.ships) if (f !== s && f.team === s.team && !f.sunk) { const e = dist(s, f); if (e < d + 200 && Math.abs(wrap(Math.atan2(f.x - s.x, f.z - s.z) - a)) < .1 + f.T.hl / Math.max(60, e)) return false; } if (!S.W.free(s.x, s.z, L.x, L.z, 12)) return false; if (S.launch(s, a)) { b.ft = S.t + (b.sk ? 1.5 : 6); talk(S, s, 'fish', q); return true; } return false;
+  const Q = s.T.torp; if (!Q || !q || q.deep > 6 && !Q.home || S.t < (b.ft || 0)) return false; const d = dist(s, q); if (d > Q.run * (q.T.cls === 'bb' || q.T.cls === 'cv' || q.T.supply ? .86 : .62)) return false; const m = 1 + S.g() * K.miss * .8, L = BS.leadFlat(s.x, s.z, q.x, q.z, (q.vx || 0) * m, (q.vz || 0) * m, Q.v); if (!L || L.t * Q.v > Q.run * .94) return false; const a = Math.atan2(L.x - s.x, L.z - s.z); if (S.tube(s, a) < 0) return false; for (const f of S.ships) if (f !== s && f.team === s.team && !f.sunk) { const e = dist(s, f); if (e < d + 200 && Math.abs(wrap(Math.atan2(f.x - s.x, f.z - s.z) - a)) < .1 + f.T.hl / Math.max(60, e)) return false; } if (!S.W.free(s.x, s.z, L.x, L.z, 12)) return false; if (S.launch(s, a)) { b.ft = S.t + (b.sk ? 1.5 : 6); talk(S, s, 'fish', q); return true; } return false;
 }
 
 BS.think = (S, s, dt) => {
@@ -59,10 +59,10 @@ BS.think = (S, s, dt) => {
     if (!b.side || S.t > (b.st || 0)) { b.side = wrap(s.a - to) > 0 ? 1 : -1; if (b.sk > 0 && S.R() < .25) b.side *= -1; b.st = S.t + 30 + S.R() * 40; } const see = S.W.free(s.x, s.z, q.x, q.z, 20); if (place && Math.hypot(place[0] - s.x, place[1] - s.z) > (place[3] || 330)) want = way(S, s, b, place[0], place[1]); else if (!see && far > -.3) want = way(S, s, b, q.x, q.z); else want = to + b.side * off;
     if (K.dodge && !place && S.t - (q.flash || -99) < 12) want += Math.sin(S.t * .55 + s.id * 2) * K.dodge; if (T.cls === 'dd' && b.hide > S.t && d < 1500) thr = 1; const c = steer(S, s, want, seen); if (Math.abs(c.off) > 1.2 && !c.fish && S.R() < .3) { b.side *= -1; b.st = S.t + 25; } if (c.fish && Math.abs(c.off) > .4) talk(S, s, 'dodge');
   } else { want = s.air ? (near ? Math.atan2(s.x - near.x, s.z - near.z) : home(S, s, b)) : place ? way(S, s, b, place[0], place[1]) : hunt(S, s, b, place); if (place && Math.hypot(place[0] - s.x, place[1] - s.z) < 150) thr = 1; steer(S, s, want, seen); }
-  i.thr = thr;
+  i.thr = s.tight ? Math.min(thr, 1) : thr;
 };
 // nobody in sight: go where somebody was seen last, or to the other side
 function hunt(S, s, b, place) { if (place) return way(S, s, b, place[0], place[1]); let l = null, bt = 1e9; for (const q of S.foes(s)) { const p = q.last[s.team]; if (p) { const d = Math.hypot(p.x - s.x, p.z - s.z) + (S.t - p.t) * 14; if (d < bt) { bt = d; l = p; } } } if (l && Math.hypot(l.x - s.x, l.z - s.z) > 240) return way(S, s, b, l.x, l.z); if (!b.look || Math.hypot(b.look[0] - s.x, b.look[1] - s.z) < 320 || S.t > b.lt) { const f = S.foes(s), e = f.length ? f[Math.floor(S.R() * f.length)] : null, k = S.t < 60 ? 900 : 420; b.look = S.W.near(clamp((e ? e.x : 0) + (S.R() - .5) * k * 2, -HALF + 300, HALF - 300), clamp((e ? e.z : 0) + (S.R() - .5) * k, -HALF + 300, HALF - 300), s.T.hw + 80); b.lt = S.t + 40; } return way(S, s, b, b.look[0], b.look[1]); }
-function home(S, s, b) { const z = s.team ? 1900 : -1900; if (!b.hm || Math.hypot(b.hm[0] - s.x, b.hm[1] - s.z) < 260) { const [x, y] = S.W.near(clamp(s.x + (S.R() - .5) * 1800, -1800, 1800), z - Math.sign(z) * S.R() * 350, 150); b.hm = [x, y]; } return way(S, s, b, b.hm[0], b.hm[1]); }
+function home(S, s, b) { const z = s.team ? 1750 : -1750; if (!b.hm || Math.hypot(b.hm[0] - s.x, b.hm[1] - s.z) < 260) { const [x, y] = S.W.near(clamp(s.x + (S.R() - .5) * 1800, -1600, 1600), z - Math.sign(z) * S.R() * 350, 150); b.hm = [x, y]; } return way(S, s, b, b.hm[0], b.hm[1]); }
 if (typeof module !== 'undefined') module.exports = BS;
 })();

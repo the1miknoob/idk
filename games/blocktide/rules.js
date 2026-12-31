@@ -32,7 +32,7 @@ BS.lead = (sx, sz, px, pz, vx, vz, v, wx = 0, wz = 0) => { let t = Math.hypot(px
 BS.leadFlat = (sx, sz, px, pz, vx, vz, v) => { const X = px - sx, Z = pz - sz, a = vx * vx + vz * vz - v * v, b = 2 * (X * vx + Z * vz), c = X * X + Z * Z, q = b * b - 4 * a * c; if (q < 0) return null; const r = Math.sqrt(q), t1 = (-b - r) / (2 * a), t2 = (-b + r) / (2 * a), t = Math.min(t1 > 0 ? t1 : 1e9, t2 > 0 ? t2 : 1e9); return t < 1e8 ? { x: px + vx * t, z: pz + vz * t, t } : null; };
 
 /* ---- guns. Everything comes from the width of the shell in mm, a ship can change single numbers */
-BS.gun = (cal, o = {}) => ({ cal, v: 400 + cal * .15, rel: 3 + Math.pow(cal / 100, 1.9) * .95, range: 1300 + cal * 5.4, pen: cal < 100 ? cal * .8 : cal < 145 ? cal * (.95 + (cal - 100) * .003) : cal < 200 ? 200 + (cal - 150) * 2.9 : 380 + (cal - 203) * 1.84, dmg: 40 * Math.pow(cal / 100, 1.75), spread: .0075, turn: cal > 250 ? .2 : cal > 170 ? .3 : .55, ...o });
+BS.gun = (cal, o = {}) => ({ cal, v: 400 + cal * .15, rel: 3 + Math.pow(cal / 100, 1.9) * .95, range: 1300 + cal * 5.4, pen: cal < 100 ? cal * .8 : cal < 145 ? cal * (.95 + (cal - 100) * .003) : cal < 200 ? 200 + (cal - 150) * 2.9 : 380 + (cal - 203) * 1.84, dmg: 40 * Math.pow(cal / 100, 1.75), spread: .0105, turn: cal > 250 ? .2 : cal > 170 ? .3 : .55, ...o });
 // how much steel an armor shell gets through after flying d
 BS.penAt = (g, d) => g.pen * Math.exp(-d / (1200 + g.cal * 8.2));
 /* a shell meets a plate. t: thickness in mm, cos: 1 straight on, near 0 along the plate. have: what the shell can go through */
