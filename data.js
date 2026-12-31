@@ -17,7 +17,7 @@
     ['🎡', 'Spin the Wheel', 'spin-wheel/', /^wheel/, 'Your wheels and past winners', [], ''],
     ['⌨️', 'Typing Test', 'typing-test/', /^typing-/, 'Your past tests and settings', [], ''],
     ['🛡️', 'Tank Armor Sim', 'armor-sim/', /^(armor-|game-best-armor)/, 'Your tanks, your shells, challenges and settings', [], ''],
-    ['☢️', 'Nuke Sim', 'nuke-sim/', /^nuke-/, 'Whether you\'ve seen the start screen, and your speed', [], 'Esri, for the satellite map pictures.'],
+    ['☢️', 'Nuke Sim', 'nuke-sim/', /^nuke-/, 'Whether you\'ve seen the start screen, your speed, your own scenarios and the stories you\'ve read', [], 'Esri, for the satellite map pictures.'],
     ['🛰️', 'World Watch', 'world-watch/', /^worldwatch/, 'Which layers and tab you had open', [], 'News, earthquake, weather, flight, space, market and map services. Its 📡 Status tab names every one. YouTube only after you pick a channel.'],
     ['🔎', 'Seek', 'search/', /^seek-/, 'Its settings. Your searches aren\'t kept.', [], 'Free proxy servers run by other people, which pass your search to DuckDuckGo, Bing, Mojeek and others. Wikipedia directly.'],
     ['🌐', 'Browser', 'browser/', /^(browser-|__uv|(localhost|[a-z0-9-]+(\.[a-z0-9-]+)+)(:\d+)?@)/i, 'Bookmarks, history, open tabs, settings, and what websites you opened saved', ['$scramjet', '__op'], 'Free proxy servers run by other people, and every website you open. Don\'t type passwords there.'],
