@@ -30,6 +30,12 @@ for (const a of all) if (a && there(a + 'index.html') && !files.ONLY[a]) {
   for (const [, n] of code.matchAll(/indexedDB\.open\((?:'([\w-]+)')?/g)) { const name = n || (/\bKEY = '([\w-]+)'/.exec(code) || [])[1]; if (name && !new RegExp(`\\[[^\\]]*'${name}'[^\\]]*\\], '`).test(read('data.js'))) wrong.push(`${a} keeps a database "${name}": give it a line in GROUPS in data.js, or "Delete everything" forgets it`); }
   for (const [, f] of code.matchAll(/(?:new (?:Shared)?Worker\(|importScripts\(|fetch\(|import\()\s*(?:new URL\(\s*)?["'`]([\w./-]+\.(?:js|json|txt|csv|bin|wasm))["'`]/g)) if (there(path.join(a, f)) && !html.includes(`src="${f}"`) && !(files.FILES[a] || []).includes(f)) maybe.push(`${a} loads ${f} from a script: add it to FILES in sw.js, or it won't work offline`);
 }
+// is there a file that no page names and no list has? Then a script loads it, and "Save everything for offline" doesn't know about it
+const known = new Set([...all.flatMap(a => there(a + 'index.html') ? [...read(a + 'index.html').matchAll(/\b(?:src|href)\s*=\s*["']?([^"'\s<>#?]+)/g)].map(m => path.join(a, m[1])) : []), ...Object.entries(files.FILES).flatMap(([a, list]) => list.map(f => path.join(a, f)))]);
+for (const a of all) if (a && !files.ONLY[a]) (function walk(d) {
+  for (const f of fs.readdirSync(root + d, { withFileTypes: true })) if (f.isDirectory()) { if (!there(d + f.name + '/index.html')) walk(d + f.name + '/'); }
+    else if (/\.(js|json|css|wasm|html)$/.test(f.name) && f.name !== 'index.html' && !known.has(d + f.name)) maybe.push(`${d + f.name}: no page and no list has this file. If a script loads it, add it to FILES in sw.js, or it won't work offline`);
+})(a);
 // does every link and picture in the pages lead somewhere?
 for (const a of all) if (there(a + 'index.html')) for (const [, kind, u] of read(a + 'index.html').replace(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, '').matchAll(/\s(href|src|data-heart)="([^"$#{]*)(?:#[^"]*)?"/g)) {
   const f = u.split('?')[0], to = path.join(a, f); if (!f || /^([a-z]+:|\/\/)/i.test(f)) continue;
