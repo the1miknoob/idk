@@ -39,7 +39,7 @@
   const LIST = `
 stone|Stone|rock:#97a2b8:#8792aa:#aab4c7|3 pick stone b!
 slate|Dark stone|rock:#5f7488:#526679:#718799|4 pick stone b!|tier=2
-deep|Deep rock|rock:#584a78:#4c3f69:#6b5c8e|5 pick stone b!|tier=3
+deep|Deep rock|rock:#584a78:#4c3f69:#6b5c8e|5 pick stone b!|tier=4
 dirt|Dirt|dirt:#a0714d:#8d6141:#b58560|.6 spade soil b
 grass|Meadow grass|turf:#7ccb52:#a0714d:#5fae3c,blades:#7ccb52:#69b843:#97df6c,dirt:#a0714d:#8d6141:#b58560|.65 spade soil b|drop=dirt
 fern|Forest floor|turf:#4fa463:#8f6446:#3a8a50,blades:#4fa463:#3f9054:#6cc07c,dirt:#a0714d:#8d6141:#b58560|.65 spade soil b|drop=dirt
@@ -64,11 +64,11 @@ floor|World floor|rock:#2c2540:#231d34:#3a3152|-1 pick stone
 water|Water|water:#3fa9e0:#64c3f0:#2f93cc|-1 none water oqns
 ember|Ember|ember:#ff8a2b:#ffc247:#e8551c|-1 none water oqnse|lite=14
 coal|Coal in stone|ore:#97a2b8:#8792aa:#aab4c7:#2f3342:lump|3 pick stone !|drop=coal
-copper|Copper in stone|ore:#97a2b8:#8792aa:#aab4c7:#ef8a4c:round|3.2 pick stone !|tier=1 drop=copperore
-zap|Zapstone|ore:#5f7488:#526679:#718799:#4be0d0:bolt|3.6 pick stone !|tier=2 drop=zapdust lite=4
-iron|Iron in stone|ore:#5f7488:#526679:#718799:#f0d8c8:square|4 pick stone !|tier=2 drop=ironore
+copper|Copper in stone|ore:#97a2b8:#8792aa:#aab4c7:#ef8a4c:round|3.2 pick stone !|tier=2 drop=copperore
+zap|Zapstone|ore:#5f7488:#526679:#718799:#4be0d0:bolt|3.6 pick stone !|tier=3 drop=zapdust lite=4
+iron|Iron in stone|ore:#5f7488:#526679:#718799:#f0d8c8:square|4 pick stone !|tier=3 drop=ironore
 amber|Amber in stone|ore:#5f7488:#526679:#718799:#ffc53d:drop|3.8 pick stone !|tier=2 drop=amber lite=6
-crystal|Crystal in deep rock|ore:#584a78:#4c3f69:#6b5c8e:#ff8fd8:gem|5 pick stone !|tier=3 drop=crystal lite=5
+crystal|Crystal in deep rock|ore:#584a78:#4c3f69:#6b5c8e:#ff8fd8:gem|5 pick stone !|tier=4 drop=crystal lite=5
 star|Star ore|ore:#584a78:#4c3f69:#6b5c8e:#9fd0ff:star|7 pick stone !|tier=4 drop=starore lite=7
 logpuff|Puff tree log|bark:#9a6a45:#855836:#b17e57,rings:#c99a66:#b38452:#9a6a45|1.5 axe wood b
 logtall|Tall tree log|bark:#7d5a4b:#6b4a3d:#94705f,rings:#c08a68:#a87555:#7d5a4b|1.5 axe wood b
@@ -115,7 +115,7 @@ pepper|Fire pepper|p_pepper:#4f9e46:#f0402f|.05 none leaf ctno|crop=1
 melon|Puffmelon|stripe:#f5b83d:#e39a24:#ffd56e|.8 axe wood b
 garden|Garden soil|dirt:#a0714d:#8d6141:#b58560,furrow:#7a5238:#694530:#8d6246,dirt:#a0714d:#8d6141:#b58560|.6 spade soil |drop=dirt box=0,0,0,16,15,16
 shard|Crystal shards|p_shard:#ff8fd8:#ffd3f1|.4 pick glass ctnoe|lite=7 drop=crystal
-hush|Hush stone|rock:#33283f:#29203a:#473a58|6 pick stone b!|tier=3
+hush|Hush stone|rock:#33283f:#29203a:#473a58|6 pick stone b!|tier=4
 plankpuff|Puff planks|plank:#cf9f69:#b98855:#e0b47f|1.4 axe wood b
 planktall|Tall tree planks|plank:#b57f60:#9f6c4f:#c99475|1.4 axe wood b
 plankpine|Pine planks|plank:#dcb995:#c7a37e:#ebcdac|1.4 axe wood b
