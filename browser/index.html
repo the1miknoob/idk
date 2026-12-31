@@ -307,6 +307,7 @@
     }
     @media (max-height: 520px) { .ntp { padding-bottom: 20px; } .ntp-in { padding-top: 14px; } .clock { font-size: 40px; } .date { margin-top: 2px; font-size: 15px; } .ntp-search { margin-top: 12px; height: 50px; } .ntp-foot { position: static; padding: 28px 0 0; } }   /* a phone held sideways */
   </style>
+  <link rel="stylesheet" href="extra.css">
 </head>
 <body data-no-slash>
   <div class="app">
@@ -316,6 +317,7 @@
         <a class="ib" id="home" href="../" title="Back to Mishmash" aria-label="Back to Mishmash" data-icon="home"></a>
         <div class="tabs" id="tabs" role="tablist" aria-label="Tabs"></div>
         <button class="ib" id="newtab" title="New tab (Alt+T)" aria-label="New tab" data-icon="plus"></button>
+        <button class="ib" id="tabs-btn" title="All tabs (Alt+A)" aria-label="All tabs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>
       </div>
       <div class="toolbar">
         <button class="ib" id="back" title="Back (Alt+←)" aria-label="Back" data-icon="back"></button>
@@ -340,18 +342,22 @@
         <button data-act="newtab" role="menuitem"><span data-icon="plus"></span>New tab <kbd>Alt+T</kbd></button>
         <button data-act="close" role="menuitem"><span data-icon="x"></span>Close tab <kbd>Alt+W</kbd></button>
         <button data-act="reopen" role="menuitem"><span data-icon="undo"></span>Reopen closed tab <kbd>Alt+Shift+T</kbd></button>
+        <button data-act="alltabs" role="menuitem"><span data-icon="copy"></span>All tabs and saved tabs <kbd>Alt+A</kbd></button>
         <button data-act="fwd" role="menuitem" class="fwd-sm"><span data-icon="forward"></span>Forward</button>
         <hr>
         <button data-act="bookmarks" role="menuitem"><span data-icon="bookmark"></span>Bookmarks</button>
         <button data-act="history" role="menuitem"><span data-icon="history"></span>History <kbd>Alt+H</kbd></button>
         <hr>
         <div class="zoom"><span data-icon="zoom"></span><span>Zoom</span><button data-act="zoom-" aria-label="Zoom out" data-icon="minus"></button><output id="zoom">100%</output><button data-act="zoom+" aria-label="Zoom in" data-icon="plus"></button></div>
+        <button data-act="find" role="menuitem"><span data-icon="search"></span>Find in page <kbd>Alt+F</kbd></button>
+        <button data-act="reader" role="menuitem"><span data-icon="book"></span>Reader <kbd>Alt+E</kbd></button>
         <button data-act="copy" role="menuitem"><span data-icon="link"></span>Copy link</button>
         <button data-act="direct" role="menuitem"><span data-icon="external"></span>Open without the proxy</button>
         <button data-act="full" role="menuitem"><span data-icon="full"></span>Full screen</button>
         <hr>
         <button data-act="customize" role="menuitem"><span data-icon="brush"></span>Customize</button>
         <button data-act="settings" role="menuitem"><span data-icon="settings"></span>Settings</button>
+        <button data-act="keys" role="menuitem"><span data-icon="keys"></span>Keys <kbd>Alt+K</kbd></button>
       </div>
     </header>
 
@@ -443,11 +449,12 @@
       window.SharedWorker = function (url) { var c = new MessageChannel(); window.__bareShim(url, c.port2); this.port = c.port1; };
     })();
   </script>
-  <script src="uv/uv.bundle.js"></script>
+  <script src="uv-lite.js"></script>
   <script src="uv/uv.config.js"></script>
   <script src="baremux/index.js"></script>
   <script src="scramjet/scramjet.all.js"></script>
   <script src="../site.js" defer></script>
+  <script src="extra.js" defer></script>
   <script src="browser.js" defer></script>
 </body>
 </html>

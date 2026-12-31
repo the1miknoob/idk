@@ -16,6 +16,7 @@
   // [game page, emoji, what to do, result it looks at (the id in GS.best() or GS.result()), how much, 'less' if lower is better, how to show it]
   const POOL = [
     [   // quick ones
+      ['search/', '🧮', 'Use 3 kinds of instant answers in Seek (try “days until summer”)', 'seek-kinds', 3],
       ['world-watch/', '🌍', 'Fly through the day in World Watch', 'world-watch-day', 1],
       ['games/sky-hop/', '🗺', 'Finish a level in Sky Hop', 'skyhop-level', 1],
       ['spin-wheel/', '🏁', 'Watch a marble race to the end', 'wheel-race', 1],
@@ -337,6 +338,8 @@
     ['skymap', '🗺', 'Sky traveler', 'Finish 24 levels in Sky Hop', () => [Object.values(read('skyhop-save', {}).stars || {}).filter(v => v & 8).length, 24], 'games/sky-hop/'],
     ['skyfly', '🪂', 'Full hangar', 'Open all 8 flyers in Sky Hop', () => [(read('skyhop-save', {}).own || []).length, 8], 'games/sky-hop/'],
     ['wwdaily', '🌍', 'Map master', 'Get 900 points in the quiz of the day in World Watch', () => [num('game-best-world-watch-daily'), 900], 'world-watch/'],
+    ['seekshelf', '⭐', 'Good finds', 'Save 10 pages on your shelf in Seek', () => [read('seek-lists', []).reduce((n, l) => n + (l && Array.isArray(l.items) ? l.items.length : 0), 0), 10], 'search/'],
+    ['tabsets', '🗃', 'Tidy tabs', 'Save 3 sets of tabs in the Browser', () => [read('browser-sessions', []).length, 3], 'browser/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

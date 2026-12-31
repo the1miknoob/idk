@@ -16,7 +16,8 @@
   if (!inBrowser && window.top === window) { const s = document.createElement('script'); s.src = '../site.js'; s.defer = true; document.head.appendChild(s); }
 
   // ---------- settings and look ----------
-  const prefs = Object.assign({ safe: 'strict', open: 'browser', sugg: 'on' }, read('seek-prefs', {}));
+  const prefs = Object.assign({ safe: 'strict', open: 'browser', sugg: 'on', history: 'off' }, read('seek-prefs', {}));
+  const Cards = window.SeekCards, More = window.SeekMore;   // answers made on the device (cards.js) and everything around the results (more.js)
   const look = read('browser-prefs', {}) || {};
   // light or dark: what you picked for the site (or, inside the Browser, for the Browser)
   const site = (() => { try { return localStorage.getItem('theme'); } catch (e) { return null; } })(), picked = [site, look.theme].filter(t => t === 'light' || t === 'dark');
@@ -171,7 +172,7 @@
   const pic = (src, alt, cls) => `<img${cls ? ` class="${cls}"` : ''} src="${esc(src)}" data-src="${esc(src)}" alt="${esc(alt || '')}" loading="lazy" referrerpolicy="no-referrer" onerror="__seekImg(this)">`;
 
   // ---------- searching ----------
-  let q = '', kind = 'web', page = 1, run = 0, shown = new Set();
+  let q = '', kind = 'web', page = 1, run = 0, shown = new Set(), ans = null, last = null;   // ans: the answer card; last: the list on the page (for filters)
   const KINDS = ['web', 'images', 'videos', 'news'];
   function readUrl() {
     const p = new URLSearchParams(location.search);
@@ -184,16 +185,17 @@
     const url = location.pathname + (p.toString() ? '?' + p : '');
     if (url !== location.pathname + location.search) history[push ? 'pushState' : 'replaceState'](null, '', url);
   }
-  function go(newQ, newKind, push) {
+  function go(newQ, newKind, push, web) {   // web: search the web even when the answer was worked out here
     q = String(newQ || '').trim();
     kind = newKind || kind;
     document.body.classList.toggle('searching', !!q);
     $('#q').value = q; $('#home-q').value = q;
     ['#form', '#home-form'].forEach(s => $(s).classList.toggle('has-text', !!q));
     document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.kind === kind)));
-    document.title = q ? q + ' - Seek' : 'Seek';
+    document.title = q ? q + ' - Seek' : 'Seek'; $('#res-h').textContent = 'Results for ' + q;
     setUrl(push);
     hideSugg();
+    Cards.clear(); $('#ans').innerHTML = ''; ans = null; last = null; More.begin();
     if (!q) { setTimeout(() => $('#home-q').focus(), 0); return; }
     page = 1; shown = new Set();
     $('#list').innerHTML = skeleton(); $('#side').innerHTML = ''; $('#more').hidden = true; $('#after').innerHTML = '';
@@ -201,6 +203,15 @@
     $('#status').textContent = 'Searching…';
     window.scrollTo(0, 0);
     const mine = ++run;
+    More.seen(q, kind);
+    ans = kind === 'web' ? Cards.ask(q) : null;
+    if (ans) $('#ans').append(Cards.show(ans, { go: t => go(t, 'web', true), failed: () => { if (mine === run && ans.only) go(q, 'web', false, true); } }));
+    $('#list-h').hidden = !!(ans && ans.only && !web);
+    if (ans && ans.only && !web) {   // nothing has to be sent anywhere for this
+      $('#list').innerHTML = ''; $('#status').textContent = '';
+      $('#after').innerHTML = `<p class="small">This was worked out on your device. Nothing was sent.</p><button type="button" class="btn" data-act="web">🔎 Search the web for “${esc(q.length > 40 ? q.slice(0, 40) + '…' : q)}”</button>`;
+      return;
+    }
     ({ web: searchWeb, images: searchImages, videos: searchVideos, news: searchNews })[kind](mine);
   }
   const skeleton = () => '<div class="skeleton">' + '<div class="r"><div class="bar" style="width:30%"></div><div class="bar" style="width:70%;height:16px"></div><div class="bar" style="width:95%"></div><div class="bar" style="width:80%"></div></div>'.repeat(4) + '</div>';
@@ -214,13 +225,13 @@
     $('#status').textContent = '';
     $('#list').innerHTML = `<div class="msg"><h2>${tunnelProblem ? 'Seek couldn\'t connect to the proxy' : esc(what || 'Nothing came back')}</h2>
       <p>${tunnelProblem ? (inBrowser ? 'The Browser is still connecting to a proxy server. Wait a moment, then try again.' : 'Seek searches through the Browser\'s proxy servers, and none of them answered. Open the Browser once (it finds a server that works), then search again.') : esc(String(e && e.message || e || 'Try again in a moment.'))}</p>
-      <button class="btn primary" type="button" data-act="retry">Try again</button>${tunnelProblem && !inBrowser ? ` <a class="btn" href="${esc(BROWSER.href)}">Open the Browser</a>` : ''}</div>` + elsewhere();
+      <button class="btn primary" type="button" data-act="retry">Try again</button>${tunnelProblem && !inBrowser ? ` <a class="btn" href="${esc(BROWSER.href)}">Open the Browser</a>` : ''}${More.tips(q)}</div>` + elsewhere();
   }
 
   // All: web results, a calculator or dictionary answer, and a Wikipedia card
   function searchWeb(mine) {
     const t0 = performance.now();
-    const sum = Engine.calc(q);
+    const sum = null;   // (sums are answered by answers.js now, above the results)
     const word = Engine.wantsDefinition(q);
     if (word) engine.define(word).then(d => { if (mine === run && d) $('#side').insertAdjacentHTML('afterbegin', defCard(d)); }).catch(() => {});
     engine.wiki(q).then(w => { if (mine === run && w) $('#side').insertAdjacentHTML('beforeend', wikiCard(w)); }).catch(() => {});
@@ -228,7 +239,7 @@
     // (no need to wait for the tunnel first: if it can't connect, the engine tries another proxy server by itself)
     engine.web(q, 1).then(async res => {
       if (mine !== run) return;
-      let list = res.results, note = '';
+      let list = More.sort(res.results), note = '';
       if (!list.length) {
         // nothing from any search engine: Wikipedia's own search (which also fixes spelling mistakes)
         const why = res.sources.map(s => s.name + ': ' + String(s.error || 'nothing found').replace(/\.$/, '')).join('; ');
@@ -259,7 +270,7 @@
       try {
         page++;
         const res = await engine.web(q, page);
-        list = list.concat(res.results.filter(r => !shown.has(Engine.keyOf(r.url)) && !list.some(x => Engine.keyOf(x.url) === Engine.keyOf(r.url))));
+        list = list.concat(More.sort(res.results).filter(r => !shown.has(Engine.keyOf(r.url)) && !list.some(x => Engine.keyOf(x.url) === Engine.keyOf(r.url))));
         if (!res.results.length) $('#more').hidden = true;
       } catch (e) { $('#more').hidden = true; }
     }
@@ -273,14 +284,14 @@
   }
   function status(res, n, ms) {
     const src = res.sources.map(s => `<span class="src${s.ok && s.count ? '' : ' no'}" title="${esc((s.ok ? s.count + ' results' : s.error || '') + (s.spare ? ' (through another proxy server)' : ''))}"><i></i>${esc(s.name)}</span>`).join('');
-    $('#status').innerHTML = `<span>${n} result${n === 1 ? '' : 's'} in ${(ms / 1000).toFixed(1)} s</span>${src}`;
+    $('#status').innerHTML = `<span>${n} result${n === 1 ? '' : 's'} in ${(ms / 1000).toFixed(1)} s</span>${src}${More.hid() ? `<span>${More.hid()} hidden by you</span>` : ''}`;
   }
   const NAMES = { ddg: 'DuckDuckGo', bing: 'Bing', mojeek: 'Mojeek', wikipedia: 'Wikipedia' };
   function resultHtml(r) {
     const site = (r.host || Engine.hostOf(r.url));
     return `<article class="r"><div class="site">${fav(site)}<span class="name"><b>${esc(site)}</b><small>${esc(crumbs(r.url))}</small></span></div>
       <h3><a href="${esc(linkFor(r.url))}" data-url="${esc(r.url)}">${esc(r.title)}</a></h3>${r.snippet ? `<p>${esc(r.snippet)}</p>` : ''}
-      <div class="by">Found by ${esc((r.from || []).map(f => NAMES[f] || f).join(', '))}</div></article>`;
+      <div class="by">Found by ${esc((r.from || []).map(f => NAMES[f] || f).join(', '))}</div>${More.actions(r)}</article>`;
   }
   const calcCard = c => `<div class="card calc"><div class="expr">${esc(c.expr)} =</div><div class="val">${esc(Engine.fmtNum(c.value))}</div></div>`;
   const defCard = d => `<div class="card def"><h2>${esc(d.word)}</h2><div class="sub">${esc(d.phonetic || 'Dictionary')}</div>` +
@@ -292,17 +303,18 @@
     engine.images(q, 1).then(list => {
       if (mine !== run) return;
       if (!list.length) return fail(mine, null, 'No pictures found');
-      $('#status').textContent = list.length + ' pictures';
-      $('#list').innerHTML = '<div class="imgs">' + list.map(i => `<a href="${esc(linkFor(i.page))}" data-url="${esc(i.page)}" title="${esc(i.title)}">${pic(i.thumb, i.title)}<span>${esc(i.title || Engine.hostOf(i.page))}</span></a>`).join('') + '</div>';
+      $('#status').textContent = list.length + ' pictures'; More.pics(list);
+      $('#list').innerHTML = '<div class="imgs">' + list.map((i, k) => `<a data-p="${k}" href="${esc(linkFor(i.page))}" data-url="${esc(i.page)}" title="${esc(i.title)}">${pic(i.thumb, i.title)}<span>${esc(i.title || Engine.hostOf(i.page))}</span></a>`).join('') + '</div>';
     }).catch(e => fail(mine, e, 'Pictures couldn\'t be loaded'));
   }
   function searchVideos(mine) {
     engine.videos(q).then(list => {
       if (mine !== run) return;
       if (!list.length) return fail(mine, null, 'No videos found');
-      $('#status').textContent = list.length + ' videos from YouTube';
-      $('#list').innerHTML = list.map(v => `<a class="vid" href="${esc(linkFor(v.url))}" data-url="${esc(v.url)}"><span class="th">${pic(v.thumb, '')}${v.length ? `<span class="len">${esc(v.length)}</span>` : ''}</span>
-        <span><b>${esc(v.title)}</b><small>${esc([v.channel, v.views, v.when].filter(Boolean).join(' · '))}</small></span></a>`).join('');
+      const all = list; last = () => { list = More.pick('videos', all); paint(); }; paint(); function paint() {
+      $('#status').textContent = list.length + (list.length < all.length ? ' of ' + all.length : '') + ' videos from YouTube';
+      $('#list').innerHTML = (list.length ? '' : '<div class="msg"><h2>None of these fit</h2><p>Pick another length above.</p></div>') + list.map(v => `<a class="vid" href="${esc(linkFor(v.url))}" data-url="${esc(v.url)}"><span class="th">${pic(v.thumb, '')}${v.length ? `<span class="len">${esc(v.length)}</span>` : ''}</span>
+        <span><b>${esc(v.title)}</b><small>${esc([v.channel, v.views, v.when].filter(Boolean).join(' · '))}</small></span></a>`).join(''); }
     }).catch(e => fail(mine, e, 'Videos couldn\'t be loaded'));
   }
   function ago(when) {
@@ -315,9 +327,10 @@
     engine.news(q).then(list => {
       if (mine !== run) return;
       if (!list.length) return fail(mine, null, 'No news found');
-      $('#status').textContent = list.length + ' news stories';
-      $('#list').innerHTML = list.slice(0, 30).map(n => `<a class="news" href="${esc(linkFor(n.url))}" data-url="${esc(n.url)}"><small>${esc([n.source || Engine.hostOf(n.url), ago(n.when)].filter(Boolean).join(' · '))}</small>
-        <b>${esc(n.title)}</b>${n.snippet ? `<p>${esc(n.snippet.slice(0, 240))}</p>` : ''}</a>`).join('');
+      const all = list; last = () => { list = More.pick('news', all); paint(); }; paint(); function paint() {
+      $('#status').textContent = list.length + (list.length < all.length ? ' of ' + all.length : '') + ' news stories';
+      $('#list').innerHTML = (list.length ? '' : '<div class="msg"><h2>No news that fresh</h2><p>Pick a longer time above.</p></div>') + list.slice(0, 30).map(n => `<a class="news" href="${esc(linkFor(n.url))}" data-url="${esc(n.url)}"><small>${esc([n.source || Engine.hostOf(n.url), ago(n.when)].filter(Boolean).join(' · '))}</small>
+        <b>${esc(n.title)}</b>${n.snippet ? `<p>${esc(n.snippet.slice(0, 240))}</p>` : ''}</a>`).join(''); }
     }).catch(e => fail(mine, e, 'News couldn\'t be loaded'));
   }
 
@@ -326,11 +339,12 @@
   function hideSugg() { document.querySelectorAll('.sugg').forEach(s => s.remove()); sugg = []; suggOn = -1; }
   function showSugg(form, list) {
     hideSugg();
-    if (!list.length || document.activeElement !== form.querySelector('input')) return;
-    sugg = list; suggOn = -1;
+    const typed = form.querySelector('input').value, a = typed.trim().length > 1 ? Cards.ask(typed) : null, line = a && (a.big || a.label);   // the answer shows while you type
+    if ((!list.length && !line) || document.activeElement !== form.querySelector('input')) return;
+    sugg = line ? [typed.trim(), ...list] : list; suggOn = -1;
     const box = document.createElement('div');
     box.className = 'sugg'; box.setAttribute('role', 'listbox');
-    box.innerHTML = list.map((s, i) => `<button type="button" role="option" data-i="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${esc(s)}</button>`).join('');
+    box.innerHTML = (line ? `<button type="button" role="option" class="now" data-i="0"><span class="tile" style="--c:${Cards.LOOK[a.type][1]}" aria-hidden="true">${Cards.LOOK[a.type][0]}</span><span><small>${esc(a.ask || a.label)}</small><b>${esc(a.big || 'Press Enter to open it')}</b></span></button>` : '') + list.map((s, i) => [s, i + (line ? 1 : 0)]).map(([s, i]) => `<button type="button" role="option" data-i="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${esc(s)}</button>`).join('');
     box.addEventListener('mousedown', e => e.preventDefault());
     box.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) go(sugg[+b.dataset.i], kind, true); });
     form.appendChild(box);
@@ -339,7 +353,10 @@
     const input = form.querySelector('input'), v = input.value.trim();
     form.classList.toggle('has-text', !!input.value);
     clearTimeout(suggTimer);
-    if (!v || prefs.sugg === 'off') { hideSugg(); return; }
+    if (!v) { hideSugg(); return; }
+    const here = Cards.ask(v); if (here && here.data && here.data.again) here.big = '';   // (dice aren't rolled with every letter)
+    showSugg(form, []); suggFor = v;
+    if (prefs.sugg === 'off' || (here && here.only)) return;   // answered here: nothing is sent
     suggTimer = setTimeout(() => {
       suggFor = v;
       engine.suggest(v).then(list => { if (suggFor === v && input.value.trim() === v) showSugg(form, list.filter(s => s.toLowerCase() !== v.toLowerCase()).slice(0, 7)); }).catch(() => {});
@@ -375,7 +392,9 @@
   });
   $('#more').addEventListener('click', moreWeb);
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-act=retry]')) { ready = null; go(q, kind, false); }
+    if (e.target.closest('[data-act=retry]')) { ready = null; go(q, kind, false, true); }
+    if (e.target.closest('[data-act=web]')) go(q, 'web', false, true);
+    if (e.target.closest('[data-act=wipe]')) { const b = e.target.closest('[data-act=wipe]'); if (b.dataset.sure) { More.wipe(); b.textContent = '🗑 Delete what Seek saved'; delete b.dataset.sure; } else { b.dataset.sure = 1; b.textContent = 'Really delete lists, searches and history?'; } }
     if (e.target.closest('[data-act=moderate]')) { prefs.safe = 'moderate'; write('seek-prefs', prefs); engine.opts.safe = 'moderate'; go(q, kind, false); }
     const set = $('#settings');
     if (e.target.closest('#set-btn, #home-set')) { set.hidden = !set.hidden; paintSettings(); if (!set.hidden) { setBy = e.target.closest('button'); set.querySelector('button').focus({ preventScroll: true }); } }
@@ -397,11 +416,13 @@
     if (e.key === 'Escape' && !$('#settings').hidden) { const inside = $('#settings').contains(document.activeElement); $('#settings').hidden = true; if (inside && setBy) setBy.focus({ preventScroll: true }); }
   });
   addEventListener('popstate', () => { const s = readUrl(); go(s.q, s.kind, false); });
+  More.init({ get q() { return q; }, get kind() { return kind; }, prefs, go, linkFor, pic, getBlob, redo: () => go(q, kind, false, true), repaint: () => last && last(), setPref(k, v) { prefs[k] = v; write('seek-prefs', prefs); paintSettings(); } });
+  document.addEventListener('load', e => { if (e.target.closest && e.target.closest('.imgs')) More.shape(e.target); }, true);
   const start = readUrl();
   kind = start.kind;
   go(start.q, start.kind, false);
   // The proxy is only contacted once you start typing (it gets ready while you type)
   let begun = false;
-  document.addEventListener('input', e => { if (!begun && e.target.matches('#q, #home-q')) { begun = true; tunnel().catch(() => {}); } });
+  document.addEventListener('input', e => { if (!begun && e.target.matches('#q, #home-q') && !((Cards.ask(e.target.value) || {}).only)) { begun = true; tunnel().catch(() => {}); } });
   window.Seek = { get q() { return q; }, get kind() { return kind; }, go, engine, inBrowser, get, spareServer: () => spare && spare.wisp };   // for the automated tests
 })();
