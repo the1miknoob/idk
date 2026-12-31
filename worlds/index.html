@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jar of Worlds · Mishmash</title>
+  <meta name="description" content="31 little worlds that run by simple rules. Open a jar, put your finger in, change a rule and guess what happens next.">
+  <link rel="icon" href="../icons/worlds.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../look.css">
+  <script src="../look.js"></script>
+  <link rel="stylesheet" href="../games/shared.css">
+  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#f3f5fb">
+  <meta property="og:title" content="Jar of Worlds · Mishmash">
+  <meta property="og:description" content="31 little worlds that run by simple rules. Open a jar, put your finger in, change a rule and guess what happens next.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://the1miknoob.github.io/idk/share/worlds.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <script src="../site.js" defer></script>
+</head>
+<body>
+  <main class="wrap wide">
+    <nav class="g-nav">
+      <a class="home" href="../"><img src="../icons/home.svg" width="34" height="34" alt="">Mishmash</a>
+      <div class="right">
+        <button class="icon-btn" data-heart aria-label="Keep in your favorites"></button>
+        <button class="icon-btn" data-mute-toggle aria-label="Sound">🔊</button>
+        <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
+      </div>
+    </nav>
+    <div id="home">
+      <div class="g-title">
+        <h1><img class="h-ico" src="../icons/worlds.svg" width="36" height="36" alt="">Jar of Worlds</h1>
+        <div class="hud">
+          <div class="chip"><small>Jars opened</small><b id="n-open">0</b></div>
+          <div class="chip"><small>Guesses made</small><b id="n-try">0</b></div>
+        </div>
+      </div>
+      <p class="lead">Little worlds that run by simple rules. Open a jar and put your finger in.</p>
+      <div class="top">
+        <button class="jar wide" id="today"></button>
+        <div class="two">
+          <button class="big-key" id="quiz"><span class="ic">🔮</span><span><b>What happens next?</b><small>Five worlds, five guesses</small></span></button>
+          <button class="big-key" id="any"><span class="ic">🎲</span><span><b>Surprise me</b><small>Open any jar</small></span></button>
+        </div>
+      </div>
+      <div class="find">
+        <input class="field" id="q" type="search" placeholder="Find a world" aria-label="Find a world" autocomplete="off">
+        <div class="seg" id="kinds"></div>
+      </div>
+      <div class="jars" id="jars"></div>
+      <p class="muted none" id="none" hidden>No jar with that word. Try "space", "water" or "sound".</p>
+      <div id="mine"></div>
+    </div>
+    <div id="open" hidden>
+      <div class="bar">
+        <button class="btn" id="back"><span>←</span> <span class="wide-only">All </span>jars</button>
+        <h1 id="name"></h1>
+        <div class="row"><button class="icon-btn" id="prev" aria-label="Jar before" title="Jar before">◀</button><button class="icon-btn" id="next" aria-label="Next jar" title="Next jar">▶</button></div>
+      </div>
+      <div class="game">
+        <div class="stage" id="stage">
+          <canvas id="c" tabindex="0"></canvas>
+          <div class="names" id="names"></div>
+          <p class="hint" id="hint" hidden></p>
+          <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+        </div>
+        <div class="under">
+          <p class="now" id="now"></p>
+          <div class="row tools" id="tools" role="group" aria-label="What your finger does"></div>
+          <div class="row play" id="play"></div>
+        </div>
+        <div class="side">
+          <div class="tabs" id="tabs" role="tablist"></div>
+          <div id="panel" role="tabpanel" tabindex="-1"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../games/shared.js"></script>
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+  <script src="panels.js"></script>
+</body>
+</html>
