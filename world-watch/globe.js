@@ -153,7 +153,9 @@ const Globe = (() => {
     g.fillStyle = C.text; g.strokeStyle = C.halo; g.lineWidth = 3;
     for (const l of byArea) {
       const m = mids[l.cc]; if (!m || dot(m.v, F.c) < .25 || n > 46) continue; const px = m.w * G.R, name = l.name.replace(/^The /, ''), s = Math.max(10.5, Math.min(17, px / name.length * 1.5)); if (px < (m.tiny ? .1 : name.length * 5.2) || (m.tiny && G.z < 6)) continue;
-      const x = G.cx + dot(m.v, F.e) * G.R, y = G.cy - dot(m.v, F.n) * G.R + (m.tiny ? 13 : 0); if (x < -30 || y < 0 || x > G.w + 30 || y > G.h) continue; const w = name.length * s * .56; if (taken.some(t => Math.abs(t[0] - x) < (t[2] + w) / 2 && Math.abs(t[1] - y) < s + 2)) continue;
+      let x = G.cx + dot(m.v, F.e) * G.R; const y = G.cy - dot(m.v, F.n) * G.R + (m.tiny ? 13 : 0); if (x < -30 || y < 0 || x > G.w + 30 || y > G.h) continue; const w = name.length * s * .56;
+      const half = Math.sqrt(Math.max(0, G.R * G.R - (y - G.cy) ** 2)), low = Math.max(G.cx - half, 0) + w / 2 + 5, high = Math.min(G.cx + half, G.w) - w / 2 - 5, was = x; x = Math.max(low, Math.min(high, x)); if (low > high || Math.abs(x - was) > w * .4) continue;   // (at the edge a name slides inward, so that it isn't cut)
+      if (taken.some(t => Math.abs(t[0] - x) < (t[2] + w) / 2 && Math.abs(t[1] - y) < s + 2)) continue;
       taken.push([x, y, w]); n++; g.font = `600 ${s.toFixed(1)}px Rubik, sans-serif`; g.strokeText(name, x, y); g.fillText(name, x, y);
     }
   }
