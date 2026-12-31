@@ -29,7 +29,7 @@ const FILES = {
   'code/': ['run.js'],
   'games/chess/': ['brain.js', 'lessons.js', 'tactics.js', 'far.js', 'ways.js', 'lookback.js', 'openings.js', 'kinds.js'],
   'games/word-hunt/': ['set.js', 'set.css', 'look.js', 'w5.js', 'words.js', 'cross-days.js', 'cross.js', 'guess.js', 'ladder.js', 'more.js', 'pot.js', 'search.js', 'w3.js', 'w4.js', 'w6.js', 'w7.js'],
-  'world-watch/': ['../lib/countries-110m.json', '../lib/leaflet.css', '../lib/leaflet.js', '../lib/topojson-client.min.js', '../games/quizberry/flags.json', '../games/quizberry/shapes.json'],
+  'world-watch/': ['../lib/countries-110m.json', '../lib/leaflet.css', '../lib/leaflet.js', '../lib/topojson-client.min.js', '../games/quizberry/flags.json', '../games/quizberry/shapes.json', 'flat.js', 'history.js', 'past.js', 'quiz.js', 'tools.js'],
   'nuke-sim/': ['../lib/countries-110m.json', '../lib/leaflet.js', '../lib/topojson-client.min.js', 'content.js', 'maplayer.js', 'app.js', 'effects.js', 'data/targets.js', 'data/cities.js', 'scenarios.js', 'render.js', 'camera.js', 'after.js', 'timeline.js', 'custom.js', 'sandbox.js', 'stories.js', 'numbers.js', 'compare.js'],
   'study/': ['books.json', 'own.js', 'coach.js', 'modes.js', 'modes.css', 'exam.js', 'extra.js', 'tower.js', 'planner.js'],
   'games/quizberry/': ['flags.json', 'shapes.json'],
