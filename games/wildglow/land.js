@@ -40,7 +40,7 @@
     places(i, j) {
       const c = this.cell(i, j); if (c.list) return c.list; const s = this.seed, d0 = hash(s, i, j, 9) & 7, out = [];
       const add = (t, n, dist, r, v) => { const d = DIR8[(d0 + n) & 7], x = Math.round(c.x + d[0] * dist), z = Math.round(c.z + d[1] * dist), y = Math.max(SEA + 2, Math.round(this.raw(x, z))); out.push({ id: i + ',' + j + ',' + out.length, t, x, y: Math.min(y, 96), z, r, v, land: c.kind, i, j, h: hash(s, x, z, 13) }); };
-      add('heart', 0, 0, 7, 0);
+      add('heart', 0, 0, i || j ? 7 : 12, 0);
       const boss = BOSS[c.kind], town = !boss && (rand(s, i, j, 21) < .55 || (i === 0 && j === 0) || [1, 5, 8].includes(c.kind) && rand(s, i, j, 22) < .6);
       if (boss) add('boss', 0, 42, 15, boss); else if (town) add('town', 0, 42, 16, 0);
       const kinds = ['tower', 'house', 'ring', 'vault'], f = hash(s, i, j, 23); add('ruin', 3, 41, 5, kinds[f & 3]); if (rand(s, i, j, 24) < .75 || !town && !boss) add('ruin', 5, 43, 5, kinds[(f >>> 2 & 1) + (f & 3) + 1 & 3]);
