@@ -196,9 +196,9 @@ plate|Step plate|flat:#b2bbcd:#9da7bb:#c4ccdb|.5 none stone not
 eye|Day eye|eye:#5b95e6:#ffd75e:#a97a49,eyetop:#5b95e6:#ffd75e:#a97a49|.8 none glass o|box=0,0,0,16,7,16
 ticker|Ticker|ticker:#8fa3b8:#ef9a5f:#5a6478|.8 pick metal
 flipper|Flipper|flipper:#8fa3b8:#e5565a:#6fbf5b|.8 pick metal
-mover|Mover|mover:#8fa3b8:#ef9a5f:#5a6478,crate:#cf9f69:#a97a49:#e0b47f,flat:#8fa3b8:#7a8ea4:#a5b7ca|1.6 pick metal
+mover|Mover|mover:#8fa3b8:#ef9a5f:#5a6478,flat:#8fa3b8:#7a8ea4:#a5b7ca|1.6 pick metal
 arm|Mover arm|crate:#cf9f69:#a97a49:#e0b47f|-1 none metal o
-fan|Fan|fan:#8fa3b8:#ffffff:#5a6478,fantop:#8fa3b8:#ffffff:#5a6478,flat:#8fa3b8:#7a8ea4:#a5b7ca|1.4 pick metal
+fan|Fan|fan:#8fa3b8:#ffffff:#5a6478,flat:#8fa3b8:#7a8ea4:#a5b7ca|1.4 pick metal
 reaper|Harvester|reaper:#6fbf5b:#d9dde8:#ffc53d,flat:#8fa3b8:#7a8ea4:#a5b7ca|1.6 pick metal
 bell|Bell|metal:#f7cd46:#dfae27:#ffe58f|1 pick metal o
 siglamp|Signal lamp|siglamp:#6b7388:#ffd75e:#4a5166|.6 none glass b
@@ -246,7 +246,9 @@ mirror|Light catcher|catcher:#ffc53d:#dff3ff:#a97a49|1 none glass oe|lite=11 box
   };
   WG.isFull = v => FULL[v & 255] === 1 && (v & 0x0F00) === 0;   // fills its whole cell
   WG.opOf = v => { const id = v & 255, o = OP[id]; return o === 15 && v & 0x0F00 && BLOCKS[id].build ? 0 : o; };   // light goes past halves, posts and fences
-  WG.solid = v => v !== 0 && WALK[v & 255] === 0 && !((v & 255) === ID.door || (v & 255) === ID.irondoor ? false : false);
+  // the same as tables over every possible cell, because light and drawing ask millions of times
+  const OPV = WG.OPV = new Uint8Array(65536), FULLV = WG.FULLV = new Uint8Array(65536); for (let v = 0; v < 65536; v++) if ((v & 255) < N) { OPV[v] = WG.opOf(v); FULLV[v] = WG.isFull(v) ? 1 : 0; }
+  WG.FRONT = new Set(['kiln', 'chest', 'mover', 'fan', 'reaper', 'ticker', 'flipper', 'bench'].map(k => ID[k]));   // these have a front, the other sides are plain
 
   if (typeof module !== 'undefined') module.exports = WG;
 })(typeof self !== 'undefined' ? self : globalThis);
