@@ -68,6 +68,7 @@
   };
   // Simple line icons (drawn on a 24×24 grid)
   const ICONS = {
+    copy: 'M8 8h12v12H8zM16 8V4H4v12h4', book: 'M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM8 8h7M8 12h7', keys: 'M3 7h18v10H3zM7 11h0M12 11h0M17 11h0M8 14h8',
     back: 'M19 12H5M11 18l-6-6 6-6', forward: 'M5 12h14M13 6l6 6-6 6', reload: 'M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 3.5v5h-5',
     x: 'M17 7 7 17M7 7l10 10', play: 'M8.5 5.8v12.4L18.5 12z', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
     home: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z',
@@ -584,14 +585,16 @@
   }
 
   // ---------- tabs ----------
+  const Extra = window.BrowserExtra;   // pinned tabs, groups, sleeping tabs, sessions, find, reader (extra.js)
   let tabs = [], active = null, nextId = 1;
   const closed = [];
   const hooked = new WeakSet();
   function makeTab(title) {
-    return { id: nextId++, url: '', title: title || 'New tab', icon: '', frame: null, hist: [''], pos: 0, loading: false, err: null, expect: null, from: null, pending: '', zoom: 1 };
+    return { id: nextId++, url: '', title: title || 'New tab', icon: '', frame: null, hist: [''], pos: 0, loading: false, err: null, expect: null, from: null, pending: '', zoom: 1, pin: false, g: '', asleep: false, used: Date.now() };
   }
   function newTab(url, opt = {}) {
     const t = makeTab(opt.title);
+    if (opt.after && opt.after.g && !opt.after.pin) t.g = opt.after.g;   // a link opened from a group stays in it
     const at = opt.after ? tabs.indexOf(opt.after) + 1 : tabs.length;
     tabs.splice(at > 0 ? at : tabs.length, 0, t);
     if (!opt.background || !active) select(t);
@@ -603,7 +606,7 @@
   function closeTab(t) {
     const i = tabs.indexOf(t);
     if (i < 0) return;
-    if (t.url || t.pending) closed.push({ url: t.url || t.pending, title: t.title });
+    if (t.url || t.pending) closed.push({ url: t.url || t.pending, title: t.title, pin: t.pin, g: t.g });
     if (t.frame) t.frame.remove();
     tabs.splice(i, 1);
     if (!tabs.length) newTab();
@@ -611,14 +614,16 @@
     renderTabs(); saveTabs();
   }
   function select(t) {
-    active = t;
-    if (t.pending) { const u = t.pending; t.pending = ''; go(t, u); }
+    if (active) active.used = Date.now();
+    if (active !== t) Extra.moved();
+    active = t; t.used = Date.now();
+    if (t.pending) { const u = t.pending, slept = t.asleep; t.pending = ''; t.asleep = false; go(t, u, slept); }   // (a tab that slept keeps its way back)
     show(); renderTabs();
     const el = document.querySelector(`.tab[data-id="${t.id}"]`);
     if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function saveTabs() {
-    save('tabs', { list: tabs.map(t => ({ url: t.url || t.pending, title: t.title })), active: Math.max(0, tabs.indexOf(active)) });
+    save('tabs', { list: tabs.map(t => ({ url: t.url || t.pending, title: t.title, pin: t.pin || undefined, g: t.g || undefined })), active: Math.max(0, tabs.indexOf(active)) });
   }
   function win(t) { try { return t.frame && t.frame.contentWindow; } catch (e) { return null; } }
 
@@ -641,6 +646,7 @@
     const url = toUrl(input);
     if (!url) return;
     if (!keepList) { t.hist = t.hist.slice(0, t.pos + 1); t.hist.push(url); t.pos = t.hist.length - 1; }
+    if (t === active) Extra.moved();
     t.url = url; t.err = null; t.loading = true; t.expect = url;
     t.title = host(url); t.icon = '';
     try { const w = win(t); t.from = w ? w.location.href : null; } catch (e) { t.from = null; }
@@ -876,11 +882,13 @@
   }
   function renderTabs() {
     const box = $('#tabs');
-    box.innerHTML = tabs.map(t => {
+    Extra.arrange(tabs);
+    box.innerHTML = tabs.map((t, i) => {
+      if (Extra.folded(t)) return Extra.chip(t, i);
       const fav = t.loading ? '<span class="spin"></span>' : !t.url && !t.pending ? icon('globe')
         : t.icon ? `<img src="${esc(t.icon)}" alt="">` : siteIcon(t.url || t.pending);
       const name = !t.url && !t.pending ? 'New tab' : t.title || host(t.url || t.pending);
-      return `<div class="tab${t === active ? ' on' : ''}" data-id="${t.id}" role="tab" aria-selected="${t === active}" aria-keyshortcuts="Delete" tabindex="0" title="${esc(name)}">
+      return Extra.chip(t, i) + `<div class="tab${t === active ? ' on' : ''}${Extra.cls(t)}"${Extra.css(t)} data-id="${t.id}" role="tab" aria-selected="${t === active}" aria-keyshortcuts="Delete" tabindex="0" title="${esc(name)}">
         <span class="fav">${fav}</span><span class="tt">${esc(name)}</span><span class="x" title="Close tab (Alt+W)">${icon('x')}</span></div>`;
     }).join('');
   }
@@ -1111,6 +1119,7 @@
   function act(a) {
     const t = active;
     if (a !== 'zoom+' && a !== 'zoom-') closeMenus();
+    if (Extra.act(a)) return;
     if (a === 'newtab') newTab();
     else if (a === 'close') closeTab(t);
     else if (a === 'reopen') { const c = closed.pop(); if (c) newTab(c.url, { title: c.title }); else toast('No closed tabs to reopen'); }
@@ -1146,6 +1155,7 @@
     else if (k === 'arrowleft') back();
     else if (k === 'arrowright') fwd();
     else if (/^Digit[1-9]$/.test(code)) { const i = +code.slice(5); const t = i === 9 ? tabs[tabs.length - 1] : tabs[i - 1]; if (t) select(t); }
+    else if (!e.shiftKey && Extra.onKey(code)) done = true;
     else done = false;
     if (done) { e.preventDefault(); e.stopPropagation(); }
   }
@@ -1409,6 +1419,7 @@
       else el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
     });
     applyLook();
+    Extra.init({ get tabs() { return tabs; }, get active() { return active; }, closed, prefs, newTab, makeTab, closeTab, select, renderTabs, saveTabs, win, toast, esc, load, save, setPref, host, siteIcon });
     wire();
     // ?url=… opens a page straight away (for links and the home screen)
     const params = new URLSearchParams(location.search);
@@ -1418,7 +1429,7 @@
     if (prefs.restore && saved && Array.isArray(saved.list) && saved.list.length) {
       saved.list.slice(0, 30).forEach(s => {
         const t = makeTab();
-        if (s && typeof s.url === 'string' && /^https?:/i.test(s.url)) { t.pending = s.url; t.title = s.title || host(s.url); }
+        if (s && typeof s.url === 'string' && /^https?:/i.test(s.url)) { t.pending = s.url; t.title = s.title || host(s.url); t.pin = s.pin === true; if (/^(blue|green|orange|pink|purple|gray)$/.test(s.g)) t.g = s.g; }
         tabs.push(t);
       });
       active = tabs[Math.max(0, Math.min(saved.active | 0, tabs.length - 1))];

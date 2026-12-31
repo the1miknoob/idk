@@ -5,7 +5,7 @@
 // A page never mixes files of two versions. Every version of the site has a box of its own (the browser calls it a cache), and a page comes fresh from
 // the internet or out of ONE box with all its files. An old box stays until every page in it is in the new one, so nothing gets lost in between.
 // Live data (news, weather, maps…) is never stored here; it always comes fresh from the internet.
-const VERSION = 'v58';   // ✏️ EDIT: count one up whenever any file of the site changes ("node ship.js" does it for you)
+const VERSION = 'v59';   // ✏️ EDIT: count one up whenever any file of the site changes ("node ship.js" does it for you)
 
 importScripts('site.js');   // (only for its list of pages: a page you add there works offline too, there's nothing to do here)
 
@@ -29,7 +29,7 @@ const FILES = {
   'code/': ['run.js'],
   'games/chess/': ['brain.js', 'lessons.js', 'tactics.js', 'far.js', 'ways.js', 'lookback.js', 'openings.js', 'kinds.js'],
   'games/word-hunt/': ['set.js', 'set.css', 'look.js', 'w5.js', 'words.js', 'cross-days.js', 'cross.js', 'guess.js', 'ladder.js', 'more.js', 'pot.js', 'search.js', 'w3.js', 'w4.js', 'w6.js', 'w7.js'],
-  'world-watch/': ['../lib/countries-110m.json'],
+  'world-watch/': ['../lib/countries-110m.json', '../lib/leaflet.css', '../lib/leaflet.js', '../lib/topojson-client.min.js', '../games/quizberry/flags.json', '../games/quizberry/shapes.json', 'flat.js', 'history.js', 'past.js', 'quiz.js', 'tools.js'],
   'nuke-sim/': ['../lib/countries-110m.json', '../lib/leaflet.js', '../lib/topojson-client.min.js', 'content.js', 'maplayer.js', 'app.js', 'effects.js', 'data/targets.js', 'data/cities.js', 'scenarios.js', 'render.js', 'camera.js', 'after.js', 'timeline.js', 'custom.js', 'sandbox.js', 'stories.js', 'numbers.js', 'compare.js'],
   'study/': ['books.json', 'own.js', 'coach.js', 'modes.js', 'modes.css', 'exam.js', 'extra.js', 'tower.js', 'planner.js'],
   'games/quizberry/': ['flags.json', 'shapes.json'],
@@ -39,9 +39,10 @@ const FILES = {
   'landia/': ['worker.js'],
 };
 // ✏️ EDIT: pages that can't do much without internet. They don't count for "38 of 47 pages work without internet"
-const ONLINE = ['browser/', 'search/', 'world-watch/'];
+const ONLINE = ['browser/', 'search/'];
 // …and for these only the files they need to open and say so
-const ONLY = { 'browser/': ['browser.js', 'baremux/index.js'], 'search/': ['engine.js', 'seek.js', '../browser/baremux/index.js'] };
+const ONLY = { 'browser/': ['browser.js', 'extra.js', 'extra.css', 'uv-lite.js', 'baremux/index.js'],
+  'search/': ['engine.js', 'seek.js', 'sums.js', 'facts.js', 'days.js', 'answers.js', 'cards.js', 'more.js', 'seek.css', '../browser/baremux/index.js', '../pencil-case/math.js', '../pencil-case/book.js', '../pencil-case/algebra.js', '../pencil-case/solve.js', '../pencil-case/elements.js', '../games/goals.js'] };
 // The parts every page needs
 const CORE = ['./', 'games/', 'games/trophies/', 'your-data/', '404.html', 'look.css', 'look.js', 'site.js', 'sign.js', 'home.js', 'home.css', 'data.js', 'xmas.js', 'xmas.css',
   'games/shared.css', 'games/shared.js', 'games/goals.js', 'fonts/rubik.woff2', 'fonts/rubik-ext.woff2', 'fonts/icons.woff2', 'fonts/jetbrains-mono.woff2', 'fonts/jetbrains-mono-ext.woff2',
@@ -111,7 +112,9 @@ function named(text, at) {
   for (const [, f] of text.matchAll(NAMED)) { if (/[${}]/.test(f)) continue; try { const u = new URL(f, at); if (u.href.startsWith(BASE) && !HEAVY.test(u.href)) all.add(u.href); } catch (e) {} }
   return [...all];
 }
-const saving = new Map(), failed = new Map();
+const saving = new Map(), failed = new Map();   // failed: pages that didn't come through, with [until when they're left alone, how often]
+// ✏️ EDIT: how long before such a page is tried again: the first time, the second time, and from then on (in milliseconds). Often the internet was only gone for a moment
+const AGAIN = [5000, 30000, 300000], resting = p => failed.has(p) && failed.get(p)[0] > Date.now();
 function savePage(page) {   // the page and everything it needs. true: it's all there
   if (!saving.has(page)) saving.set(page, (async () => {
     if (await whole(BOX, page)) return true;
@@ -124,7 +127,7 @@ function savePage(page) {   // the page and everything it needs. true: it's all 
       if (/\.css$/.test(k) && !CORE.includes(k.slice(BASE.length))) named(await (await look(BOX, k)).text(), k).forEach(f => nice.add(f));
     });
     await each(nice, 3, k => bring(k).catch(err => { if (err && err.name === 'QuotaExceededError') throw err; }));
-    await put(stamp(page), new Response('ok')); await tidy(); return true;
+    await put(stamp(page), new Response('ok')); failed.delete(page); await tidy(); return true;
   })().finally(() => saving.delete(page)));
   return saving.get(page);
 }
@@ -143,7 +146,7 @@ async function state(sizes) {   // for "38 of 47 pages work without internet · 
   const all = await boxes(), pages = [], old = []; let left = 0, bytes = 0;
   for (const p of PAGES) {
     if (await whole(BOX, p)) { pages.push(p); continue; }
-    if (!failed.has(p)) left++;
+    if (!resting(p)) left++;
     for (const n of all.slice(1)) if (await whole(n, p)) { pages.push(p); old.push(p); break; }
   }
   if (sizes) for (const n of all) { const c = await caches.open(n); for (const r of await c.keys()) { const x = await c.match(r, own); if (x && x.type !== 'opaque') bytes += (await x.blob()).size; } }
@@ -151,10 +154,10 @@ async function state(sizes) {   // for "38 of 47 pages work without internet · 
 }
 async function next(first = []) {   // saves one more page: your favorites and recent ones first, then pages that are only in an old box, then the rest
   const now = await state(), rank = p => { const i = first.indexOf(p); return i >= 0 ? i : now.old.includes(p) ? 100 : 200; };
-  let page = null; for (const p of PAGES) if (!failed.has(p) && !(await whole(BOX, p)) && (page === null || rank(p) < rank(page))) page = p;
+  let page = null; for (const p of PAGES) if (!resting(p) && !(await whole(BOX, p)) && (page === null || rank(p) < rank(page))) page = p;
   let full = false;
-  if (page !== null) try { if (!(await savePage(page))) throw 0; } catch (err) { failed.set(page, 1); full = !!err && err.name === 'QuotaExceededError'; }
-  return { ...(await state()), did: page, full, failed: failed.size };
+  if (page !== null) try { if (!(await savePage(page))) throw 0; } catch (err) { const n = failed.has(page) ? failed.get(page)[1] : 0; failed.set(page, [Date.now() + AGAIN[Math.min(n, 2)], n + 1]); full = !!err && err.name === 'QuotaExceededError'; }
+  return { ...(await state()), did: page, full, failed: PAGES.filter(resting).length };
 }
 self.addEventListener('message', e => {
   const m = e.data, port = e.ports && e.ports[0];
