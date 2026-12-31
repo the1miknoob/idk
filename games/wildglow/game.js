@@ -58,7 +58,7 @@
     sprout(x, z) { const y = Math.floor(this.groundAt(x, z)); if (y > H - 3 || y < 2 || this.get(x, y, z)) return; if (TURF.has(this.get(x, y - 1, z))) { this.put(x, y, z, [ID.redbell, ID.sunny, ID.bluebud, ID.snowdrop, ID.tuft, ID.berry][this.r.int(6)]); this.emit('sprout', { x, y, z }); } }
 
     // ---- one small step of time (always 1/60 second) ----  I: {mx, mz (-1 to 1), jump, down, run, dig, aim}
-    step(I, dt = 1 / 60) {
+    step(I, dt = 1 / 60) { this.p.sneak = !!I.down && !this.p.fly;
       this.time += dt; this.tick++; const p = this.p; if (!this.stop) { const was = this.t; this.t += dt * .5 / (this.t < .5 ? TUNE.day : TUNE.night); if (this.t >= 1) { this.t -= 1; this.newDay(); } if (was < .5 && this.t >= .5) this.emit('night'); }
       for (let i = this.todo.length - 1; i >= 0; i--) { const q = this.todo[i]; q[0] -= dt; if (q[0] <= 0) { this.todo.splice(i, 1); q[1](); } }
       this.walk(I, dt); this.hands(I, dt); this.fall(dt); if (this.tick % 6 === 0) this.slow(.1); if (WG.mobStep) WG.mobStep(this, dt); if (this.power) this.power.step(dt);
@@ -137,6 +137,7 @@
     takeoff(s) { const k = this.wear[s]; if (!k || !bag.room(this.inv, k)) return; bag.add(this.inv, k); delete this.wear[s]; this.changed = true; }
     chest(x, y, z) { const k = pk(x, y, z); let b = this.boxes.get(k); if (!b) { const e = this.w.edits.get(WG.ckey(x >> 4, z >> 4)), own = e && e.has(y << 8 | (z & 15) << 4 | x & 15); let lv = 0; if (!own) for (const p of this.land.near(x >> 4, z >> 4)) { this.land.stamp(p); for (const s of p.spots) if (s.chest && s.x === x && s.y === y && s.z === z) lv = s.chest; if (p.t === 'town' && Math.abs(p.x - x) < 17 && Math.abs(p.z - z) < 17) lv = lv || 1; } b = lv ? WG.fillChest(lv, WG.rng(WG.hash(this.seed, x, y, z))) : new Array(16).fill(null); this.boxes.set(k, b); if (lv) this.stats.chests = (this.stats.chests || 0) + 1; } return b; }
     touch(h, it) {
+      if ((this.get(h.x, h.y, h.z) & 255) === ID.siglamp && this.mobs.some(m => m.boss && !m.gone) && WG.lampOn(this, h.x, h.y, h.z)) return 'lamp';   // in the fights with the owl and the Hush you light these by hand
       const { x, y, z, v } = h, id = v & 255, key = BLOCKS[id].key;
       if (key === 'door') { const on = v ^ ON; this.put(x, y, z, on, true); for (const d of [1, -1]) { const u = this.get(x, y + d, z); if ((u & 255) === id && (u & ON) === (v & ON)) { this.put(x, y + d, z, u ^ ON, true); break; } } this.emit('sound', { s: 'door', x, y, z }); return 'door'; }
       if (key === 'irondoor') { this.say('Iron doors open with power: a lever, a button or a step plate.'); return 'no'; } if (key === 'chest') { this.chest(x, y, z); this.emit('open', { kind: 'chest', x, y, z }); return 'open'; } if (['bench', 'kiln', 'pot', 'anvil', 'gears'].includes(key)) { this.refresh(); this.emit('open', { kind: 'book', st: Object.keys(WG.STATION).find(k => WG.STATION[k][1] === key) }); return 'open'; }

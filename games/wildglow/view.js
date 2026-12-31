@@ -48,7 +48,7 @@
       if (under) { const w = under === ID.water ? [.12, .42, .62] : [.95, .4, .1], l = .25 + .75 * Math.max(G.sun() * (lv >> 4) / 15, (lv & 15) / 15); for (const n of ['sZ', 'sH']) for (let i = 0; i < 3; i++) e[n][i] = w[i] * l; e.sS = [0, 0, 0]; e.fog[0] = 1; e.fog[1] = under === ID.water ? 26 : 3; }
       const it = G.it(), hl = G.perk('lamp') ? 1 : it && it.block && BLOCKS[it.block].lite > 8 || it && it.key === 'staff' ? .92 : it && it.key === 'spark' ? .7 : 0; this.hl = (this.hl || 0) + (hl - (this.hl || 0)) * Math.min(1, dt * 8); e.held[3] = this.hl * (calm ? 1 : .97 + .03 * Math.sin(T * 9)); e.held[1] = -.3;
       const mv = Math.abs(x - (this.wx || 1e9)) > 12 || Math.abs(z - (this.wz || 1e9)) > 12; if (mv || G.moving) { G.moving = false; if (!this.wt || mv || T - this.wt > .03 || T < this.wt) { this.wx = x; this.wz = z; this.wt = T; g.wake(G.sources.values(), x, z); } else G.moving = true; } this.pulse = Math.max(0, (this.pulse || 0) - dt * .2); e.edge = calm ? 0 : this.pulse * .8;
-      g.begin(c, e, this.R); g.solid(); this.stuff(dt, x, y, z, I); g.boxes(true); g.sky(); g.sprites(); if (WG.drawGlow) { WG.drawGlow(this, c); g.sprites(true); } g.water(); if (!this.back && !p.dead) this.hand(dt, I, lv);
+      g.begin(c, e, this.R); g.solid(); this.stuff(dt, x, y, z, I); g.boxes(true); g.sky(); g.sprites(); if (WG.drawGlow) { WG.drawGlow(this, c); g.sprites(true); } g.water(); if (!this.back && !this.nohands && !p.dead) this.hand(dt, I, lv);
     }
     lightAt(x, y, z) { const l = this.game.w.light(Math.floor(x), Math.floor(y), Math.floor(z)); return [(l >> 4) / 15, (l & 15) / 15]; }
     stuff(dt, px, py, pz, I) {

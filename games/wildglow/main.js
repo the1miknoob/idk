@@ -22,7 +22,7 @@
   WG.travel = q => { const p = G.p; Object.assign(p, { x: q.x + .5, y: q.y + 1.2, z: q.z + (q.t === 'town' ? 3.5 : 6.5), vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, top: q.y, ride: null }); prev = { ...p }; state = 'load'; U.show('', el('h2', { text: 'On the way…' })); };
   WG.act = (n, v) => {
     if (n === 'close') { if (U.sheet) { GS.sfx('click'); WG.resume(); } return; } if (state !== 'play') return; if (n === 'slot') { G.sel = v; G.changed = true; const it = G.it(); GS.tone(320 + v * 24, .04, 'triangle', .04); if (it) GS.say(it.name); return; }
-    if (n === 'shape') { G.shape = (G.shape + 1) % WG.SHAPES.length; G.changed = true; GS.sfx('click'); U.say(WG.SHAPES[G.shape][1]); return; } if (n === 'fly') { if (G.free) { G.p.fly = !G.p.fly; U.say(G.p.fly ? 'You fly.' : 'You walk.'); } return; } if (n === 'camera') { V.back = V.back ? 0 : 1; return; }
+    if (n === 'shape') { G.shape = (G.shape + 1) % WG.SHAPES.length; G.changed = true; GS.sfx('click'); U.say(WG.SHAPES[G.shape][1]); return; } if (n === 'fly') { if (G.free) { G.p.fly = !G.p.fly; U.say(G.p.fly ? 'You fly.' : 'You walk.'); } return; } if (n === 'camera') { return; }
     if (n === 'pick') { const h = G.tgt; if (h) { const k = WG.BLOCKS[h.v & 255].key, i = G.inv.findIndex(q => q && q.k === k); if (i >= 0 && i < 8) G.sel = i; else if (i >= 0) { const o = G.inv[G.sel]; G.inv[G.sel] = G.inv[i]; G.inv[i] = o; } else if (G.free && WG.ITEM[k]) G.inv[G.sel] = { k, n: 99 }; G.changed = true; } return; }
     if (n === 'drop') { const q = G.held(), d = G.dir(), p = G.p; if (q) { G.drop(q.k, 1, p.x + d[0] * 1.6, p.y + 1.2, p.z + d[2] * 1.6, d[0] * 6, 2, d[2] * 6); G.drops[G.drops.length - 1].age = -1.2; WG.bag.take([q], q.k, 1); if (--q.n <= 0) G.inv[G.sel] = null; G.changed = true; } return; }
     WG.pause(); if (n === 'pause') WG.menu('pause'); else U.open(n, false, v);
@@ -44,3 +44,4 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && state === 'pause') { e.preventDefault(); WG.resume(); } }); GS.onAway(() => { if (state === 'play') { WG.act('pause'); } WG.save(); }); GS.leaving(() => { WG.save(); }); if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touching');
   const boot = () => { if (!WG.paint(12, (i, px) => V.g.paint(i, px))) { setTimeout(boot, 0); return; } requestAnimationFrame(frame); WG.menu('start'); }; boot(); window.__t = { get G() { return WG.G; }, V, state: () => state, WG };
 })();
+if (WG.V && WG.opt && [4, 6, 9].includes(WG.opt.view)) WG.V.R = WG.opt.view;   // how far you wanted to see last time
