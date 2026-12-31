@@ -28,7 +28,7 @@ const FILES = {
   'games/chess/': ['brain.js', 'lessons.js', 'tactics.js', 'far.js', 'ways.js', 'lookback.js', 'openings.js', 'kinds.js'],
   'games/word-hunt/': ['words.js', 'cross-days.js', 'cross.js', 'guess.js', 'ladder.js', 'more.js', 'pot.js', 'search.js', 'w3.js', 'w4.js', 'w6.js', 'w7.js'],
   'world-watch/': ['../lib/countries-110m.json'],
-  'nuke-sim/': ['../lib/countries-110m.json', '../lib/leaflet.js', '../lib/topojson-client.min.js', 'content.js', 'maplayer.js', 'app.js', 'effects.js', 'data/targets.js', 'data/cities.js', 'scenarios.js', 'render.js', 'camera.js', 'after.js', 'timeline.js', 'custom.js', 'sandbox.js', 'stories.js', 'numbers.js', 'compare.js'],
+  'nuke-sim/': ['after.js', 'app.js', 'camera.js', 'compare.js', 'content.js', 'effects.js', 'maplayer.js', 'numbers.js', 'sandbox.js', 'scenarios.js', 'stories.js'],
   'study/': ['books.json', 'own.js', 'coach.js', 'modes.js', 'modes.css', 'exam.js', 'extra.js'],
   'games/rattle-rally/': ['day.js', 'bot.js', 'roads.js'],
   'teach-nib/': ['worker.js'],

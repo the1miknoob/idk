@@ -31,6 +31,8 @@
       --mono: "Site Icons", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --bar-h: 54px;
       --panel-w: 340px;
+      --tl-h: 68px;                 /* the time line at the bottom */
+      --k: #232834; --k-edge: #11141b; --k-hi: #2d3443;   /* keys: what you can press */
       --gap: 12px;
       --panel-space: calc(var(--panel-w) + var(--gap) * 2);   /* how much of the right side the panel covers */
       --safe-b: env(safe-area-inset-bottom, 0px);
@@ -59,7 +61,7 @@
     .leaflet-bar a { background: var(--glass-2); color: var(--text); border-bottom-color: var(--line); }
     .leaflet-bar a:hover { background: #1b2028; color: #fff; }
     .leaflet-bar a.leaflet-disabled { background: var(--glass); color: var(--dim); }
-    .leaflet-right { right: var(--panel-space); transition: right .3s ease; }
+    .leaflet-right { right: var(--panel-space); transition: right .3s ease; } .leaflet-bottom { bottom: var(--tl-h); }
     .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--glass-2); color: var(--text); border: 1px solid var(--line-2); }
     .leaflet-popup-content-wrapper { border-radius: 10px; }
     .leaflet-tooltip { background: var(--glass-2); color: var(--text); border: 1px solid var(--line-2); box-shadow: none; }
@@ -73,7 +75,7 @@
       transition: opacity .5s ease, transform .5s ease;
     }
     /* while it plays, the controls fade away so it looks like the videos; move the mouse to bring them back */
-    body.idle .bar, body.idle .clock-wrap, body.idle .panel-tab, body.idle .leaflet-control-container { opacity: 0; pointer-events: none; }
+    body.idle .bar, body.idle .panel-tab, body.idle .leaflet-control-container { opacity: 0; pointer-events: none; }
     body.idle .bar { transform: translateY(-8px); }
     body.idle .phase:not(.flash) { opacity: 0; }
     body.idle { cursor: none; }
@@ -119,7 +121,7 @@
     .menu-btn { display: none; }
 
     /* ---------- Heads-up display over the map (phase card, clock, counter) ---------- */
-    .hud { position: fixed; top: var(--bar-h); left: 0; bottom: 0; right: var(--panel-space); z-index: 10; pointer-events: none; transition: right .3s ease; }
+    .hud { position: fixed; top: var(--bar-h); left: 0; bottom: var(--tl-h); right: var(--panel-space); z-index: 10; pointer-events: none; transition: right .3s ease; }
     .phase {
       position: absolute; top: var(--gap); left: var(--gap); width: 340px; max-width: calc(100% - 24px);
       padding: 12px 15px 13px; border-radius: 0; background: rgba(0, 0, 0, .74); border: 0;
@@ -138,7 +140,7 @@
     }
     .clock-sub { margin-top: 5px; font-family: var(--mono); font-size: 12.5px; letter-spacing: .08em; color: var(--muted); text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 2px #000; }
     .counter {
-      position: absolute; left: 50%; bottom: calc(34px + var(--safe-b)); transform: translateX(-50%); text-align: center;
+      position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); text-align: center;
       padding: 7px 18px 8px; border-radius: 0; background: rgba(0, 0, 0, .9); border: 0;
       white-space: nowrap; max-width: calc(100% - 24px);
     }
@@ -150,7 +152,7 @@
 
     /* ---------- Side panel (a bottom sheet on phones) ---------- */
     .panel {
-      position: fixed; z-index: 20; top: calc(var(--bar-h) + var(--gap)); right: var(--gap); bottom: var(--gap); width: var(--panel-w);
+      position: fixed; z-index: 20; top: calc(var(--bar-h) + var(--gap)); right: var(--gap); bottom: calc(var(--tl-h) + var(--gap)); width: var(--panel-w);
       background: rgba(9, 11, 15, .95); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
       display: flex; flex-direction: column;
       transition: transform .3s ease;
@@ -218,6 +220,50 @@
     :where(#custom-panel) button:hover { border-color: var(--muted); background: rgba(255, 255, 255, .09); }
     :where(#custom-panel) input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
 
+    /* ---------- The block world that is there before the big map ---------- */
+    #world0 { position: fixed; z-index: 1; left: 50%; top: 50%; width: max(1024px, 115vw); transform: translate(-55.6%, -45%); pointer-events: none; opacity: 1; transition: opacity .6s ease; }
+    body.map-ready #world0 { opacity: 0; }
+    /* ---------- The time line and the years after ---------- */
+    .tl { position: fixed; z-index: 25; left: 0; right: var(--panel-space); bottom: 0; height: var(--tl-h); display: flex; align-items: center; gap: 10px; padding: 5px 12px calc(5px + var(--safe-b)); background: rgba(6, 8, 11, .94); border-top: 1px solid var(--line); }
+    .tl .ctl { height: 44px; } .tl .icon-btn { width: 44px; } #tl-extra { display: flex; gap: 10px; }
+    .tl-track { position: relative; flex: 1; min-width: 0; height: 100%; }
+    #tl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; border-radius: 4px; }
+    #tl-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: none; }
+    #tl-range:focus-visible + canvas { outline: 2px solid var(--accent); outline-offset: 3px; }
+    #own-save { display: none; } body.mode-custom #own-save, body.mode-sandbox #own-save { display: inline-flex; }
+    .tl-live { display: none; flex: 1; color: var(--muted); font-size: 13.5px; }
+    body.mode-custom .tl-track, body.mode-sandbox .tl-track, body.mode-custom #cam-btn, body.mode-sandbox #cam-btn { display: none; } body.mode-custom .tl-live, body.mode-sandbox .tl-live { display: block; }
+    .ctl, .seg { background: var(--k); border: 0; box-shadow: 0 3px 0 var(--k-edge); } .ctl:hover { background: var(--k-hi); } .ctl:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--k-edge); }
+    .btn-play, .btn-play:hover { background: #ffc21a; color: #10162b; box-shadow: 0 3px 0 #a87500; } .btn-play:active { box-shadow: 0 1px 0 #a87500; }
+    .btn-primary, .btn-ghost { transition: none; } .btn-primary { border: 0; box-shadow: 0 4px 0 #a9a497; } .btn-ghost { background: var(--k); border: 0; box-shadow: 0 4px 0 var(--k-edge); } .btn-ghost:hover { background: var(--k-hi); }
+    .btn-primary:active, .btn-ghost:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
+    .views { display: flex; gap: 8px; }
+    #phase-src { font-size: 12.5px; line-height: 1.4; color: #9aa0aa; margin-top: 6px; } #phase-src:empty { display: none; }
+    #phase-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; pointer-events: auto; } #phase-more[hidden] { display: none; } #phase-more button { height: 42px; padding: 0 14px; font-size: 14px; } #phase-more [hidden] { display: none; }
+    #after { position: fixed; z-index: 12; left: calc((100vw - var(--panel-space)) / 2); bottom: calc(var(--tl-h) + 10px); transform: translateX(-50%); width: min(700px, calc(100vw - var(--panel-space) - 24px)); }
+    #after[hidden] { display: none; }
+    .af-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .af-tiles button { min-height: 58px; padding: 7px 4px 8px; border: 0; border-radius: 10px; background: rgba(35, 40, 52, .96); box-shadow: 0 4px 0 var(--k-edge); line-height: 1.2; }
+    .af-tiles button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--k-edge); }
+    .af-tiles b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; } .af-tiles span { display: block; font-size: 12.5px; color: #b3b8c1; margin-top: 2px; }
+    .af-tiles [aria-pressed="true"] { background: #f2efe8; color: #0b0d11; box-shadow: 0 4px 0 #a9a497; } .af-tiles [aria-pressed="true"] span { color: #40444d; }
+    .af-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 7px 10px; border-radius: 8px; background: rgba(6, 8, 11, .9); }
+    .af-legend { flex: 1; display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 12.5px; color: #d6d8dc; } .af-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; } .af-legend small { flex-basis: 100%; color: #9aa0aa; font-size: 12.5px; line-height: 1.35; }
+    .af-less { flex: none; font-size: 12.5px; height: 40px; } .af-less[hidden] { display: none; } .af-less[aria-pressed="true"] { background: #f2efe8; color: #0b0d11; }
+    .after-blocks { image-rendering: pixelated; }
+    body.after .counter { display: none; } body.after .ns-render-anim, body.after .ns-render-flash { opacity: 0; } body.after .ns-render-damage { opacity: .5; } body.after .phase { opacity: 1 !important; }
+    #clock { white-space: nowrap; } .tl .btn-text { display: none; }
+    body.after .leaflet-control-zoom { display: none; } body.after .leaflet-control-attribution { opacity: 0; }
+    /* ---------- History, numbers, comparing (their own files fill these) ---------- */
+    .wide-card { width: min(980px, 100%); } .wide-card h2 { font-size: 24px; margin-bottom: 6px; } .wide-card h3 { font-size: 17px; margin: 18px 0 6px; } .wide-card p, .wide-card li { color: #c5c7cb; line-height: 1.55; font-size: 14.5px; }
+    .src { font-size: 12.5px !important; color: #9aa0aa !important; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 14px; }
+    .cards > button { text-align: left; border: 0; border-radius: 12px; padding: 13px 15px 14px; background: var(--k); box-shadow: 0 4px 0 var(--k-edge); line-height: 1.4; } .cards > button:hover { background: var(--k-hi); } .cards > button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--k-edge); }
+    .cards small { display: block; color: var(--accent); font-size: 12.5px; } .cards b { display: block; font-size: 16.5px; margin: 2px 0; } .cards span { color: #b9bdc5; font-size: 13.5px; } .cards em { font-style: normal; color: #8fd19e; font-size: 12.5px; }
+    .story { position: fixed; z-index: 24; left: 14px; bottom: 14px; width: min(420px, calc(100vw - 28px)); background: rgba(9, 11, 15, .96); border: 1px solid var(--line-2); border-radius: 14px; padding: 15px 17px 16px; }
+    .story[hidden] { display: none; } .story .date { color: var(--accent); font-size: 13px; font-weight: 600; } .story h2 { font-size: 20px; line-height: 1.2; margin: 3px 0 7px; } .story p { font-size: 15px; line-height: 1.55; color: #dcdde0; } .story .src { margin-top: 8px; }
+    .st-foot { display: flex; align-items: center; gap: 8px; margin-top: 13px; } .st-foot button { height: 44px; padding: 0 16px; } .st-dots { flex: 1; text-align: center; color: #9aa0aa; font-size: 13px; }
+    body.mode-story .tl, body.mode-story .hud, body.mode-story .panel, body.mode-story #scenario { display: none; } body.mode-story .leaflet-bottom { bottom: 0; }
     /* ---------- Intro and Learn overlays ---------- */
     .overlay {
       position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
@@ -244,7 +290,7 @@
     .learn-card { width: min(760px, 100%); }
     .learn-card h2 { font-size: 24px; margin-bottom: 4px; }
     .close {
-      position: sticky; top: 0; float: right; margin: -12px -14px 0 12px; width: 36px; height: 36px; border-radius: 50%;
+      position: sticky; top: 0; float: right; margin: -12px -14px 0 12px; width: 42px; height: 42px; border-radius: 50%;
       border: 1px solid var(--line-2); background: #13161c; color: var(--muted); display: grid; place-items: center; z-index: 1;
     }
     .close:hover { color: var(--text); }
@@ -289,18 +335,23 @@
       .seg button { flex: 1; }
       .seg .long { display: inline; } .seg .short { display: none; }
       .phase { width: 300px; }
+      .views { display: grid; grid-template-columns: repeat(3, 1fr); } .bar-more .views .ctl { justify-content: center; padding: 0; }
     }
+    /* a phone on its side: everything a bit flatter */
+    @media (max-height: 480px) and (min-width: 641px) { :root { --tl-h: 56px; } .phase { width: 290px; padding: 9px 12px; } #phase-text { font-size: 12.5px; line-height: 1.4; } body.after .phase { max-height: calc(100% - 16px); overflow: auto; pointer-events: auto; } #after { left: auto; right: 12px; transform: none; width: min(490px, calc(100vw - 326px)); } .af-tiles button { min-height: 48px; padding: 4px 2px 5px; } .af-tiles b { font-size: 15.5px; } .af-legend small { display: none; } .counter { left: 62%; } }
 
     /* ---------- Phones: compact bar, smaller counter, panel becomes a bottom sheet ---------- */
     @media (max-width: 640px) {
-      :root { --bar-h: 50px; --gap: 8px; --sheet-head: 50px; }
+      :root { --bar-h: 50px; --gap: 8px; --sheet-head: 44px; --tl-h: 62px; }
       body, body.panel-closed { --panel-space: 0px; }
       .brand { display: none; }
       .back img { width: 30px; height: 30px; }
       .btn-play { min-width: 0; width: 40px; padding: 0; }
       .btn-play .play-text { display: none; }
       .ctl { height: 36px; }
-      .hud { bottom: calc(var(--sheet-head) + var(--safe-b)); }
+      .hud { bottom: calc(var(--sheet-head) + var(--tl-h) + var(--safe-b)); }
+      .tl { bottom: calc(var(--sheet-head) + var(--safe-b)); right: 0; padding: 4px 8px; z-index: 18; }
+      #tl .btn-play { min-width: 48px; width: 48px; }
       .clock-wrap { left: 50%; right: auto; transform: translateX(-50%); text-align: center; top: 8px; }
       #clock { font-size: 17px; padding: 4px 12px; }
       .clock-sub { font-size: 12px; margin-top: 3px; }
@@ -310,11 +361,11 @@
       .phase.end #phase-text { -webkit-line-clamp: 6; }
       .phase { pointer-events: auto; cursor: pointer; }            /* tap the card to read all of a long phase text */
       .phase.open #phase-text { -webkit-line-clamp: unset; display: block; }
-      .counter { bottom: 26px; padding: 6px 10px 7px; }
+      .counter { bottom: 22px; padding: 6px 10px 7px; }
       #fatalities { font-size: clamp(13px, 4.3vw, 18px); }
       body.idle .phase:not(.flash) { opacity: 1; }
       .leaflet-control-zoom { display: none; }
-      .leaflet-bottom { bottom: calc(var(--sheet-head) + var(--safe-b)); }
+      .leaflet-bottom { bottom: calc(var(--sheet-head) + var(--tl-h) + var(--safe-b)); }
       .leaflet-control-attribution { font-size: 11.5px; max-width: 100vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .panel {
         top: auto; left: 0; right: 0; bottom: 0; width: auto; height: min(68vh, 560px); height: min(68dvh, 560px);
@@ -339,6 +390,11 @@
       .card { padding: 24px 20px 20px; border-radius: 14px; }
       .overlay { padding: 12px; }
       .close { margin: -8px -6px 0 10px; }
+      #after { bottom: calc(var(--sheet-head) + var(--tl-h) + var(--safe-b) + 8px); width: calc(100vw - 16px); }
+      .af-tiles { gap: 5px; } .af-tiles b { font-size: 15.5px; } .af-tiles button { min-height: 54px; padding: 6px 1px 7px; } .af-foot { padding: 6px 8px; margin-top: 8px; }
+      body.after .clock-wrap { display: none; } body.after .phase { top: 8px; }
+      body.after .phase #phase-text { -webkit-line-clamp: unset; display: block; }
+      .story { left: 8px; bottom: 8px; width: calc(100vw - 16px); }
     }
     @media (max-width: 380px) {
       .back { display: none; }
@@ -366,23 +422,16 @@
 <body class="waiting">
   <noscript><div class="fatal-msg"><div><b>Nuke Sim needs JavaScript.</b><br>Turn it on in your browser's settings, then reload this page.</div></div></noscript>
   <main id="map" aria-label="World map"></main>
+  <canvas id="world0" aria-hidden="true"></canvas>
 
   <!-- Top bar -->
   <header class="bar" id="bar">
     <a class="back" href="../" title="Mishmash: home" aria-label="Mishmash: home"><img src="../icons/home.svg" width="32" height="32" alt=""></a>
     <div class="brand"><img class="h-ico" src="../icons/nuke-sim.svg" width="28" height="28" alt="">Nuke <b>Sim</b></div>
     <div class="bar-main">
-      <select id="scenario" class="ctl" aria-label="Scenario" title="Choose a scenario"></select>
-      <button id="play" class="ctl btn-play" type="button" aria-label="Play" title="Play / pause (Space)">
-        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>
-        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/></svg>
-        <svg class="i-replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5V1.5L7.5 5.8 12 10V7a5.5 5.5 0 1 1-5.5 5.5h-2.5A8 8 0 1 0 12 4.5z"/></svg>
-        <span class="play-text">Play</span>
-      </button>
-      <button id="cam-btn" class="ctl icon-btn" type="button" aria-pressed="true" title="The camera follows the action">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l1.6-2.2h6.8L17 7.5h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5zm8 2.3a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8zm0 1.8a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2z"/></svg>
-        <span class="btn-text">Follow</span>
-      </button>
+      <select id="scenario" class="ctl" aria-label="Scenario" title="Choose a scenario" disabled><option>Loading…</option></select>
+      
+      
     </div>
     <div class="bar-more" id="bar-more">
       <select id="speed" class="ctl" aria-label="Simulation speed" title="Simulation speed: sim time per real second"></select>
@@ -394,6 +443,11 @@
         <button id="mode-scenario" type="button" aria-pressed="true">Scenario</button>
         <button id="mode-custom" type="button" aria-pressed="false"><span class="long">Build your own</span><span class="short">Custom</span></button>
         <button id="mode-sandbox" type="button" aria-pressed="false">Sandbox</button>
+      </div>
+      <div class="views" role="group" aria-label="More to see">
+        <button id="go-stories" class="ctl" type="button">History</button>
+        <button id="go-numbers" class="ctl" type="button">Numbers</button>
+        <button id="go-compare" class="ctl" type="button">Compare</button>
       </div>
       <button id="learn" class="ctl" type="button" title="How it works, sources and limits">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 1.8a8.2 8.2 0 1 1 0 16.4 8.2 8.2 0 0 1 0-16.4zM11 10.5h2V17h-2zm0-3.5h2v2h-2z"/></svg>
@@ -411,6 +465,8 @@
       <div class="phase-kicker" id="phase-kicker">Loading</div>
       <h2 id="phase-title">Nuke Sim</h2>
       <p id="phase-text">Getting the map ready…</p>
+      <p id="phase-src"></p>
+      <div id="phase-more" hidden><button type="button" class="btn-primary" data-go="numbers">What people can do</button><button type="button" class="btn-ghost" data-go="war">Now a whole war</button><button type="button" class="btn-ghost" data-go="compare">Compare two wars</button></div>
     </div>
     <div class="clock-wrap">
       <div id="clock" title="Time since the first launch">T+00:00:00</div>
@@ -420,6 +476,30 @@
       <div id="fatalities"><span class="lbl">Estimated fatalities: </span><span id="fatalities-num">0</span></div>
       <div id="injuries"><span class="lbl">Estimated injuries: </span><span id="injuries-num">0</span></div>
     </div>
+  </div>
+
+  <!-- The years after: five values, each shows its own map (timeline.js fills this) -->
+  <div id="after" hidden></div>
+
+  <!-- The time line: the war on the left, the ten years after on the right -->
+  <div class="tl" id="tl" role="group" aria-label="Time line">
+    <button id="play" class="ctl btn-play" type="button" aria-label="Play" title="Play / pause (Space)">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/></svg>
+        <svg class="i-replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5V1.5L7.5 5.8 12 10V7a5.5 5.5 0 1 1-5.5 5.5h-2.5A8 8 0 1 0 12 4.5z"/></svg>
+        <span class="play-text">Play</span>
+      </button>
+    <div class="tl-track">
+      <input type="range" id="tl-range" min="0" max="1000" step="4" value="0" aria-label="Moment">
+      <canvas id="tl-canvas" aria-hidden="true"></canvas>
+    </div>
+    <span class="tl-live">The clock runs on while you try things.</span>
+    <button id="own-save" class="ctl" type="button">Save or share</button>
+    <div id="tl-extra"></div>
+    <button id="cam-btn" class="ctl icon-btn" type="button" aria-pressed="true" title="The camera follows the action">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l1.6-2.2h6.8L17 7.5h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5zm8 2.3a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8zm0 1.8a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2z"/></svg>
+        <span class="btn-text">Follow</span>
+      </button>
   </div>
 
   <!-- Side panel (bottom sheet on phones) -->
@@ -473,18 +553,20 @@
   </aside>
 
   <!-- First-visit intro -->
-  <div class="overlay" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" hidden>
+  <div class="overlay" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
     <div class="card">
       <div class="card-kicker">Nuke Sim</div>
-      <h1 id="intro-title"></h1>
-      <div id="intro-body"></div>
+      <!-- ✏️ EDIT: the first words people see -->
+      <h1 id="intro-title">Why a nuclear war must never happen</h1>
+      <div id="intro-body"><p>See what nuclear weapons would do, in the first minutes and in the ten years after.</p><p id="intro-example">We start small: one bomb, one city.</p></div>
       <div class="intro-actions">
-        <button id="intro-start" class="btn-primary" type="button">Start</button>
+        <button id="intro-start" class="btn-primary" type="button">Start with one bomb</button>
         <button id="intro-learn" class="btn-ghost" type="button">How it works</button>
       </div>
-      <p class="fine" id="intro-fine"></p>
+      <p class="fine" id="intro-fine">Everything here is made up, and all numbers are rough estimates. Some of it can be upsetting to watch.</p>
     </div>
   </div>
+  <script src="start.js"></script>
 
   <!-- Learn more -->
   <div class="overlay" id="learn-panel" role="dialog" aria-modal="true" aria-labelledby="learn-title" hidden>
@@ -503,18 +585,5 @@
     </div>
   </div>
 
-  <script src="../lib/leaflet.js"></script>
-  <script src="../lib/topojson-client.min.js"></script>
-  <script src="data/cities.js"></script>
-  <script src="data/targets.js"></script>
-  <script src="content.js"></script>
-  <script src="effects.js"></script>
-  <script src="scenarios.js"></script>
-  <script src="maplayer.js"></script>
-  <script src="render.js"></script>
-  <script src="camera.js"></script>
-  <script src="custom.js"></script>
-  <script src="sandbox.js"></script>
-  <script src="app.js"></script>
 </body>
 </html>

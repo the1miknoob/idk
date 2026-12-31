@@ -56,6 +56,7 @@
     labelMinZoom: 4,          // labels that aren't "major" only appear from this zoom level
     labelFont: 'Jost, "Century Gothic", Futura, "Trebuchet MS", "Segoe UI", Roboto, system-ui, sans-serif',
     labelPad: [6, 3],         // space inside the black label boxes (px, sideways and up/down)
+    land: ['#8fb0c0', 0.3],   // all countries in the history stories: [color, opacity]
     // How each kind of country is filled in: [color, opacity, edge color]
     tints: {
       blue: ['#5a9ad2', 0.6, '#a9d4ff'],        // NATO / the United States
@@ -334,6 +335,8 @@
       regionWord = null;
       copied = copied.filter(c => c.group !== sideLayer);
       if (!shapes || !sides) return;
+      // the history stories: no sides, only all the land in one soft color, so every place is easy to find, also without satellite pictures
+      if (sides.land) { addCopied([].concat(...shapes.polys.values()), true, { stroke: false, fillColor: LOOK.land[0], fillOpacity: LOOK.land[1] }, sideLayer).bringToBack(); return; }
       const tj = root.topojson;
       const taken = new Set();
       const backs = [];   // fills, drawn underneath the border lines

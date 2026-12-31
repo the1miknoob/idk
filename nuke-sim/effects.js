@@ -384,6 +384,7 @@
           t.deaths += dead;
           t.injuries += newHurt - hurtKilled;
           this._deaths += dead;
+          (result.by || (result.by = [])).push([cc, dead, newHurt - hurtKilled]);   // per country (for the time line)
           this._injuries += newHurt - hurtKilled;
           this._cityDeaths[ci] += dead;
           this._cityInjuries[ci] += newHurt - hurtKilled;

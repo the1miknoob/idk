@@ -321,6 +321,7 @@
     ['tierall', '📋', 'All in place', 'Rank everything in 5 tier lists', () => [+(read('tierlist-done', {}).ranked) || 0, 5], 'tier-list/'],
     ['lab16', '🧪', 'Lab tour', 'Try all 16 tests in Reaction Lab', () => [num('reaction-lab-tried'), 16], 'games/reaction-lab/'],
     ['labweek', '📅', 'Seven check days', 'Do the 60-second check on 7 days in a row (one day off in between is fine)', () => [num('reaction-lab-streak'), 7], 'games/reaction-lab/'],
+    ['nukestories', '☢', 'Never again', 'Read all eight history stories in Nuke Sim', () => [Object.keys(read('nuke-stories', {})).length, 8], 'nuke-sim/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

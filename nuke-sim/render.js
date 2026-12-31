@@ -329,8 +329,15 @@
 
     // All planned strikes. Strikes in the air at the current sim time are drawn by frame().
     setStrikes(strikes) {
-      this._strikes = [];
-      for (const s of strikes || []) { const p = this._prep(s); if (p) this._strikes.push(p); }
+      // The flight paths are worked out a few at a time, first the ones that start first (all at once took a slow phone a third of a second)
+      this._strikes = []; this._todo = (strikes || []).slice().sort((a, b) => (a.launchAt || 0) - (b.launchAt || 0)); this._todoAt = 0;
+      clearTimeout(this._more);
+      const more = () => { this._prepare(now() + 8, -1); if (this._todoAt < this._todo.length) this._more = setTimeout(more, 14); };
+      more();
+    }
+    // Works out paths until `until` (ms), and in any case all that start before `t`
+    _prepare(until, t) {
+      while (this._todoAt < this._todo.length && (now() < until || (this._todo[this._todoAt].launchAt || 0) <= t)) { const p = this._prep(this._todo[this._todoAt++]); if (p) this._strikes.push(p); }
     }
     addStrike(strike) {
       const p = this._prep(strike);
@@ -374,7 +381,26 @@
     // A warhead goes off: flash + shock ring (real time) and a lasting glow sized by the blast rings.
     // `strike` is a Strike ({ to: { lat, lon }, yieldKt, burst }) or a plain { lat, lon, yieldKt, burst }.
     detonate(strike, opts) {
+      const d = this._make(strike);
+      if (!d) return null;
+      this._dets.push(d);
+      this._pending.push(d);
+      if (!opts || (opts.flash !== false && !opts.instant)) this._flashes.push({ d, t0: now() });
+      return d;
+    }
+
+    // Jumps to "the first n of these strikes have gone off", without any animation (the time line does this while you drag it)
+    setDone(list, n) {
+      const dets = [];
+      for (let i = 0; i < n; i++) { const d = this._make(list[i]); if (d) dets.push(d); }
+      this._dets = dets; this._pending = []; this._flashes = []; this._growing = false; this._dirty = true;
+    }
+
+    // Everything the drawing needs to know about one explosion (kept, so jumping back and forth is quick)
+    _make(strike) {
       if (!strike) return null;
+      const kept = this._made || (this._made = new WeakMap());
+      if (kept.has(strike)) return kept.get(strike);
       const at = strike.to || strike;
       const lat = +at.lat, lon = at.lon != null ? +at.lon : +at.lng;
       if (!isFinite(lat) || !isFinite(lon)) return null;
@@ -393,9 +419,7 @@
         yk: clamp(Math.log10(Math.max(1, y)) / 3, 0.45, 1.3), pv: Math.floor((jit - Math.floor(jit)) * 3) % 3,
         x: 0, y: 0, ppk: 0, mini: false,
       };
-      this._dets.push(d);
-      this._pending.push(d);
-      if (!opts || (opts.flash !== false && !opts.instant)) this._flashes.push({ d, t0: now() });
+      kept.set(strike, d);
       return d;
     }
 
@@ -424,6 +448,7 @@
       if (!map || !map._loaded) return;
       const t0 = now();
       if (isFinite(simTime)) this._t = +simTime;
+      if (this._todo && this._todoAt < this._todo.length) this._prepare(0, this._t);
       const dt = t0 - this._lastFrameAt;
       if (this._lastFrameAt && dt > 0 && dt < 250) this._ema = this._ema ? this._ema * 0.92 + dt * 0.08 : dt;
       this._lastFrameAt = t0;
