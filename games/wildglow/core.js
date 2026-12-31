@@ -70,12 +70,12 @@ iron|Iron in stone|ore:#5f7488:#526679:#718799:#f0d8c8:square|4 pick stone !|tie
 amber|Amber in stone|ore:#5f7488:#526679:#718799:#ffc53d:drop|3.8 pick stone !|tier=2 drop=amber lite=6
 crystal|Crystal in deep rock|ore:#584a78:#4c3f69:#6b5c8e:#ff8fd8:gem|5 pick stone !|tier=4 drop=crystal lite=5
 star|Star ore|ore:#584a78:#4c3f69:#6b5c8e:#9fd0ff:star|7 pick stone !|tier=4 drop=starore lite=7
-logpuff|Puff tree log|bark:#9a6a45:#855836:#b17e57,rings:#c99a66:#b38452:#9a6a45|1.5 axe wood b
-logtall|Tall tree log|bark:#7d5a4b:#6b4a3d:#94705f,rings:#c08a68:#a87555:#7d5a4b|1.5 axe wood b
-logpine|Pine log|bark:#6e5a54:#5d4a45:#836d66,rings:#d0a884:#ba9270:#6e5a54|1.5 axe wood b
-logpalm|Palm log|hoops:#c8a06a:#b28a55:#d9b583,rings:#e3c28e:#cfac76:#c8a06a|1.4 axe wood b
-logrose|Blossom log|bark:#6b4550:#5a3842:#82596a,rings:#e2a3a3:#cd8b8d:#6b4550|1.5 axe wood b
-logwillow|Willow log|bark:#7c7a55:#696746:#94926b,rings:#c6c08c:#b0a975:#7c7a55|1.5 axe wood b
+logpuff|Puff tree log|bark:#9a6a45:#855836:#b17e57,rings:#c99a66:#b38452:#9a6a45|1.05 axe wood b
+logtall|Tall tree log|bark:#7d5a4b:#6b4a3d:#94705f,rings:#c08a68:#a87555:#7d5a4b|1.05 axe wood b
+logpine|Pine log|bark:#6e5a54:#5d4a45:#836d66,rings:#d0a884:#ba9270:#6e5a54|1.05 axe wood b
+logpalm|Palm log|hoops:#c8a06a:#b28a55:#d9b583,rings:#e3c28e:#cfac76:#c8a06a|1 axe wood b
+logrose|Blossom log|bark:#6b4550:#5a3842:#82596a,rings:#e2a3a3:#cd8b8d:#6b4550|1.05 axe wood b
+logwillow|Willow log|bark:#7c7a55:#696746:#94926b,rings:#c6c08c:#b0a975:#7c7a55|1.05 axe wood b
 stem|Mushroom stem|bark:#efe6d6:#e0d4c0:#fbf5ea,rings:#f7f0e2:#e7dcc8:#efe6d6|1.2 axe wood b
 logash|Burnt log|bark:#403a46:#332e39:#544d5b,rings:#7a6f7c:#665c69:#403a46|1.3 axe wood b
 leafpuff|Puff leaves|leaf:#6cc24a:#55a838:#8fdc69|.3 axe leaf bl
@@ -116,13 +116,13 @@ melon|Puffmelon|stripe:#f5b83d:#e39a24:#ffd56e|.8 axe wood b
 garden|Garden soil|dirt:#a0714d:#8d6141:#b58560,furrow:#7a5238:#694530:#8d6246,dirt:#a0714d:#8d6141:#b58560|.6 spade soil |drop=dirt box=0,0,0,16,15,16
 shard|Crystal shards|p_shard:#ff8fd8:#ffd3f1|.4 pick glass ctnoe|lite=7 drop=crystal
 hush|Hush stone|rock:#33283f:#29203a:#473a58|6 pick stone b!|tier=4
-plankpuff|Puff planks|plank:#cf9f69:#b98855:#e0b47f|1.4 axe wood b
-planktall|Tall tree planks|plank:#b57f60:#9f6c4f:#c99475|1.4 axe wood b
-plankpine|Pine planks|plank:#dcb995:#c7a37e:#ebcdac|1.4 axe wood b
-plankpalm|Palm planks|plank:#edd09b:#d9b982:#f8e1b6|1.4 axe wood b
-plankrose|Blossom planks|plank:#e9a9ac:#d69296:#f6c1c2|1.4 axe wood b
-plankwillow|Willow planks|plank:#c1bd84:#aca76f:#d3cf9b|1.4 axe wood b
-plankash|Burnt planks|plank:#5b5362:#4b4452:#6f6677|1.4 axe wood b
+plankpuff|Puff planks|plank:#cf9f69:#b98855:#e0b47f|1 axe wood b
+planktall|Tall tree planks|plank:#b57f60:#9f6c4f:#c99475|1 axe wood b
+plankpine|Pine planks|plank:#dcb995:#c7a37e:#ebcdac|1 axe wood b
+plankpalm|Palm planks|plank:#edd09b:#d9b982:#f8e1b6|1 axe wood b
+plankrose|Blossom planks|plank:#e9a9ac:#d69296:#f6c1c2|1 axe wood b
+plankwillow|Willow planks|plank:#c1bd84:#aca76f:#d3cf9b|1 axe wood b
+plankash|Burnt planks|plank:#5b5362:#4b4452:#6f6677|1 axe wood b
 brick|Stone bricks|brick:#a3adc1:#858fa6:#b6c0d1|3 pick stone b!
 brickslate|Dark bricks|brick:#647a8f:#4c6073:#778da1|3 pick stone b!
 brickdeep|Deep bricks|brick:#65558a:#4c3f69:#78679f|3 pick stone b!

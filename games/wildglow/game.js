@@ -6,7 +6,7 @@
   const pk = WG.pk = (x, y, z) => ((x + 32768) * 65536 + z + 32768) * 128 + y, unpk = WG.unpk = k => { const y = k % 128, q = (k - y) / 128, z = q % 65536; return [(q - z) / 65536 - 32768, y, z - 32768]; };
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), TURF = new Set(['grass', 'fern', 'mint', 'bog', 'snowy', 'spore'].map(k => ID[k])), SAP = { [ID.s_puff]: 'puff', [ID.s_tall]: 'tall', [ID.s_pine]: 'pine', [ID.s_palm]: 'palm', [ID.s_rose]: 'rose', [ID.s_willow]: 'willow' };
   // ✏️ EDIT: how it feels to play
-  const TUNE = WG.TUNE = { day: 440, night: 230, walk: 4.7, run: 7, swim: 3, fly: 12, jump: 8.5, gravity: 25, reach: 5, hurt: { easy: .5, normal: 1, hard: 1.5, free: 0 }, digSpeed: [1, 2.4, 3.6, 5, 6.8, 9.5], wakeHeart: 80, wakeTown: 36 };
+  const TUNE = WG.TUNE = { day: 440, night: 230, walk: 4.7, run: 7, swim: 3, fly: 12, jump: 8.5, gravity: 25, reach: 5, hurt: { easy: .4, normal: 1, hard: 1.5, free: 0 }, digSpeed: [1, 2.4, 3.6, 5, 6.8, 9.5], wakeHeart: 80, wakeTown: 36 };
   const GIFT = WG.GIFT = [['shears', 1], ['bow', 1, 'arrow', 20], ['glider', 1], ['featherboots', 1], ['boat', 1, 'rod', 1], ['hook', 1], ['tea', 4], ['bomb', 8], ['salve', 5], ['lampcap', 1], ['spy', 1, 'crystal', 3], ['ironbar', 6, 'embercore', 2]];
 
   WG.Game = class {
@@ -24,7 +24,7 @@
     put(x, y, z, v, quiet) {
       const o = this.w.get(x, y, z); if (o === v || !this.w.set(x, y, z, v)) return false; const k = pk(x, y, z), a = o & 255, b = v & 255, B = BLOCKS[b]; this.emit('cell', { x, y, z, v, o });
       const wk = B.wake; if (wk) this.sources.set(k, { x: x + .5, y, z: z + .5, r: wk, k: 0 }); else if (BLOCKS[a].wake) { const s = this.sources.get(k); if (s) s.end = true; }
-      if (B.crop && b !== a || SAP[b]) this.crops.set(k, 20 + this.r() * 30); else if (!B.crop) this.crops.delete(k); if (a === ID.garden && b !== ID.garden || a !== b) this.wakeUp(x, y, z);
+      if (B.crop && b !== a || SAP[b]) this.crops.set(k, 20 + this.r() * 30); else if (!B.crop) this.crops.delete(k); if (a !== b || b === ID.water) this.wakeUp(x, y, z);
       if (WG.WIRED && (WG.WIRED[a] || WG.WIRED[b]) || b === ID.mirror) this.power && this.power.touch(x, y, z); if (!quiet && !WG.WALK[b] !== !WG.WALK[a] && this.power) this.power.near(x, y, z);
       return true;
     }
@@ -171,7 +171,7 @@
 
     // ---- water flows a little, plants grow in awake land ----
     water() {
-      let n = 0; const W = ID.water; for (const k of this.flow) { this.flow.delete(k); if (++n > 60) break; const [x, y, z] = unpk(k), v = this.get(x, y, z), id = v & 255; if (!this.w.has(x, z) || id === W && !(v >> 8 & 15) && n > 0 && !this.near(x, y, z)) { continue; } if (v && id !== W && !BLOCKS[id].soft && !WG.CROSS[id]) continue; if (id === W && !(v >> 8 & 15)) continue;
+      let n = 0; const W = ID.water; for (const k of this.flow) { if (++n > 60) break; this.flow.delete(k); const [x, y, z] = unpk(k), v = this.get(x, y, z), id = v & 255; if (!this.w.has(x, z) || id === W && !(v >> 8 & 15) && n > 0 && !this.near(x, y, z)) { continue; } if (v && id !== W && !BLOCKS[id].soft && !WG.CROSS[id]) continue; if (id === W && !(v >> 8 & 15)) continue;
         let want = 0, src = 0; if ((this.get(x, y + 1, z) & 255) === W) want = 1; for (const d of [0, 1, 4, 5]) { const X = x + SIDE[d][0], Z = z + SIDE[d][2], u = this.get(X, y, Z); if ((u & 255) !== W) { continue; } const l = u >> 8 & 15, below = this.get(X, y - 1, Z); if (!l) src++; if ((!l || WG.FULL[below & 255]) && l < 6 && (!want || l + 1 < want)) want = l + 1; } const u = this.get(x, y - 1, z); if (src > 1 && (WG.FULL[u & 255] || u === W)) want = 16; const nv = want === 16 ? W : want ? W | want << 8 : 0; if (nv === v || !want && id !== W) continue; if (v && id !== W) this.crack(x, y, z); if ((this.get(x, y - 1, z) & 255) === ID.ember) this.put(x, y - 1, z, ID.hotrock); this.put(x, y, z, nv); }
     }
     near() { return true; }
