@@ -4,44 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Spin the Wheel · Mishmash</title>
-  <meta name="description" content="Can't decide? Type your choices and spin the wheel.">
+  <meta name="description" content="Type names and spin. Also dice, coins, a marble race, fair teams, seating plans, matches and a big timer.">
   <link rel="icon" href="../icons/spin-wheel.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/icons.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../look.css">
   <script src="../look.js"></script>
   <link rel="stylesheet" href="../games/shared.css">
-  <style>
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
-    @media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } }
-    .wheel-box { position: relative; width: min(100%, 560px, max(280px, 100dvh - 142px)); margin: 0 auto; aspect-ratio: 1; }   /* (small enough that the whole wheel fits on a laptop's screen) */
-    @media (max-height: 500px) { .wheel-box { width: min(100%, 100vh - 24px, 560px); } }   /* (a phone on its side: the whole wheel fits) */
-    canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
-    .pointer { position: absolute; left: 50%; top: -10px; width: 11%; transform: translateX(-50%); transform-origin: 50% 12%; z-index: 2; pointer-events: none; }
-    .pointer svg { display: block; width: 100%; }
-    .pointer.tick { animation: tick .12s ease-out; }
-    @keyframes tick { 50% { transform: translateX(-50%) rotate(-14deg); } }
-    .spin-btn {   /* the big key in the middle */
-      position: absolute; left: 39%; top: 39%; width: 22%; aspect-ratio: 1; padding: 0 0 6px; border-radius: 50%; z-index: 2; border: 0;
-      background: var(--gold); color: var(--on-gold); font-weight: 800; font-size: clamp(16px, 3.6vw, 25px); cursor: pointer; box-shadow: inset 0 -8px 0 var(--gold-edge); transition: box-shadow .08s, padding .08s;
-    }
-    @media (hover: hover) { .spin-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--gold) 82%, #fff); } }
-    .spin-btn:active, .spin-btn:disabled { box-shadow: inset 0 -2px 0 var(--gold-edge); padding-bottom: 0; } .spin-btn:disabled { cursor: default; }
-    textarea.field { min-height: 210px; resize: vertical; line-height: 1.6; }
-    .side h2 { font-size: 18px; font-weight: 700; margin: 24px 0 10px; }
-    .side h2:first-child { margin-top: 0; } .side h2 small { font-size: 15px; font-weight: 400; color: var(--muted); }
-    .side .btn { padding: 9px 13px; }
-    #mine span { display: inline-flex; gap: 2px; } #mine span button:first-child { border-radius: 10px 4px 4px 10px; } #mine span button:last-child { border-radius: 4px 10px 10px 4px; padding: 8px 10px; }
-    .history { list-style: none; display: grid; gap: 7px; max-height: 190px; overflow: auto; }
-    .history li { display: flex; gap: 10px; align-items: center; font-size: 16px; overflow-wrap: anywhere; }
-    .history li i { width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22); flex: none; }
-    .count { color: var(--muted); font-size: 14.5px; margin: 8px 0 10px; }
-    #win { text-align: center; width: min(450px, calc(100vw - 24px)); } #win .row { justify-content: center; }
-    .winner { font-size: clamp(28px, 7vw, 40px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; margin: 12px 0 20px; padding: 20px 14px 27px; border-radius: 15px; box-shadow: inset 0 -7px 0 rgba(0, 0, 0, .22); overflow-wrap: anywhere; }
-  </style>
+  <link rel="stylesheet" href="style.css">
   <meta name="theme-color" content="#f3f5fb">
   <meta property="og:title" content="Spin the Wheel · Mishmash">
-  <meta property="og:description" content="Can&#x27;t decide? Type your choices and spin the wheel.">
+  <meta property="og:description" content="Type names and spin. Also dice, coins, a marble race, fair teams, seating plans, matches and a big timer.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://the1miknoob.github.io/idk/share/spin-wheel.jpg">
   <meta property="og:image:width" content="1200">
@@ -61,228 +34,114 @@
         <button class="icon-btn" data-theme-toggle aria-label="Light or dark">🌙</button>
       </div>
     </nav>
-    <div class="g-title"><h1><img class="h-ico" src="../icons/spin-wheel.svg" width="36" height="36" alt="">Spin the Wheel</h1></div>
+    <div class="g-title"><h1><img class="h-ico" src="../icons/spin-wheel.svg" width="36" height="36" alt="">Spin the Wheel</h1>
+      <div class="row"><button class="btn small" id="fair-open">⚖ Is it fair?</button><button class="btn small" id="big">⛶ Big view</button></div></div>
+    <div class="tools"><div id="tools" role="group" aria-label="Tools"></div><button id="all-open" aria-label="All tools"><span class="ic">▦</span>All</button></div>
 
     <div class="layout">
-      <div>
-        <div class="wheel-box">
-          <div class="pointer" id="pointer"><svg viewBox="0 0 48 54" aria-hidden="true"><path d="M8 4h32c3.6 0 5.8 3.8 4 7L27.4 47.500c-1.500 3-5.300 3-6.800 0L4 11C2.200 7.800 4.400 4 8 4z" fill="#fff" stroke="#10162b" stroke-width="5" stroke-linejoin="round"/></svg></div>
-          <canvas id="wheel" width="1120" height="1120" role="img" aria-label="Wheel"></canvas>
-          <button class="spin-btn" id="spin">Spin</button>
-        </div>
-        <p class="help"><span class="keys">Click the wheel or press <kbd>Space</kbd>.</span><span class="touch">Tap the wheel to spin it.</span></p>
+      <div id="stage">
+        <section class="tool" data-tool="wheel">
+          <div class="crumbs" id="crumbs" hidden></div>
+          <div class="wheels" id="wheels">
+            <div class="wheel-box" id="box0">
+              <div class="pointer" id="pointer"><svg viewBox="0 0 48 54" aria-hidden="true"><path d="M8 4h32c3.6 0 5.8 3.8 4 7L27.4 47.5c-1.5 3-5.3 3-6.800 0L4 11C2.200 7.800 4.400 4 8 4z" fill="#fff" stroke="#10162b" stroke-width="5" stroke-linejoin="round"/></svg></div>
+              <canvas id="wheel" width="1120" height="1120" role="img" aria-label="Wheel"></canvas>
+              <button class="spin-btn" id="spin">Spin</button>
+            </div>
+          </div>
+          <div class="row mid" id="all-row" hidden><button class="btn gold wide" id="spin-all">▶ Spin all</button></div>
+          <div class="flash" id="flash" aria-hidden="true"></div>
+          <p class="help"><span class="keys">Click the wheel, pull it, or press <kbd>Space</kbd>.</span><span class="touch">Tap the wheel or swipe across it.</span></p>
+        </section>
       </div>
-      <aside class="panel side">
-        <h2>Choices <small>(one per line)</small></h2>
-        <textarea class="field" id="options" spellcheck="false" aria-label="Choices, one per line"></textarea>
-        <div class="count" id="count"></div>
-        <div class="row">
-          <button class="btn" id="shuffle">🔀 Shuffle</button>
-          <button class="btn" id="sort">🔤 Sort</button>
-          <button class="btn" id="keep">💾 Save</button>
-          <button class="btn" id="share">🔗 Share</button>
+      <aside class="panel side" id="side" aria-label="Settings">
+        <div id="list-box">
+          <div class="seg tabs" id="which" hidden></div>
+          <h2><span id="list-h">Choices</span> <small>(one per line)</small></h2>
+          <textarea class="field" id="options" spellcheck="false" aria-label="Choices, one per line"></textarea>
+          <div class="rows" id="rows" hidden></div>
+          <div class="outs" id="outs" hidden></div>
+          <div class="count" id="count"></div>
+          <div class="row">
+            <button class="btn" id="shuffle">🔀 Shuffle</button>
+            <button class="btn" id="sort">🔤 Sort</button>
+            <button class="btn" id="keep">💾 Save</button>
+            <button class="btn" id="share">🔗 Share</button>
+            <button class="btn" id="more" aria-pressed="false" data-for="wheel">🎨 Chances and colors</button>
+          </div>
+          <div id="mine-wrap" hidden><h2>My wheels</h2><div class="picks" id="mine"></div></div>
+          <h2>Quick lists</h2>
+          <div class="picks" id="presets"></div>
         </div>
-        <div id="mine-wrap" hidden><h2>My wheels</h2><div class="picks" id="mine"></div></div>
-        <h2>Quick lists</h2>
-        <div class="picks" id="presets"></div>
-        <h2>Spin length</h2>
-        <div class="seg" id="length"><button data-v="3">Quick</button><button data-v="5">Normal</button><button data-v="8">Long</button></div>
-        <h2>Results</h2>
-        <ul class="history" id="history"></ul>
+        <div class="opt" data-tool="wheel">
+          <h2>After a spin</h2>
+          <div class="seg" id="after"><button data-v="keep">Keep all</button><button data-v="take">Take it out</button><button data-v="last">Last one standing</button></div>
+          <p class="note" id="after-note"></p>
+          <h2>More wheels</h2>
+          <div class="row"><button class="btn" id="add-wheel">➕ Add a wheel</button><button class="btn" id="less-wheel">➖ Remove one</button></div>
+          <h2>Spin length</h2>
+          <div class="seg" id="length"><button data-v="3">Quick</button><button data-v="5">Normal</button><button data-v="8">Long</button></div>
+          <h2>Look</h2>
+          <div class="looks" id="looks"></div>
+          <h2>Sound while it turns</h2>
+          <div class="seg" id="snds"></div>
+        </div>
+        <div id="res-box">
+          <h2>Results</h2>
+          <div class="seg" id="res-how"><button data-v="list" class="on">In order</button><button data-v="count">How often</button></div>
+          <ul class="history" id="history" tabindex="0" aria-label="Results"></ul>
+          <div class="row" id="res-row"><button class="btn small" id="res-copy">📋 Copy</button><button class="btn small" id="res-clear">🗑 Clear</button></div>
+        </div>
       </aside>
     </div>
   </main>
+  <button class="icon-btn" id="unbig" aria-label="Close big view" hidden>✕</button>
 
   <dialog id="name-dlg" aria-labelledby="name-h">
     <form id="name-form"><h2 id="name-h">Save this wheel</h2>
       <input class="field" id="name-in" maxlength="40" aria-label="Name" placeholder="e.g. Movie night" autocomplete="off" style="margin-bottom:16px">
       <div class="row" style="justify-content:flex-end"><button class="btn" type="button" id="name-no">Cancel</button><button class="btn primary">Save</button></div></form>
   </dialog>
-  <dialog id="win" aria-labelledby="winner">
-    <div class="muted">The wheel picked</div>
+  <dialog id="win" aria-labelledby="win-top winner">
+    <div class="muted" id="win-top">The wheel picked</div>
     <div class="winner" id="winner"></div>
+    <div id="win-more"></div>
     <div class="row">
+      <button class="btn primary" id="next" hidden></button>
       <button class="btn primary" id="again">Spin again</button>
-      <button class="btn" id="remove">Remove it &amp; spin</button>
+      <button class="btn" id="remove">Take it out &amp; spin</button>
       <button class="btn" id="close">Close</button>
     </div>
   </dialog>
+  <dialog id="part-dlg" aria-labelledby="part-h">
+    <h2 id="part-h"></h2>
+    <h3>Color</h3><div class="dots" id="part-colors"></div>
+    <h3>Chance</h3><div class="row"><div class="step" id="part-w"></div><span class="muted" id="part-pct"></span></div>
+    <h3>Then spin this wheel</h3><select class="field" id="part-to" aria-label="Then spin this wheel"></select>
+    <p class="note">A wheel can lead to another one: first the country, then the dish.</p>
+    <h3>Picture</h3><div class="row"><button class="btn small" id="part-pic">📷 Choose a picture</button><button class="btn small" id="part-nopic">✕ Remove</button><input type="file" id="part-file" accept="image/*" hidden></div>
+    <div class="row end"><button class="btn primary" id="part-ok" data-close>Done</button></div>
+  </dialog>
+  <dialog id="ready-dlg" class="wide-dlg" aria-labelledby="ready-h"><div class="dlg-top"><h2 id="ready-h">Ready wheels</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div><div id="ready"></div></dialog>
+  <dialog id="all-dlg" class="wide-dlg" aria-labelledby="all-h"><div class="dlg-top"><h2 id="all-h">All tools</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div><div class="all-grid" id="all"></div></dialog>
+  <dialog id="fair-dlg" class="wide-dlg" aria-labelledby="fair-h"><div class="dlg-top"><h2 id="fair-h">Is it fair?</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <p>Yes. The winner is drawn first, with the strong random numbers your browser also uses to keep passwords safe, and every part gets exactly the chance you see. The turning wheel, the marbles and the falling ball only show what was drawn.</p>
+    <p class="muted" id="fair-what"></p>
+    <button class="btn primary" id="fair-run"></button>
+    <div id="fair-out" aria-live="polite"></div></dialog>
 
   <script src="../games/shared.js"></script>
-  <script>
-    const $ = id => document.getElementById(id);
-    const cv = $('wheel'), ctx = cv.getContext('2d'), SZ = cv.width, R = SZ / 2 - 52;
-    const COLORS = ['#dc2a4b', '#ffc21a', '#14854c', '#1766dc', '#d1540c', '#7446dc', '#a9d42f', '#c9357f', '#0b8280', '#2b3d9c'];   // ✏️ EDIT: the colors of the slices
-    const ink = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return r * .299 + g * .587 + b * .114 > 150 ? '#10162b' : '#fff'; };   // (dark letters on light colors)
-    const PRESETS = {
-      'Yes / No': ['Yes', 'No'],
-      'Coin flip': ['Heads 🪙', 'Tails 🪙'],
-      'Dinner': ['🍕 Pizza', '🌮 Tacos', '🍝 Pasta', '🍣 Sushi', '🍔 Burgers', '🥗 Salad', '🍜 Noodles', '🍗 Chicken'],
-      '1–10': Array.from({ length: 10 }, (_, i) => String(i + 1)),
-      'What to do': ['🎮 Play a game', '📚 Read', '🚶 Go for a walk', '🎨 Draw something', '🎧 Listen to music', '🧹 Clean up', '💻 Code something', '🎬 Watch a movie'],
-      'Which game?': ['🧩 Block Pop', '🪐 Merge Drop', '🔤 Word Hunt', '🌙 Night Swarm', '🎈 Sky Hop', '🐍 Snake', '🔢 2048', '♟️ Chess'],
-    };
-    let state = { text: 'Pizza\nTacos\nPasta\nSushi\nBurgers\nSalad', secs: 5, history: [], ...GS.store.get('wheel', {}) };
-    let angle = 0, spinning = false, lastSeg = -1, winnerIdx = -1;
-
-    let onWheel = null;   // the choices of the spin that's going on (so editing the list meanwhile can't change the winner)
-    const options = () => onWheel || state.text.split('\n').map(s => s.trim()).filter(Boolean);
-    const save = () => GS.store.set('wheel', state);
-
-    // ---------- Drawing ----------
-    const colorOf = (i, n) => COLORS[(i + (n % COLORS.length === 1 && i === n - 1 ? 1 : 0)) % COLORS.length];   // (the last slice never gets the same color as the first one next to it)
-    // The slices are drawn once, on their own picture. Spinning only turns that picture, so it stays smooth on slow phones
-    const disc = document.createElement('canvas'), dx = disc.getContext('2d'); disc.width = disc.height = SZ; let drawn = null;
-    function drawDisc(opts) {
-      const n = Math.max(opts.length, 1), seg = Math.PI * 2 / n;
-      dx.setTransform(1, 0, 0, 1, SZ / 2, SZ / 2); dx.clearRect(-SZ / 2, -SZ / 2, SZ, SZ);
-      dx.beginPath(); dx.arc(0, 0, R, 0, Math.PI * 2); dx.fillStyle = '#8791ad'; dx.fill();
-      opts.forEach((o, i) => {
-        const a0 = -Math.PI / 2 + i * seg, color = colorOf(i, n);
-        dx.beginPath(); dx.moveTo(0, 0); dx.arc(0, 0, R, a0, a0 + seg); dx.closePath(); dx.fillStyle = color; dx.fill();
-        if (n > 1) { dx.strokeStyle = '#10162b'; dx.lineWidth = n > 60 ? 1 : 5; dx.stroke(); }
-        dx.save(); dx.rotate(a0 + seg / 2);
-        const size = Math.max(18, Math.min(56, 940 / n, R * seg * 0.5));
-        dx.font = `700 ${size}px Rubik, sans-serif`; dx.fillStyle = ink(color); dx.textAlign = 'right'; dx.textBaseline = 'middle';
-        let label = o; while (dx.measureText(label).width > R * 0.66 && label.length > 2) label = label.slice(0, -2) + '…';
-        dx.fillText(label, R - 34, 0);
-        dx.restore();
-      });
-      if (n > 1 && n <= 40) for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i * seg; dx.beginPath(); dx.arc(Math.cos(a) * (R + 17), Math.sin(a) * (R + 17), 7, 0, Math.PI * 2); dx.fillStyle = '#fff'; dx.fill(); }   // (a peg between every two slices)
-    }
-    function draw() {
-      const opts = options(), key = opts.join('\n'), dark = Look.isDark();
-      if (key !== drawn) { drawDisc(opts); drawn = key; }
-      const ring = (r, y, color) => { ctx.beginPath(); ctx.arc(SZ / 2, SZ / 2 + y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); };
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, SZ, SZ);
-      ring(R + 36, 14, dark ? '#1a2240' : '#05070f'); ring(R + 36, 0, dark ? '#3a487a' : '#10162b');
-      ctx.translate(SZ / 2, SZ / 2); ctx.rotate(angle); ctx.drawImage(disc, -SZ / 2, -SZ / 2); ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ring(SZ * .11 + 14, 0, dark ? '#3a487a' : '#10162b');   // around the big key
-    }
-
-    // Which option is under the pointer (at the top)?
-    function segmentAt(a) {
-      const n = options().length; if (!n) return -1;
-      const seg = Math.PI * 2 / n;
-      const rel = ((-a) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-      return Math.floor(rel / seg) % n;
-    }
-
-    // ---------- Spinning ----------
-    function spin() {
-      const opts = options();
-      if (spinning) return;
-      if (opts.length < 2) return GS.toast('Add at least 2 choices first');
-      spinning = true; onWheel = opts; $('spin').disabled = true;
-      const n = opts.length, seg = Math.PI * 2 / n;
-      winnerIdx = Math.floor(Math.random() * n);
-      // land somewhere inside the winning slice (not right on the edge)
-      const inside = seg * (0.15 + Math.random() * 0.7);
-      const targetRel = winnerIdx * seg + inside;                   // how far past the top the pointer should be
-      const current = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-      const turns = 4 + state.secs;
-      const still = GS.calm();   // (calm mode: a short turn to the winner instead of a long spin)
-      const end = angle - current + Math.PI * 2 * (still ? 0 : turns) + (Math.PI * 2 - targetRel);
-      const start = angle, dur = still ? 700 : state.secs * 1000, t0 = performance.now();
-      (function frame(now) {
-        const k = Math.min(1, (now - t0) / dur);
-        const ease = 1 - Math.pow(1 - k, 4);
-        angle = start + (end - start) * ease;
-        const s = segmentAt(angle);
-        if (s !== lastSeg) { lastSeg = s; tickSound(); }
-        draw();
-        if (k < 1) requestAnimationFrame(frame); else finish();
-      })(t0);
-    }
-    function tickSound() {
-      GS.tone(1400, 0.02, 'square', 0.04);
-      if (GS.calm()) return;
-      const p = $('pointer'); p.classList.remove('tick'); void p.offsetWidth; p.classList.add('tick');
-    }
-    function finish() {
-      const opts = options(), idx = segmentAt(angle), pick = opts[idx];
-      spinning = false; onWheel = null; $('spin').disabled = false; draw();
-      const color = colorOf(idx, opts.length); state.history.unshift({ pick, color, at: Date.now() });
-      state.history = state.history.slice(0, 20);
-      save(); renderHistory();
-      GS.sfx('win'); GS.confetti(100);
-      $('winner').textContent = pick; $('winner').style.cssText = `background:${color};color:${ink(color)}`;
-      winnerIdx = idx;
-      const open = document.querySelector('dialog[open]');   // (something else open, like Save? The winner waits its turn)
-      if (open) open.addEventListener('close', () => $('win').showModal(), { once: true }); else $('win').showModal();
-    }
-
-    // ---------- Sidebar ----------
-    function renderHistory() {
-      $('history').innerHTML = state.history.length ? state.history.map(h => `<li><i style="background:${h.color}"></i><span></span></li>`).join('') : '<li class="muted">Nothing yet. Give it a spin!</li>';
-      $('history').querySelectorAll('li span').forEach((s, i) => s.textContent = state.history[i].pick);
-    }
-    function renderAll() {
-      if ($('options').value !== state.text) $('options').value = state.text;
-      const n = options().length; $('count').textContent = `${n} choice${n === 1 ? '' : 's'}`; cv.setAttribute('aria-label', `Wheel with ${n} choice${n === 1 ? '' : 's'}`);
-      document.querySelectorAll('#length button').forEach(b => b.classList.toggle('on', +b.dataset.v === state.secs));
-      draw();
-    }
-    $('options').addEventListener('input', e => { state.text = e.target.value; save(); renderAll(); });
-    $('presets').innerHTML = Object.keys(PRESETS).map(k => `<button data-p="${k}">${k}</button>`).join('');
-    $('presets').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) use(PRESETS[b.dataset.p].join('\n')); });
-    // Puts another list on the wheel. If yours isn't saved anywhere, you can get it back
-    const known = text => !text.trim() || Object.values(PRESETS).some(p => p.join('\n') === text) || mine().some(w => w.text === text);
-    function use(text) {
-      if (spinning || text === state.text) return;
-      const was = state.text; state.text = text; save(); renderAll();
-      if (!known(was)) SiteJump.undo('List changed', () => { if (!spinning) { state.text = was; save(); renderAll(); } });
-    }
-
-    // ---------- My wheels ----------
-    const mine = () => GS.store.get('wheel-lists', []).filter(w => w && typeof w.name === 'string' && typeof w.text === 'string');
-    function drawMine() {
-      const list = mine(); $('mine-wrap').hidden = !list.length;
-      $('mine').replaceChildren(...list.map((w, i) => {
-        const s = document.createElement('span'), a = document.createElement('button'), x = document.createElement('button');
-        a.textContent = w.name; a.onclick = () => use(w.text); x.textContent = '✕'; x.setAttribute('aria-label', 'Delete ' + w.name);
-        x.onclick = () => { const was = mine(); GS.store.set('wheel-lists', was.filter((_, k) => k !== i)); drawMine(); SiteJump.undo(`Deleted ${w.name}`, () => { GS.store.set('wheel-lists', was); drawMine(); }); };
-        s.append(a, x); return s;
-      }));
-    }
-    $('keep').addEventListener('click', () => { if (!options().length) return GS.toast('Add some choices first'); $('name-in').value = ''; $('name-dlg').showModal(); });
-    $('name-no').addEventListener('click', () => $('name-dlg').close());
-    $('name-form').addEventListener('submit', e => {
-      e.preventDefault(); const name = $('name-in').value.trim(); if (!name) return $('name-in').focus();
-      GS.store.set('wheel-lists', [{ name, text: state.text }, ...mine().filter(w => w.name.toLowerCase() !== name.toLowerCase())].slice(0, 40));   // (the same name replaces the old one)
-      $('name-dlg').close(); drawMine(); GS.toast(`Saved “${name}”`);
-    });
-    $('share').addEventListener('click', () => { if (!options().length) return GS.toast('Add some choices first'); const url = location.href.split(/[?#]/)[0] + '#wheel=' + GS.pack(options()); if (url.length > 12000) return GS.toast('This list is too long for a link'); GS.copyLink(url); });
-    function takeShared() {
-      const m = location.hash.match(/^#wheel=(.+)$/); if (!m) return;
-      history.replaceState(null, '', location.pathname);
-      const v = GS.unpack(m[1]), list = (Array.isArray(v) ? v : []).filter(s => typeof s === 'string').map(s => s.replace(/\s+/g, ' ').trim().slice(0, 120)).filter(Boolean).slice(0, 500);
-      if (!list.length) return GS.toast('That link is broken, sorry', 2600);
-      use(list.join('\n'));
-    }
-    $('length').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.secs = +b.dataset.v; save(); renderAll(); } });
-    $('shuffle').addEventListener('click', () => { if (spinning) return; const o = options(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } state.text = o.join('\n'); save(); renderAll(); });
-    $('sort').addEventListener('click', () => { if (spinning) return; state.text = options().sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join('\n'); save(); renderAll(); });
-
-    $('spin').addEventListener('click', spin);
-    cv.addEventListener('click', spin);
-    addEventListener('keydown', e => { if (e.code === 'Space' && (e.target === document.body || e.target === $('spin')) && !document.querySelector('dialog[open]')) { e.preventDefault(); spin(); } });
-    $('win').addEventListener('close', () => { if (!spinning) $('spin').focus({ preventScroll: true }); });
-    $('again').addEventListener('click', () => { $('win').close(); spin(); });
-    $('close').addEventListener('click', () => $('win').close());
-    $('remove').addEventListener('click', () => {
-      const o = options(); o.splice(winnerIdx, 1);
-      state.text = o.join('\n'); save(); renderAll();
-      $('win').close();
-      if (o.length >= 2) setTimeout(spin, 250); else GS.toast('Only one choice left!');
-    });
-    document.addEventListener('themechange', draw);
-
-    if (typeof state.text !== 'string') state.text = '';
-    state.history = (Array.isArray(state.history) ? state.history : []).filter(h => h && /^#[0-9a-f]{6}$/i.test(h.color));
-    renderAll(); renderHistory(); drawMine();
-    addEventListener('load', takeShared); addEventListener('hashchange', takeShared);   // (after the whole page is there, so the Undo button is too)
-    if (document.fonts) document.fonts.ready.then(() => { drawn = null; draw(); });   // (again with the right letters)
-  </script>
+  <script src="rules.js"></script>
+  <script src="link.js"></script>
+  <script src="ready.js"></script>
+  <script src="app.js"></script>
+  <script src="wheel.js"></script>
+  <script src="dice.js"></script>
+  <script src="toys.js"></script>
+  <script src="fall.js"></script>
+  <script src="race.js"></script>
+  <script src="groups.js"></script>
+  <script src="timer.js"></script>
+  <script>begin();</script>
 </body>
 </html>
