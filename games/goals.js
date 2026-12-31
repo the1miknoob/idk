@@ -100,6 +100,7 @@
       ['landia/', '⛰', 'Paint 3 strokes of land, water or mountains in Landia', 'landia-paint', 3],
       ['games/blocktide/', '🚢', 'Win a battle in Blocktide', 'blocktide-won', 1],
       ['games/wildglow/', '💡', 'Wake the old lamp in Wildglow', 'wildglow-lamps', 1],
+      ['worlds/', '🪐', 'Get 3 of 5 right in the Jar of Worlds quiz', 'worlds-quiz', 3],
     ], [   // something to think about, or a bit longer
       ['typing-test/', '🤖', 'Beat a boss in Falling words', 'typeboss', 1],
       ['games/night-swarm/', '✨', 'Evolve a weapon in Night Swarm', 'swarm-evo', 1],
@@ -143,6 +144,7 @@
       ['games/hammock-isle/', '🌴', 'Reach 6 goals in Hammock Isle', 'hammock-isle', 6],
       ['games/blocktide/', '🎯', 'Do 3 lessons of the shooting school in Blocktide', 'blocktide-school', 3],
       ['games/wildglow/', '🌙', 'Get through the first night in Wildglow', 'wildglow-night', 1],
+      ['worlds/', '🔮', 'Make 3 guesses in Jar of Worlds', 'worlds-day', 3],
     ],
   ];
 
@@ -348,6 +350,8 @@
     ['blocktidew', '🌊', 'Calm in the storm', 'Hold 8 waves in Blocktide', () => [num('game-best-blocktide'), 8], 'games/blocktide/'],
     ['wildglow12', '🌍', 'World waker', 'Wake 12 old lamps in one Wildglow world', () => [read('wildglow', {}).lamps || 0, 12], 'games/wildglow/'],
     ['wildglow5', '⚔', 'Five big ones', 'Beat all five big ones in one Wildglow world', () => [read('wildglow', {}).bosses || 0, 5], 'games/wildglow/'],
+    ['worlds30', '🔮', 'World watcher', 'Make 30 guesses in Jar of Worlds', () => [Object.values(read('worlds-done', {})).flat().filter(Boolean).length, 30], 'worlds/'],
+    ['worlds31', '🪐', 'Every jar', 'Open all 31 jars in Jar of Worlds', () => [read('worlds-open', []).length, 31], 'worlds/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

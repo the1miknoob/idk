@@ -71,6 +71,7 @@
     ['🎨', 'Pixel Patch', 'pixel-patch/', 'pixel art draw paint picture sprite animation frames gif color by numbers photo to pixels lessons learn drawing icon tiles palette', 'app', '#7c3aed', 'Draw pixel pictures and make them move'],
     ['🤖', 'Teach Nib', 'teach-nib/', 'ai artificial intelligence machine learning neural network brain robot train teach draw guess numbers handwriting maze car camera chatbot bias', 'app', '#7c3aed', 'Teach a small computer brain'],
     ['🌍', 'Landia', 'landia/', 'world map maker generator fantasy continents countries flags cities history planet globe story rpg atlas', 'app', '#1b6f86', 'A whole world in one tap, then make it yours'],
+    ['🔮', 'Jar of Worlds', 'worlds/', 'simulator simulation science physics experiment sandbox particle life dots boids birds flock hawk slime fireflies planets gravity orbit moon galaxy double pendulum chaos gas heat magnets smoke fluid waves turing pattern leopard zebra rivers erosion lightning crystal snowflake game of life conway glider cellular automata sandpile forest fire town sharing cheating trust shells ants foxes rabbits food chain traffic jam cold illness virus spread plants l-system fractal mandelbrot zoom cloth maze sorting algorithm string sound', 'app', '#4a5cf5', '31 little worlds to stir, throw and guess'],
     ['🔐', 'Your data', 'your-data/', 'privacy private backup back up restore export delete remove erase clear my data saved storage tracking cookies account', 'home', '#5a6682', 'What\'s saved here: back it up or delete it'],
   ];
 
@@ -133,6 +134,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'worlds/',
     'games/wildglow/',
     'games/blocktide/',
     'games/hammock-isle/',
@@ -140,7 +142,6 @@
     'games/twenty-down/',
     'games/who-took-it/',
     'games/tumble-works/',
-    'games/muddy-eleven/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
