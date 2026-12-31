@@ -41,7 +41,8 @@ const FILES = {
 // ✏️ EDIT: pages that can't do much without internet. They don't count for "38 of 47 pages work without internet"
 const ONLINE = ['browser/', 'search/'];
 // …and for these only the files they need to open and say so
-const ONLY = { 'browser/': ['browser.js', 'baremux/index.js'], 'search/': ['engine.js', 'seek.js', '../browser/baremux/index.js'] };
+const ONLY = { 'browser/': ['browser.js', 'extra.js', 'extra.css', 'uv-lite.js', 'baremux/index.js'],
+  'search/': ['engine.js', 'seek.js', 'sums.js', 'facts.js', 'days.js', 'answers.js', 'cards.js', 'more.js', 'seek.css', '../browser/baremux/index.js', '../pencil-case/math.js', '../pencil-case/book.js', '../pencil-case/algebra.js', '../pencil-case/solve.js', '../pencil-case/elements.js', '../games/goals.js'] };
 // The parts every page needs
 const CORE = ['./', 'games/', 'games/trophies/', 'your-data/', '404.html', 'look.css', 'look.js', 'site.js', 'sign.js', 'home.js', 'home.css', 'data.js', 'xmas.js', 'xmas.css',
   'games/shared.css', 'games/shared.js', 'games/goals.js', 'fonts/rubik.woff2', 'fonts/rubik-ext.woff2', 'fonts/icons.woff2', 'fonts/jetbrains-mono.woff2', 'fonts/jetbrains-mono-ext.woff2',
