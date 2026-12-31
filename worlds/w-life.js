@@ -41,7 +41,7 @@
 
   // ---------- Foxes and rabbits ----------
   // ✏️ EDIT: the balance of the meadow. fe: how fast a fox gets hungry · gain: what a rabbit gives it · luck: chance to catch · eye: how far it sees · young: how often foxes and rabbits have young ones
-  const FC = 15, Z = W.Z = { fe: .02, gain: 3.4, luck: .3, eye: 55, fy: .004, ry: .014, eat: .12, re: .014 };
+  const FC = 15, Z = W.Z = { fe: .0382, gain: 3.69, luck: .172, eye: 52, fy: .0062, ry: .0167, eat: .147, re: .0166 };
   W.add({
     id: 'foxes', bg: '#79b957', hint: 'Tap the meadow: a family of rabbits moves in.', seed: 27, warm: 200, mwarm: 500, vs: ['grass', .3, .9], every: 20,
     sets: [['A meadow', {}], ['No foxes', { foxes: 0, guests: false }], ['Rich meadow', { grass: .9 }], ['Poor meadow', { grass: .25 }], ['Lazy foxes', { hunt: .25 }]],
@@ -83,7 +83,7 @@
     at(s, p) { const { m, w, h, r, a, b, q } = s.geo; p = ((p % s.L) + s.L) % s.L; const arc = (cx, cy, t0, d) => { const t = t0 + d / r; return [cx + Math.cos(t) * r, cy + Math.sin(t) * r, t + Math.PI / 2]; }; if (p < a) return [m + r + p, m, 0]; p -= a; if (p < q) return arc(m + w - r, m + r, -Math.PI / 2, p); p -= q; if (p < b) return [m + w, m + r + p, Math.PI / 2]; p -= b; if (p < q) return arc(m + w - r, m + h - r, 0, p); p -= q; if (p < a) return [m + w - r - p, m + h, Math.PI]; p -= a; if (p < q) return arc(m + r, m + h - r, Math.PI / 2, p); p -= q; if (p < b) return [m, m + h - r - p, -Math.PI / 2]; p -= b; return arc(m + r, m + r, Math.PI, p); },
     make(s, o) { this.road(s); const n = Math.max(3, Math.round(s.L * o.full / 34)); s.car = []; for (let i = 0; i < n; i++) s.car.push({ p: s.L * i / n + s.R() * 4, v: 1, b: 0, c: s.R() * 6 | 0, bot: false }); for (let i = 0; i < Math.round(n * o.robots); i++) s.car[Math.round(i / o.robots) % n].bot = true; s.v = 1; s.rows = []; s.flow = 0; s.stand = 0; },
     step(s, o) {
-      const c = s.car, n = c.length, V = 2 + 2 * o.fast, foot = .2 - .165 * Math.sqrt(o.dream), eye = .1 * (1 - o.dream), g0 = 30, w = 14, T0 = Math.tanh(g0 / w); if (!n) return; let sum = 0, st = 0;
+      const c = s.car, n = c.length, V = 2 + 2 * o.fast, foot = .17 - .145 * Math.sqrt(o.dream), eye = .07 * (1 - o.dream) ** 2, g0 = 30, w = 14, T0 = Math.tanh(g0 / w); if (!n) return; let sum = 0, st = 0;
       // every driver has a speed that feels right for the gap in front, and gets there more or less quickly
       for (let i = 0; i < n; i++) { const a = c[i], b = c[(i + 1) % n], gap = n === 1 ? s.L : (b.p - a.p + s.L) % s.L - LEN, bot = a.bot, G = bot ? gap - 9 : gap, right = V * Math.max(0, (Math.tanh((G - g0) / w) + T0) / (1 + T0)); a.a = bot ? .05 * (Math.min(right, s.v * 1.1 + .1) - a.v) + .06 * Math.min(0, b.v - a.v) : foot * (right - a.v) + eye * (b.v - a.v) + (s.R() - .5) * .03; if (a.b > 0) { a.b--; a.a = -.09; } a.a = Math.max(-.2, Math.min(.09, a.a)); }
       for (let i = 0; i < n; i++) { const a = c[i], b = c[(i + 1) % n], gap = n === 1 ? 99 : (b.p - a.p + s.L) % s.L - LEN; a.v = Math.max(0, a.v + a.a); if (a.v > gap - 1) a.v = Math.max(0, gap - 1); a.p = (a.p + a.v) % s.L; sum += a.v; if (a.v < .35) st++; } s.v += (sum / n - s.v) * .01; s.mean = sum / n; s.stand = 100 * st / n; s.flow = sum / s.L * 3600;
