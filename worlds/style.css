@@ -30,7 +30,7 @@
 .mine .jar + .btn { margin-top: 8px; min-height: 40px; }
 /* ---------- an open jar ---------- */
 .bar { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
-.bar h1 { flex: 1; min-width: 0; font-size: 25px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.bar h1, .bar h2 { margin: 0; flex: 1; min-width: 0; font-size: 25px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
 .bar .icon-btn { width: 42px; height: 42px; } .bar .row { flex: none; flex-wrap: nowrap; gap: 8px; }
 #open .game { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 18px; }
 #open .stage { width: 100%; height: clamp(250px, 47dvh, 460px); border-radius: 18px; }
@@ -79,10 +79,10 @@ body.big .under { position: fixed; z-index: 51; left: 0; right: 0; bottom: 0; pa
 @media (max-width: 700px) {
   .top { grid-template-columns: minmax(0, 1fr); gap: 20px; } .two { grid-template-columns: 1fr 1fr; gap: 10px; } .two .big-key { padding: 10px; gap: 8px; } .jar.wide .glass { height: 200px; } .lead { font-size: 16px; }
   .jars { grid-template-columns: 1fr 1fr; gap: 20px 13px; } .jar b { font-size: 15.5px; } .jar small { font-size: 13.5px; } .find .seg { width: 100%; } .find .seg button { padding: 7px 4px; flex: 1 1 auto; font-size: 14px; } .find .field { max-width: none; flex-basis: 100%; }
-  .bar h1 { font-size: 20px; } .wide-only { display: none; } .bar { gap: 9px; } .play { margin-left: 0; } .tools button { padding: 7px 11px; }
+  .bar h1, .bar h2 { font-size: 20px; } .wide-only { display: none; } .bar { gap: 9px; } .play { margin-left: 0; } .tools button { padding: 7px 11px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   #open .game { grid-template-columns: minmax(0, 1fr) 320px; gap: 10px 16px; } #open .stage { height: calc(100dvh - 112px); min-height: 220px; grid-row: 1 / span 3; position: relative; top: 0; }
-  .under { grid-column: 2; grid-row: 1; } .side { grid-column: 2; grid-row: 2; } .bar { margin-bottom: 8px; } .bar h1 { font-size: 19px; } .play { margin-left: 0; } #panel { max-height: none; }
+  .under { grid-column: 2; grid-row: 1; } .side { grid-column: 2; grid-row: 2; } .bar { margin-bottom: 8px; } .bar h1, .bar h2 { font-size: 19px; } .play { margin-left: 0; } #panel { max-height: none; }
   body.big .under .tools { display: none; } body.big .under { padding: 7px 14px 9px; flex-wrap: nowrap; } body.big .now { flex: 1; }
 }

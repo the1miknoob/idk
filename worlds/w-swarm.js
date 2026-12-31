@@ -12,7 +12,7 @@
   // ---------- Dots with feelings ----------
   const COL = [C.red, C.gold, C.mint, C.sky, C.violet, C.orange], NAMES = ['Red', 'Gold', 'Green', 'Blue', 'Violet', 'Orange'], VAL = [-4, -2, 0, 2, 4];
   const luck = seed => { const r = W.rng(seed); return Array.from({ length: 36 }, () => VAL[r() * 5 | 0]); }, table = f => Array.from({ length: 36 }, (_, i) => f(i / 6 | 0, i % 6));
-  const own = table((i, j) => i === j ? 4 : -2), circle = n => table((i, j) => i === j ? 2 : (i + 1) % n === j ? 4 : (j + 1) % n === i ? -2 : 0);
+  const own = table((i, j) => i === j ? 4 : -2), circle = n => table((i, j) => i === j ? (n > 3 ? 2 : 4) : (i + 1) % n === j ? 4 : ((j + 1) % n === i) === (n > 3) ? 0 : -2); // these two never come to rest
   W.add({
     id: 'dots', bg: C.night, colors: COL, colorNames: NAMES, hint: 'Hold your finger in: the dots come to you.', seed: 21, warm: 60, mwarm: 200, vs: ['see', 40, 110],
     sets: [['Chase in a circle', {}], ['Birds of a feather', { m: own }], ['Little cells', { m: luck(17) }], ['Worms', { m: luck(58) }], ['Hunters', { m: luck(91) }], ['Shy ones', { m: table((i, j) => i === j ? -2 : 2), kinds: 3 }]],
@@ -43,7 +43,7 @@
     say(s, o) { let best = 0, t = 'Nobody runs after anybody.'; for (let i = 0; i < o.kinds; i++) for (let j = 0; j < o.kinds; j++) { const a = o.m[i * 6 + j], b = o.m[j * 6 + i]; if (i !== j && a > 0 && b < 0 && a - b > best) { best = a - b; t = `${NAMES[i]} runs after ${NAMES[j].toLowerCase()}, and ${NAMES[j].toLowerCase()} runs away.`; } } return `${s.n} dots. ${t}`; },
     lines: [['Speed', C.sky], ['How crowded', C.red]], floor: 0, measure: s => [s.fast * 60, s.crowd * 10],
     tries: [{ q: 'Every color likes only itself and dislikes the others. What do you get?', a: ['Balls of one color', 'One big rainbow ball', 'Everything stops'], ok: 0, set: { m: own }, sec: 9, t: 'Like finds like. Two balls of different colors push each other away, so they never mix.' },
-      { q: 'Red loves gold. Gold hates red. Who gives up first?', a: ['Red', 'Gold', 'Nobody'], ok: 2, set: { kinds: 2, m: table((i, j) => i === j ? 2 : i === 0 ? 4 : -4), n: .7 }, sec: 9, t: 'Nobody. Red always runs after gold and gold always runs away, so the chase never ends.' },
+      { q: 'Red runs after gold, gold after green, and green after red. Who gives up first?', a: ['Red', 'Green', 'Nobody'], ok: 2, set: { kinds: 3, m: circle(3) }, sec: 9, t: 'Nobody. Each one runs from one color and after another, so the chase goes round and round for ever.' },
       { q: 'Now nobody likes or hates anybody. They only avoid bumping. What happens?', a: ['They spread out and calm down', 'They fly around faster and faster', 'They all meet in the middle'], ok: 0, set: { m: table(() => 0), n: 1.6 }, sec: 7, t: 'Without likes there is no reason to move. A little pushing, and every dot has its place.' }],
     why: 'Every dot looks at the dots near it and adds up two things: come closer to the colors I like, get away from the ones I don\'t. Nobody plans a shape. Cells, worms and chases come out of these small steps by themselves.',
     real: 'Bacteria follow a smell or flee from it, and that is how whole groups of them make rings and spots. Fish and birds also only care about who is near.',

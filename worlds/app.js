@@ -47,7 +47,7 @@ const Jar = (() => {
 
   // ---------- Changing rules ----------
   function remember() { const all = obj(store.get('worlds-rules', {})), n = W.clean(J.d, {}); const diff = {}; for (const k in J.o) if (JSON.stringify(J.o[k]) !== JSON.stringify(n[k])) diff[k] = J.o[k]; if (Object.keys(diff).length) all[J.id] = diff; else delete all[J.id]; store.set('worlds-rules', all); return diff; }
-  function setRule(c, v) { J.o[c.k] = v; if (!J.exp) remember(); if (c.re) return build(); for (const p of J.P) { p.o[c.k] = Array.isArray(v) ? v.slice() : v; if (J.d.set) J.d.set(p.s, p.o, c.k); } J.dirty = true; }
+  function setRule(c, v) { J.o[c.k] = v; J.exp = null; remember(); if (c.re) return build(); for (const p of J.P) { p.o[c.k] = Array.isArray(v) ? v.slice() : v; if (J.d.set) J.d.set(p.s, p.o, c.k); } J.dirty = true; }
   function rules(o, seed) { J.exp = null; J.vs = null; J.data = null; J.size = null; J.o = W.clean(J.d, o); if (seed) J.seed = seed; remember(); J.run = true; build(); J.ui(); }
   function toggle(on = !J.run) { J.run = on; J.bar(); if (!on) GS.say('Paused. ' + J.words()); }
   function one() { if (J.run) toggle(false); steps(1); J.dirty = true; J.line(true); }
