@@ -12,10 +12,10 @@
   // ---------- Dots with feelings ----------
   const COL = [C.red, C.gold, C.mint, C.sky, C.violet, C.orange], NAMES = ['Red', 'Gold', 'Green', 'Blue', 'Violet', 'Orange'], VAL = [-4, -2, 0, 2, 4];
   const luck = seed => { const r = W.rng(seed); return Array.from({ length: 36 }, () => VAL[r() * 5 | 0]); }, table = f => Array.from({ length: 36 }, (_, i) => f(i / 6 | 0, i % 6));
-  const own = table((i, j) => i === j ? 4 : -2), circle = n => table((i, j) => i === j ? (n > 3 ? 2 : 4) : (i + 1) % n === j ? 4 : ((j + 1) % n === i) === (n > 3) ? 0 : -2); // these two never come to rest
+  const own = table((i, j) => i === j ? 4 : -2), circle = n => table((i, j) => i === j || (i + 1) % n === j ? 4 : (j + 1) % n === i ? -2 : 0); // this chase never comes to rest
   W.add({
     id: 'dots', bg: C.night, colors: COL, colorNames: NAMES, hint: 'Hold your finger in: the dots come to you.', seed: 21, warm: 60, mwarm: 200, vs: ['see', 40, 110],
-    sets: [['Chase in a circle', {}], ['Birds of a feather', { m: own }], ['Little cells', { m: luck(17) }], ['Worms', { m: luck(58) }], ['Hunters', { m: luck(91) }], ['Shy ones', { m: table((i, j) => i === j ? -2 : 2), kinds: 3 }]],
+    sets: [['Chase in a circle', {}], ['Birds of a feather', { m: own }], ['Little flowers', { m: luck(23) }], ['Swimmers', { m: luck(48) }], ['Comets', { m: luck(83) }], ['Little cells', { m: luck(53) }], ['Shy ones', { m: table((i, j) => i === j ? -2 : 2), kinds: 3 }]],
     ctl: [{ k: 'm', own: 'likes', n: 'Who likes whom', v: circle(5), ok: v => Array.isArray(v) && v.length === 36 && v.every(x => Number.isInteger(x) && Math.abs(x) < 5) ? v : null },
       { k: 'kinds', n: 'Colors', v: 5, min: 2, max: 6, f: v => String(v), lo: '2', hi: '6', re: 1 }, { k: 'n', n: 'How many dots', v: 1, min: .3, max: 1.6, st: .1, lo: 'few', hi: 'many', re: 1 },
       { k: 'see', n: 'How far they feel', v: 70, min: 35, max: 120, st: 5, lo: 'near', hi: 'far' }, { k: 'slip', n: 'Floor', v: .5, min: 0, max: 1, st: .1, lo: 'sticky', hi: 'like ice' }],
