@@ -16,6 +16,7 @@
   // [game page, emoji, what to do, result it looks at (the id in GS.best() or GS.result()), how much, 'less' if lower is better, how to show it]
   const POOL = [
     [   // quick ones
+      ['armor-sim/', '🛡️', 'Make a shell bounce off in Tank Armor Sim', 'armor-bounce', 1],
       ['games/reaction-lab/', '⚡', 'Do the 60-second check in Reaction Lab', 'lab-checked', 1],
       ['dashboard/', '✅', 'Tick off 3 tasks on your Dashboard', 'dash-ticked', 3],
       ['pencil-case/', '🧮', 'Work something out with the calculator in Pencil Case', 'pencil-case-calc', 1],
@@ -38,6 +39,7 @@
       ['games/who-took-it/', '🔎', 'Find a thief in Who Took It', 'took-won', 1],
       ['landia/', '🌍', 'Ask about 5 things in a world of Landia', 'landia-ask', 5],
     ], [   // a round of a game
+      ['armor-sim/', '🧪', 'Do 3 experiments in Tank Armor Sim', 'armor-exp', 3],
       ['games/reaction-lab/', '🧠', 'Try 4 different tests in Reaction Lab', 'lab-tests', 4],
       ['tier-list/', '⚖', 'Finish a tier list with "A or B?"', 'tier-ab', 1],
       ['tier-list/', '🏆', 'Find the winner of a knockout in the Tier List Maker', 'tier-cup', 1],
@@ -322,6 +324,8 @@
     ['lab16', '🧪', 'Lab tour', 'Try all 16 tests in Reaction Lab', () => [num('reaction-lab-tried'), 16], 'games/reaction-lab/'],
     ['labweek', '📅', 'Seven check days', 'Do the 60-second check on 7 days in a row (one day off in between is fine)', () => [num('reaction-lab-streak'), 7], 'games/reaction-lab/'],
     ['nukestories', '☢', 'Never again', 'Read all eight history stories in Nuke Sim', () => [Object.keys(read('nuke-stories', {})).length, 8], 'nuke-sim/'],
+    ['armor24', '🧪', 'Test engineer', 'Do all 24 experiments in Tank Armor Sim', () => [Object.keys(read('armor-play', {}).course || {}).length, 24], 'armor-sim/'],
+    ['armor60', '🏆', 'Armor designer', 'Win 60 stars in the challenges of Tank Armor Sim', () => [Object.values(read('armor-play', {}).tasks || {}).reduce((a, b) => a + (+b || 0), 0), 60], 'armor-sim/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
