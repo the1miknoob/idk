@@ -11,6 +11,7 @@
     ['🎨', 'Pixel Patch', 'pixel-patch/', /^pixel-patch/, 'Your pictures, films and lessons', ['pixel-patch'], ''],
     ['🧱', 'Chunkworks', 'chunkworks/', /^chunkworks/, 'Everything you built', ['chunkworks'], ''],
     ['🥁', 'Beat Bakery', 'beat-bakery/', /^beat-?bakery/, 'Your beats, songs and own sounds', ['beat-bakery'], ''],
+    ['⛏', 'Wildglow', 'games/wildglow/', /^wildglow/, 'Your worlds, records and settings', ['wildglow'], ''],
     ['🎶', 'Songfall', 'games/songfall/', /^songfall/, 'Songs you keep there, your maps and results', ['songfall'], ''],
     ['🎮', 'Games and trophies', 'games/', /^(game-best-(?!armor)|games?-|goals|trophies|chess-|cvt-|wordhunt-|blockpop-|merge|swarm-|skyhop-|snake-|2048-|lab-)/, 'Best scores, trophies, streaks, saved games and settings', [], ''],
     ['🏆', 'Tier List Maker', 'tier-list/', /^tierlist/, 'Your lists and the pictures in them', ['tierlist-pics'], ''],
@@ -40,7 +41,7 @@
 
   // ---- the databases of some pages, as text for the backup file. Songs aren't in it, they're too big ----
   // ✏️ EDIT: which databases a backup has
-  const IN_BACKUP = ['pixel-patch', 'chunkworks', 'beat-bakery'];
+  const IN_BACKUP = ['pixel-patch', 'chunkworks', 'beat-bakery', 'wildglow'];
   const KINDS = { Uint8Array, Uint8ClampedArray, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array };   // (lists of numbers: JSON can't hold them, so they become text)
   const text64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
   const flat = v => {

@@ -98,6 +98,8 @@
       ['games/who-took-it/', '📝', 'Collect 6 notes in a story in Who Took It', 'took-notes', 6],
       ['games/twenty-down/', '🪜', 'Reach floor 3 in Twenty Down', 'twenty-down-floor', 3],
       ['landia/', '⛰', 'Paint 3 strokes of land, water or mountains in Landia', 'landia-paint', 3],
+      ['games/blocktide/', '🚢', 'Win a battle in Blocktide', 'blocktide-won', 1],
+      ['games/wildglow/', '💡', 'Wake the old lamp in Wildglow', 'wildglow-lamps', 1],
     ], [   // something to think about, or a bit longer
       ['typing-test/', '🤖', 'Beat a boss in Falling words', 'typeboss', 1],
       ['games/night-swarm/', '✨', 'Evolve a weapon in Night Swarm', 'swarm-evo', 1],
@@ -139,6 +141,8 @@
       ['teach-nib/', '🎮', 'Help Nib learn the way through a maze', 'teach-nib-maze', 1],
       ['games/twenty-down/', '🪜', 'Beat a boss in Twenty Down', 'twenty-down-boss', 1],
       ['games/hammock-isle/', '🌴', 'Reach 6 goals in Hammock Isle', 'hammock-isle', 6],
+      ['games/blocktide/', '🎯', 'Do 3 lessons of the shooting school in Blocktide', 'blocktide-school', 3],
+      ['games/wildglow/', '🌙', 'Get through the first night in Wildglow', 'wildglow-night', 1],
     ],
   ];
 
@@ -340,6 +344,10 @@
     ['wwdaily', '🌍', 'Map master', 'Get 900 points in the quiz of the day in World Watch', () => [num('game-best-world-watch-daily'), 900], 'world-watch/'],
     ['seekshelf', '⭐', 'Good finds', 'Save 10 pages on your shelf in Seek', () => [read('seek-lists', []).reduce((n, l) => n + (l && Array.isArray(l.items) ? l.items.length : 0), 0), 10], 'search/'],
     ['tabsets', '🗃', 'Tidy tabs', 'Save 3 sets of tabs in the Browser', () => [read('browser-sessions', []).length, 3], 'browser/'],
+    ['blocktide8', '🚢', 'Fleet captain', 'Finish 8 missions in Blocktide', () => [Object.keys(read('blocktide', {}).m || {}).length, 8], 'games/blocktide/'],
+    ['blocktidew', '🌊', 'Calm in the storm', 'Hold 8 waves in Blocktide', () => [num('game-best-blocktide'), 8], 'games/blocktide/'],
+    ['wildglow12', '🌍', 'World waker', 'Wake 12 old lamps in one Wildglow world', () => [read('wildglow', {}).lamps || 0, 12], 'games/wildglow/'],
+    ['wildglow5', '⚔', 'Five big ones', 'Beat all five big ones in one Wildglow world', () => [read('wildglow', {}).bosses || 0, 5], 'games/wildglow/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],
