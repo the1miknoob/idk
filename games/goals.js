@@ -340,6 +340,8 @@
     ['wwdaily', '🌍', 'Map master', 'Get 900 points in the quiz of the day in World Watch', () => [num('game-best-world-watch-daily'), 900], 'world-watch/'],
     ['seekshelf', '⭐', 'Good finds', 'Save 10 pages on your shelf in Seek', () => [read('seek-lists', []).reduce((n, l) => n + (l && Array.isArray(l.items) ? l.items.length : 0), 0), 10], 'search/'],
     ['tabsets', '🗃', 'Tidy tabs', 'Save 3 sets of tabs in the Browser', () => [read('browser-sessions', []).length, 3], 'browser/'],
+    ['blocktide8', '🚢', 'Fleet captain', 'Finish 8 missions in Blocktide', () => [Object.keys(read('blocktide', {}).m || {}).length, 8], 'games/blocktide/'],
+    ['blocktidew', '🌊', 'Calm in the storm', 'Hold 8 waves in Blocktide', () => [num('game-best-blocktide'), 8], 'games/blocktide/'],
     ['openings8', '📖', 'Knows the book', 'Get three stars in 8 chess openings', () => [Object.values(read('chess-openings', {})).filter(n => n === 3).length, 8], 'games/chess/#openings'],
     ['kinds5', '💥', 'All kinds of kings', 'Win 5 different fun kinds of chess', () => [Object.values(read('chess-kinds', {})).filter(r => r && r.w > 0).length, 5], 'games/chess/'],
     ['school15', '🎓', 'Chess school', 'Finish 15 chess lessons', () => [Object.keys(read('chess-learn', {})).length, 15], 'games/chess/#learn'],

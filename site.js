@@ -57,6 +57,7 @@
     ['🔎', 'Who Took It', 'games/who-took-it/', 'detective mystery crime case clues logic thief suspect liar spy whodunit puzzle think stories daily', 'game', '#1d6b4a', 'Be the detective: who took the cake?'],
     ['🪜', 'Twenty Down', 'games/twenty-down/', 'dungeon rpg roguelike turn based turns monsters boss bosses heroes loot items potions scrolls adventure knight cave floors stairs daily dungeon tactics quest strategy', 'game', '#4a3582', 'Twenty floors, and every step is a decision'],
     ['🌴', 'Hammock Isle', 'games/hammock-isle/', 'island cozy calm relaxing farm garden plant flowers fishing fish insects build decorate house neighbors animals museum shop seasons life sim', 'game', '#2bb3d6', 'Your own quiet little island'],
+    ['🚢', 'Blocktide', 'games/blocktide/', 'ship ships warship navy naval sea battle boat submarine u-boat torpedo destroyer cruiser battleship carrier planes missiles bismarck yamato iowa hood 3d guns campaign missions two players split screen', 'game', '#1668ad', 'Command 40 real warships in 3D sea battles'],
     ['⌨️', 'Typing Test', 'typing-test/', 'type typing wpm speed keyboard learn course lessons ten fingers touch typing thumbs weak keys falling words race quest certificate qwertz azerty dvorak colemak', 'app', '#5b46e8', 'Test your speed, learn to type, play'],
     ['🏆', 'Tier List Maker', 'tier-list/', 'rank s tier ranking rate best worst this or that a or b blind ranking bracket tournament knockout grid chart friends vote compare', 'app', '#323c63', 'Rank anything, alone or with friends'],
     ['🎡', 'Spin the Wheel', 'spin-wheel/', 'random picker decide wheel dice coin flip cards number yes no straws bottle marble race teams groups seating plan class names tournament matches knockout timer countdown stopwatch', 'app', '#1fa463', 'Wheels, dice, marble races, fair teams'],
@@ -115,6 +116,7 @@
     { id: 'who-took-it', page: 'games/who-took-it/', tags: ['Brain', 'Puzzle'], fmt: n => n + (n === 1 ? ' solved case' : ' solved cases') },
     { id: 'twenty-down', page: 'games/twenty-down/', tags: ['Strategy', 'Brain', 'Action'] },
     { id: 'hammock-isle', page: 'games/hammock-isle/', tags: ['Relaxing', 'Building'] },
+    { id: 'blocktide', page: 'games/blocktide/', tags: ['Action', 'Strategy', '2 players'] },
   ];
   // ✏️ EDIT: the kinds of games (the buttons on the Games page, in this order), with other words people may type for them in the search
   const KINDS = {
@@ -129,6 +131,7 @@
   };
   // ✏️ EDIT: new pages, the newest first (at most 8 count). They get a small gold "New" until you've opened them, and a shelf of their own
   const NEW = [
+    'games/blocktide/',
     'games/hammock-isle/',
     'landia/',
     'games/twenty-down/',
@@ -136,7 +139,6 @@
     'games/tumble-works/',
     'games/muddy-eleven/',
     'games/blocktrack/',
-    'teach-nib/',
   ];
   // ✏️ EDIT: the shelves under the Games part of the home page. The app home screen groups its icons with the same list (there, the ones with "apps" come first).
   // tags: every game of these kinds lands on the shelf by itself. pages: addresses that go in front. rest: all the apps that aren't on another shelf.
